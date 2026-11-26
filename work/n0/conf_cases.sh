@@ -1,6 +1,6 @@
 #!/bin/bash
 # usage: conf_cases.sh case1 case2 ...   (runs each conformance case on lanes 315 314 313, each under its own interpreter)
-# Env: PYJVM_TREE (default ~/pyjvm), LANES (default "315 314 313"), PYJVM_POSIX_FDS is inherited untouched.
+# Env: PYJVM_TREE (default ~/pyjvm), LANES (default "315 314 313").
 # Takes the shared run lock ($PYJVM_LOCK, see run_lock.sh) for each case run itself.
 . ~/pyjvm-env.sh
 TREE=${PYJVM_TREE:-$HOME/pyjvm}

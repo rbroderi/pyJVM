@@ -2,20 +2,11 @@
 package pyjvm315.runtime;
 
 /**
- * Importable shells of POSIX extension modules, so that {@code subprocess}, {@code tempfile} and the test suite can
- * import them. Which shells remain after N2:
- * <ul>
- * <li>{@code _posixsubprocess}, {@code fcntl}, {@code resource}, {@code pwd} and {@code grp} are shells <b>only under
- * {@code PYJVM_POSIX_FDS=nio}</b> (the rollback mode of N0 ticket 14, which is still present). With kernel descriptors,
- * the default on POSIX, they are {@code PosixSubprocessModule} (built on {@code posix_spawn}), {@code PosixFcntlModule},
- * {@code PosixResourceModule} and {@code PosixAccounts} (libc). Importing a shell succeeds; its operations raise
- * {@code NotImplementedError} ({@code fork_exec}, {@code fcntl}, {@code ioctl}, {@code flock}, {@code lockf}, every
- * {@code resource} function, {@code getpwall}, {@code getgrall}) or, for the {@code pwd}/{@code grp} lookups,
- * {@code KeyError}. None of them returns a made-up value.</li>
- * <li>{@code _socket} is a shell on every POSIX mode until N3 replaces it (Windows has the real
- * {@link WindowsSocketModule}).</li>
- * <li>{@code termios} has no shell: under {@code nio} it is a {@code ModuleNotFoundError} ({@code ImportSupport}).</li>
- * </ul>
+ * The importable shell of {@code _socket} on POSIX, so that {@code socket}, {@code selectors} and {@code asyncio} can
+ * import it; N3 (the POSIX {@code _socket}) replaces it. Windows has the real {@link WindowsSocketModule}. The other
+ * POSIX extension modules ({@code _posixsubprocess}, {@code fcntl}, {@code resource}, {@code pwd}, {@code grp},
+ * {@code termios}) are real: {@code PosixSubprocessModule}, {@code PosixFcntlModule}, {@code PosixResourceModule},
+ * {@code PosixAccounts}, {@code PosixTermiosModule}.
  */
 final class StubModules {
     private StubModules() {}
@@ -24,36 +15,6 @@ final class StubModules {
 
     private static void unsupported(PyModule m, String... names) {
         for (String n : names) NativeTypes.fn(m, n, (a, k) -> { throw new PyException("NotImplementedError", m.name + "." + n + " is not supported by pyJVM"); });
-    }
-
-    static PyModule posixsubprocess() {
-        PyModule m = module("_posixsubprocess");
-        unsupported(m, "fork_exec");
-        return m;
-    }
-
-    static PyModule fcntl() {
-        PyModule m = module("fcntl");
-        Object[] c = {"F_DUPFD", 0L, "F_GETFD", 1L, "F_SETFD", 2L, "F_GETFL", 3L, "F_SETFL", 4L, "F_GETLK", 5L, "F_SETLK", 6L, "F_SETLKW", 7L,
-            "FD_CLOEXEC", 1L, "F_RDLCK", 0L, "F_WRLCK", 1L, "F_UNLCK", 2L, "F_DUPFD_CLOEXEC", 1030L,
-            "LOCK_SH", 1L, "LOCK_EX", 2L, "LOCK_NB", 4L, "LOCK_UN", 8L};
-        for (int i = 0; i < c.length; i += 2) m.attrs.put((String) c[i], c[i + 1]);
-        unsupported(m, "fcntl", "ioctl", "flock", "lockf");
-        return m;
-    }
-
-    /**
-     * The {@code resource} shell, used only without kernel descriptors ({@code PYJVM_POSIX_FDS=nio}); otherwise the module is
-     * {@link PosixResourceModule}. It returns no made-up values: every function raises {@code NotImplementedError}.
-     */
-    static PyModule resource() {
-        PyModule m = module("resource");
-        Object[] c = {"RLIMIT_CPU", 0L, "RLIMIT_FSIZE", 1L, "RLIMIT_DATA", 2L, "RLIMIT_STACK", 3L, "RLIMIT_CORE", 4L, "RLIMIT_NOFILE", 7L,
-            "RLIMIT_AS", 9L, "RLIM_INFINITY", -1L, "RUSAGE_SELF", 0L, "RUSAGE_CHILDREN", -1L};
-        for (int i = 0; i < c.length; i += 2) m.attrs.put((String) c[i], c[i + 1]);
-        unsupported(m, "getrlimit", "setrlimit", "getpagesize", "getrusage");
-        m.attrs.put("error", PyRuntime.builtinType("OSError"));
-        return m;
     }
 
     /**
@@ -99,21 +60,5 @@ final class StubModules {
 
     public static Object sockInit(Object self, Object family, Object type, Object proto, Object fileno) {
         throw new PyException("OSError", "sockets are not supported by pyJVM");
-    }
-
-    static PyModule pwd() {
-        PyModule m = module("pwd");
-        NativeTypes.fn(m, "getpwuid", (a, k) -> { throw new PyException("KeyError", "getpwuid(): uid not found"); });
-        NativeTypes.fn(m, "getpwnam", (a, k) -> { throw new PyException("KeyError", "getpwnam(): name not found"); });
-        unsupported(m, "getpwall");
-        return m;
-    }
-
-    static PyModule grp() {
-        PyModule m = module("grp");
-        NativeTypes.fn(m, "getgrgid", (a, k) -> { throw new PyException("KeyError", "getgrgid(): gid not found"); });
-        NativeTypes.fn(m, "getgrnam", (a, k) -> { throw new PyException("KeyError", "getgrnam(): name not found"); });
-        unsupported(m, "getgrall");
-        return m;
     }
 }

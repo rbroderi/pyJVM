@@ -5,8 +5,6 @@ module here. Every test runs pyJVM on a small script; where it says so the outpu
 SAFETY (n2_plan 2.3): no terminal, no resource limit, no lock and no signal is touched by the tests of this ticket."""
 from __future__ import annotations
 
-import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -16,8 +14,6 @@ import pytest
 
 from pyjvm315.cli import build_runtime
 from pyjvm315.conformance import compare_file
-from pyjvm315.driver import compile_file
-from pyjvm315.hostver import reference_stdlib, reference_version
 from pyjvm315.selfhost import build_selfhosted
 
 pytestmark = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="the N2 libc modules are Linux-only")
@@ -36,7 +32,6 @@ def _compare(kit, tmp_path: Path, monkeypatch, script: str) -> None:
     runtime, selfhosted = kit
     main = tmp_path / "main.py"
     main.write_text(script, encoding="utf-8")
-    monkeypatch.delenv("PYJVM_POSIX_FDS", raising=False)
     # compare_file starts CPython and the JVM without a timeout: give every subprocess of this test one
     real_run = subprocess.run
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: real_run(*a, **{"timeout": 900, **k}))
@@ -180,38 +175,11 @@ def test_resource_high_limits_read_unsigned(jvm_kit, tmp_path, monkeypatch):
     _compare(jvm_kit, tmp_path, monkeypatch, RESOURCE_HIGH_LIMITS)
 
 
-def test_resource_nio_rollback_raises_not_implemented(jvm_kit, tmp_path):
-    """(a) Under PYJVM_POSIX_FDS=nio the shell stays importable but returns no made-up values."""
-    runtime, selfhosted = jvm_kit
-    main = tmp_path / "main.py"
-    main.write_text(
-        "import resource\n"
-        "for f, a in ((resource.getrlimit, (0,)), (resource.setrlimit, (0, (1, 1))), (resource.getpagesize, ()), (resource.getrusage, (0,))):\n"
-        "    try:\n        f(*a)\n    except NotImplementedError as e:\n        print('NotImplementedError', e)\n",
-        encoding="utf-8")
-    out = tmp_path / "out"
-    compile_file(main, out, "ConformanceMain")
-    shutil.copytree(runtime / "pyjvm315", out / "pyjvm315", dirs_exist_ok=True)
-    env = os.environ.copy()
-    env["PYJVM_POSIX_FDS"] = "nio"
-    env["PYJVM_LANG_VERSION"] = "%d.%d" % reference_version(sys.executable)
-    env["PYJVM_STDLIB"] = os.environ.get("PYJVM_STDLIB") or reference_stdlib(sys.executable)
-    env.setdefault("PYTHONIOENCODING", "utf-8")
-    cmd = ["java", "--enable-native-access=ALL-UNNAMED", "-Xss64m", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8",
-           "-cp", str(out) + os.pathsep + str(selfhosted), "ConformanceMain"]
-    proc = subprocess.run(cmd, cwd=tmp_path, capture_output=True, encoding="utf-8", errors="replace", env=env, timeout=600)
-    assert proc.returncode == 0, proc.stderr
-    assert proc.stdout.splitlines() == [
-        "NotImplementedError resource.getrlimit is not supported by pyJVM",
-        "NotImplementedError resource.setrlimit is not supported by pyJVM",
-        "NotImplementedError resource.getpagesize is not supported by pyJVM",
-        "NotImplementedError resource.getrusage is not supported by pyJVM",
-    ]
 # ---- ticket 3: pwd and grp (PosixAccounts) ---------------------------------------------------------------------------
 
 
 def _accounts_run(kit, main: Path, script: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
-    """Run ``script`` under pyJVM with ``env`` added (PYJVM_POSIX_FDS dropped unless ``env`` sets it); stdout is returned."""
+    """Run ``script`` under pyJVM with ``env`` added; stdout is returned."""
     import os
     import shutil
 
@@ -224,7 +192,6 @@ def _accounts_run(kit, main: Path, script: str, env: dict[str, str]) -> subproce
     compile_file(main, out, "ConformanceMain")
     shutil.copytree(runtime / "pyjvm315", out / "pyjvm315", dirs_exist_ok=True)
     full = os.environ.copy()
-    full.pop("PYJVM_POSIX_FDS", None)
     full.update(env)
     full["PYJVM_LANG_VERSION"] = "%d.%d" % reference_version(sys.executable)
     full["PYJVM_STDLIB"] = os.environ.get("PYJVM_STDLIB") or reference_stdlib(sys.executable)
@@ -284,17 +251,6 @@ def test_account_enumeration_from_threads(jvm_kit, tmp_path):
     assert proc.stdout == "[] True True False\n"
 
 
-def test_account_enumeration_not_implemented_under_nio(jvm_kit, tmp_path):
-    """Under PYJVM_POSIX_FDS=nio the shells stay, but getpwall/getgrall no longer return an empty list."""
-    script = ('import grp, pwd\n'
-              'for f in (pwd.getpwall, grp.getgrall):\n'
-              '    try:\n        f()\n    except NotImplementedError as e:\n        print("NotImplementedError", e.args)\n')
-    proc = _accounts_run(jvm_kit, tmp_path / "main.py", script, {"PYJVM_POSIX_FDS": "nio"})
-    assert proc.returncode == 0, proc.stderr
-    assert proc.stdout == ("NotImplementedError ('pwd.getpwall is not supported by pyJVM',)\n"
-                           "NotImplementedError ('grp.getgrall is not supported by pyJVM',)\n")
-
-
 # ---- N2 ticket 4: fcntl (fcntl, flock, lockf) and the lock-wait rule -------------------------------------------------
 # SAFETY (n2_plan 2.3 C, D): locks only on temporary files the scripts create; every waiter has a holder that releases
 # within two seconds (the flock holder keeps its lock 2 s, so the 0.1 s timer and its handler always fire first, even
@@ -303,7 +259,7 @@ def test_account_enumeration_not_implemented_under_nio(jvm_kit, tmp_path):
 # close on stderr, as in test_posix_fds).
 
 def _t4_pyjvm(kit, main: Path, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
-    """``main`` compiled and run under pyJVM with ``env`` added (an inherited PYJVM_POSIX_FDS is dropped first)."""
+    """``main`` compiled and run under pyJVM with ``env`` added."""
     import os
     import shutil
 
@@ -315,7 +271,6 @@ def _t4_pyjvm(kit, main: Path, env: dict[str, str]) -> subprocess.CompletedProce
     compile_file(main, out, "ConformanceMain")
     shutil.copytree(runtime / "pyjvm315", out / "pyjvm315", dirs_exist_ok=True)
     full = os.environ.copy()
-    full.pop("PYJVM_POSIX_FDS", None)
     full.update(env)
     full["PYJVM_LANG_VERSION"] = "%d.%d" % reference_version(sys.executable)
     full["PYJVM_STDLIB"] = os.environ.get("PYJVM_STDLIB") or reference_stdlib(sys.executable)
@@ -568,16 +523,6 @@ def test_fcntl_buffer_subclass_with_index(jvm_kit, tmp_path, monkeypatch):
     _compare(jvm_kit, tmp_path, monkeypatch, T4_INDEX_SUBCLASSES)
 
 
-def test_fcntl_nio_mode_is_a_shell(jvm_kit, tmp_path):
-    """Under PYJVM_POSIX_FDS=nio the module stays the StubModules shell: import works, fcntl.fcntl is unsupported."""
-    main = tmp_path / "main.py"
-    main.write_text('import fcntl\ntry:\n    fcntl.fcntl(5, fcntl.F_GETFD)\nexcept NotImplementedError as e:\n'
-                    '    print("NotImplementedError", e)\nprint(fcntl.LOCK_EX)\n', encoding="utf-8")
-    proc = _t4_pyjvm(jvm_kit, main, {"PYJVM_POSIX_FDS": "nio"})
-    assert proc.returncode == 0, proc.stderr
-    assert proc.stdout == "NotImplementedError fcntl.fcntl is not supported by pyJVM\n2\n"
-
-
 # ---- ticket 6: the os pty functions (PosixOsTty) ---------------------------------------------------------------------
 # SAFETY (n2_plan 2.3 A): every terminal call is on a pty the script opened itself; the JVM runs in its own session
 # (start_new_session=True: it is the session leader, the case that matters for O_NOCTTY), stdin /dev/null, under a timeout.
@@ -596,7 +541,6 @@ def _pty_run(kit, main: Path, script: str, java_options: str = "") -> subprocess
     compile_file(main, out, "ConformanceMain")
     shutil.copytree(runtime / "pyjvm315", out / "pyjvm315", dirs_exist_ok=True)
     full = os.environ.copy()
-    full.pop("PYJVM_POSIX_FDS", None)
     if java_options:
         full["JAVA_TOOL_OPTIONS"] = java_options
     full["PYJVM_LANG_VERSION"] = "%d.%d" % reference_version(sys.executable)
@@ -920,15 +864,6 @@ def test_termios_error_class_and_check_order(jvm_kit, tmp_path):
     """termios.error is not an OSError (args (errno, text)); tcsetattr and tcsetwinsize check in CPython's order."""
     out = _t7_same_stdout(jvm_kit, tmp_path, TERMIOS_ERRORS)
     assert out.startswith("(<class 'Exception'>, <class 'BaseException'>, <class 'object'>) termios error\n")
-
-
-def test_termios_nio_mode_has_no_module(jvm_kit, tmp_path):
-    """(a) Under PYJVM_POSIX_FDS=nio `import termios` raises ModuleNotFoundError (the module needs kernel descriptors)."""
-    main = tmp_path / "main.py"
-    main.write_text('try:\n    import termios\nexcept ModuleNotFoundError as e:\n    print(type(e).__name__, e)\n', encoding="utf-8")
-    proc = _t4_pyjvm(jvm_kit, main, {"PYJVM_POSIX_FDS": "nio"})
-    assert proc.returncode == 0, proc.stderr
-    assert proc.stdout == "ModuleNotFoundError No module named 'termios'\n"
 
 
 TERMIOS_BOOL_FD = '''

@@ -237,10 +237,12 @@ with kernel descriptors: `pipe`, `pipe2`, `dup2`, `pread`, `pwrite`, `closerange
 messages stay English whatever locale the JVM launcher set). They are never initialised on Windows. The plan, the
 measurements and the per-ticket results are in `work/n0_plan.md`, `work/n0/` and `HANDOFF.md`.
 
-`IoFd` keeps its old static API and dispatches to `PosixFds` when `IoFd.KERNEL` is true. `KERNEL` is true on POSIX unless
-the environment variable `PYJVM_POSIX_FDS` is `nio` (the rollback to the older `FileChannel` table; Windows never reads
-the variable). In `nio` mode the functions that need real descriptors are absent (`hasattr(os, "pipe")` is false), as
-before. The host (Linux x86-64 glibc) is checked once, when the kernel layer is first used. Path based calls other than
+`IoFd` keeps its old static API and dispatches to `PosixFds` when `IoFd.KERNEL` is true, which is the case on every
+POSIX host (`KERNEL = !ImportSupport.WINDOWS`); Windows keeps the `FileChannel`/HANDLE table. The environment variable
+`PYJVM_POSIX_FDS=nio` (a rollback to the older `FileChannel` table on POSIX) existed until N0 ticket 14 removed it,
+together with the java.nio-only POSIX code it selected (the `/proc` parsing of `umask`, `isatty`, `fstat` and path
+`stat`, the `FileChannel` `fchmod`, the old `select`/`poll` emulation, the `StubModules` shells of `_posixsubprocess`,
+`fcntl`, `resource`, `pwd` and `grp`). The host (Linux x86-64 glibc) is checked once, when the kernel layer is first used. Path based calls other than
 `os.stat`/`lstat`/`DirEntry.stat` (`listdir`, `rename`, `mkdir`, ...) still go through java.nio.
 
 **FFM conventions.** Every handle is built by `PosixNative.fn` and captures `errno` (`captureCallState("errno")`); only
@@ -302,8 +304,7 @@ handler runs between a system call and the copy-out of its result, so a handler 
 - an inherited `SIGINT` set to `SIG_IGN` (a background job of a non-interactive shell) is kept, as in CPython; in that
   case a later `signal.signal(SIGINT, handler)` updates `getsignal` but HotSpot never installs an OS handler, so a real
   Ctrl-C or an outside `kill -INT` does not run the handler (signals raised inside the process, such as
-  `os.kill(os.getpid(), ...)` and `raise_signal`, do). The `nio` rollback installs `default_int_handler` over the
-  inherited `SIG_IGN`;
+  `os.kill(os.getpid(), ...)` and `raise_signal`, do);
 - there is no `fork`; processes are created with `posix_spawn` (see "Processes" below).
 
 **Non-blocking descriptors and re-entrancy in `_io`.** With real descriptors `os.set_blocking(fd, False)` and
@@ -322,9 +323,10 @@ for this; every `posix_spawn` of N1 adds a chdir file action for the emulated di
 
 ### Processes (N1: `posix_spawn`, the wait family, `kill`, `subprocess`)
 
-Everything in this subsection exists only with kernel descriptors on POSIX (`IoFd.KERNEL`; Linux x86-64, glibc 2.34 or
-later, checked when `PosixSpawn` is first used). Under `PYJVM_POSIX_FDS=nio` the old state remains: `_posixsubprocess`
-is the importable shell of `StubModules` and `os.waitpid`/`os.wait` raise `ChildProcessError`. Windows never loads these
+Everything in this subsection exists only on POSIX (Linux x86-64, glibc 2.34 or
+later, checked when `PosixSpawn` is first used); there is no `nio` fallback any more (N0 ticket 14 removed it, and with it
+the `_posixsubprocess` shell and the `ChildProcessError` stubs of `os.wait`; `os.waitpid` is that stub on Windows only).
+Windows never loads these
 classes (`tests/test_import_runtime.py::test_windows_never_loads_posix_ffm`); its `subprocess` is
 `_winapi.CreateProcess`. The classes: `PosixProc` (FFM for `waitpid`, `waitid`, `wait4`, `kill`, `killpg`, `getpgid`,
 `getsid`, `setpgid`, `sysconf`, `confstr`, `pidfd_open` through `syscall(434)`, `faccessat`; the blocking-wait rule),
@@ -573,11 +575,10 @@ factory for `pwd.struct_passwd`, `grp.struct_group`, `resource.struct_rusage` an
 construction from a sequence, pickling and copying, but has no `__replace__`, and the class is sealed, so assigning a
 class attribute (`pwd.struct_passwd.x = 1`) raises `TypeError` where CPython allows it.
 
-**`PYJVM_POSIX_FDS=nio`.** The `fcntl`, `resource`, `pwd` and `grp` shells in `StubModules` remain for this mode only
-(N0 ticket 14 removes both); they no longer return made-up values: every `resource` function and `getpwall`/`getgrall`
-raise `NotImplementedError`, the `pwd`/`grp` lookups raise `KeyError`. `termios` does not exist in `nio` mode
-(`ModuleNotFoundError`), and the `os` pty functions are absent. The `_socket` shell is the one that still returns made-up
-values (`gethostname()` is `"localhost"`, the default-timeout functions do nothing) until N3.
+**`PYJVM_POSIX_FDS=nio` (removed).** N0 ticket 14 removed the switch and with it the `StubModules` shells of `fcntl`,
+`resource`, `pwd`, `grp` and `_posixsubprocess`; `termios` and the `os` pty functions are always present on POSIX. The
+`_socket` shell is the one `StubModules` shell left and the one that still returns made-up values (`gethostname()` is
+`"localhost"`, the default-timeout functions do nothing) until N3.
 
 **Standard-library paths that changed.** With the real modules present, stdlib code that probes for them now takes its
 real path instead of a fallback: `getpass` has `unix_getpass` (termios) rather than only `fallback_getpass`;
@@ -660,7 +661,7 @@ Supporting runtime work: `time.struct_time`, `gmtime`/`localtime`/`mktime`/`strf
 `strptime` through `_strptime`), `os.scandir` as a context-manager iterator, `sys.modules['__main__']`, assignable
 `tb_next`, `f_globals` of traceback frames, exception matching by class identity (same-named classes in different
 modules no longer clash), importable shells of `_posixsubprocess`, `fcntl`, `pwd`, `grp` (every operation raised when
-this was written; they are real on Linux since N1/N2 and remain shells only under `PYJVM_POSIX_FDS=nio`), and the
+this was written; they are real on Linux since N1/N2; the shells were removed with the `PYJVM_POSIX_FDS=nio` switch in N0 ticket 14), and the
 wait-status helpers of `os`.
 
 ### Running a CPython test module
@@ -687,8 +688,8 @@ time (stdlib modules are compiled at run time by the self-hosted compiler); late
   (`delattr` of a magic method on the mock type) and configuring a magic method through `mm.__getitem__.return_value`.
 - `_typing` is built from embedded Python source (`TypingSource.java`) and shares the runtime's own `Generic` (the
   implicit base of PEP 695 classes), so the pure-Python `typing` imports on the 3.13 and 3.15 lanes. On Linux `_socket` is
-  the only import-only shell left; `fcntl`, `pwd`, `grp`, `resource` and `_posixsubprocess` are shells only under
-  `PYJVM_POSIX_FDS=nio` (real since N1 and N2, see "POSIX native layer").
+  the only import-only shell left; `fcntl`, `pwd`, `grp`, `resource` and `_posixsubprocess` are real since N1 and N2 (see
+  "POSIX native layer"; the `PYJVM_POSIX_FDS=nio` switch that kept their shells was removed in N0 ticket 14).
 - No `faulthandler` and no real sockets (`_socket` is a shell on POSIX until N3). `fcntl`, `termios`, `pwd`, `grp`,
   `resource`, subprocess spawning and `os.waitpid` are real on Linux, but tests that spawn interpreters
   (`script_helper`) still cannot run, because `sys.executable` is the string `"pyjvm"` (see "Processes").

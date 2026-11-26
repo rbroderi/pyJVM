@@ -201,38 +201,7 @@ public final class PosixModule {
     static Object stat(String path, boolean follow) {
         IoUtil.syncAll();
         if (ImportSupport.WINDOWS) return WindowsNtModule.stat(path, follow);
-        if (IoFd.KERNEL) return PosixFds.statPath(follow ? "stat" : "lstat", path, follow);
-        Path p = resolve(path);
-        try {
-            LinkOption[] opts = follow ? new LinkOption[0] : new LinkOption[]{LinkOption.NOFOLLOW_LINKS};
-            Map<String,Object> a;
-            try { a = Files.readAttributes(p, "unix:*", opts); }
-            catch (UnsupportedOperationException | IllegalArgumentException e) { a = null; }
-            PyInstance r = new PyInstance(statResult);
-            long mode, ino, dev, nlink, uid, gid, size;
-            long[] at = new long[3];
-            if (a != null) {
-                mode = ((Number) a.get("mode")).longValue(); ino = ((Number) a.get("ino")).longValue();
-                dev = ((Number) a.get("dev")).longValue(); nlink = ((Number) a.get("nlink")).longValue();
-                uid = ((Number) a.get("uid")).longValue(); gid = ((Number) a.get("gid")).longValue();
-                size = ((Number) a.get("size")).longValue();
-                at[0] = ns((java.nio.file.attribute.FileTime) a.get("lastAccessTime"));
-                at[1] = ns((java.nio.file.attribute.FileTime) a.get("lastModifiedTime"));
-                at[2] = ns((java.nio.file.attribute.FileTime) a.get("ctime"));
-                put(r, "st_rdev", a.get("rdev") instanceof Number rd ? rd.longValue() : 0L);
-            } else {
-                java.nio.file.attribute.BasicFileAttributes b = Files.readAttributes(p, java.nio.file.attribute.BasicFileAttributes.class, opts);
-                mode = (b.isDirectory() ? 0040000L : b.isSymbolicLink() ? 0120000L : 0100000L) | 0644;
-                ino = 0; dev = 0; nlink = 1; uid = 0; gid = 0; size = b.size();
-                at[0] = ns(b.lastAccessTime()); at[1] = ns(b.lastModifiedTime()); at[2] = ns(b.creationTime());
-                put(r, "st_rdev", 0L);
-            }
-            fill(r, mode, ino, dev, nlink, uid, gid, size, at);
-            put(r, "st_blksize", 4096L); put(r, "st_blocks", (size + 511) / 512);
-            return r;
-        } catch (IOException e) {
-            throw osError(e, path);
-        }
+        return PosixFds.statPath(follow ? "stat" : "lstat", path, follow);
     }
 
     static PyInstance newStatResult() { return new PyInstance(statResult); }
@@ -246,8 +215,6 @@ public final class PosixModule {
         String[] tn = {"st_atime", "st_mtime", "st_ctime"};
         for (int i = 0; i < 3; i++) { put(r, tn[i], at[i] / 1e9); put(r, tn[i] + "_ns", at[i]); }
     }
-
-    private static long ns(java.nio.file.attribute.FileTime t) { return t.to(java.util.concurrent.TimeUnit.NANOSECONDS); }
 
     static void put(PyInstance r, String name, Object value) { r.fields.put(name, value); }
 

@@ -18,8 +18,8 @@ import java.util.Map;
 
 /**
  * The {@code resource} module over kernel calls ({@code getrlimit}, {@code setrlimit}, {@code prlimit}, {@code getrusage},
- * {@code sysconf(_SC_PAGESIZE)}); N2 plan 1.7, 3.6, 3.8. Reached only through {@code ImportSupport} behind
- * {@code IoFd.KERNEL}. The limits are those of the JVM process: nothing here guards them (CPython semantics), see the
+ * {@code sysconf(_SC_PAGESIZE)}); N2 plan 1.7, 3.6, 3.8. Reached only through {@code ImportSupport}
+ * (a POSIX-only module). The limits are those of the JVM process: nothing here guards them (CPython semantics), see the
  * safety rules of the tests (plan 2.3 B).
  *
  * <p>Lane rules (3.8): on 3.13/3.14 {@code RLIM_INFINITY} is {@code -1} (only infinity is reported negative; every

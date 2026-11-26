@@ -2,7 +2,7 @@
 # select.select (select(2)) and select.poll (poll(2)) on kernel descriptors: readiness of pipes (data, hangup, write end
 # whose reader is gone), closed descriptors, the 1024 limit, timeouts (sleeping, returning early, not shortened by a
 # signal handler that returns, interrupted by one that raises), poll registration order, masks and their per-lane
-# errors, objects with fileno(). POSIX only (kernel descriptors; PYJVM_POSIX_FDS=nio has no pipe).
+# errors, objects with fileno(). POSIX only.
 import os
 import select
 import signal

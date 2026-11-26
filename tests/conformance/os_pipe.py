@@ -4,7 +4,7 @@ import os
 import stat
 
 # os.pipe / os.dup2 and the descriptor layer around them. The Windows branch also covers the msvcrt / _winapi handle
-# bridge; the POSIX branch needs kernel descriptors (PYJVM_POSIX_FDS=nio has no pipe and fails by design).
+# bridge; the POSIX branch runs on kernel descriptors.
 print(os.name, hasattr(os, "dup"))
 
 if os.name == "nt":

@@ -2,7 +2,7 @@
 # Signals around blocking descriptor I/O on the main thread (PEP 475): a handler runs while os.read waits on a pipe, a
 # handler that raises interrupts a read or a write before anything was transferred, a handler that returns lets the call
 # go on, signal.set_wakeup_fd, and a handler re-entering a BufferedWriter.
-# POSIX only (kernel descriptors; PYJVM_POSIX_FDS=nio has no pipe).
+# POSIX only.
 import io
 import os
 import signal

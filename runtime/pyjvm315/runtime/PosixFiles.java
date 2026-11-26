@@ -22,10 +22,9 @@ import java.util.stream.Stream;
 
 /**
  * The part of {@code posix} beyond importlib's needs: file descriptors (through {@link IoFd}: kernel descriptors on
- * POSIX, FileChannel-backed entries on Windows and under {@code PYJVM_POSIX_FDS=nio}), directory and file
- * manipulation, {@code scandir}, process identity and the {@code os.O_*} / {@code F_OK} constants, and on Windows and
- * under {@code PYJVM_POSIX_FDS=nio} placeholder {@code waitpid}/{@code wait} (raising {@code ChildProcessError}) and the
- * {@code W*} macros. Ownership changes, symbolic-link creation and terminal control are left out here (so os.py's {@code _exists(...)} probes report them as absent, as on a platform
+ * POSIX, FileChannel-backed entries on Windows), directory and file manipulation, {@code scandir}, process
+ * identity and the {@code os.O_*} / {@code F_OK} constants, and a placeholder {@code waitpid} (raising
+ * {@code ChildProcessError}) that only Windows keeps. Ownership changes, symbolic-link creation and terminal control are left out here (so os.py's {@code _exists(...)} probes report them as absent, as on a platform
  * without them). With kernel descriptors on POSIX, {@code PosixOsProc} (installed at the end of
  * {@code PosixOsFds.install}) registers over these: {@code posix_spawn[p]}, the wait family, {@code kill}/{@code killpg},
  * process groups, {@code sysconf}/{@code confstr}, {@code pidfd_open}, {@code system}; {@code fork}, {@code exec*} and
@@ -41,23 +40,9 @@ final class PosixFiles {
         for (Object[] c : new Object[][]{{"O_RDONLY", 0L}, {"O_WRONLY", 1L}, {"O_RDWR", 2L}, {"O_CREAT", 0100L}, {"O_EXCL", 0200L},
                 {"O_NOCTTY", 0400L}, {"O_TRUNC", 01000L}, {"O_APPEND", 02000L}, {"O_NONBLOCK", 04000L}, {"O_DIRECTORY", 0200000L},
                 {"O_NOFOLLOW", 0400000L}, {"O_CLOEXEC", 02000000L}, {"O_SYNC", 04010000L}, {"O_DSYNC", 010000L}, {"O_NDELAY", 04000L},
-                {"SEEK_SET", 0L}, {"SEEK_CUR", 1L}, {"SEEK_END", 2L}, {"EX_OK", 0L}, {"WNOHANG", 1L}})
+                {"SEEK_SET", 0L}, {"SEEK_CUR", 1L}, {"SEEK_END", 2L}, {"EX_OK", 0L}})
             m.attrs.put((String) c[0], c[1]);
         fn(m, "waitpid", (a, k) -> { throw new PyException("ChildProcessError", "[Errno 10] No child processes"); });
-        fn(m, "wait", (a, k) -> { throw new PyException("ChildProcessError", "[Errno 10] No child processes"); });
-        fn(m, "WIFEXITED", (a, k) -> (IoUtil.asLong(a.get(0)) & 0x7f) == 0);
-        fn(m, "WEXITSTATUS", (a, k) -> (IoUtil.asLong(a.get(0)) >> 8) & 0xff);
-        fn(m, "WIFSIGNALED", (a, k) -> { long s = IoUtil.asLong(a.get(0)) & 0x7f; return s != 0 && s != 0x7f; });
-        fn(m, "WTERMSIG", (a, k) -> IoUtil.asLong(a.get(0)) & 0x7f);
-        fn(m, "WIFSTOPPED", (a, k) -> (IoUtil.asLong(a.get(0)) & 0xff) == 0x7f);
-        fn(m, "WSTOPSIG", (a, k) -> (IoUtil.asLong(a.get(0)) >> 8) & 0xff);
-        fn(m, "WIFCONTINUED", (a, k) -> IoUtil.asLong(a.get(0)) == 0xffff);
-        fn(m, "waitstatus_to_exitcode", (a, k) -> {
-            long st = IoUtil.asLong(a.get(0)), sig = st & 0x7f;
-            if (sig == 0) return (st >> 8) & 0xff;
-            if (sig == 0x7f) throw new PyException("ValueError", "invalid wait status: " + st);
-            return -sig;
-        });
         m.attrs.put("_have_functions", new ArrayList<Object>());
         fn(m, "_exit", (a, k) -> { IoFd.flushProcessStreams(); Runtime.getRuntime().halt((int) IoUtil.asLong(a.get(0))); return null; });
         fn(m, "open", (a, k) -> open(a, k));
@@ -85,8 +70,6 @@ final class PosixFiles {
         fn(m, "symlink", (a, k) -> link(a, true));
         fn(m, "readlink", (a, k) -> readlink(a.get(0)));
         fn(m, "chmod", (a, k) -> chmod(PosixModule.pathString(a.get(0)), IoUtil.asLong(a.get(1))));
-        fn(m, "fchmod", (a, k) -> fchmod(a, k));
-        fn(m, "get_terminal_size", (a, k) -> { throw PosixModule.osError("OSError", 25, "Inappropriate ioctl for device", null); });
         fn(m, "mkdir", (a, k) -> mkdir(PosixModule.pathString(a.get(0))));
         fn(m, "rmdir", (a, k) -> delete(PosixModule.pathString(a.get(0)), true));
         fn(m, "unlink", (a, k) -> delete(PosixModule.pathString(a.get(0)), false));
@@ -95,7 +78,6 @@ final class PosixFiles {
         fn(m, "replace", (a, k) -> move(a, true));
         fn(m, "access", (a, k) -> access(PosixModule.pathString(a.get(0)), ((Number) a.get(1)).intValue()));
         fn(m, "getppid", (a, k) -> ProcessHandle.current().parent().map(ProcessHandle::pid).orElse(0L));
-        for (String id : new String[]{"getuid", "geteuid", "getgid", "getegid"}) fn(m, id, (a, k) -> unixId(id.endsWith("uid") ? "uid" : "gid"));
         fn(m, "urandom", (a, k) -> { byte[] b = new byte[(int) ((Number) a.get(0)).longValue()]; new SecureRandom().nextBytes(b); return new PyBytes(b); });
         fn(m, "cpu_count", (a, k) -> (long) Runtime.getRuntime().availableProcessors());
         fn(m, "device_encoding", (a, k) -> null);
@@ -161,7 +143,7 @@ final class PosixFiles {
 
     private static Object fstat(long fd) {
         IoFd.Fd f = IoFd.get(fd);
-        if (f.std >= 0) return ImportSupport.WINDOWS ? WindowsNtModule.fstatStd(f.std) : PosixModule.stat("/proc/self/fd/" + f.std, true);
+        if (f.std >= 0) return WindowsNtModule.fstatStd(f.std);
         if (f.nativeIo) return WindowsNtModule.fstatHandle(f.handle);
         Object st = PosixModule.stat(f.path, true);
         if (f.ch != null) PosixModule.setSize(st, IoFd.size(fd));
@@ -238,27 +220,7 @@ final class PosixFiles {
         catch (IOException e) { throw PosixModule.osError(e, path); }
     }
 
-    /**
-     * fchmod (Windows and {@code PYJVM_POSIX_FDS=nio} only; kernel mode registers its own, {@link PosixOsFds}).
-     * IoFd descriptors are FileChannels, not OS descriptors, so only the process streams (0-2, real descriptors)
-     * go to libc fchmod; the others change the mode of the path the descriptor was opened with, but only if that path
-     * still names the same file (BasicFileAttributes.fileKey, dev+inode, recorded at open). Known divergence from
-     * fchmod: if the file was renamed or unlinked, or the name now belongs to another file, nothing is changed and
-     * OSError(ENOENT) (path gone) or OSError(ESTALE) (different file, or no identity available) is raised, where a real
-     * fchmod would still act on the open file.
-     */
-    private static Object fchmod(List<Object> a, Map<Object,Object> k) {
-        checkFchmodArgs(a, k);
-        long fd = fd(a.get(0)), mode = IoUtil.asLong(a.get(1));
-        IoFd.Fd f = IoFd.get(fd);
-        if (f.std >= 0) { PosixNative.fchmod((int) fd, (int) mode); return null; }
-        java.nio.file.Path p = PosixModule.resolve(f.path);
-        if (!java.nio.file.Files.exists(p)) throw PosixModule.osError("FileNotFoundError", 2, PosixModule.strerror(2), null);
-        Object now = IoFd.fileKey(p);
-        if (f.key == null || !f.key.equals(now)) throw PosixModule.osError("OSError", 116, "Stale file handle", null);
-        return chmod(f.path, mode);
-    }
-
+    /** The argument check of {@code fchmod}, shared by {@link PosixOsFds} and {@link WindowsNtModule}. */
     static void checkFchmodArgs(List<Object> a, Map<Object,Object> k) {
         if (!k.isEmpty()) throw new PyException("TypeError", "fchmod() takes no keyword arguments");
         if (a.size() != 2) throw new PyException("TypeError", "fchmod expected 2 arguments, got " + a.size());
@@ -315,11 +277,6 @@ final class PosixFiles {
         byte[] b = ((PyBytes) fsencode(o)).data;
         for (byte x : b) if (x == 0) throw new PyException("ValueError", "embedded null byte");
         return b;
-    }
-
-    private static Object unixId(String which) {
-        try { return ((Number) Files.getAttribute(PosixModule.resolve("/proc/self"), "unix:" + which)).longValue(); }
-        catch (IOException | RuntimeException e) { return 0L; }
     }
 
     // ---- scandir ---------------------------------------------------------------------------------

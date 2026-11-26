@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The {@code posix} functions that work on kernel descriptors ({@code IoFd.KERNEL}): registered over the shared
- * java.nio-era lambdas by {@code PosixFiles.install}, before {@code AuditEvents.install} wraps whatever is registered.
+ * The {@code posix} functions that work on kernel descriptors: registered over the shared
+ * lambdas (the ones Windows also uses) by {@code PosixFiles.install}, before {@code AuditEvents.install} wraps whatever is registered.
  * Never loaded on Windows.
  */
 final class PosixOsFds {

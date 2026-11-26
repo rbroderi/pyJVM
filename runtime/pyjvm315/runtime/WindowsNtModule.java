@@ -27,8 +27,7 @@ final class WindowsNtModule {
     private WindowsNtModule() {}
 
     /** What posix's shared part has that CPython's nt does not (os.py defines SEEK_* and fsencode/fsdecode itself). */
-    private static final String[] NOT_IN_NT = {"getuid", "geteuid", "getgid", "getegid", "fdatasync", "wait", "WIFEXITED",
-        "WEXITSTATUS", "WIFSIGNALED", "WTERMSIG", "WIFSTOPPED", "WSTOPSIG", "WIFCONTINUED", "WNOHANG", "O_NOCTTY", "O_NONBLOCK",
+    private static final String[] NOT_IN_NT = {"fdatasync", "O_NOCTTY", "O_NONBLOCK",
         "O_DIRECTORY", "O_NOFOLLOW", "O_CLOEXEC", "O_SYNC", "O_DSYNC", "O_NDELAY", "SEEK_SET", "SEEK_CUR", "SEEK_END",
         "fsencode", "fsdecode"};
 
