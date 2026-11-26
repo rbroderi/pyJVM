@@ -1,0 +1,22 @@
+posix
+_UnixSelectorEventLoop EpollSelector
+server 1 True True True
+_SelectorSocketTransport True 0 True
+6 b'HELLO\n'
+100001 b'XXXXXXXXXX'
+4 b'BYE\n'
+[b'CLIENT 0\n', b'CLIENT 1\n', b'CLIENT 2\n', b'CLIENT 3\n', b'CLIENT 4\n', b'CLIENT 5\n', b'CLIENT 6\n', b'CLIENT 7\n']
+closed False
+refused ConnectionRefusedError
+b'UNIX\n' True
+udp b'margatad' _SelectorDatagramTransport
+b'low level'
+4 b'into'
+b'reader' True False
+True False
+('127.0.0.1', 80) ('127.0.0.1', '80')
+signal SIGUSR1 True
+child b'got:line\n' 0
+timeout
+['s1', 'thread']
+done

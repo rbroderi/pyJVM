@@ -1,0 +1,133 @@
+--- external names / network resource in test_socket.py
+1125:    def testHostnameRes(self):
+1129:            ip = socket.gethostbyname(hostname)
+1135:            hname, aliases, ipaddrs = socket.gethostbyaddr(ip)
+1140:        fqhn = socket.getfqdn(ip)
+1144:    def test_host_resolution(self):
+1146:            self.assertEqual(socket.gethostbyname(addr), addr)
+1151:            self.assertIn(host, socket.gethostbyaddr(host)[2])
+1153:    def test_host_resolution_bad_address(self):
+1157:        # will break this test.  See https://bugs.python.org/issue42092 for a
+1163:        for addr in ['0.1.1.~1', '1+.1.1.1', '::1q', '::1::2',
+1166:                socket.gethostbyname(addr)
+1168:                socket.gethostbyaddr(addr)
+1170:    @unittest.skipUnless(hasattr(socket, 'sethostname'), "test needs socket.sethostname()")
+1172:    def test_sethostname(self):
+1175:            socket.sethostname('new')
+1185:            socket.sethostname(b'bar')
+1188:            socket.sethostname(oldhn)
+1298:    def testGetServBy(self):
+1572:            my_ip_addr = socket.gethostbyname(socket.gethostname())
+1713:                # see http://bugs.python.org/issue1282647
+1798:    def test_getaddrinfo_localized_error(self):
+1808:    def test_getaddrinfo_int_port_overflow(self):
+1856:    def test_getnameinfo(self):
+1858:        self.assertRaises(OSError, socket.getnameinfo, ('mail.python.org',0), 0)
+1862:    def test_idna(self):
+1865:        with socket_helper.transient_internet('python.org'):
+1866:            socket.gethostbyname('python.org')
+1869:        domain = 'испытание.pythontest.net'
+1870:        socket.gethostbyname(domain)
+1875:        # socket.gethostbyaddr('испытание.python.org')
+2017:    def test_getaddrinfo_ipv6_basic(self):
+2027:        self.assertEqual(socket.getfqdn(), socket.getfqdn("0.0.0.0"))
+2028:        self.assertEqual(socket.getfqdn(), socket.getfqdn("::"))
+2035:    def test_getaddrinfo_ipv6_scopeid_symbolic(self):
+2051:    def test_getaddrinfo_ipv6_scopeid_numeric(self):
+2069:    def test_getnameinfo_ipv6_scopeid_symbolic(self):
+2079:    def test_getnameinfo_ipv6_scopeid_numeric(self):
+--- same in test_socketserver test_httpservers test_selectors test_timeout
+test_httpservers.py:747:        url = f'/python.org/..%2f..%2f..%2f..%2f..%2f../%0a%0d/../{self.tempdir_name}/existing_directory'
+test_httpservers.py:748:        expected_location = f'{url}/'  # /python.org.../ single slash single prefix, trailing slash
+test_httpservers.py:756:        # //python.org... multi-slash prefix, no trailing slash
+test_httpservers.py:766:        # ///python.org... triple-slash prefix, no trailing slash
+test_selectors.py:185:        # modify(): http://bugs.python.org/issue30014
+test_timeout.py:20:    with socket_helper.transient_internet(host):
+test_timeout.py:143:        self.addr_remote = resolve_address('www.python.org.', 80)
+test_timeout.py:149:        # So, the following port on the pythontest.net host has been defined:
+test_timeout.py:150:        blackhole = resolve_address('pythontest.net', 56666)
+test_timeout.py:162:        whitehole = resolve_address('pythontest.net', 56667)
+test_timeout.py:215:        with socket_helper.transient_internet(self.addr_remote[0]):
+test_timeout.py:220:        with socket_helper.transient_internet(self.addr_remote[0]):
+test_timeout.py:274:    support.requires('network')
+--- asyncio
+test_asyncio/test_base_events.py
+test_asyncio/test_events.py
+test_asyncio/test_futures.py
+test_asyncio/test_futures2.py
+test_asyncio/test_sock_lowlevel.py
+test_asyncio/test_streams.py
+test_asyncio/test_tasks.py
+test_asyncio/test_windows_events.py
+test_asyncio/test_events.py:120:        transport.write(b'GET / HTTP/1.0\r\nHost: example.com\r\n\r\n')
+test_asyncio/test_events.py:1516:        #   https://bugs.python.org/issue47071
+test_asyncio/test_events.py:1517:        #   https://bugs.python.org/issue44743
+test_asyncio/test_base_events.py:1106:        coro = loop.create_connection(MyProto, 'example.com', 80, happy_eyeballs_delay=0.3)
+test_asyncio/test_base_events.py:1139:        coro = loop.create_connection(MyProto, 'example.com', 80, happy_eyeballs_delay=0.3)
+test_asyncio/test_base_events.py:1167:        transport.write(b'GET / HTTP/1.0\r\nHost: example.com\r\n\r\n')
+test_asyncio/test_base_events.py:1254:        coro = self.loop.create_connection(MyProto, 'example.com', 80)
+test_asyncio/test_base_events.py:1261:        coro = self.loop.create_connection(MyProto, 'example.com', 80, all_errors=True)
+test_asyncio/test_base_events.py:1355:                MyProto, 'example.com', 80, happy_eyeballs_delay=0.1)
+test_asyncio/test_base_events.py:1363:            MyProto, 'example.com', 80, sock=object())
+test_asyncio/test_base_events.py:1384:            MyProto, 'example.com', 80, ssl_handshake_timeout=1)
+test_asyncio/test_base_events.py:1440:        coro = self.loop.create_connection(MyProto, 'example.com', 80)
+test_asyncio/test_base_events.py:1455:        coro = self.loop.create_connection(MyProto, 'example.com', 80)
+test_asyncio/test_base_events.py:1459:        coro = self.loop.create_connection(MyProto, 'example.com', 80, all_errors=True)
+test_asyncio/test_base_events.py:1484:        coro = self.loop.create_connection(MyProto, 'example.com', 80)
+test_asyncio/test_base_events.py:1488:        coro = self.loop.create_connection(MyProto, 'example.com', 80, all_errors=True)
+test_asyncio/test_base_events.py:1505:            MyProto, 'example.com', 80, family=socket.AF_INET)
+test_asyncio/test_base_events.py:1510:            MyProto, 'example.com', 80, family=socket.AF_INET, all_errors=True)
+test_asyncio/test_base_events.py:1541:            MyProto, 'example.com', 80, family=socket.AF_INET,
+test_asyncio/test_base_events.py:1550:            MyProto, 'example.com', 80, family=socket.AF_INET,
+test_asyncio/test_base_events.py:1666:            if host == 'example.com':
+test_asyncio/test_base_events.py:1677:            MyProto, 'example.com', 80, family=socket.AF_INET,
+test_asyncio/test_base_events.py:1684:        # See http://bugs.python.org/issue27136, fallback to getaddrinfo when
+test_asyncio/test_base_events.py:1735:                MyProto, 'python.org', 80, ssl=True,
+test_asyncio/test_base_events.py:1743:            server_hostname='python.org',
+test_asyncio/test_base_events.py:1750:                MyProto, 'python.org', 80, ssl=True,
+test_asyncio/test_base_events.py:1766:                MyProto, 'python.org', 80, ssl=True,
+test_asyncio/test_base_events.py:1782:        coro = self.loop.create_connection(MyProto, 'python.org', 80,
+test_asyncio/test_base_events.py:1785:        coro = self.loop.create_connection(MyProto, 'python.org', 80,
+test_asyncio/test_base_events.py:1786:                                           server_hostname='python.org')
+--- HOST values
+12:HOST = "localhost"
+13:HOSTv4 = "127.0.0.1"
+14:HOSTv6 = "::1"
+--- alarm / kill users in test_socket
+test_socket.py:1880:            self.skipTest("signal.alarm and socket.socketpair required for this test")
+test_socket.py:1892:                # Just above the one second minimum for signal.alarm
+test_socket.py:1895:                signal.alarm(1)
+test_socket.py:1899:                signal.alarm(1)
+test_socket.py:1903:            signal.alarm(0)
+test_socket.py:5178:    # appropriate time value to use.  Use setitimer() if available.
+test_socket.py:5179:    if hasattr(signal, "setitimer"):
+test_socket.py:5183:            signal.setitimer(signal.ITIMER_REAL, seconds)
+test_socket.py:5189:            signal.alarm(seconds)
+test_socket.py:5195:@unittest.skipUnless(hasattr(signal, "alarm") or hasattr(signal, "setitimer"),
+test_socket.py:5196:                     "Don't have signal.alarm or signal.setitimer")
+test_socket.py:5239:@unittest.skipUnless(hasattr(signal, "alarm") or hasattr(signal, "setitimer"),
+test_socket.py:5240:                     "Don't have signal.alarm or signal.setitimer")
+test_socket.py:6188:                         'test needs signal.alarm()')
+test_socket.py:6191:        # platform that doesn't support signal.alarm() or os.kill(), though
+test_socket.py:6201:                signal.alarm(2)    # POSIX allows alarm to be up to 1 second early
+test_socket.py:6214:                signal.alarm(0)         # shut off alarm
+test_selectors.py:427:                         "signal.alarm() required for this test")
+test_selectors.py:444:            signal.alarm(1)
+test_selectors.py:454:            signal.alarm(0)
+test_selectors.py:457:                         "signal.alarm() required for this test")
+test_selectors.py:468:            signal.alarm(1)
+test_selectors.py:478:            signal.alarm(0)
+test_asyncio/test_unix_events.py:1278:            os.kill(process.pid, signal.SIGTERM)
+test_asyncio/test_events.py:610:        os.kill(os.getpid(), signal.SIGINT)
+test_asyncio/test_events.py:621:    @unittest.skipUnless(hasattr(signal, 'setitimer'),
+test_asyncio/test_events.py:622:                         'need signal.setitimer()')
+test_asyncio/test_events.py:634:        signal.setitimer(signal.ITIMER_REAL, 0.01, 0)  # Send SIGALRM once.
+test_asyncio/test_events.py:640:    @unittest.skipUnless(hasattr(signal, 'setitimer'),
+test_asyncio/test_events.py:641:                         'need signal.setitimer()')
+--- fd exhaustion / rlimit
+test_selectors.py:490:        # try to set the soft RLIMIT_NOFILE to the hard RLIMIT_NOFILE ceiling.
+test_selectors.py:491:        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+test_selectors.py:493:            resource.setrlimit(resource.RLIMIT_NOFILE, (hard, hard))
+test_selectors.py:494:            self.addCleanup(resource.setrlimit, resource.RLIMIT_NOFILE,
+test_selectors.py:510:                # too many FDs, skip - note that we should only catch EMFILE
+test_asyncio/test_base_events.py:2144:        sock.accept.side_effect = OSError(errno.EMFILE, 'Too many open files')

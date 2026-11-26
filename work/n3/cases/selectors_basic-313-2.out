@@ -1,0 +1,46 @@
+posix
+EpollSelector ['BaseSelector', 'DefaultSelector', 'EpollSelector', 'PollSelector', 'SelectSelector']
+EpollSelector SelectorKey True True 1 ra
+[('rwb', 2)]
+[('ra', 1), ('rwb', 2)]
+b'x'
+[] True
+[('rb', 1)] rb 2
+KeyError True
+ValueError Invalid events: 0
+KeyError unregister
+[('rb', 1)] b'y' b''
+[]
+['pipe', 'srv']
+0
+closed selector ValueError
+PollSelector SelectorKey True True 1 ra
+[('rwb', 2)]
+[('ra', 1), ('rwb', 2)]
+b'x'
+[] True
+[('rb', 1)] rb 2
+KeyError True
+ValueError Invalid events: 0
+KeyError unregister
+[('rb', 1)] b'y' b''
+[]
+['pipe', 'srv']
+0
+closed selector: no error
+SelectSelector SelectorKey True True 1 ra
+[('rwb', 2)]
+[('ra', 1), ('rwb', 2)]
+b'x'
+[] True
+[('rb', 1)] rb 2
+KeyError True
+ValueError Invalid events: 0
+KeyError unregister
+[('rb', 1)] b'y' b''
+[]
+['pipe', 'srv']
+0
+closed selector: no error
+True False
+done

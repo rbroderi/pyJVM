@@ -1,0 +1,639 @@
+VERSION (3, 14)
+== A creation
+2 1 0 None True False True
+<socket object, fd=N, family=2, type=1, proto=0> <socket.socket fd=N, family=2, type=1, proto=0, laddr=('0.0.0.0', 0)>
+nonblock type 1 0.0 False False
+family 999 !! OSError errno=97 args=(97, 'Address family not supported by protocol')
+type 999 !! OSError errno=22 args=(22, 'Invalid argument')
+proto 999 !! OSError errno=22 args=(22, 'Invalid argument')
+family str !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+family -1 -> (2, 1, 0, None)
+family 2**40 !! OverflowError errno=None args=('Python int too large to convert to C int',)
+family -5 !! OSError errno=97 args=(97, 'Address family not supported by protocol')
+kw -> (10, 2, None)
+5 args !! TypeError errno=None args=('socket() takes at most 4 arguments (5 given)',)
+bad kw !! TypeError errno=None args=("socket() got an unexpected keyword argument 'foo'",)
+fileno -1 !! ValueError errno=None args=('negative file descriptor',)
+fileno -5 !! ValueError errno=None args=('negative file descriptor',)
+fileno closed !! OSError errno=9 args=(9, 'Bad file descriptor')
+fileno pipe !! OSError errno=88 args=(88, 'Socket operation on non-socket')
+fileno pipe fam given !! OSError errno=88 args=(88, 'Socket operation on non-socket')
+fileno str !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+fileno float !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+fileno detect 10 2 17 False
+fileno explicit wins 2 1 6
+closed -1 <socket object, fd=-1, family=2, type=1, proto=0> 2 None
+close twice -> None
+recv after close !! OSError errno=9 args=(9, 'Bad file descriptor')
+getsockname after close !! OSError errno=9 args=(9, 'Bad file descriptor')
+detach closed -> -1
+detach True -1
+_socket.close bad !! OSError errno=9 args=(9, 'Bad file descriptor')
+_socket.close str !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+dup is int>2 -> True
+dup inheritable False
+dup bad !! OSError errno=9 args=(9, 'Bad file descriptor')
+subclass Sub 2
+init twice -> (None, 10)
+new without init -> (-1, 0, 0)
+bool/len/hash -> (True, False, True)
+setattr !! AttributeError errno=None args=("'_socket.socket' object has no attribute 'foo' and no __dict__ for setting new attributes",)
+set family !! AttributeError errno=None args=('readonly attribute',)
+enter -> False
+== B timeouts
+default -> None
+setdefaulttimeout 2 -> None
+  get -> 2.0
+setdefaulttimeout 1.5 -> None
+  get -> 1.5
+setdefaulttimeout True -> None
+  get -> 1.0
+setdefaulttimeout 0 -> None
+  get -> 0.0
+setdefaulttimeout -1 !! ValueError errno=None args=('Timeout value out of range',)
+  get -> 0.0
+setdefaulttimeout nan !! ValueError errno=None args=('Invalid value NaN (not a number)',)
+  get -> 0.0
+setdefaulttimeout inf !! OverflowError errno=None args=('timestamp out of range for C PyTime_t',)
+  get -> 0.0
+setdefaulttimeout 1e+300 !! OverflowError errno=None args=('timestamp out of range for C PyTime_t',)
+  get -> 0.0
+setdefaulttimeout 'x' !! TypeError errno=None args=("'str' object cannot be interpreted as an integer or float",)
+  get -> 0.0
+setdefaulttimeout None -> None
+  get -> None
+inherits default 1.25 True False 1.25
+settimeout 2 -> None
+    2.0 True False
+settimeout 1.5 -> None
+    1.5 True False
+settimeout 0 -> None
+    0.0 False False
+settimeout 0.0 -> None
+    0.0 False False
+settimeout None -> None
+    None True True
+settimeout True -> None
+    1.0 True False
+settimeout -1 !! ValueError errno=None args=('Timeout value out of range',)
+    1.0 True False
+settimeout -0.5 !! ValueError errno=None args=('Timeout value out of range',)
+    1.0 True False
+settimeout nan !! ValueError errno=None args=('Invalid value NaN (not a number)',)
+    1.0 True False
+settimeout 'x' !! TypeError errno=None args=("'str' object cannot be interpreted as an integer or float",)
+    1.0 True False
+settimeout 1e-10 -> None
+    1e-09 True False
+settimeout 1180591620717411303424 !! OverflowError errno=None args=('timestamp out of range for C PyTime_t',)
+    1e-09 True False
+settimeout [1] !! TypeError errno=None args=("'list' object cannot be interpreted as an integer or float",)
+    1e-09 True False
+setblocking True -> None
+    None True True
+setblocking False -> None
+    0.0 False False
+setblocking 0 -> None
+    0.0 False False
+setblocking 1 -> None
+    None True True
+setblocking 5 -> None
+    None True True
+setblocking 'x' -> None
+    None True True
+setblocking '' -> None
+    0.0 False False
+setblocking None -> None
+    0.0 False False
+setblocking 0.0 -> None
+    0.0 False False
+setblocking() !! TypeError errno=None args=('socket.setblocking() takes exactly one argument (0 given)',)
+settimeout() !! TypeError errno=None args=('socket.settimeout() takes exactly one argument (0 given)',)
+gettimeout(1) !! TypeError errno=None args=('socket.gettimeout() takes no arguments (1 given)',)
+external nonblock not seen 0.0 False
+== C addresses
+bind4 ('127.0.0.1', 0) -> ('127.0.0.1', PORT)
+bind4 ('', 0) -> ('0.0.0.0', PORT)
+bind4 ('<broadcast>', 0) -> ('255.255.255.255', PORT)
+bind4 ('localhost', 0) -> ('127.0.0.1', PORT)
+bind4 ('127.1', 0) -> ('127.0.0.1', PORT)
+bind4 ('0.0.0.0', 0) -> ('0.0.0.0', PORT)
+bind4 (b'127.0.0.1', 0) -> ('127.0.0.1', PORT)
+bind4 (bytearray(b'127.0.0.1'), 0) -> ('127.0.0.1', PORT)
+bind4 ['127.0.0.1', 0] !! TypeError errno=None args=('bind(): AF_INET address must be tuple, not list',)
+bind4 ('127.0.0.1',) !! TypeError errno=None args=('AF_INET address must be a pair (host, port)',)
+bind4 ('127.0.0.1', 0, 0) !! TypeError errno=None args=('AF_INET address must be a pair (host, port)',)
+bind4 '127.0.0.1' !! TypeError errno=None args=('bind(): AF_INET address must be tuple, not str',)
+bind4 None !! TypeError errno=None args=('bind(): AF_INET address must be tuple, not NoneType',)
+bind4 5 !! TypeError errno=None args=('bind(): AF_INET address must be tuple, not int',)
+bind4 ('127.0.0.1', 65536) !! OverflowError errno=None args=('bind(): port must be 0-65535.',)
+bind4 ('127.0.0.1', -1) !! OverflowError errno=None args=('bind(): port must be 0-65535.',)
+bind4 ('127.0.0.1', '0') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+bind4 ('127.0.0.1', 1.5) !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+bind4 (None, 0) !! TypeError errno=None args=('str, bytes or bytearray expected, not NoneType',)
+bind4 (5, 0) !! TypeError errno=None args=('str, bytes or bytearray expected, not int',)
+bind4 ('::1', 0) !! gaierror errno=-9 args=(-9, 'Address family for hostname not supported')
+bind4 ('1.2.3.4', 0) !! OSError errno=99 args=(99, 'Cannot assign requested address')
+bind4 ('127.0.0.1\x00', 0) !! TypeError errno=None args=('host name must not contain null character',)
+bind4 ('127.0.0.1', 1180591620717411303424) !! OverflowError errno=None args=('bind(): port must be 0-65535.',)
+bind6 ('::1', 0) -> ('::1', PORT, 0, 0)
+bind6 ('::1', 0, 0) -> ('::1', PORT, 0, 0)
+bind6 ('::1', 0, 0, 0) -> ('::1', PORT, 0, 0)
+bind6 ('::', 0) -> ('::', PORT, 0, 0)
+bind6 ('', 0) -> ('::', PORT, 0, 0)
+bind6 ('::1', 0, 0, 0, 0) !! TypeError errno=None args=('AF_INET6 address must be a tuple (host, port[, flowinfo[, scopeid]])',)
+bind6 ('::1', 0, 1048576) !! OverflowError errno=None args=('bind(): flowinfo must be 0-1048575.',)
+bind6 ('::1', 0, -1) !! OverflowError errno=None args=('bind(): flowinfo must be 0-1048575.',)
+bind6 ('::1', 0, 0, 4294967296) -> ('::1', PORT, 0, 0)
+bind6 ('::1', 0, 0, -1) -> ('::1', PORT, 0, 0)
+bind6 ('127.0.0.1', 0) !! gaierror errno=-9 args=(-9, 'Address family for hostname not supported')
+bind6 ('::ffff:127.0.0.1', 0) -> ('::ffff:127.0.0.1', PORT, 0, 0)
+bind6 ('::1%lo', 0) !! gaierror errno=-2 args=(-2, 'Name or service not known')
+bind6 ('fe80::1%lo', 0) !! OSError errno=22 args=(22, 'Invalid argument')
+bind6 ('::1', 0, 5, 0) -> ('::1', PORT, 0, 0)
+bindU path -> 'TMP/s1'
+bindU same path again !! OSError errno=98 args=(98, 'Address already in use')
+bindU bytes -> 'TMP/s2'
+bindU abstract str -> b'\x00n3m2-PID-a'
+bindU abstract bytes -> b'\x00n3m2-PID-b\x00\xff'
+bindU autobind -> b'\x007af0d'
+bindU 107 !! PermissionError errno=13 args=(13, 'Permission denied')
+bindU 108 !! OSError errno=None args=('AF_UNIX path too long',)
+bindU abstract 108 -> b'\x00yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy'
+bindU abstract 109 !! OSError errno=None args=('AF_UNIX path too long',)
+bindU nul inside -> 'TMP/a'
+bindU tuple !! TypeError errno=None args=("a bytes-like object is required, not 'tuple'",)
+bindU int !! TypeError errno=None args=("a bytes-like object is required, not 'int'",)
+bindU missing dir !! FileNotFoundError errno=2 args=(2, 'No such file or directory')
+bindU pathlike !! TypeError errno=None args=("a bytes-like object is required, not 'PosixPath'",)
+bindU surrogate -> 'TMP/s\udcff'
+unbound getsockname 2 1 -> ('0.0.0.0', 0)
+unbound getpeername 2 1 !! OSError errno=107 args=(107, 'Transport endpoint is not connected')
+unbound getsockname 2 2 -> ('0.0.0.0', 0)
+unbound getpeername 2 2 !! OSError errno=107 args=(107, 'Transport endpoint is not connected')
+unbound getsockname 10 1 -> ('::', 0, 0, 0)
+unbound getpeername 10 1 !! OSError errno=107 args=(107, 'Transport endpoint is not connected')
+unbound getsockname 1 1 -> ''
+unbound getpeername 1 1 !! OSError errno=107 args=(107, 'Transport endpoint is not connected')
+unbound getsockname 1 2 -> ''
+unbound getpeername 1 2 !! OSError errno=107 args=(107, 'Transport endpoint is not connected')
+bind() !! TypeError errno=None args=('socket.bind() takes exactly one argument (0 given)',)
+bind(a,b) !! TypeError errno=None args=('socket.bind() takes exactly one argument (2 given)',)
+bind twice !! OSError errno=22 args=(22, 'Invalid argument')
+== D listen/connect/accept
+accept before listen !! OSError errno=22 args=(22, 'Invalid argument')
+listen() -> None
+listen(0,) -> None
+listen(-1,) -> None
+listen(5,) -> None
+listen(2147483648,) !! OverflowError errno=None args=('signed integer is greater than maximum',)
+listen('x',) !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+listen(1.5,) !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+listen(1, 2) !! TypeError errno=None args=('listen() takes at most 1 argument (2 given)',)
+SO_ACCEPTCONN 1
+connect -> None
+connect again -> None
+connect_ex again -> 106
+accept type tuple int ('127.0.0.1', PORT) False True
+accepted 2 1 6 None ('127.0.0.1', PORT) True
+accept timeout !! TimeoutError errno=None args=('timed out',)
+   waited True
+accept nonblocking !! BlockingIOError errno=11 args=(11, 'Resource temporarily unavailable')
+connect refused !! ConnectionRefusedError errno=111 args=(111, 'Connection refused')
+connect_ex refused -> 103
+nonblocking connect !! BlockingIOError errno=115 args=(115, 'Operation now in progress')
+   select w True 0
+   connect_ex after -> 0
+nonblocking connect_ex -> 115
+nonblocking connect refused -> 115
+   SO_ERROR 111 0
+connect bad addr type !! TypeError errno=None args=('connect(): AF_INET address must be tuple, not str',)
+connect_ex bad addr type !! TypeError errno=None args=('connect_ex(): AF_INET address must be tuple, not str',)
+connect_ex bad port !! OverflowError errno=None args=('connect_ex(): port must be 0-65535.',)
+connect unix missing !! FileNotFoundError errno=2 args=(2, 'No such file or directory')
+connect unix not listening !! ConnectionRefusedError errno=111 args=(111, 'Connection refused')
+connect4 to v6 addr !! gaierror errno=-9 args=(-9, 'Address family for hostname not supported')
+listen on udp !! OSError errno=95 args=(95, 'Operation not supported')
+accept on udp !! OSError errno=95 args=(95, 'Operation not supported')
+_accept(1) !! TypeError errno=None args=('socket._accept() takes no arguments (1 given)',)
+== E stream io
+send -> 5
+recv -> b'hello'
+send bytearray -> 2
+send memoryview -> 2
+send str !! TypeError errno=None args=("a bytes-like object is required, not 'str'",)
+send int !! TypeError errno=None args=("a bytes-like object is required, not 'int'",)
+send none !! TypeError errno=None args=('send() takes at least 1 argument (0 given)',)
+send array -> 4
+send empty -> 0
+recv all -> b'abcd\x01\x00\x00\x00'
+sendall -> None
+sendall got 100000
+sendall ret flags -> None
+sendall kw !! TypeError errno=None args=('socket.sendall() takes no keyword arguments',)
+recv -1 !! ValueError errno=None args=('negative buffersize in recv',)
+recv str !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+recv() !! TypeError errno=None args=('recv() takes at least 1 argument (0 given)',)
+recv 0 -> b''
+recv float !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+recv kw !! TypeError errno=None args=('socket.recv() takes no keyword arguments',)
+recv PEEK -> b'peek'
+recv 2 -> b'pe'
+recv rest -> b'ekme'
+recv DONTWAIT empty !! TimeoutError errno=None args=('timed out',)
+recv timeout !! TimeoutError errno=None args=('timed out',)
+   waited True
+recv nonblocking !! BlockingIOError errno=11 args=(11, 'Resource temporarily unavailable')
+recv_into -> 4
+   b'0123'
+recv_into nbytes 2 -> 2
+recv_into nbytes 9 !! ValueError errno=None args=('buffer too small for requested bytes',)
+recv_into -1 !! ValueError errno=None args=('negative buffersize in recv_into',)
+recv_into bytes !! TypeError errno=None args=('recv_into() argument 1 must be read-write bytes-like object, not bytes',)
+recv_into mv -> 2
+   b'4673'
+recv_into kw -> 1
+recv_into empty -> 0
+recv_into array -> 1
+recvfrom stream -> (b'z', None)
+sendto stream connected -> 1
+  got -> b'q'
+shutdown bad !! OSError errno=22 args=(22, 'Invalid argument')
+shutdown str !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+shutdown() !! TypeError errno=None args=('socket.shutdown() takes exactly one argument (0 given)',)
+shutdown WR -> None
+recv EOF -> b''
+recv EOF again -> b''
+send after SHUT_WR !! BrokenPipeError errno=32 args=(32, 'Broken pipe')
+peer send still ok -> 4
+recv back -> b'back'
+shutdown RD -> None
+recv after SHUT_RD -> b''
+shutdown RDWR twice -> (None, None)
+send to closed peer 1 -> 1
+send to closed peer 2 !! BrokenPipeError errno=32 args=(32, 'Broken pipe')
+recv from closed peer -> b''
+send unconnected !! BrokenPipeError errno=32 args=(32, 'Broken pipe')
+recv unconnected !! OSError errno=107 args=(107, 'Transport endpoint is not connected')
+shutdown unconnected !! OSError errno=107 args=(107, 'Transport endpoint is not connected')
+getpeername unconnected !! OSError errno=107 args=(107, 'Transport endpoint is not connected')
+== F datagram
+sendto -> 5
+recvfrom -> (b'dgram', ('127.0.0.1', PORT))
+sendto flags -> 2
+recvfrom trunc -> (b'd', ('127.0.0.1', PORT))
+sendto 1 arg !! TypeError errno=None args=('sendto() takes 2 or 3 arguments (1 given)',)
+sendto 4 args !! TypeError errno=None args=('sendto() takes 2 or 3 arguments (4 given)',)
+sendto bad addr !! TypeError errno=None args=('sendto(): AF_INET address must be tuple, not str',)
+sendto str data !! TypeError errno=None args=("a bytes-like object is required, not 'str'",)
+sendto none addr !! TypeError errno=None args=('sendto(): AF_INET address must be tuple, not NoneType',)
+sendto flags not int !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+send unconnected udp !! OSError errno=89 args=(89, 'Destination address required')
+sendto too big !! OSError errno=90 args=(90, 'Message too long')
+sendto empty -> 0
+recvfrom empty -> (b'', ('127.0.0.1', PORT))
+recvfrom_into -> (6, ('127.0.0.1', PORT))
+   b'abcdef\x00\x00\x00\x00'
+recvfrom_into nbytes -> (3, ('127.0.0.1', PORT))
+recvfrom_into too big !! ValueError errno=None args=('nbytes is greater than the length of the buffer',)
+recvfrom_into -1 !! ValueError errno=None args=('negative buffersize in recvfrom_into',)
+recvfrom -1 !! ValueError errno=None args=('negative buffersize in recvfrom',)
+udp connect -> None
+udp send -> 4
+udp recv -> b'conn'
+udp getpeername -> ('127.0.0.1', PORT)
+recvfrom timeout !! TimeoutError errno=None args=('timed out',)
+udp send to closed port -> 1
+udp recv -> refused !! ConnectionRefusedError errno=111 args=(111, 'Connection refused')
+unix dgram pair -> (3, 3, b'one', b'two')
+unix dgram recvfrom unnamed -> (b'x', None)
+unix sendto path -> 2
+unix recvfrom from unbound -> (b'hi', None)
+unix sendto from abstract -> 2
+unix recvfrom abstract -> (b'hi', b'\x00n3m2-PID-f')
+u6 dgram -> (b'six', ('::1', PORT, 0, 0))
+== G options
+SO_TYPE -> 1
+SO_DOMAIN -> 2
+SO_PROTOCOL -> 6
+SO_ERROR -> 0
+REUSEADDR default -> 0
+set REUSEADDR -> None
+  get -> 1
+set True -> None
+  get -> 1
+set bytes -> None
+  get buf -> b'\x01\x00\x00\x00\x07\x00\x00\x00'
+  get buf 100 -> 8
+get buflen 0 -> 1
+get buflen -1 !! OSError errno=None args=('getsockopt buflen out of range',)
+get buflen 1025 !! OSError errno=None args=('getsockopt buflen out of range',)
+get buflen 1024 -> 4
+get buflen 2 -> b'\x01\x00'
+get bad opt !! OSError errno=92 args=(92, 'Protocol not available')
+get bad level !! OSError errno=95 args=(95, 'Operation not supported')
+get 1 arg !! TypeError errno=None args=('getsockopt() takes at least 2 arguments (1 given)',)
+get str !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+get 4 args !! TypeError errno=None args=('getsockopt() takes at most 3 arguments (4 given)',)
+set bad opt !! OSError errno=92 args=(92, 'Protocol not available')
+set str val !! TypeError errno=None args=("a bytes-like object is required, not 'str'",)
+set float !! TypeError errno=None args=("a bytes-like object is required, not 'float'",)
+set 2 args !! TypeError errno=None args=('setsockopt() takes exactly 3 arguments (2 given)',)
+set big int !! TypeError errno=None args=("a bytes-like object is required, not 'int'",)
+set neg -> None
+set None optlen !! OSError errno=22 args=(22, 'Invalid argument')
+set None no len !! TypeError errno=None args=("a bytes-like object is required, not 'NoneType'",)
+set int with len !! TypeError errno=None args=('setsockopt() takes exactly 3 arguments (4 given)',)
+set bytearray -> None
+set bytes short !! OSError errno=22 args=(22, 'Invalid argument')
+set kw !! TypeError errno=None args=('socket.setsockopt() takes no keyword arguments',)
+TCP_NODELAY -> (None, 1)
+RCVBUF -> (None, 65536)
+RCVTIMEO buf -> (None, (1, 500000))
+V6ONLY -> (0, None, 1)
+PEERCRED -> (True, True, True)
+getsockopt closed !! OSError errno=9 args=(9, 'Bad file descriptor')
+== H names
+gethostname type -> ('str', True)
+gethostname(1) !! TypeError errno=None args=('_socket.gethostname() takes no arguments (1 given)',)
+sethostname bad type !! TypeError errno=None args=('expected str, bytes or os.PathLike object, not int',)
+sethostname() !! TypeError errno=None args=('sethostname() takes exactly 1 argument (0 given)',)
+gai 127.0.0.1 80 -> [(2, 1, 6, '', ('127.0.0.1', 80)), (2, 2, 17, '', ('127.0.0.1', 80)), (2, 3, 0, '', ('127.0.0.1', 80))]
+gai stream -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai kw -> [(2, 2, 17, '', ('127.0.0.1', 80))]
+gai ::1 -> [(10, 1, 6, '', ('::1', 80, 0, 0))]
+gai ::1 scope -> [(10, 1, 6, '', ('fe80::1', 80, 0, 1))]
+gai None passive -> [(2, 1, 6, '', ('0.0.0.0', 80)), (10, 1, 6, '', ('::', 80, 0, 0))]
+gai None -> [(10, 1, 6, '', ('::1', 80, 0, 0)), (2, 1, 6, '', ('127.0.0.1', 80))]
+gai localhost -> [(2, '127.0.0.1')]
+gai localhost v4 -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai port str -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai port http -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai port bytes -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai port None -> [(2, 1, 6, '', ('127.0.0.1', 0))]
+gai port bad svc !! gaierror errno=-8 args=(-8, 'Servname not supported for ai_socktype')
+gai port float !! OSError errno=None args=('Int or String expected',)
+gai port -1 !! gaierror errno=-8 args=(-8, 'Servname not supported for ai_socktype')
+gai port 70000 -> [(2, 1, 6, '', ('127.0.0.1', 4464))]
+gai port 2**70 !! gaierror errno=-8 args=(-8, 'Servname not supported for ai_socktype')
+gai host bytes -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai host int !! TypeError errno=None args=('getaddrinfo() argument 1 must be string or None',)
+gai both None !! gaierror errno=-2 args=(-2, 'Name or service not known')
+gai host empty !! gaierror errno=-2 args=(-2, 'Name or service not known')
+gai numeric fail !! gaierror errno=-2 args=(-2, 'Name or service not known')
+gai family mismatch !! gaierror errno=-9 args=(-9, 'Address family for hostname not supported')
+gai bad family !! gaierror errno=-6 args=(-6, 'ai_family not supported')
+gai bad socktype !! gaierror errno=-7 args=(-7, 'ai_socktype not supported')
+gai bad flags !! gaierror errno=-1 args=(-1, 'Bad value for ai_flags')
+gai canonname -> [(2, 1, 6, '127.0.0.1', ('127.0.0.1', 80))]
+gai nul -> [(2, 1, 6, '', ('127.0.0.1', 80)), (2, 2, 17, '', ('127.0.0.1', 80)), (2, 3, 0, '', ('127.0.0.1', 80))]
+gai idna !! gaierror errno=-2 args=(-2, 'Name or service not known')
+gai long label !! UnicodeEncodeError errno=None args=('idna', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.invalid', 0, 70, 'label too long')
+gai 1 arg !! TypeError errno=None args=("getaddrinfo() missing required argument 'port' (pos 2)",)
+gai unix family !! gaierror errno=-6 args=(-6, 'ai_family not supported')
+gai result types ['int', 'int', 'int', 'str', 'tuple'] AddressFamily
+gni numeric -> ('127.0.0.1', '80')
+gni v6 -> ('::1', '80')
+gni serv name -> ('127.0.0.1', 'http')
+gni host name -> ('localhost', '80')
+gni bad tuple !! TypeError errno=None args=('getnameinfo(): illegal sockaddr argument',)
+gni not tuple !! TypeError errno=None args=('getnameinfo() argument 1 must be a tuple',)
+gni 1 arg !! TypeError errno=None args=('getnameinfo() takes exactly 2 arguments (1 given)',)
+gni str port !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+gni bad host !! gaierror errno=-2 args=(-2, 'Name or service not known')
+gni 5 tuple !! TypeError errno=None args=('getnameinfo(): illegal sockaddr argument',)
+gni flowinfo !! OverflowError errno=None args=('getnameinfo(): flowinfo must be 0-1048575.',)
+gni v4 with 4 !! OSError errno=None args=('IPv4 sockaddr must be 2 tuple',)
+gni scope -> ('fe80::1%lo', '80')
+gethostbyname ip -> '127.0.0.1'
+gethostbyname localhost -> '127.0.0.1'
+gethostbyname empty -> '0.0.0.0'
+gethostbyname bcast -> '255.255.255.255'
+gethostbyname int !! TypeError errno=None args=('gethostbyname() argument 1 must be str, bytes or bytearray, not int',)
+gethostbyname bytes -> '127.0.0.1'
+gethostbyname v6 !! gaierror errno=-9 args=(-9, 'Address family for hostname not supported')
+gethostbyname_ex localhost -> ('localhost', [], ['127.0.0.1'])
+gethostbyname_ex ip -> ('127.0.0.1', [], ['127.0.0.1'])
+gethostbyaddr 127.0.0.1 -> ('localhost', [], ['127.0.0.1'])
+gethostbyaddr localhost -> ('localhost', [], ['127.0.0.1'])
+gethostbyaddr ::1 -> ['::1']
+getservbyname http -> 80
+getservbyname http tcp -> 80
+getservbyname domain udp -> 53
+getservbyname bad !! OSError errno=None args=('service/proto not found',)
+getservbyname bad proto !! OSError errno=None args=('service/proto not found',)
+getservbyname int !! TypeError errno=None args=('getservbyname() argument 1 must be str, not int',)
+getservbyport 80 -> 'http'
+getservbyport 80 tcp -> 'http'
+getservbyport 1 !! OSError errno=None args=('port/proto not found',)
+getservbyport -1 !! OverflowError errno=None args=('getservbyport: port must be 0-65535.',)
+getservbyport 65536 !! OverflowError errno=None args=('getservbyport: port must be 0-65535.',)
+getservbyport 64999 !! OSError errno=None args=('port/proto not found',)
+getprotobyname tcp -> 6
+getprotobyname udp -> 17
+getprotobyname bad !! OSError errno=None args=('protocol not found',)
+getprotobyname icmp -> 1
+inet_aton '127.0.0.1' -> b'\x7f\x00\x00\x01'
+inet_aton '127.1' -> b'\x7f\x00\x00\x01'
+inet_aton '1' -> b'\x00\x00\x00\x01'
+inet_aton '0x7f.1' -> b'\x7f\x00\x00\x01'
+inet_aton '0177.0.0.1' -> b'\x7f\x00\x00\x01'
+inet_aton '1.2.3.4.5' !! OSError errno=None args=('illegal IP address string passed to inet_aton',)
+inet_aton '256.1.1.1' !! OSError errno=None args=('illegal IP address string passed to inet_aton',)
+inet_aton '' !! OSError errno=None args=('illegal IP address string passed to inet_aton',)
+inet_aton ' 1.2.3.4' !! OSError errno=None args=('illegal IP address string passed to inet_aton',)
+inet_aton '1.2.3.4 ' -> b'\x01\x02\x03\x04'
+inet_aton '1.2.3.4 x' -> b'\x01\x02\x03\x04'
+inet_aton 'a.b.c.d' !! OSError errno=None args=('illegal IP address string passed to inet_aton',)
+inet_aton '1.2.3' -> b'\x01\x02\x00\x03'
+inet_aton '4294967295' -> b'\xff\xff\xff\xff'
+inet_aton '4294967296' !! OSError errno=None args=('illegal IP address string passed to inet_aton',)
+inet_aton b'1.2.3.4' !! TypeError errno=None args=('inet_aton() argument must be str, not bytes',)
+inet_aton 5 !! TypeError errno=None args=('inet_aton() argument must be str, not int',)
+inet_aton '1.2.3.4\x00' !! ValueError errno=None args=('embedded null character',)
+inet_ntoa b'\x7f\x00\x00\x01' -> '127.0.0.1'
+inet_ntoa b'\x00\x00\x00' !! OSError errno=None args=('packed IP wrong length for inet_ntoa',)
+inet_ntoa b'12345' !! OSError errno=None args=('packed IP wrong length for inet_ntoa',)
+inet_ntoa '1234' !! TypeError errno=None args=("a bytes-like object is required, not 'str'",)
+inet_ntoa bytearray(b'\x01\x02\x03\x04') -> '1.2.3.4'
+inet_ntoa 5 !! TypeError errno=None args=("a bytes-like object is required, not 'int'",)
+inet_pton 2 '127.0.0.1' -> b'\x7f\x00\x00\x01'
+inet_pton 2 '127.1' !! OSError errno=None args=('illegal IP address string passed to inet_pton',)
+inet_pton 2 '0177.0.0.1' !! OSError errno=None args=('illegal IP address string passed to inet_pton',)
+inet_pton 2 '1.2.3.256' !! OSError errno=None args=('illegal IP address string passed to inet_pton',)
+inet_pton 2 '' !! OSError errno=None args=('illegal IP address string passed to inet_pton',)
+inet_pton 10 '::1' -> b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01'
+inet_pton 10 '::' -> b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+inet_pton 10 '1:2:3:4:5:6:7:8' -> b'\x00\x01\x00\x02\x00\x03\x00\x04\x00\x05\x00\x06\x00\x07\x00\x08'
+inet_pton 10 '::ffff:1.2.3.4' -> b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\x01\x02\x03\x04'
+inet_pton 10 '1::2::3' !! OSError errno=None args=('illegal IP address string passed to inet_pton',)
+inet_pton 10 'fe80::1%lo' !! OSError errno=None args=('illegal IP address string passed to inet_pton',)
+inet_pton 10 '12345::' !! OSError errno=None args=('illegal IP address string passed to inet_pton',)
+inet_pton 10 '::1.2.3' !! OSError errno=None args=('illegal IP address string passed to inet_pton',)
+inet_pton 1 'x' !! OSError errno=97 args=(97, 'Address family not supported by protocol')
+inet_pton 999 'x' !! OSError errno=97 args=(97, 'Address family not supported by protocol')
+inet_pton 2 b'1.2.3.4' !! TypeError errno=None args=('inet_pton() argument 2 must be str, not bytes',)
+inet_pton 2 5 !! TypeError errno=None args=('inet_pton() argument 2 must be str, not int',)
+inet_pton 2 '1.2.3.4\x00' !! ValueError errno=None args=('embedded null character',)
+inet_ntop 2 b'\x7f\x00\x00\x01' -> '127.0.0.1'
+inet_ntop 2 b'\x00\x00\x00' !! ValueError errno=None args=('invalid length of packed IP address string',)
+inet_ntop 2 b'\x00\x00\x00\x00\x00' !! ValueError errno=None args=('invalid length of packed IP address string',)
+inet_ntop 10 b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01' -> '::1'
+inet_ntop 10 b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' -> '::'
+inet_ntop 10 b'\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f' -> '1:203:405:607:809:a0b:c0d:e0f'
+inet_ntop 10 b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\x01\x02\x03\x04' -> '::ffff:1.2.3.4'
+inet_ntop 10 b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x02\x03\x04' -> '::1.2.3.4'
+inet_ntop 10 b'\x00\x01\x00\x01\x00\x01\x00\x01\x00\x01\x00\x01\x00\x01\x00\x01' -> '1:1:1:1:1:1:1:1'
+inet_ntop 10 b' \x01\r\xb8\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01' -> '2001:db8::1'
+inet_ntop 10 b'\x00\x01\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01' -> '1:0:0:1::1'
+inet_ntop 10 b'\x00\x00\x00\x00' !! ValueError errno=None args=('invalid length of packed IP address string',)
+inet_ntop 1 b'x' !! ValueError errno=None args=('unknown address family 1',)
+inet_ntop 999 b'abcd' !! ValueError errno=None args=('unknown address family 999',)
+inet_ntop 2 'abcd' !! TypeError errno=None args=("a bytes-like object is required, not 'str'",)
+inet_ntop 2 bytearray(b'\x00\x00\x00\x00') -> '0.0.0.0'
+if_nameindex has lo -> True
+if_nametoindex lo -> 1
+if_nametoindex bytes -> 1
+if_nametoindex bad !! OSError errno=19 args=(19, 'No such device')
+if_nametoindex int !! TypeError errno=None args=('expected str, bytes or os.PathLike object, not int',)
+if_indextoname 1 -> 'lo'
+if_indextoname 9999 !! OSError errno=6 args=(6, 'No such device or address')
+if_indextoname 0 !! OSError errno=6 args=(6, 'No such device or address')
+if_indextoname -1 !! ValueError errno=None args=('Cannot convert negative int',)
+if_indextoname 2**40 !! OverflowError errno=None args=('Python int too large for C unsigned int',)
+if_indextoname str !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+CMSG_LEN 0 -> 16
+CMSG_SPACE 0 -> 16
+CMSG_LEN 1 -> 17
+CMSG_SPACE 1 -> 24
+CMSG_LEN 4 -> 20
+CMSG_SPACE 4 -> 24
+CMSG_LEN 12 -> 28
+CMSG_SPACE 12 -> 32
+CMSG_LEN -1 !! OverflowError errno=None args=('CMSG_LEN() argument out of range',)
+CMSG_SPACE -1 !! OverflowError errno=None args=('CMSG_SPACE() argument out of range',)
+CMSG_LEN 1099511627776 !! OverflowError errno=None args=('CMSG_LEN() argument out of range',)
+CMSG_SPACE 1099511627776 !! OverflowError errno=None args=('CMSG_SPACE() argument out of range',)
+CMSG_LEN 'x' !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+CMSG_SPACE 'x' !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+htons 1 -> 256
+htons 4660 -> 13330
+htons -1 !! ValueError errno=None args=('Cannot convert negative int',)
+htons 65536 !! OverflowError errno=None args=('Python int too large for C uint16_t',)
+htons 4294967296 !! OverflowError errno=None args=('Python int too large for C uint16_t',)
+htons 8589934592 !! OverflowError errno=None args=('Python int too large for C uint16_t',)
+htons 'x' !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+htons 1.5 !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+htons True -> 256
+ntohs 1 -> 256
+ntohs 4660 -> 13330
+ntohs -1 !! ValueError errno=None args=('Cannot convert negative int',)
+ntohs 65536 !! OverflowError errno=None args=('Python int too large for C uint16_t',)
+ntohs 4294967296 !! OverflowError errno=None args=('Python int too large for C uint16_t',)
+ntohs 8589934592 !! OverflowError errno=None args=('Python int too large for C uint16_t',)
+ntohs 'x' !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+ntohs 1.5 !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+ntohs True -> 256
+htonl 1 -> 16777216
+htonl 4660 -> 873594880
+htonl -1 !! ValueError errno=None args=('Cannot convert negative int',)
+htonl 65536 -> 256
+htonl 4294967296 !! OverflowError errno=None args=('Python int too large for C uint32_t',)
+htonl 8589934592 !! OverflowError errno=None args=('Python int too large for C uint32_t',)
+htonl 'x' !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+htonl 1.5 !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+htonl True -> 16777216
+ntohl 1 -> 16777216
+ntohl 4660 -> 873594880
+ntohl -1 !! ValueError errno=None args=('Cannot convert negative int',)
+ntohl 65536 -> 256
+ntohl 4294967296 !! OverflowError errno=None args=('Python int too large for C uint32_t',)
+ntohl 8589934592 !! OverflowError errno=None args=('Python int too large for C uint32_t',)
+ntohl 'x' !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+ntohl 1.5 !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+ntohl True -> 16777216
+== I socketpair
+socketpair() -> ('socket', 1, 1, 0, None, False, True, '', '')
+socketpair(1,) -> ('socket', 1, 1, 0, None, False, True, '', '')
+socketpair(1, 2) -> ('socket', 1, 2, 0, None, False, True, '', '')
+socketpair(1, 1, 0) -> ('socket', 1, 1, 0, None, False, True, '', '')
+socketpair(2, 1) !! OSError errno=95 args=(95, 'Operation not supported')
+socketpair(1, 999) !! OSError errno=22 args=(22, 'Invalid argument')
+socketpair(1, 2049) -> ('socket', 1, 1, 0, 0.0, False, False, '', '')
+socketpair(1, 5) -> ('socket', 1, 5, 0, None, False, True, '', '')
+socketpair('x',) !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+socketpair(1, 1, 0, 0) !! TypeError errno=None args=('socketpair() takes at most 3 arguments (4 given)',)
+socketpair default timeout 3.0 False
+socket.socketpair types -> ('socket', <AddressFamily.AF_UNIX: 1>, <SocketKind.SOCK_STREAM: 1>, None, None)
+== J msg
+sendmsg -> 6
+recvmsg -> (b'abcdef', [], 0, None)
+recvmsg anc 0 -> (b'x', [], 0, None)
+recvmsg flags -> ((b'x', [], 0, None), b'xyz')
+sendmsg rights -> 2
+recvmsg rights -> (b'fd', 1, 1, 1, 4, 0, None, True, b'via-passed-fd')
+sendmsg rights x2 -> 2
+recvmsg rights truncated -> (b'fd', [(1, 1, 4)], True)
+recvmsg -1 !! ValueError errno=None args=('negative buffer size in recvmsg()',)
+recvmsg anc -1 !! ValueError errno=None args=('invalid ancillary data buffer length',)
+recvmsg() !! TypeError errno=None args=('recvmsg() takes at least 1 argument (0 given)',)
+sendmsg str !! TypeError errno=None args=("a bytes-like object is required, not 'str'",)
+sendmsg not iter !! TypeError errno=None args=('sendmsg() argument 1 must be an iterable',)
+sendmsg bad anc !! TypeError errno=None args=('[sendmsg() ancillary data items]() argument must be tuple of length 3, not 2',)
+sendmsg anc str !! TypeError errno=None args=("a bytes-like object is required, not 'str'",)
+sendmsg empty -> 0
+sendmsg bytes arg !! TypeError errno=None args=("a bytes-like object is required, not 'int'",)
+  recv !! TimeoutError errno=None args=('timed out',)
+  recv2 !! TimeoutError errno=None args=('timed out',)
+recvmsg_into -> ((5, [], 0, None), b'12', b'345\x00\x00')
+recvmsg_into bad !! TypeError errno=None args=('recvmsg_into() argument 1 must be an iterable of single-segment read-write buffers',)
+recvmsg_into not iter !! TypeError errno=None args=('recvmsg_into() argument 1 must be an iterable',)
+sendmsg address -> 2
+recvmsg address -> (b'to', [], 0, 'TMP/mh')
+send_fds/recv_fds -> (b'm', 1, 0, None, None)
+sendmsg_afalg present -> True
+== K audit
+AUDIT socket.__new__ (<socket object, fd=-1, family=0, type=0, proto=0>, 2, 1, 0)
+AUDIT socket.bind (<socket object, fd=N, family=2, type=1, proto=0>, ('127.0.0.1', 0))
+AUDIT socket.__new__ (<socket object, fd=-1, family=0, type=0, proto=0>, 2, 1, 0)
+AUDIT socket.connect (<socket object, fd=N, family=2, type=1, proto=0>, ('127.0.0.1', PORT))
+AUDIT socket.connect (<socket object, fd=N, family=2, type=1, proto=0>, ('127.0.0.1', PORT))
+AUDIT socket.__new__ (<socket object, fd=-1, family=0, type=0, proto=0>, -1, -1, -1)
+AUDIT socket.__new__ (<socket object, fd=-1, family=0, type=0, proto=0>, 2, 2, -1)
+AUDIT socket.sendto (<socket object, fd=N, family=2, type=2, proto=0>, ('127.0.0.1', PORT))
+AUDIT socket.sendmsg (<socket object, fd=N, family=2, type=2, proto=0>, ('127.0.0.1', PORT))
+AUDIT socket.getaddrinfo ('127.0.0.1', 80, 0, 1, 0)
+AUDIT socket.gethostbyname ('127.0.0.1',)
+AUDIT socket.gethostbyname ('127.0.0.1',)
+AUDIT socket.gethostbyaddr ('127.0.0.1',)
+AUDIT socket.gethostname ()
+AUDIT socket.getnameinfo (('127.0.0.1', 80),)
+AUDIT socket.getservbyname ('http', None)
+AUDIT socket.getservbyname ('http', 'tcp')
+AUDIT socket.getservbyport (80, None)
+AUDIT socket.getservbyport (80, 'tcp')
+AUDIT socket.__new__ (<socket object, fd=-1, family=0, type=0, proto=0>, 999, -1, -1)
+== L signals
+blocking recv survives handler b'done' 1 True True
+recv with raising handler !! RuntimeError errno=None args=('from handler',)
+   early True
+   data still there -> b'late'
+timeout recv with handler !! TimeoutError errno=None args=('timed out',)
+   total True
+SIGPIPE disposition True
+== M misc
+fromfd -> ('socket', <AddressFamily.AF_UNIX: 1>, <SocketKind.SOCK_STREAM: 1>, True, None)
+socket.socket(fileno) enum -> ('<AddressFamily.AF_UNIX: 1>', '<SocketKind.SOCK_STREAM: 1>', None)
+makefile -> (5, None, b'line\n', None, None)
+create_server/create_connection -> (True, None, None)
+has_dualstack_ipv6 -> True
+getfqdn type -> 'str'
+select on closed !! ValueError errno=None args=('file descriptor cannot be a negative integer (-1)',)
+fstat S_ISSOCK -> True
+os.read/write on socket -> (3, b'raw')
+io.FileIO on socket -> (3, b'fio')
+pickle !! TypeError errno=None args=("cannot pickle '_socket.socket' object",)
+copy !! TypeError errno=None args=("cannot pickle 'socket' object",)
+dealloc closes + ResourceWarning -> (False, ['unclosed <socket object, fd=N, family=2, type=1, proto=0>'], ['ResourceWarning'])
+fds at end: ok
+DONE

@@ -1,0 +1,244 @@
+5b28ebd109
+FILE test/test_socket.py test-methods-defined=354 classes=138 lines=7645 uses=multiprocessing,network,_testcapi,signal,threads,sethostname,AF_other,sendfile,recvmsg,gc/refcount,mock,hostname,bind_port
+  CLASS TestLazyImport                             n=1   bases=unittest.TestCase                                            haz=
+  CLASS SocketTCPTest                              n=0   bases=unittest.TestCase                                            haz=bind_port
+  CLASS SocketUDPTest                              n=0   bases=unittest.TestCase                                            haz=bind_port
+  CLASS SocketUDPLITETest                          n=0   bases=SocketUDPTest                                                haz=AF_other,bind_port
+  CLASS SocketCANTest                              n=0   bases=unittest.TestCase                                            haz=
+  CLASS SocketRDSTest                              n=0   bases=unittest.TestCase                                            haz=bind_port
+  CLASS ThreadableTest                             n=0   bases=                                                             haz=threads
+  CLASS ThreadedTCPSocketTest                      n=0   bases=SocketTCPTest,ThreadableTest                                 haz=
+  CLASS ThreadedUDPSocketTest                      n=0   bases=SocketUDPTest,ThreadableTest                                 haz=
+  CLASS ThreadedUDPLITESocketTest                  n=0   bases=SocketUDPLITETest,ThreadableTest                             haz=AF_other deco=unittest.skipUnless(HAVE_SOCKET_UDPLITE, 'UDPLITE sockets required for this test
+  CLASS ThreadedCANSocketTest                      n=0   bases=SocketCANTest,ThreadableTest                                 haz=
+  CLASS ThreadedRDSSocketTest                      n=0   bases=SocketRDSTest,ThreadableTest                                 haz=
+  CLASS ThreadedVSOCKSocketStreamTest              n=1   bases=unittest.TestCase,ThreadableTest                             haz=AF_other deco=unittest.skipIf(fcntl is None, 'need fcntl') unittest.skipIf(WSL, 'VSOCK does no
+  CLASS SocketConnectedTest                        n=0   bases=ThreadedTCPSocketTest                                        haz=
+  CLASS SocketPairTest                             n=0   bases=unittest.TestCase,ThreadableTest                             haz=
+  CLASS SocketTestBase                             n=0   bases=unittest.TestCase                                            haz=
+  CLASS SocketListeningTestMixin                   n=0   bases=SocketTestBase                                               haz=
+  CLASS ThreadedSocketTestMixin                    n=0   bases=SocketTestBase,ThreadableTest                                haz=
+  CLASS ConnectedStreamTestMixin                   n=0   bases=SocketListeningTestMixin,ThreadedSocketTestMixin             haz=
+  CLASS UnixSocketTestBase                         n=0   bases=SocketTestBase                                               haz=bind_port
+  CLASS UnixStreamBase                             n=0   bases=UnixSocketTestBase                                           haz=
+  CLASS InetTestBase                               n=0   bases=SocketTestBase                                               haz=bind_port
+  CLASS TCPTestBase                                n=0   bases=InetTestBase                                                 haz=
+  CLASS UDPTestBase                                n=0   bases=InetTestBase                                                 haz=
+  CLASS UDPLITETestBase                            n=0   bases=InetTestBase                                                 haz=AF_other
+  CLASS SCTPStreamBase                             n=0   bases=InetTestBase                                                 haz=AF_other
+  CLASS Inet6TestBase                              n=0   bases=InetTestBase                                                 haz=
+  CLASS UDP6TestBase                               n=0   bases=Inet6TestBase                                                haz=
+  CLASS UDPLITE6TestBase                           n=0   bases=Inet6TestBase                                                haz=AF_other
+  CLASS GeneralModuleTests                         n=79  bases=unittest.TestCase                                            haz=network,_testcapi,signal,sethostname,AF_other,sendfile,recvmsg,gc/refcount,hostname,bind_port
+  CLASS BasicCANTest                               n=8   bases=unittest.TestCase                                            haz=AF_other deco=unittest.skipUnless(HAVE_SOCKET_CAN, 'SocketCan required for this test.')
+  CLASS CANTest                                    n=4   bases=ThreadedCANSocketTest                                        haz= deco=unittest.skipUnless(HAVE_SOCKET_CAN, 'SocketCan required for this test.')
+  CLASS ISOTPTest                                  n=6   bases=unittest.TestCase                                            haz=AF_other deco=unittest.skipUnless(HAVE_SOCKET_CAN_ISOTP, 'CAN ISOTP required for this test.')
+  CLASS J1939Test                                  n=3   bases=unittest.TestCase                                            haz= deco=unittest.skipUnless(HAVE_SOCKET_CAN_J1939, 'CAN J1939 required for this test.')
+  CLASS BasicRDSTest                               n=3   bases=unittest.TestCase                                            haz=AF_other deco=unittest.skipUnless(HAVE_SOCKET_RDS, 'RDS sockets required for this test.')
+  CLASS RDSTest                                    n=5   bases=ThreadedRDSSocketTest                                        haz=threads,recvmsg deco=unittest.skipUnless(HAVE_SOCKET_RDS, 'RDS sockets required for this test.')
+  CLASS BasicQIPCRTRTest                           n=6   bases=unittest.TestCase                                            haz=AF_other,bind_port deco=unittest.skipUnless(HAVE_SOCKET_QIPCRTR, 'QIPCRTR sockets required for this test
+  CLASS BasicVSOCKTest                             n=4   bases=unittest.TestCase                                            haz=AF_other deco=unittest.skipIf(fcntl is None, 'need fcntl') unittest.skipUnless(HAVE_SOCKET_VSO
+  CLASS BasicBluetoothTest                         n=1   bases=unittest.TestCase                                            haz=AF_other deco=unittest.skipUnless(hasattr(socket, 'AF_BLUETOOTH'), 'Bluetooth sockets required
+  CLASS BluetoothTest                              n=14  bases=unittest.TestCase                                            haz=AF_other,mock deco=unittest.skipUnless(HAVE_SOCKET_BLUETOOTH, 'Bluetooth sockets required for this 
+  CLASS BasicHyperVTest                            n=7   bases=unittest.TestCase                                            haz=AF_other deco=unittest.skipUnless(HAVE_SOCKET_HYPERV, 'Hyper-V sockets required for this test.
+  CLASS BasicTCPTest                               n=10  bases=SocketConnectedTest                                          haz=_testcapi
+  CLASS BasicUDPTest                               n=3   bases=ThreadedUDPSocketTest                                        haz=
+  CLASS BasicUDPLITETest                           n=3   bases=ThreadedUDPLITESocketTest                                    haz=AF_other deco=unittest.skipUnless(HAVE_SOCKET_UDPLITE, 'UDPLITE sockets required for this test
+  CLASS SendrecvmsgBase                            n=0   bases=                                                             haz=threads,AF_other,recvmsg
+  CLASS RecvmsgIntoMixin                           n=0   bases=SendrecvmsgBase                                              haz=recvmsg
+  CLASS SendrecvmsgDgramFlagsBase                  n=0   bases=SendrecvmsgBase                                              haz=recvmsg
+  CLASS SendrecvmsgSCTPFlagsBase                   n=0   bases=SendrecvmsgBase                                              haz=AF_other,recvmsg
+  CLASS SendrecvmsgConnectionlessBase              n=0   bases=SendrecvmsgBase                                              haz=recvmsg
+  CLASS SendrecvmsgConnectedBase                   n=0   bases=SendrecvmsgBase                                              haz=recvmsg
+  CLASS SendrecvmsgServerTimeoutBase               n=0   bases=SendrecvmsgBase                                              haz=recvmsg
+  CLASS SendmsgTests                               n=10  bases=SendrecvmsgServerTimeoutBase                                 haz=recvmsg
+  CLASS SendmsgStreamTests                         n=3   bases=SendmsgTests                                                 haz=recvmsg
+  CLASS SendmsgConnectionlessTests                 n=1   bases=SendmsgTests                                                 haz=recvmsg
+  CLASS RecvmsgGenericTests                        n=10  bases=SendrecvmsgBase                                              haz=recvmsg
+  CLASS RecvmsgGenericStreamTests                  n=2   bases=RecvmsgGenericTests                                          haz=recvmsg
+  CLASS RecvmsgTests                               n=1   bases=RecvmsgGenericTests                                          haz=recvmsg
+  CLASS RecvmsgIntoTests                           n=4   bases=RecvmsgIntoMixin,RecvmsgGenericTests                         haz=recvmsg
+  CLASS CmsgMacroTests                             n=2   bases=unittest.TestCase                                            haz=_testcapi,recvmsg
+  CLASS SCMRightsTest                              n=18  bases=SendrecvmsgServerTimeoutBase                                 haz=recvmsg
+  CLASS RFC3542AncillaryTest                       n=18  bases=SendrecvmsgServerTimeoutBase                                 haz=recvmsg
+  CLASS SendrecvmsgUDPTestBase                     n=0   bases=SendrecvmsgDgramFlagsBase,SendrecvmsgConnectionlessBase,Thre haz=recvmsg
+  CLASS SendmsgUDPTest                             n=0   bases=SendmsgConnectionlessTests,SendrecvmsgUDPTestBase            haz=recvmsg deco=requireAttrs(socket.socket, 'sendmsg')
+  CLASS RecvmsgUDPTest                             n=0   bases=RecvmsgTests,SendrecvmsgUDPTestBase                          haz=recvmsg deco=requireAttrs(socket.socket, 'recvmsg')
+  CLASS RecvmsgIntoUDPTest                         n=0   bases=RecvmsgIntoTests,SendrecvmsgUDPTestBase                      haz=recvmsg deco=requireAttrs(socket.socket, 'recvmsg_into')
+  CLASS SendrecvmsgUDP6TestBase                    n=0   bases=SendrecvmsgDgramFlagsBase,SendrecvmsgConnectionlessBase,Thre haz=recvmsg
+  CLASS SendmsgUDP6Test                            n=0   bases=SendmsgConnectionlessTests,SendrecvmsgUDP6TestBase           haz=recvmsg deco=requireAttrs(socket.socket, 'sendmsg') unittest.skipUnless(socket_helper.IPV6_EN
+  CLASS RecvmsgUDP6Test                            n=0   bases=RecvmsgTests,SendrecvmsgUDP6TestBase                         haz=recvmsg deco=requireAttrs(socket.socket, 'recvmsg') unittest.skipUnless(socket_helper.IPV6_EN
+  CLASS RecvmsgIntoUDP6Test                        n=0   bases=RecvmsgIntoTests,SendrecvmsgUDP6TestBase                     haz=recvmsg deco=requireAttrs(socket.socket, 'recvmsg_into') unittest.skipUnless(socket_helper.IP
+  CLASS RecvmsgRFC3542AncillaryUDP6Test            n=0   bases=RFC3542AncillaryTest,SendrecvmsgUDP6TestBase                 haz=recvmsg deco=requireAttrs(socket.socket, 'recvmsg') unittest.skipUnless(socket_helper.IPV6_EN
+  CLASS RecvmsgIntoRFC3542AncillaryUDP6Test        n=0   bases=RecvmsgIntoMixin,RFC3542AncillaryTest,SendrecvmsgUDP6TestBas haz=recvmsg deco=requireAttrs(socket.socket, 'recvmsg_into') unittest.skipUnless(socket_helper.IP
+  CLASS SendrecvmsgUDPLITETestBase                 n=0   bases=SendrecvmsgDgramFlagsBase,SendrecvmsgConnectionlessBase,Thre haz=AF_other,recvmsg deco=unittest.skipUnless(HAVE_SOCKET_UDPLITE, 'UDPLITE sockets required for this test
+  CLASS SendmsgUDPLITETest                         n=0   bases=SendmsgConnectionlessTests,SendrecvmsgUDPLITETestBase        haz=AF_other,recvmsg deco=unittest.skipUnless(HAVE_SOCKET_UDPLITE, 'UDPLITE sockets required for this test
+  CLASS RecvmsgUDPLITETest                         n=0   bases=RecvmsgTests,SendrecvmsgUDPLITETestBase                      haz=AF_other,recvmsg deco=unittest.skipUnless(HAVE_SOCKET_UDPLITE, 'UDPLITE sockets required for this test
+  CLASS RecvmsgIntoUDPLITETest                     n=0   bases=RecvmsgIntoTests,SendrecvmsgUDPLITETestBase                  haz=AF_other,recvmsg deco=unittest.skipUnless(HAVE_SOCKET_UDPLITE, 'UDPLITE sockets required for this test
+  CLASS SendrecvmsgUDPLITE6TestBase                n=0   bases=SendrecvmsgDgramFlagsBase,SendrecvmsgConnectionlessBase,Thre haz=AF_other,recvmsg deco=unittest.skipUnless(HAVE_SOCKET_UDPLITE, 'UDPLITE sockets required for this test
+  CLASS SendmsgUDPLITE6Test                        n=0   bases=SendmsgConnectionlessTests,SendrecvmsgUDPLITE6TestBase       haz=AF_other,recvmsg deco=requireAttrs(socket.socket, 'sendmsg') unittest.skipUnless(socket_helper.IPV6_EN
+  CLASS RecvmsgUDPLITE6Test                        n=0   bases=RecvmsgTests,SendrecvmsgUDPLITE6TestBase                     haz=AF_other,recvmsg deco=requireAttrs(socket.socket, 'recvmsg') unittest.skipUnless(socket_helper.IPV6_EN
+  CLASS RecvmsgIntoUDPLITE6Test                    n=0   bases=RecvmsgIntoTests,SendrecvmsgUDPLITE6TestBase                 haz=AF_other,recvmsg deco=requireAttrs(socket.socket, 'recvmsg_into') unittest.skipUnless(socket_helper.IP
+  CLASS RecvmsgRFC3542AncillaryUDPLITE6Test        n=0   bases=RFC3542AncillaryTest,SendrecvmsgUDPLITE6TestBase             haz=AF_other,recvmsg deco=requireAttrs(socket.socket, 'recvmsg') unittest.skipUnless(socket_helper.IPV6_EN
+  CLASS RecvmsgIntoRFC3542AncillaryUDPLITE6Test    n=0   bases=RecvmsgIntoMixin,RFC3542AncillaryTest,SendrecvmsgUDPLITE6Tes haz=AF_other,recvmsg deco=requireAttrs(socket.socket, 'recvmsg_into') unittest.skipUnless(socket_helper.IP
+  CLASS SendrecvmsgTCPTestBase                     n=0   bases=SendrecvmsgConnectedBase,ConnectedStreamTestMixin,TCPTestBas haz=recvmsg
+  CLASS SendmsgTCPTest                             n=0   bases=SendmsgStreamTests,SendrecvmsgTCPTestBase                    haz=recvmsg deco=requireAttrs(socket.socket, 'sendmsg')
+  CLASS RecvmsgTCPTest                             n=0   bases=RecvmsgTests,RecvmsgGenericStreamTests,SendrecvmsgTCPTestBas haz=recvmsg deco=requireAttrs(socket.socket, 'recvmsg')
+  CLASS RecvmsgIntoTCPTest                         n=0   bases=RecvmsgIntoTests,RecvmsgGenericStreamTests,SendrecvmsgTCPTes haz=recvmsg deco=requireAttrs(socket.socket, 'recvmsg_into')
+  CLASS SendrecvmsgSCTPStreamTestBase              n=0   bases=SendrecvmsgSCTPFlagsBase,SendrecvmsgConnectedBase,ConnectedS haz=AF_other,recvmsg
+  CLASS SendmsgSCTPStreamTest                      n=0   bases=SendmsgStreamTests,SendrecvmsgSCTPStreamTestBase             haz=AF_other,recvmsg deco=requireAttrs(socket.socket, 'sendmsg') unittest.skipIf(AIX, 'IPPROTO_SCTP: [Errn
+  CLASS RecvmsgSCTPStreamTest                      n=1   bases=RecvmsgTests,RecvmsgGenericStreamTests,SendrecvmsgSCTPStream haz=AF_other,recvmsg deco=requireAttrs(socket.socket, 'recvmsg') unittest.skipIf(AIX, 'IPPROTO_SCTP: [Errn
+  CLASS RecvmsgIntoSCTPStreamTest                  n=1   bases=RecvmsgIntoTests,RecvmsgGenericStreamTests,SendrecvmsgSCTPSt haz=AF_other,recvmsg deco=requireAttrs(socket.socket, 'recvmsg_into') unittest.skipIf(AIX, 'IPPROTO_SCTP: 
+  CLASS SendrecvmsgUnixStreamTestBase              n=0   bases=SendrecvmsgConnectedBase,ConnectedStreamTestMixin,UnixStream haz=recvmsg
+  CLASS SendmsgUnixStreamTest                      n=0   bases=SendmsgStreamTests,SendrecvmsgUnixStreamTestBase             haz=recvmsg deco=requireAttrs(socket.socket, 'sendmsg') requireAttrs(socket, 'AF_UNIX')
+  CLASS RecvmsgUnixStreamTest                      n=0   bases=RecvmsgTests,RecvmsgGenericStreamTests,SendrecvmsgUnixStream haz=recvmsg deco=requireAttrs(socket.socket, 'recvmsg') requireAttrs(socket, 'AF_UNIX')
+  CLASS RecvmsgIntoUnixStreamTest                  n=0   bases=RecvmsgIntoTests,RecvmsgGenericStreamTests,SendrecvmsgUnixSt haz=recvmsg deco=requireAttrs(socket.socket, 'recvmsg_into') requireAttrs(socket, 'AF_UNIX')
+  CLASS RecvmsgSCMRightsStreamTest                 n=0   bases=SCMRightsTest,SendrecvmsgUnixStreamTestBase                  haz=recvmsg deco=requireAttrs(socket.socket, 'sendmsg', 'recvmsg') requireAttrs(socket, 'AF_UNIX'
+  CLASS RecvmsgIntoSCMRightsStreamTest             n=0   bases=RecvmsgIntoMixin,SCMRightsTest,SendrecvmsgUnixStreamTestBase haz=recvmsg deco=requireAttrs(socket.socket, 'sendmsg', 'recvmsg_into') requireAttrs(socket, 'AF_
+  CLASS InterruptedTimeoutBase                     n=0   bases=                                                             haz=signal
+  CLASS InterruptedRecvTimeoutTest                 n=6   bases=InterruptedTimeoutBase,UDPTestBase                           haz=signal,recvmsg deco=requireAttrs(signal, 'siginterrupt') unittest.skipUnless(hasattr(signal, 'alarm'
+  CLASS InterruptedSendTimeoutTest                 n=3   bases=InterruptedTimeoutBase,SocketListeningTestMixin,TCPTestBase  haz=signal,threads,recvmsg deco=requireAttrs(signal, 'siginterrupt') unittest.skipUnless(hasattr(signal, 'alarm'
+  CLASS TCPCloserTest                              n=1   bases=ThreadedTCPSocketTest                                        haz=
+  CLASS BasicSocketPairTest                        n=3   bases=SocketPairTest                                               haz=
+  CLASS PurePythonSocketPairTest                   n=5   bases=SocketPairTest                                               haz=
+  CLASS NonBlockingTCPTests                        n=8   bases=ThreadedTCPSocketTest                                        haz=_testcapi,threads
+  CLASS FileObjectClassTestCase                    n=10  bases=SocketConnectedTest                                          haz=threads
+  CLASS UnbufferedFileObjectClassTestCase          n=5   bases=FileObjectClassTestCase                                      haz=gc/refcount
+  CLASS LineBufferedFileObjectClassTestCase        n=0   bases=FileObjectClassTestCase                                      haz=
+  CLASS SmallBufferedFileObjectClassTestCase       n=0   bases=FileObjectClassTestCase                                      haz=
+  CLASS UnicodeReadFileObjectClassTestCase         n=0   bases=FileObjectClassTestCase                                      haz=
+  CLASS UnicodeWriteFileObjectClassTestCase        n=0   bases=FileObjectClassTestCase                                      haz=
+  CLASS UnicodeReadWriteFileObjectClassTestCase    n=0   bases=FileObjectClassTestCase                                      haz=
+  CLASS NetworkConnectionTest                      n=0   bases=object                                                       haz=
+  CLASS BasicTCPTest2                              n=0   bases=NetworkConnectionTest,BasicTCPTest                           haz=
+  CLASS NetworkConnectionNoServer                  n=4   bases=unittest.TestCase                                            haz=bind_port
+  CLASS NetworkConnectionAttributesTest            n=0   bases=SocketTCPTest,ThreadableTest                                 haz=bind_port
+  CLASS NetworkConnectionBehaviourTest             n=1   bases=SocketTCPTest,ThreadableTest                                 haz=
+  CLASS TCPTimeoutTest                             n=3   bases=SocketTCPTest                                                haz=signal
+  CLASS UDPTimeoutTest                             n=2   bases=SocketUDPTest                                                haz=
+  CLASS UDPLITETimeoutTest                         n=2   bases=SocketUDPLITETest                                            haz=AF_other deco=unittest.skipUnless(HAVE_SOCKET_UDPLITE, 'UDPLITE sockets required for this test
+  CLASS TestExceptions                             n=2   bases=unittest.TestCase                                            haz=
+  CLASS TestLinuxAbstractNamespace                 n=6   bases=unittest.TestCase                                            haz= deco=unittest.skipUnless(sys.platform in ('linux', 'android'), 'Linux specific test')
+  CLASS TestUnixDomain                             n=6   bases=unittest.TestCase                                            haz=bind_port deco=unittest.skipUnless(hasattr(socket, 'AF_UNIX'), 'test needs socket.AF_UNIX')
+  CLASS BufferIOTest                               n=8   bases=SocketConnectedTest                                          haz=
+  CLASS TIPCTest                                   n=1   bases=unittest.TestCase                                            haz=AF_other deco=unittest.skipUnless(isTipcAvailable(), "TIPC module is not loaded, please 'sudo 
+  CLASS TIPCThreadableTest                         n=1   bases=unittest.TestCase,ThreadableTest                             haz=AF_other deco=unittest.skipUnless(isTipcAvailable(), "TIPC module is not loaded, please 'sudo 
+  CLASS ContextManagersTest                        n=2   bases=ThreadedTCPSocketTest                                        haz=
+  CLASS InheritanceTest                            n=7   bases=unittest.TestCase                                            haz=
+  CLASS NonblockConstantTest                       n=1   bases=unittest.TestCase                                            haz= deco=unittest.skipUnless(hasattr(socket, 'SOCK_NONBLOCK'), 'SOCK_NONBLOCK not defined
+  CLASS TestSocketSharing                          n=4   bases=SocketTCPTest                                                haz=multiprocessing deco=unittest.skipUnless(os.name == 'nt', 'Windows specific') unittest.skipUnless(mul
+  CLASS SendfileUsingSendTest                      n=11  bases=ThreadedTCPSocketTest                                        haz=sendfile
+  CLASS SendfileUsingSendfileTest                  n=0   bases=SendfileUsingSendTest                                        haz=sendfile deco=unittest.skipUnless(hasattr(os, 'sendfile'), 'os.sendfile() required for this te
+  CLASS LinuxKernelCryptoAPI                       n=7   bases=unittest.TestCase                                            haz=AF_other,recvmsg deco=unittest.skipUnless(HAVE_SOCKET_ALG, 'AF_ALG required')
+  CLASS TestMacOSTCPFlags                          n=1   bases=unittest.TestCase                                            haz= deco=unittest.skipUnless(sys.platform == 'darwin', 'macOS specific test')
+  CLASS TestQuickackFlag                           n=1   bases=unittest.TestCase                                            haz= deco=unittest.skipUnless(hasattr(socket, 'TCP_QUICKACK'), 'need socket.TCP_QUICKACK')
+  CLASS TestMSWindowsTCPFlags                      n=1   bases=unittest.TestCase                                            haz= deco=unittest.skipUnless(sys.platform.startswith('win'), 'requires Windows')
+  CLASS CreateServerTest                           n=5   bases=unittest.TestCase                                            haz=bind_port
+  CLASS CreateServerFunctionalTest                 n=4   bases=unittest.TestCase                                            haz=threads,bind_port
+  CLASS SendRecvFdsTests                           n=1   bases=unittest.TestCase                                            haz=recvmsg deco=requireAttrs(socket, 'send_fds') requireAttrs(socket, 'recv_fds') requireAttrs(s
+  CLASS FreeThreadingTests                         n=1   bases=unittest.TestCase                                            haz=threads
+  CLASS ReentrantMutationTests                     n=2   bases=unittest.TestCase                                            haz=recvmsg
+FILE test/test_selectors.py test-methods-defined=23 classes=8 lines=617 uses=signal,mock
+  CLASS BaseSelectorTestCase                       n=19  bases=                                                             haz=signal,mock
+  CLASS ScalableSelectorMixIn                      n=1   bases=                                                             haz=
+  CLASS DefaultSelectorTestCase                    n=0   bases=BaseSelectorTestCase,unittest.TestCase                       haz=
+  CLASS SelectSelectorTestCase                     n=0   bases=BaseSelectorTestCase,unittest.TestCase                       haz=
+  CLASS PollSelectorTestCase                       n=0   bases=BaseSelectorTestCase,ScalableSelectorMixIn,unittest.TestCase haz= deco=unittest.skipUnless(hasattr(selectors, 'PollSelector'), 'Test needs selectors.Po
+  CLASS EpollSelectorTestCase                      n=1   bases=BaseSelectorTestCase,ScalableSelectorMixIn,unittest.TestCase haz= deco=unittest.skipUnless(hasattr(selectors, 'EpollSelector'), 'Test needs selectors.E
+  CLASS KqueueSelectorTestCase                     n=2   bases=BaseSelectorTestCase,ScalableSelectorMixIn,unittest.TestCase haz= deco=unittest.skipUnless(hasattr(selectors, 'KqueueSelector'), 'Test needs selectors.
+  CLASS DevpollSelectorTestCase                    n=0   bases=BaseSelectorTestCase,ScalableSelectorMixIn,unittest.TestCase haz= deco=unittest.skipUnless(hasattr(selectors, 'DevpollSelector'), 'Test needs selectors
+FILE test/test_socketserver.py test-methods-defined=28 classes=8 lines=529 uses=fork,network,threads
+  CLASS SocketServerTest                           n=16  bases=unittest.TestCase                                            haz=fork,threads
+  CLASS ErrorHandlerTest                           n=6   bases=unittest.TestCase                                            haz=fork
+  CLASS BaseErrorTestServer                        n=0   bases=socketserver.TCPServer                                       haz=
+  CLASS BadHandler                                 n=0   bases=socketserver.BaseRequestHandler                              haz=
+  CLASS ThreadingErrorTestServer                   n=0   bases=socketserver.ThreadingMixIn,BaseErrorTestServer              haz=threads
+  CLASS SocketWriterTest                           n=2   bases=unittest.TestCase                                            haz=threads
+  CLASS MiscTestCase                               n=3   bases=unittest.TestCase                                            haz=
+  CLASS TestModule                                 n=1   bases=unittest.TestCase                                            haz=
+FILE test/test_httpservers.py test-methods-defined=103 classes=22 lines=1759 uses=sys.executable,ssl,threads,mock,bind_port
+  CLASS NoLogRequestHandler                        n=0   bases=                                                             haz=
+  CLASS DummyRequestHandler                        n=0   bases=NoLogRequestHandler,SimpleHTTPRequestHandler                 haz=
+  CLASS TestSSLDisabled                            n=1   bases=unittest.TestCase                                            haz=ssl
+  CLASS TestServerThread                           n=0   bases=threading.Thread                                             haz=threads
+  CLASS BaseTestCase                               n=0   bases=unittest.TestCase                                            haz=threads
+  CLASS BaseHTTPServerTestCase                     n=22  bases=BaseTestCase                                                 haz=
+  CLASS HTTP09ServerTestCase                       n=3   bases=BaseTestCase                                                 haz=
+  CLASS BaseHTTPSServerTestCase                    n=3   bases=BaseTestCase                                                 haz=ssl deco=unittest.skipIf(ssl is None, 'requires ssl')
+  CLASS RequestHandlerLoggingTestCase              n=2   bases=BaseTestCase                                                 haz=
+  CLASS RequestHandlerColorizedLoggingTestCase     n=2   bases=RequestHandlerLoggingTestCase                                haz= deco=support.force_colorized_test_class
+  CLASS CustomHeaderSimpleHTTPRequestHandler       n=0   bases=SimpleHTTPRequestHandler                                     haz=
+  CLASS SimpleHTTPServerTestCase                   n=24  bases=BaseTestCase                                                 haz=mock
+  CLASS SocketlessRequestHandler                   n=0   bases=SimpleHTTPRequestHandler                                     haz=mock
+  CLASS RejectingSocketlessRequestHandler          n=0   bases=SocketlessRequestHandler                                     haz=
+  CLASS AuditableBytesIO                           n=0   bases=                                                             haz=
+  CLASS BaseHTTPRequestHandlerTestCase             n=19  bases=unittest.TestCase                                            haz=mock
+  CLASS SimpleHTTPRequestHandlerTestCase           n=3   bases=unittest.TestCase                                            haz=
+  CLASS MiscTestCase                               n=1   bases=unittest.TestCase                                            haz=
+  CLASS ScriptTestCase                             n=4   bases=unittest.TestCase                                            haz=mock
+  CLASS CommandLineTestCase                        n=16  bases=unittest.TestCase                                            haz=ssl,mock
+  CLASS CommandLineRunTimeTestCase                 n=2   bases=unittest.TestCase                                            haz=sys.executable,ssl,bind_port
+  CLASS TestModule                                 n=1   bases=unittest.TestCase                                            haz=
+FILE test/test_httplib.py test-methods-defined=134 classes=13 lines=2771 uses=ssl,network,threads,mock,bind_port
+FILE test/test_select.py test-methods-defined=6 classes=1 lines=104 uses=fork,sys.executable,subprocess
+FILE test/test_poll.py test-methods-defined=7 classes=1 lines=248 uses=_testcapi,threads,subprocess
+FILE test/test_epoll.py test-methods-defined=11 classes=1 lines=281 uses=
+FILE test/test_timeout.py test-methods-defined=14 classes=3 lines=279 uses=network,bind_port
+FILE test/test_urllib2_localnet.py test-methods-defined=21 classes=3 lines=675 uses=ssl,threads
+FILE test/test_wsgiref.py test-methods-defined=46 classes=5 lines=1001 uses=threads,mock
+FILE test/test_xmlrpc.py test-methods-defined=94 classes=18 lines=1551 uses=ssl,threads,mock
+FILE test/test_ftplib.py test-methods-defined=58 classes=6 lines=1197 uses=ssl,threads,mock,bind_port
+FILE test/test_smtplib.py test-methods-defined=75 classes=10 lines=1611 uses=threads,mock,hostname,bind_port
+FILE test/test_poplib.py test-methods-defined=32 classes=4 lines=581 uses=ssl,threads,bind_port
+FILE test/test_imaplib.py test-methods-defined=126 classes=6 lines=2317 uses=ssl,threads,mock
+MISSING test/test_asyncore.py
+FILE test/test_logging.py test-methods-defined=259 classes=36 lines=7384 uses=fork,sys.executable,multiprocessing,ssl,threads,gc/refcount,subprocess,mock
+FILE test/test_signal.py test-methods-defined=57 classes=12 lines=1481 uses=sys.executable,_testcapi,signal,threads,subprocess
+FILE test/test_eintr.py test-methods-defined=1 classes=1 lines=21 uses=sys.executable
+FILE test/_test_eintr.py test-methods-defined=25 classes=6 lines=554 uses=sys.executable,signal,recvmsg,subprocess
+FILE test/test_os/test_os.py test-methods-defined=295 classes=45 lines=5491 uses=fork,sys.executable,_testcapi,signal,threads,sendfile,gc/refcount,subprocess,mock,hostname
+MISSING test/test_os.py
+FILE test/test_subprocess.py test-methods-defined=255 classes=8 lines=4321 uses=sys.executable,_testcapi,signal,threads,gc/refcount,subprocess,mock
+FILE test/test_docxmlrpc.py test-methods-defined=9 classes=1 lines=226 uses=threads
+FILE test/test_urllib.py test-methods-defined=106 classes=14 lines=1778 uses=ssl,hostname
+FILE test/test_robotparser.py test-methods-defined=17 classes=6 lines=848 uses=network,threads
+MISSING test/test_telnetlib.py
+FILE test/test_mmap.py test-methods-defined=55 classes=2 lines=1334 uses=sys.executable,gc/refcount
+FILE test/test_fcntl.py test-methods-defined=14 classes=1 lines=294 uses=multiprocessing,_testcapi
+FILE test/test_asyncio/test_base_events.py test-methods-defined=118 classes=6 lines=2432 uses=sys.executable,ssl,threads,gc/refcount,mock,bind_port
+FILE test/test_asyncio/test_buffered_proto.py test-methods-defined=1 classes=1 lines=89 uses=
+FILE test/test_asyncio/test_context.py test-methods-defined=1 classes=1 lines=38 uses=
+FILE test/test_asyncio/test_eager_task_factory.py test-methods-defined=20 classes=4 lines=545 uses=sys.executable,mock
+FILE test/test_asyncio/test_events.py test-methods-defined=125 classes=10 lines=3381 uses=sys.executable,multiprocessing,ssl,signal,threads,sendfile,gc/refcount,subprocess,mock,bind_port
+FILE test/test_asyncio/test_free_threading.py test-methods-defined=6 classes=1 lines=266 uses=threads,gc/refcount
+FILE test/test_asyncio/test_futures.py test-methods-defined=64 classes=5 lines=1167 uses=threads,gc/refcount,mock
+FILE test/test_asyncio/test_futures2.py test-methods-defined=4 classes=2 lines=95 uses=
+FILE test/test_asyncio/test_graph.py test-methods-defined=14 classes=1 lines=595 uses=
+FILE test/test_asyncio/test_locks.py test-methods-defined=75 classes=5 lines=1825 uses=threads,mock
+FILE test/test_asyncio/test_pep492.py test-methods-defined=11 classes=3 lines=212 uses=mock
+FILE test/test_asyncio/test_proactor_events.py test-methods-defined=82 classes=4 lines=1094 uses=mock,bind_port
+FILE test/test_asyncio/test_protocols.py test-methods-defined=5 classes=1 lines=67 uses=mock
+FILE test/test_asyncio/test_queues.py test-methods-defined=41 classes=7 lines=725 uses=
+FILE test/test_asyncio/test_runners.py test-methods-defined=30 classes=2 lines=527 uses=threads,mock
+FILE test/test_asyncio/test_selector_events.py test-methods-defined=131 classes=5 lines=1703 uses=ssl,recvmsg,mock
+FILE test/test_asyncio/test_sendfile.py test-methods-defined=22 classes=2 lines=645 uses=ssl,sendfile,gc/refcount,mock,bind_port
+FILE test/test_asyncio/test_server.py test-methods-defined=12 classes=4 lines=384 uses=threads,hostname,bind_port
+FILE test/test_asyncio/test_server_context.py test-methods-defined=6 classes=1 lines=314 uses=ssl
+FILE test/test_asyncio/test_sock_lowlevel.py test-methods-defined=15 classes=1 lines=743 uses=gc/refcount,mock,bind_port
+FILE test/test_asyncio/test_ssl.py test-methods-defined=23 classes=1 lines=1900 uses=ssl,threads,gc/refcount,mock
+FILE test/test_asyncio/test_sslproto.py test-methods-defined=25 classes=2 lines=887 uses=ssl,gc/refcount,mock
+FILE test/test_asyncio/test_staggered.py test-methods-defined=7 classes=1 lines=151 uses=
+FILE test/test_asyncio/test_streams.py test-methods-defined=75 classes=1 lines=1290 uses=ssl,threads,mock,hostname,bind_port
+FILE test/test_asyncio/test_subprocess.py test-methods-defined=41 classes=2 lines=1076 uses=sys.executable,gc/refcount,subprocess,mock
+FILE test/test_asyncio/test_taskgroups.py test-methods-defined=65 classes=1 lines=1348 uses=gc/refcount
+FILE test/test_asyncio/test_tasks.py test-methods-defined=175 classes=12 lines=3885 uses=sys.executable,gc/refcount,mock
+FILE test/test_asyncio/test_threads.py test-methods-defined=6 classes=1 lines=66 uses=mock
+FILE test/test_asyncio/test_timeouts.py test-methods-defined=34 classes=1 lines=411 uses=
+FILE test/test_asyncio/test_tools.py test-methods-defined=20 classes=4 lines=1721 uses=mock
+FILE test/test_asyncio/test_transports.py test-methods-defined=7 classes=1 lines=103 uses=mock
+FILE test/test_asyncio/test_unix_events.py test-methods-defined=90 classes=8 lines=1377 uses=fork,sys.executable,multiprocessing,ssl,signal,sendfile,subprocess,mock,bind_port
+FILE test/test_asyncio/test_waitfor.py test-methods-defined=19 classes=2 lines=353 uses=
+FILE test/test_asyncio/test_windows_events.py test-methods-defined=22 classes=5 lines=472 uses=signal,threads,gc/refcount,mock
+FILE test/test_asyncio/test_windows_utils.py test-methods-defined=7 classes=3 lines=177 uses=sys.executable,gc/refcount
+support helpers: ['socket_helper.py', 'asyncore.py', 'asynchat.py', 'smtpd.py']
+socket_helper names: [('', 'HOST'), ('', 'HOSTv4'), ('', 'HOSTv6'), ('', 'has_gethostname'), ('find_unused_port', ''), ('bind_port', ''), ('bind_unix_socket', ''), ('_is_ipv6_enabled', ''), ('', 'IPV6_ENABLED'), ('', '_bind_nix_socket_error'), ('skip_unless_bind_unix_socket', ''), ('get_socket_conn_refused_errs', ''), ('', '_NOT_SET'), ('transient_internet', ''), ('create_unix_domain_name', ''), ('', '_sysctl_cache'), ('_get_sysctl', ''), ('tcp_blackhole', ''), ('skip_if_tcp_blackhole', '')]

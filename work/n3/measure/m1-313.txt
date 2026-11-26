@@ -1,0 +1,453 @@
+VERSION (3, 13, 18)
+MODULE _socket ints 353 other 36 sum 41323936600
+  NAME CAPI PyCapsule <capsule object "_socket.CAPI" at 0x73f1c3a16930>
+  NAME CMSG_LEN builtin_function_or_method None
+  NAME CMSG_SPACE builtin_function_or_method None
+  NAME SocketType type None
+  NAME close builtin_function_or_method ($self, object, /)
+  NAME dup builtin_function_or_method ($self, object, /)
+  NAME error type None
+  NAME gaierror type None
+  NAME getaddrinfo builtin_function_or_method None
+  NAME getdefaulttimeout builtin_function_or_method ($self, /)
+  NAME gethostbyaddr builtin_function_or_method None
+  NAME gethostbyname builtin_function_or_method None
+  NAME gethostbyname_ex builtin_function_or_method None
+  NAME gethostname builtin_function_or_method ($self, /)
+  NAME getnameinfo builtin_function_or_method None
+  NAME getprotobyname builtin_function_or_method None
+  NAME getservbyname builtin_function_or_method None
+  NAME getservbyport builtin_function_or_method None
+  NAME has_ipv6 bool True
+  NAME herror type None
+  NAME htonl builtin_function_or_method ($self, object, /)
+  NAME htons builtin_function_or_method ($self, x, /)
+  NAME if_indextoname builtin_function_or_method ($self, object, /)
+  NAME if_nameindex builtin_function_or_method ($self, /)
+  NAME if_nametoindex builtin_function_or_method ($self, oname, /)
+  NAME inet_aton builtin_function_or_method ($self, ip_addr, /)
+  NAME inet_ntoa builtin_function_or_method ($self, packed_ip, /)
+  NAME inet_ntop builtin_function_or_method None
+  NAME inet_pton builtin_function_or_method None
+  NAME ntohl builtin_function_or_method ($self, object, /)
+  NAME ntohs builtin_function_or_method ($self, x, /)
+  NAME setdefaulttimeout builtin_function_or_method ($self, object, /)
+  NAME sethostname builtin_function_or_method None
+  NAME socket type None
+  NAME socketpair builtin_function_or_method None
+  NAME timeout type None
+  INT AF_ALG 38
+  INT AF_APPLETALK 5
+  INT AF_ASH 18
+  INT AF_ATMPVC 8
+  INT AF_ATMSVC 20
+  INT AF_AX25 3
+  INT AF_BRIDGE 7
+  INT AF_CAN 29
+  INT AF_DECnet 12
+  INT AF_ECONET 19
+  INT AF_INET 2
+  INT AF_INET6 10
+  INT AF_IPX 4
+  INT AF_IRDA 23
+  INT AF_KEY 15
+  INT AF_LLC 26
+  INT AF_NETBEUI 13
+  INT AF_NETLINK 16
+  INT AF_NETROM 6
+  INT AF_PACKET 17
+  INT AF_PPPOX 24
+  INT AF_RDS 21
+  INT AF_ROSE 11
+  INT AF_ROUTE 16
+  INT AF_SECURITY 14
+  INT AF_SNA 22
+  INT AF_TIPC 30
+  INT AF_UNIX 1
+  INT AF_UNSPEC 0
+  INT AF_VSOCK 40
+  INT AF_WANPIPE 25
+  INT AF_X25 9
+  INT AI_ADDRCONFIG 32
+  INT AI_ALL 16
+  INT AI_CANONNAME 2
+  INT AI_NUMERICHOST 4
+  INT AI_NUMERICSERV 1024
+  INT AI_PASSIVE 1
+  INT AI_V4MAPPED 8
+  INT ALG_OP_DECRYPT 0
+  INT ALG_OP_ENCRYPT 1
+  INT ALG_OP_SIGN 2
+  INT ALG_OP_VERIFY 3
+  INT ALG_SET_AEAD_ASSOCLEN 4
+  INT ALG_SET_AEAD_AUTHSIZE 5
+  INT ALG_SET_IV 2
+  INT ALG_SET_KEY 1
+  INT ALG_SET_OP 3
+  INT ALG_SET_PUBKEY 6
+  INT CAN_BCM 2
+  INT CAN_BCM_CAN_FD_FRAME 2048
+  INT CAN_BCM_RX_ANNOUNCE_RESUME 256
+  INT CAN_BCM_RX_CHANGED 12
+  INT CAN_BCM_RX_CHECK_DLC 64
+  INT CAN_BCM_RX_DELETE 6
+  INT CAN_BCM_RX_FILTER_ID 32
+  INT CAN_BCM_RX_NO_AUTOTIMER 128
+  INT CAN_BCM_RX_READ 7
+  INT CAN_BCM_RX_RTR_FRAME 1024
+  INT CAN_BCM_RX_SETUP 5
+  INT CAN_BCM_RX_STATUS 10
+  INT CAN_BCM_RX_TIMEOUT 11
+  INT CAN_BCM_SETTIMER 1
+  INT CAN_BCM_STARTTIMER 2
+  INT CAN_BCM_TX_ANNOUNCE 8
+  INT CAN_BCM_TX_COUNTEVT 4
+  INT CAN_BCM_TX_CP_CAN_ID 16
+  INT CAN_BCM_TX_DELETE 2
+  INT CAN_BCM_TX_EXPIRED 9
+  INT CAN_BCM_TX_READ 3
+  INT CAN_BCM_TX_RESET_MULTI_IDX 512
+  INT CAN_BCM_TX_SEND 4
+  INT CAN_BCM_TX_SETUP 1
+  INT CAN_BCM_TX_STATUS 8
+  INT CAN_EFF_FLAG 2147483648
+  INT CAN_EFF_MASK 536870911
+  INT CAN_ERR_FLAG 536870912
+  INT CAN_ERR_MASK 536870911
+  INT CAN_ISOTP 6
+  INT CAN_J1939 7
+  INT CAN_RAW 1
+  INT CAN_RAW_ERR_FILTER 2
+  INT CAN_RAW_FD_FRAMES 5
+  INT CAN_RAW_FILTER 1
+  INT CAN_RAW_JOIN_FILTERS 6
+  INT CAN_RAW_LOOPBACK 3
+  INT CAN_RAW_RECV_OWN_MSGS 4
+  INT CAN_RTR_FLAG 1073741824
+  INT CAN_SFF_MASK 2047
+  INT EAI_ADDRFAMILY -9
+  INT EAI_AGAIN -3
+  INT EAI_BADFLAGS -1
+  INT EAI_FAIL -4
+  INT EAI_FAMILY -6
+  INT EAI_MEMORY -10
+  INT EAI_NODATA -5
+  INT EAI_NONAME -2
+  INT EAI_OVERFLOW -12
+  INT EAI_SERVICE -8
+  INT EAI_SOCKTYPE -7
+  INT EAI_SYSTEM -11
+  INT ETHERTYPE_ARP 2054
+  INT ETHERTYPE_IP 2048
+  INT ETHERTYPE_IPV6 34525
+  INT ETHERTYPE_VLAN 33024
+  INT ETH_P_ALL 3
+  INT INADDR_ALLHOSTS_GROUP 3758096385
+  INT INADDR_ANY 0
+  INT INADDR_BROADCAST 4294967295
+  INT INADDR_LOOPBACK 2130706433
+  INT INADDR_MAX_LOCAL_GROUP 3758096639
+  INT INADDR_NONE 4294967295
+  INT INADDR_UNSPEC_GROUP 3758096384
+  INT IOCTL_VM_SOCKETS_GET_LOCAL_CID 1977
+  INT IPPORT_RESERVED 1024
+  INT IPPORT_USERRESERVED 5000
+  INT IPPROTO_AH 51
+  INT IPPROTO_DSTOPTS 60
+  INT IPPROTO_EGP 8
+  INT IPPROTO_ESP 50
+  INT IPPROTO_FRAGMENT 44
+  INT IPPROTO_GRE 47
+  INT IPPROTO_HOPOPTS 0
+  INT IPPROTO_ICMP 1
+  INT IPPROTO_ICMPV6 58
+  INT IPPROTO_IDP 22
+  INT IPPROTO_IGMP 2
+  INT IPPROTO_IP 0
+  INT IPPROTO_IPIP 4
+  INT IPPROTO_IPV6 41
+  INT IPPROTO_NONE 59
+  INT IPPROTO_PIM 103
+  INT IPPROTO_PUP 12
+  INT IPPROTO_RAW 255
+  INT IPPROTO_ROUTING 43
+  INT IPPROTO_RSVP 46
+  INT IPPROTO_SCTP 132
+  INT IPPROTO_TCP 6
+  INT IPPROTO_TP 29
+  INT IPPROTO_UDP 17
+  INT IPPROTO_UDPLITE 136
+  INT IPV6_CHECKSUM 7
+  INT IPV6_DSTOPTS 59
+  INT IPV6_HOPLIMIT 52
+  INT IPV6_HOPOPTS 54
+  INT IPV6_JOIN_GROUP 20
+  INT IPV6_LEAVE_GROUP 21
+  INT IPV6_MULTICAST_HOPS 18
+  INT IPV6_MULTICAST_IF 17
+  INT IPV6_MULTICAST_LOOP 19
+  INT IPV6_NEXTHOP 9
+  INT IPV6_PKTINFO 50
+  INT IPV6_RECVDSTOPTS 58
+  INT IPV6_RECVHOPLIMIT 51
+  INT IPV6_RECVHOPOPTS 53
+  INT IPV6_RECVPKTINFO 49
+  INT IPV6_RECVRTHDR 56
+  INT IPV6_RECVTCLASS 66
+  INT IPV6_RTHDR 57
+  INT IPV6_RTHDRDSTOPTS 55
+  INT IPV6_RTHDR_TYPE_0 0
+  INT IPV6_TCLASS 67
+  INT IPV6_UNICAST_HOPS 16
+  INT IPV6_V6ONLY 26
+  INT IP_ADD_MEMBERSHIP 35
+  INT IP_ADD_SOURCE_MEMBERSHIP 39
+  INT IP_BLOCK_SOURCE 38
+  INT IP_DEFAULT_MULTICAST_LOOP 1
+  INT IP_DEFAULT_MULTICAST_TTL 1
+  INT IP_DROP_MEMBERSHIP 36
+  INT IP_DROP_SOURCE_MEMBERSHIP 40
+  INT IP_HDRINCL 3
+  INT IP_MAX_MEMBERSHIPS 20
+  INT IP_MULTICAST_IF 32
+  INT IP_MULTICAST_LOOP 34
+  INT IP_MULTICAST_TTL 33
+  INT IP_OPTIONS 4
+  INT IP_PKTINFO 8
+  INT IP_RECVOPTS 6
+  INT IP_RECVRETOPTS 7
+  INT IP_RECVTOS 13
+  INT IP_RETOPTS 7
+  INT IP_TOS 1
+  INT IP_TRANSPARENT 19
+  INT IP_TTL 2
+  INT IP_UNBLOCK_SOURCE 37
+  INT J1939_EE_INFO_NONE 0
+  INT J1939_EE_INFO_TX_ABORT 1
+  INT J1939_FILTER_MAX 512
+  INT J1939_IDLE_ADDR 254
+  INT J1939_MAX_UNICAST_ADDR 253
+  INT J1939_NLA_BYTES_ACKED 1
+  INT J1939_NLA_PAD 0
+  INT J1939_NO_ADDR 255
+  INT J1939_NO_NAME 0
+  INT J1939_NO_PGN 262144
+  INT J1939_PGN_ADDRESS_CLAIMED 60928
+  INT J1939_PGN_ADDRESS_COMMANDED 65240
+  INT J1939_PGN_MAX 262143
+  INT J1939_PGN_PDU1_MAX 261888
+  INT J1939_PGN_REQUEST 59904
+  INT MSG_CMSG_CLOEXEC 1073741824
+  INT MSG_CONFIRM 2048
+  INT MSG_CTRUNC 8
+  INT MSG_DONTROUTE 4
+  INT MSG_DONTWAIT 64
+  INT MSG_EOR 128
+  INT MSG_ERRQUEUE 8192
+  INT MSG_FASTOPEN 536870912
+  INT MSG_MORE 32768
+  INT MSG_NOSIGNAL 16384
+  INT MSG_OOB 1
+  INT MSG_PEEK 2
+  INT MSG_TRUNC 32
+  INT MSG_WAITALL 256
+  INT NETLINK_CRYPTO 21
+  INT NETLINK_DNRTMSG 14
+  INT NETLINK_FIREWALL 3
+  INT NETLINK_IP6_FW 13
+  INT NETLINK_NFLOG 5
+  INT NETLINK_ROUTE 0
+  INT NETLINK_USERSOCK 2
+  INT NETLINK_XFRM 6
+  INT NI_DGRAM 16
+  INT NI_IDN 32
+  INT NI_MAXHOST 1025
+  INT NI_MAXSERV 32
+  INT NI_NAMEREQD 8
+  INT NI_NOFQDN 4
+  INT NI_NUMERICHOST 1
+  INT NI_NUMERICSERV 2
+  INT PACKET_BROADCAST 1
+  INT PACKET_FASTROUTE 6
+  INT PACKET_HOST 0
+  INT PACKET_LOOPBACK 5
+  INT PACKET_MULTICAST 2
+  INT PACKET_OTHERHOST 3
+  INT PACKET_OUTGOING 4
+  INT PF_CAN 29
+  INT PF_PACKET 17
+  INT PF_RDS 21
+  INT SCM_CREDENTIALS 2
+  INT SCM_J1939_DEST_ADDR 1
+  INT SCM_J1939_DEST_NAME 2
+  INT SCM_J1939_ERRQUEUE 4
+  INT SCM_J1939_PRIO 3
+  INT SCM_RIGHTS 1
+  INT SHUT_RD 0
+  INT SHUT_RDWR 2
+  INT SHUT_WR 1
+  INT SOCK_CLOEXEC 524288
+  INT SOCK_DGRAM 2
+  INT SOCK_NONBLOCK 2048
+  INT SOCK_RAW 3
+  INT SOCK_RDM 4
+  INT SOCK_SEQPACKET 5
+  INT SOCK_STREAM 1
+  INT SOL_ALG 279
+  INT SOL_CAN_BASE 100
+  INT SOL_CAN_RAW 101
+  INT SOL_IP 0
+  INT SOL_SOCKET 1
+  INT SOL_TCP 6
+  INT SOL_TIPC 271
+  INT SOL_UDP 17
+  INT SOMAXCONN 128
+  INT SO_ACCEPTCONN 30
+  INT SO_BINDTODEVICE 25
+  INT SO_BINDTOIFINDEX 62
+  INT SO_BROADCAST 6
+  INT SO_DEBUG 1
+  INT SO_DOMAIN 39
+  INT SO_DONTROUTE 5
+  INT SO_ERROR 4
+  INT SO_INCOMING_CPU 49
+  INT SO_J1939_ERRQUEUE 4
+  INT SO_J1939_FILTER 1
+  INT SO_J1939_PROMISC 2
+  INT SO_J1939_SEND_PRIO 3
+  INT SO_KEEPALIVE 9
+  INT SO_LINGER 13
+  INT SO_MARK 36
+  INT SO_OOBINLINE 10
+  INT SO_PASSCRED 16
+  INT SO_PASSSEC 34
+  INT SO_PEERCRED 17
+  INT SO_PEERSEC 31
+  INT SO_PRIORITY 12
+  INT SO_PROTOCOL 38
+  INT SO_RCVBUF 8
+  INT SO_RCVLOWAT 18
+  INT SO_RCVTIMEO 20
+  INT SO_REUSEADDR 2
+  INT SO_REUSEPORT 15
+  INT SO_SNDBUF 7
+  INT SO_SNDLOWAT 19
+  INT SO_SNDTIMEO 21
+  INT SO_TYPE 3
+  INT SO_VM_SOCKETS_BUFFER_MAX_SIZE 2
+  INT SO_VM_SOCKETS_BUFFER_MIN_SIZE 1
+  INT SO_VM_SOCKETS_BUFFER_SIZE 0
+  INT TCP_CONGESTION 13
+  INT TCP_CORK 3
+  INT TCP_DEFER_ACCEPT 9
+  INT TCP_FASTOPEN 23
+  INT TCP_INFO 11
+  INT TCP_KEEPCNT 6
+  INT TCP_KEEPIDLE 4
+  INT TCP_KEEPINTVL 5
+  INT TCP_LINGER2 8
+  INT TCP_MAXSEG 2
+  INT TCP_MD5SIG 14
+  INT TCP_NODELAY 1
+  INT TCP_QUEUE_SEQ 21
+  INT TCP_QUICKACK 12
+  INT TCP_REPAIR 19
+  INT TCP_REPAIR_OPTIONS 22
+  INT TCP_REPAIR_QUEUE 20
+  INT TCP_SYNCNT 7
+  INT TCP_THIN_DUPACK 17
+  INT TCP_THIN_LINEAR_TIMEOUTS 16
+  INT TCP_TIMESTAMP 24
+  INT TCP_USER_TIMEOUT 18
+  INT TCP_WINDOW_CLAMP 10
+  INT TIPC_ADDR_ID 3
+  INT TIPC_ADDR_NAME 2
+  INT TIPC_ADDR_NAMESEQ 1
+  INT TIPC_CFG_SRV 0
+  INT TIPC_CLUSTER_SCOPE 2
+  INT TIPC_CONN_TIMEOUT 130
+  INT TIPC_CRITICAL_IMPORTANCE 3
+  INT TIPC_DEST_DROPPABLE 129
+  INT TIPC_HIGH_IMPORTANCE 2
+  INT TIPC_IMPORTANCE 127
+  INT TIPC_LOW_IMPORTANCE 0
+  INT TIPC_MEDIUM_IMPORTANCE 1
+  INT TIPC_NODE_SCOPE 3
+  INT TIPC_PUBLISHED 1
+  INT TIPC_SRC_DROPPABLE 128
+  INT TIPC_SUBSCR_TIMEOUT 3
+  INT TIPC_SUB_CANCEL 4
+  INT TIPC_SUB_PORTS 1
+  INT TIPC_SUB_SERVICE 2
+  INT TIPC_TOP_SRV 1
+  INT TIPC_WAIT_FOREVER -1
+  INT TIPC_WITHDRAWN 2
+  INT TIPC_ZONE_SCOPE 1
+  INT UDPLITE_RECV_CSCOV 11
+  INT UDPLITE_SEND_CSCOV 10
+  INT VMADDR_CID_ANY 4294967295
+  INT VMADDR_CID_HOST 2
+  INT VMADDR_PORT_ANY 4294967295
+  INT VM_SOCKETS_INVALID_VERSION 4294967295
+DOCNONE False True
+CLASS _socket socket socket (<class '_socket.socket'>, <class 'object'>) True True True
+  METH __del__ wrapper_descriptor ($self, /) | Called when the instance is about to be destroyed.
+  METH __init__ wrapper_descriptor ($self, /, *args, **kwargs) | Initialize self.  See help(type(self)) for accurate signature.
+  METH __new__ builtin_function_or_method ($type, *args, **kwargs) | Create and return a new object.  See help(type) for accurate signature.
+  METH __repr__ wrapper_descriptor ($self, /) | Return repr(self).
+  METH _accept method_descriptor ($self, /) | _accept() -> (integer, address info)
+  METH bind method_descriptor ($self, object, /) | bind(address)
+  METH close method_descriptor ($self, /) | close()
+  METH connect method_descriptor ($self, object, /) | connect(address)
+  METH connect_ex method_descriptor ($self, object, /) | connect_ex(address) -> errno
+  METH detach method_descriptor ($self, /) | detach()
+  METH family member_descriptor None | the socket family
+  METH fileno method_descriptor ($self, /) | fileno() -> integer
+  METH getblocking method_descriptor ($self, /) | getblocking()
+  METH getpeername method_descriptor ($self, /) | getpeername() -> address info
+  METH getsockname method_descriptor ($self, /) | getsockname() -> address info
+  METH getsockopt method_descriptor None | getsockopt(level, option[, buffersize]) -> value
+  METH gettimeout method_descriptor ($self, /) | gettimeout() -> timeout
+  METH listen method_descriptor None | listen([backlog])
+  METH proto member_descriptor None | the socket protocol
+  METH recv method_descriptor None | recv(buffersize[, flags]) -> data
+  METH recv_into method_descriptor None | recv_into(buffer, [nbytes[, flags]]) -> nbytes_read
+  METH recvfrom method_descriptor None | recvfrom(buffersize[, flags]) -> (data, address info)
+  METH recvfrom_into method_descriptor None | recvfrom_into(buffer[, nbytes[, flags]]) -> (nbytes, address info)
+  METH recvmsg method_descriptor None | recvmsg(bufsize[, ancbufsize[, flags]]) -> (data, ancdata, msg_flags, address)
+  METH recvmsg_into method_descriptor None | recvmsg_into(buffers[, ancbufsize[, flags]]) -> (nbytes, ancdata, msg_flags, address)
+  METH send method_descriptor None | send(data[, flags]) -> count
+  METH sendall method_descriptor None | sendall(data[, flags])
+  METH sendmsg method_descriptor None | sendmsg(buffers[, ancdata[, flags[, address]]]) -> count
+  METH sendmsg_afalg method_descriptor None | sendmsg_afalg([msg], *, op[, iv[, assoclen[, flags=MSG_MORE]]])
+  METH sendto method_descriptor None | sendto(data[, flags], address) -> count
+  METH setblocking method_descriptor ($self, object, /) | setblocking(flag)
+  METH setsockopt method_descriptor None | setsockopt(level, option, value: int)
+  METH settimeout method_descriptor ($self, object, /) | settimeout(timeout)
+  METH shutdown method_descriptor ($self, object, /) | shutdown(flag)
+  METH timeout getset_descriptor None | the socket timeout
+  METH type member_descriptor None | the socket type
+EXC error builtins OSError ['OSError', 'Exception', 'BaseException', 'object']
+EXC timeout builtins TimeoutError ['TimeoutError', 'OSError', 'Exception', 'BaseException', 'object']
+EXC gaierror socket gaierror ['gaierror', 'OSError', 'Exception', 'BaseException', 'object']
+EXC herror socket herror ['herror', 'OSError', 'Exception', 'BaseException', 'object']
+SocketType is socket True CAPI PyCapsule has_ipv6 True
+socket.py names not in _socket: ['AddressFamily', 'SocketKind', 'create_connection', 'create_server', 'fromfd', 'getfqdn', 'has_dualstack_ipv6', 'recv_fds', 'send_fds']
+socket.py enums: ['AddressFamily', 'SocketKind', 'MsgFlag', 'AddressInfo'] 30 7 14 7
+select names: ['EPOLLERR', 'EPOLLET', 'EPOLLHUP', 'EPOLLIN', 'EPOLLMSG', 'EPOLLONESHOT', 'EPOLLOUT', 'EPOLLPRI', 'EPOLLRDBAND', 'EPOLLRDHUP', 'EPOLLRDNORM', 'EPOLLWRBAND', 'EPOLLWRNORM', 'EPOLL_CLOEXEC', 'PIPE_BUF', 'POLLERR', 'POLLHUP', 'POLLIN', 'POLLMSG', 'POLLNVAL', 'POLLOUT', 'POLLPRI', 'POLLRDBAND', 'POLLRDHUP', 'POLLRDNORM', 'POLLWRBAND', 'POLLWRNORM', 'epoll', 'error', 'poll', 'select']
+selectors: EpollSelector ['BaseSelector', 'DefaultSelector', 'EpollSelector', 'PollSelector', 'SelectSelector', '_PollLikeSelector']
+os socket-related: [('sendfile', True), ('set_blocking', True), ('get_blocking', True), ('set_inheritable', True), ('pidfd_open', True), ('eventfd', True), ('splice', True), ('writev', True), ('readv', True)]
+INSTANCE True <socket object, fd=N, family=1, type=1, 
+asyncio loop: _UnixSelectorEventLoop _UnixDefaultEventLoopPolicy
+IMPORT socketserver ok
+IMPORT http.client ok
+IMPORT http.server ok
+IMPORT selectors ok
+IMPORT asyncio.selector_events ok
+IMPORT asyncio.unix_events ok
+IMPORT ssl ok
+IMPORT _ssl ok
+IMPORT array ok
+IMPORT _posixshmem ok
+IMPORT multiprocessing.connection ok
+IMPORT _multiprocessing ok
