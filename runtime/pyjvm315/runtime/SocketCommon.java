@@ -36,12 +36,20 @@ final class SocketCommon {
         else if (o instanceof PyInstance i && i.cls.lookupMethod("__index__") != null) d = BuiltinsExtra.rangeIndex(o).doubleValue();
         else if (LangVersion.atLeast(3, 15) && o instanceof PyInstance i && i.cls.lookupMethod("__float__") != null) d = dunderFloat(i);
         else if (LangVersion.atLeast(3, 15)) throw new PyException("TypeError", "must be real number, not " + PyRuntime.typeName(o));
-        else throw new PyException("TypeError", "'" + PyRuntime.typeName(o) + "' object cannot be interpreted as an integer" + (LangVersion.atLeast(3, 14) ? " or float" : ""));
+        else if (LangVersion.atLeast(3, 14)) throw new PyException("TypeError", "'" + fullTypeName(o) + "' object cannot be interpreted as an integer or float");
+        else throw new PyException("TypeError", "'" + PyRuntime.typeName(o) + "' object cannot be interpreted as an integer");
         if (Double.isNaN(d)) throw new PyException("ValueError", "Invalid value NaN (not a number)");
         if (d < 0) throw new PyException("ValueError", "Timeout value out of range");
         double ns = Math.ceil(d * 1e9);
         if (ns >= MAX_NS) throw new PyException("OverflowError", "timestamp out of range for C PyTime_t");
         return (long) ns;
+    }
+
+    /** 3.14's {@code %T}: {@code module.Name} of a class instance, the bare name for builtins and {@code __main__} (measured: 3.13 and 3.15 print the bare name). */
+    private static String fullTypeName(Object o) {
+        if (o instanceof PyInstance i && i.cls.moduleName != null && !i.cls.moduleName.equals("builtins") && !i.cls.moduleName.equals("__main__"))
+            return i.cls.moduleName + "." + i.cls.name;
+        return PyRuntime.typeName(o);
     }
 
     /** {@code __float__()} of a 3.15 real-number timeout ({@code Decimal}, {@code Fraction}): must give a float. */
