@@ -1,0 +1,21 @@
+posix
+done
+_UnixSelectorEventLoop EpollSelector True False
+['a', 'b', 'c'] ['b', 'c', 'a']
+['soon 1', 'soon 2', 'later 0.05', 'later 0.10', 'call_at']
+False True
+TimeoutError True
+w
+ValueError boom True ValueError
+CancelledError True
+['ValueError', 'g']
+from thread
+42
+True
+[0, 1, 2] True
+timeout block
+main done
+True True True
+_UnixSelectorEventLoop x
+True
+RuntimeError Event loop is closed

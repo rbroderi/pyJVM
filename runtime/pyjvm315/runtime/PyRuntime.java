@@ -508,7 +508,10 @@ public final class PyRuntime {
             throw new PyException("TypeError","unhashable type: '"+typeName(value)+"'");
         if(value instanceof PyMemoryView view){if(!view.readonly())throw new PyException("ValueError","cannot hash writable memoryview object");return byteHash(view.toByteArray());}
         if(value instanceof PyInstance instance) {
+            int cut=instance.payload!=null?builtinMroCut(instance.cls):Integer.MAX_VALUE, i=0;
+            if(cut<0)cut=Integer.MAX_VALUE;
             for(PyClass cls:instance.cls.mro) {
+                if(i++>cut)return NativeSubclass.hash(instance);   // C3 puts the builtin base before this class
                 if(cls.attrs.containsKey("__hash__")) {
                     Object method=cls.attrs.get("__hash__");
                     if(method==null)throw new PyException("TypeError","unhashable type: '"+instance.cls.name+"'");
@@ -521,6 +524,33 @@ public final class PyRuntime {
         }
         if(value instanceof BuiltinBoundMethod bound && bound.self instanceof PyBuiltinType)return normalizeHash((long)bound.hashCode());   // dict.__repr__ is a dict key in pprint
         return id(value);
+    }
+    /**
+     * For an instance of a class with a builtin base (int, str, bytes, frozenset, tuple, ...): the index in {@code cls.mro}
+     * of the last class that CPython's C3 linearization puts BEFORE the builtin, or -1 when no class in the MRO has one.
+     * pyJVM keeps the builtin at the end of {@code mro}, but C3 places it right after the class that lists it as a base and
+     * the bases listed before it (with their ancestors): {@code IntEnum(int, ReprEnum)} linearizes to IntEnum, int,
+     * ReprEnum, Enum, object, so an IntEnum member hashes with int.__hash__, not Enum.__hash__ (asyncio's signal handler
+     * table is keyed by signal.Signals and looked up with plain ints). Used by hash() only; the MRO itself is unchanged.
+     * When several classes in the MRO list a builtin base, C3 puts the builtin after all of them, so the cut is the maximum
+     * over every such class ({@code D(A, B2)} with {@code A(int)} and {@code B2(int)} linearizes to D, A, B2, int).
+     * Known gap: a base shared by the classes before and after the builtin is not placed exactly as C3 would.
+     * The result is cached on a finalized class (PyClass.builtinCut, reset by computeMro).
+     */
+    static int builtinMroCut(PyClass cls){
+        int cached=cls.builtinCut;
+        if(cached!=-2)return cached;
+        List<PyClass> mro=cls.mro;
+        int cut=-1;
+        for(int i=0;i<mro.size();i++){
+            PyClass d=mro.get(i);
+            if(d.builtinBaseName==null || !NativeSubclass.isKind(d.builtinBaseName))continue;   // not `object`, exceptions, ...
+            int c=i, pos=Math.min(Math.max(d.builtinBasePos,0),d.bases.size());
+            for(int j=0;j<pos;j++)for(PyClass b:d.bases.get(j).mro)c=Math.max(c,mro.indexOf(b));
+            cut=Math.max(cut,c);
+        }
+        if(cls.finalized)cls.builtinCut=cut;
+        return cut;
     }
     static Object hashResult(Object result){
         if(!isIntLike(result))throw new PyException("TypeError","__hash__ method should return an integer");
