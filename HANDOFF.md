@@ -615,3 +615,37 @@ Notes:
 - `E:\pyjvm\.venv313` has no pytest-timeout, so test_import_runtime on Windows ran under the overall 1800 s cap only. It was not installed (owner item).
 
 This covers the L-min/S-min/W-min reruns owed by tickets 9, 10 and 11 after their review fixes. Next: wave E (tickets 12-14).
+
+
+### 2026-11-27 N3 ticket 14 merged (reports only, no runtime edits)
+
+Reports `work/n3/cpython_test_servers.md` and `work/n3/perf.md`; scripts in `work/n3/perf/`. Sonnet implementer, fresh Opus review: accept after fixes, all applied.
+
+**Server tests, 3.15 lane.** All 56 differences are labelled, and none is inside the ten N3 classes.
+
+| Module | pyJVM | CPython |
+| --- | --- | --- |
+| test_socketserver | 22/28 ok | 28 ok |
+| test_httpservers | 83/103 ok (2 hang, deselected on the pyJVM lane) | 103 ok |
+| test_httplib | 115/150 ok | 145 ok |
+
+Labels:
+- fork 6; ssl 15; `sys.executable` 1; idna 18.
+- The N1 `test_subprocess` test is no longer "blocked on N3": it passes with a CPython child and is now "blocked: sys.executable".
+- Core defects (owner items, not fixed):
+  - `Exception` subclass `__init__` lookup, 4 (breaks http.client LineTooLong);
+  - `bytes += array.array`, 1;
+  - enum name, 1;
+  - `dict` subclass `__missing__` skipped via a bound `__getitem__`, 6 (breaks `urllib.parse.quote`; NativeSubclass.java);
+  - os paths with surrogateescape, 2: `os.mkdir` raises Java "Malformed input", `listdir`/`scandir` decode with U+FFFD (PosixFiles.java/PosixModule.java likely).
+- GC-timing hangs, 2: a dropped HTTPResponse is not closed by refcount, so the server waits in recv.
+
+**SAFETY.** `tools/pyjvm_regrtest.py` never sets `test.support.use_resources`, so every resource counts as enabled, network included (found by ticket 13). Tickets 13 and 14 ran under wrappers that remove network/urlfetch/cpu. test_socketserver calls `requires("network")` once at import, so the wrapper lets exactly that call through (frame-checked to that module). The reviewer confirmed the module uses only `localhost` (`/etc/hosts`) on port 0 and AF_UNIX in a temp dir. **Owner items:** fix the tool's default. Earlier phases' CPython runs through this tool may have run network-marked tests (not checked).
+
+A stale run.lock slot 1 (dead Windows pid 25148, 2026-11-26) was moved to `E:\pyjvm-work\stale-locks\`.
+
+**Perf** (median of 3, load 2.3-2.9 with other slots running):
+- socketpair round trips 1.6x CPython; 64 MiB loopback 5.7x; connect/accept/close 2.9x; http.client GETs 8.8x.
+- **Asyncio echo 22-28x (flagged above 10x).** Flat after warm-up (~0.7 ms per round trip against 28 us), with `_UnixSelectorEventLoop`/EpollSelector on both lanes. The cost is in the epoll/run-once/callback path or in asyncio's Python code under pyJVM. No profile was taken.
+- **Numeric getaddrinfo 11x cold, 7.7x warm.** `_socket.getaddrinfo` is 1.7x; 85% of the cost is socket.py's enum conversion (core enum speed).
+- Idle blocking recv costs 0.2-0.3% of one CPU (limit 2%).
