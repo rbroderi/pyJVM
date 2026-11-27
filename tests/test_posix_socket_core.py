@@ -264,6 +264,46 @@ a.close(); b.close()
 '''
 
 
+# (g) timeout argument types (N3 ticket 12, CPython's GeneralModuleTests.testDefaultTimeout): an object with __index__
+# is taken on every lane (before __float__ when it has both); from 3.15 any real number (Decimal, Fraction, __float__).
+# A C type's name in CPython's TypeError text is module-qualified ('decimal.Decimal'), so that prefix is dropped.
+TIMEOUT_TYPES = '''
+import decimal, fractions, socket
+class F:
+    def __float__(self): return 2.5
+class I:
+    def __index__(self): return 3
+class FI:
+    def __float__(self): return 4.5
+    def __index__(self): return 5
+class BadF:
+    def __float__(self): return "x"
+class ISub(int): pass
+D = decimal.Decimal
+for name, v in (("I", I()), ("FI", FI()), ("ISub", ISub(2)), ("Decimal", D("11.125")), ("Fraction", fractions.Fraction(97, 8)),
+                ("F", F()), ("BadF", BadF()), ("nan", D("nan")), ("neg", D("-1")), ("huge", D("1e400")), ("str", "1")):
+    for target in ("default", "socket"):
+        try:
+            if target == "default":
+                socket.setdefaulttimeout(v); r = socket.getdefaulttimeout()
+            else:
+                with socket.socket() as s:
+                    s.settimeout(v); r = s.gettimeout()
+            print(name, target, r)
+        except (TypeError, ValueError, OverflowError) as e:
+            print(name, target, type(e).__name__, str(e).replace("decimal.Decimal", "Decimal"))
+        finally:
+            socket.setdefaulttimeout(None)
+'''
+
+
+def test_timeout_argument_types(jvm_kit, tmp_path):
+    out = _same_as_cpython(jvm_kit, tmp_path, TIMEOUT_TYPES)
+    assert "I default 3.0\nI socket 3.0\nFI default 5.0\nFI socket 5.0\n" in out
+    if sys.version_info >= (3, 15):
+        assert "Decimal socket 11.125\nFraction default 12.125\n" in out
+
+
 def test_blocking_mode_and_select(jvm_kit, tmp_path):
     out = _same_as_cpython(jvm_kit, tmp_path, BLOCKING)
     assert out.splitlines()[:3] == ["settimeout 1.0 1.0 True False", "settimeout None None True True",

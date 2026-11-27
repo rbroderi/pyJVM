@@ -17,7 +17,9 @@ final class SocketCommon {
 
     /**
      * {@code settimeout}/{@code setdefaulttimeout} argument to nanoseconds: {@code None} is -1 (blocking), 0 is
-     * non-blocking, a positive value is rounded up to a whole nanosecond. An int, float or bool is accepted; any other
+     * non-blocking, a positive value is rounded up to a whole nanosecond. An int, float or bool is accepted, and an
+     * object with {@code __index__} (measured: preferred over {@code __float__} when it has both); from 3.15 also an
+     * object with {@code __float__} ({@code Decimal}, {@code Fraction}: CPython 3.15 takes any real number). Any other
      * type is a {@code TypeError} with the lane's text (3.13 "'str' object cannot be interpreted as an integer", 3.14 adds
      * "or float", 3.15 "must be real number, not str"); a negative value is {@code ValueError('Timeout value out of
      * range')}, NaN {@code ValueError('Invalid value NaN (not a number)')}, a value that does not fit
@@ -31,6 +33,8 @@ final class SocketCommon {
         else if (o instanceof Boolean b) d = b ? 1.0 : 0.0;
         else if (o instanceof Long n) d = n;
         else if (o instanceof BigInteger big) d = big.doubleValue();
+        else if (o instanceof PyInstance i && i.cls.lookupMethod("__index__") != null) d = BuiltinsExtra.rangeIndex(o).doubleValue();
+        else if (LangVersion.atLeast(3, 15) && o instanceof PyInstance i && i.cls.lookupMethod("__float__") != null) d = dunderFloat(i);
         else if (LangVersion.atLeast(3, 15)) throw new PyException("TypeError", "must be real number, not " + PyRuntime.typeName(o));
         else throw new PyException("TypeError", "'" + PyRuntime.typeName(o) + "' object cannot be interpreted as an integer" + (LangVersion.atLeast(3, 14) ? " or float" : ""));
         if (Double.isNaN(d)) throw new PyException("ValueError", "Invalid value NaN (not a number)");
@@ -38,6 +42,13 @@ final class SocketCommon {
         double ns = Math.ceil(d * 1e9);
         if (ns >= MAX_NS) throw new PyException("OverflowError", "timestamp out of range for C PyTime_t");
         return (long) ns;
+    }
+
+    /** {@code __float__()} of a 3.15 real-number timeout ({@code Decimal}, {@code Fraction}): must give a float. */
+    private static double dunderFloat(PyInstance i) {
+        Object r = NativeSubclass.unwrap(PyRuntime.invoke(i, i.cls.lookupMethod("__float__"), new Object[0]));
+        if (r instanceof Double x) return x;
+        throw new PyException("TypeError", PyRuntime.typeName(i) + ".__float__() must return a float, not " + PyRuntime.typeName(r));
     }
 
     /** {@code TimeoutError('timed out')}: {@code args == ('timed out',)}, no errno. */
