@@ -323,12 +323,14 @@ def test_timeout_argument_types(jvm_kit, tmp_path):
         assert "Decimal socket 11.125\nFraction default 12.125\n" in out
 
 
-# test_socket GeneralModuleTests.test_pickle: pickling a socket is a TypeError at every protocol. _socket.socket's texts
-# are CPython's (short name below protocol 2); socket.socket's differ (CPython reaches them through copyreg and
-# socket.socket.__getstate__), so only the type is compared there. Unbound, unconnected sockets only.
+# test_socket GeneralModuleTests.test_pickle: pickling a socket is a TypeError at every protocol, with CPython's texts
+# (copyreg's below protocol 2, object.__getstate__'s from 2). A subclass that defines __getstate__ pickles and copies
+# normally from protocol 2. Unbound, unconnected sockets only.
 PICKLE = '''
 import copy, pickle, socket, _socket
-for label, cls in (("_socket", _socket.socket), ("socket", socket.socket)):
+class WithState(socket.socket):
+    def __getstate__(self): return {"kept": 1}
+for label, cls in (("_socket", _socket.socket), ("socket", socket.socket), ("WithState", WithState)):
     s = cls()
     try:
         for proto in range(pickle.HIGHEST_PROTOCOL + 1):
@@ -336,12 +338,12 @@ for label, cls in (("_socket", _socket.socket), ("socket", socket.socket)):
                 pickle.dumps(s, proto)
                 print(label, proto, "pickled")
             except Exception as e:
-                print(label, proto, type(e).__name__, e if label == "_socket" else "")
+                print(label, proto, type(e).__name__, e)
         try:
-            copy.copy(s)
-            print(label, "copied")
+            c = copy.copy(s)
+            print(label, "copied", type(c).__name__, c.__dict__ if label == "WithState" else "")
         except Exception as e:
-            print(label, "copy", type(e).__name__)
+            print(label, "copy", type(e).__name__, e)
     finally:
         s.close()
 '''
@@ -351,10 +353,16 @@ def test_pickle_is_type_error(jvm_kit, tmp_path):
     out = _same_as_cpython(jvm_kit, tmp_path, PICKLE)
     assert "_socket 0 TypeError cannot pickle 'socket' object\n_socket 1 TypeError cannot pickle 'socket' object\n" in out
     assert "_socket 2 TypeError cannot pickle '_socket.socket' object\n" in out
-    assert out.count("TypeError") == 2 * (pickle_protocols() + 1), out
+    assert "socket 0 TypeError 'socket' object cannot be interpreted as an integer\n" in out
+    assert "socket 2 TypeError cannot pickle 'socket' object\n" in out
+    assert "WithState 1 TypeError 'WithState' object cannot be interpreted as an integer\nWithState 2 pickled\n" in out
+    assert "WithState copied WithState {'kept': 1}\n" in out
+    # _socket and socket fail at every protocol and on copy; WithState only at protocols 0 and 1
+    assert out.count("TypeError") == 2 * (pickle_protocols() + 1) + 2, out
 
 
 def pickle_protocols() -> int:
+    """How many protocols range(pickle.HIGHEST_PROTOCOL + 1) tries: protocols are numbered from 0, hence the + 1."""
     import pickle
     return pickle.HIGHEST_PROTOCOL + 1
 

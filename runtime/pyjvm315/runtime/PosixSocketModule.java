@@ -100,7 +100,8 @@ final class PosixSocketModule {
         PosixSocketIo.install(sock);
         PosixSocketOpts.install(sock);
         PosixSocketMsg.install(sock, m);
-        NativeTypes.noPickle(sock, true);      // pickle/copy: TypeError at every protocol, CPython's texts
+        NativeTypes.method(sock, PosixSocketModule.class, "__reduce_ex__", "reduceEx", "self,protocol");   // pickle/copy
+        NativeTypes.method(sock, PosixSocketModule.class, "__reduce__", "reduce", "self");
         finish(sock);
         sock.instanceDictAllowed = false;      // as CPython's type: no __dict__ (subclasses without __slots__ get one)
         sockClass = sock;
@@ -125,6 +126,52 @@ final class PosixSocketModule {
         PosixNetDb.install(m);
         PosixResolver.install(m);
         return m;
+    }
+
+    /**
+     * {@code object.__reduce_ex__} as CPython reaches it for a socket (measured on 3.13-3.15): below protocol 2,
+     * copyreg's {@code _reduce_ex} raises {@code cannot pickle 'socket' object} for {@code _socket.socket} itself and,
+     * for a subclass, calls {@code _socket.socket(obj)}, which fails with {@code 'Name' object cannot be interpreted as
+     * an integer}; from protocol 2, a subclass that defines {@code __getstate__} reduces normally
+     * ({@code copyreg.__newobj__}, its {@code __getnewargs__} or no arguments, the state), anything else raises
+     * {@code cannot pickle 'tp_name' object} ({@code _socket.socket}, else the subclass's bare name).
+     */
+    public static Object reduceEx(Object self, Object protocol) {
+        PyClass c = ((PyInstance) self).cls;
+        boolean exact = c == sockClass;
+        if (protocol instanceof Long p && p < 2) {
+            if (exact) throw new PyException("TypeError", "cannot pickle 'socket' object");
+            throw new PyException("TypeError", "'" + c.name + "' object cannot be interpreted as an integer");
+        }
+        if (!exact && ownsGetstate(c)) {
+            PyTuple args = new PyTuple();
+            args.items.add(c);
+            Object getnewargs = PyRuntime.getattrDefault(self, "__getnewargs__", NO_ATTR);
+            if (getnewargs != NO_ATTR)
+                for (Object o : PyRuntime.iterable(PyRuntime.callFunction(getnewargs, new java.util.ArrayList<>(), new java.util.LinkedHashMap<>()))) args.items.add(o);
+            PyTuple r = new PyTuple();
+            r.items.add(PyRuntime.getattr(PyRuntime.importModule("copyreg", null), "__newobj__"));
+            r.items.add(args);
+            r.items.add(PyRuntime.callMethod(self, "__getstate__", new Object[0]));
+            r.items.add(null);
+            r.items.add(null);
+            return r;
+        }
+        throw new PyException("TypeError", "cannot pickle '" + (exact ? "_socket.socket" : c.name) + "' object");
+    }
+
+    private static final Object NO_ATTR = new Object();
+
+    /** {@code object.__reduce__}: copyreg's {@code _reduce_ex(self, 0)}. */
+    public static Object reduce(Object self) { return reduceEx(self, 0L); }
+
+    /** A class between {@code type(obj)} and {@code _socket.socket} in the MRO defines {@code __getstate__}. */
+    private static boolean ownsGetstate(PyClass c) {
+        for (PyClass k : c.mro) {
+            if (k == sockClass) return false;
+            if (k.methods.containsKey("__getstate__") || k.attrs.containsKey("__getstate__")) return true;
+        }
+        return false;
     }
 
     // ---- argument helpers ---------------------------------------------------------------------------------------
