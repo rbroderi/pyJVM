@@ -576,3 +576,27 @@ Ticket 10 found a core bug, approved by the lead as a narrow fix in `PyRuntime.h
 New cases selectors_basic and asyncio_tcp_echo. The latter departs from the draft only by bounded awaits (wait_for) and kill-and-reap after a failed communicate (lead-approved; output unchanged). POSIX branches were appended to asyncio_run_timers and asyncio_subprocess_pipes; their nt branches are byte-identical. New tests/test_posix_asyncio.py (signals only to own pid, handler first; the ticket's SIGINT/SIGTERM items override D2's list, as noted in the docstring). CPython: 5 stable runs per lane per case. **Core fix (lead-approved, 2.5):** `PyRuntime.hash` places the builtin base where C3 would, taking the max cut over every MRO class that lists a builtin kind. The cut is cached in the new `PyClass.builtinCut`, which is reset in `computeMro`. So IntEnum/Signals members hash as int, and asyncio signal handlers fire. The MRO itself is unchanged. Fresh Opus review: accept after fixes. It caught a regression in the first version (diamond `D(A, B2)` with B2(int) defining `__hash__` gave 3, CPython 42), now fixed, and the HASH test covers 10 more shapes, matched against CPython 3.13/3.14/3.15. Checks after fixes, on base 496fd98 (before ticket 9 was rebased in): test_posix_asyncio 5/5 per lane; the cases on 3 lanes; L-min/S-min (S-min pytest 75 per lane); W-min 15 cases; methodsize 0. WSL restarted on its own twice between runs. Gaps (owner items):
 - (a) `M3(Mx, int, Ex)` with a shared base hashes to 6, CPython 3 (also before the fix; a real C3 with the builtin as a token would fix it).
 - (b) In `B(int, E)` these dunders still resolve to E before int: `__eq__`..`__ge__`, `__repr__`, `__format__`/f-strings, `__add__`, `__radd__`, `__mul__`, `__and__`, `__bool__`, `__int__`, `__float__`, `__neg__`, `__abs__`, `__invert__`, `__round__`, `__trunc__`, `__getnewargs__`, `__sizeof__`, and `B.__eq__`/`B.__repr__` attribute identity. Already matching CPython: str, index, floor, reduce_ex, dir.
+
+
+### 2026-11-27 N3 ticket 11 merged (cd9d7fd, squashed)
+
+`os.sendfile` in `PosixOsFds` (Linux signature, EINTR retry through dispatchPending, measured on CPython 3.13-3.15; loaded only under IoFd.KERNEL). New case `socketserver_http_loopback` (departs from the draft only by `timeout = 10` on the Upper/Quiet handlers and an early exit as root). New portable case `io_text_rw` (regular-file w+/r+/a+, iteration, non-ASCII; CPython-compared on 3 lanes, passes on Windows). New tests/test_posix_socket_servers.py (a)-(i). **Lead-approved core fixes (2.5), outside the ticket's files:**
+- `PyRuntime.getattr`: bound methods for generator (`__iter__`, `__next__`, send, throw, close), coroutine and async generator. email.feedparser stores `gen.__next__`, so every http.server request failed. Static final name sets, also for the existing PySetIterator line.
+- `IoText.writeText`: the decoded read-ahead is discarded only when a snapshot exists, as in CPython's C write. Before, every write on a socket `makefile("rw")` threw away read-ahead text. The decoder is still always reset; a split-UTF-8 socket test pins this.
+
+Fresh Opus review: accept after fixes, all applied:
+- removed a sendfile call on fd 999 (D3);
+- closed leaked test descriptors;
+- join(10);
+- test (i) split; the logging test now prints lost errors and fails on "Traceback"/"Logging error" in stderr.
+
+Test (e) once lost the third SocketHandler record. Cause, traced at Python level (no strace in WSL): under heavy load (28 CPU burners) the first `logger.exception()` took 21 s loading traceback/linecache, past the server handler's idle timeout, so the record went to a closed connection. Right fd, no runtime bug. The test now formats one exception before connecting. **Performance note (owner item):** cold first exception formatting can take ~21 s under heavy load.
+
+Checks on the rebased tree (tickets 9, 10, 11 together):
+- test_posix_socket_servers passes on 3 lanes;
+- the two new cases pass on 3 lanes;
+- io_* cases on 3.15;
+- W-min: 14 cases plus io_memory, io_codecs_basic, io_nonblocking, encoding_defaults, audit_events, io_text_rw, socketserver_http_loopback; methodsize 0 (5434 methods); test_import_runtime 7.
+Full L-min/S-min: at I-D.
+
+Gaps (owner items): generator dunder bound methods report type `builtin_function_or_method` (CPython `method-wrapper`); `type(g).__next__` and other type-level generator methods are missing; a finished stored `__next__` re-raises `StopIteration(5)`; argument-count error texts differ.
