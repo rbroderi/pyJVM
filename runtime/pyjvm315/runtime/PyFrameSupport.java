@@ -107,6 +107,17 @@ final class PyFrameSupport {
         return f;
     }
 
+    // Whether a frame owner class has __py_globals, computed once per class (no reflective lookup on each read).
+    private static final ClassValue<Boolean> HAS_PY_GLOBALS = new ClassValue<>() {
+        @Override protected Boolean computeValue(Class<?> c) {
+            try { c.getField("__py_globals"); return Boolean.TRUE; } catch (NoSuchFieldException e) { return Boolean.FALSE; }
+        }
+    };
+
+    private static boolean hasPyGlobals(Class<?> c) {
+        return HAS_PY_GLOBALS.get(c);
+    }
+
     static Object globalsOf(PyFrame frame) {
         return frame.active != null ? globalsOf(frame.active) : globalsOf(null, frame.owner);
     }
@@ -116,6 +127,10 @@ final class PyFrameSupport {
     }
 
     private static Object globalsOf(java.util.Map<Object, Object> namespace, Object owner) {
+        // A native method's frame (classAddMethodEx, filename "<native>") is owned by a runtime class without
+        // __py_globals: CPython has no frame there at all, so f_globals is an empty dict rather than an error
+        // (traceback.walk_stack / asyncio debug mode read it on every frame). globals() itself is unchanged.
+        if (owner instanceof Class<?> c && !hasPyGlobals(c)) return new LinkedHashMap<Object, Object>();
         if (owner != null) return Namespaces.globalsOfOwner(owner);   // the live module dict: f_globals is globals()
         LinkedHashMap<Object, Object> m = new LinkedHashMap<>();
         if (namespace != null) { m.putAll(namespace); return m; }
