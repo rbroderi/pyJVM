@@ -187,7 +187,11 @@ flags in the platform's O_* values), `compile`, `exec` (`exec`, `eval`, and ever
 `sys._current_exceptions`, `sys._getframemodulename`, `sys.settrace`, `sys.setprofile`, `sys.addaudithook`,
 `time.sleep`, `builtins.input` and `builtins.input/result`. Events the pure-Python stdlib raises on its own come for free
 (`os.walk`, `shutil.*`, `tempfile.mkdtemp`, `glob.glob`). Not raised, because the operation is absent or a no-op here:
-`os.putenv`/`os.unsetenv` (placeholders), `marshal.*` (not implemented), `socket.*`, `subprocess.Popen`/`os.system`/`os.exec*`
+`os.putenv`/`os.unsetenv` (placeholders), `marshal.*` (not implemented), `socket.*` on Windows (the POSIX `_socket` raises
+`socket.__new__`, `socket.bind`, `socket.connect`, `socket.sendto`, `socket.sendmsg`, `socket.getaddrinfo`,
+`socket.getnameinfo`, `socket.gethostbyname`, `socket.gethostbyaddr`, `socket.gethostname`, `socket.sethostname`,
+`socket.getservbyname` and `socket.getservbyport`; the name, resolver and `sendmsg` events are compared with CPython by
+`tests/test_posix_socket_netdb.py`, `test_posix_socket_resolver.py` and the case `socket_posix_msg`), `subprocess.Popen`/`os.system`/`os.exec*`
 /`os.fork`, `ctypes.*`, `pickle.find_class`, `gc.*`, `builtins.id`, `object.__getattr__`/`__setattr__` on code and
 functions, `code.__new__`/`function.__new__`, `_thread.start_joinable_thread`. The runtime's own bootstrap (compiling
 importlib's sources, `_typing`, the jar finder) raises no events, as CPython's frozen importlib raises none.
@@ -222,8 +226,9 @@ On POSIX the same timing has a visible consequence for pipes. A `FileIO` or file
 `os.pipe()` and is merely unreachable still holds the real descriptor until a collection runs its `__del__`, so a reader
 of the other end does not see EOF in the meantime (CPython closes it at the last reference). `gc.collect()` runs the
 pending finalizers and closes it; code that needs EOF at a point should close the write end explicitly. The late close
-is guarded against reused descriptor numbers (see "POSIX native layer"). Child processes are not covered yet: `subprocess`
-on POSIX arrives with N1, which must check this timing for its pipes the way `_winapi` does above.
+is guarded against reused descriptor numbers (see "POSIX native layer"). Sockets behave the same way: a socket dropped
+without `close()` is closed by a `Cleaner` after a collection, so its peer sees EOF late and its port stays bound until then,
+and no `ResourceWarning` is emitted (see "Sockets (N3)").
 
 ## POSIX native layer (Linux x86-64, glibc)
 
@@ -577,8 +582,8 @@ class attribute (`pwd.struct_passwd.x = 1`) raises `TypeError` where CPython all
 
 **`PYJVM_POSIX_FDS=nio` (removed).** N0 ticket 14 removed the switch and with it the `StubModules` shells of `fcntl`,
 `resource`, `pwd`, `grp` and `_posixsubprocess`; `termios` and the `os` pty functions are always present on POSIX. The
-`_socket` shell is the one `StubModules` shell left and the one that still returns made-up values (`gethostname()` is
-`"localhost"`, the default-timeout functions do nothing) until N3.
+`_socket` shell, the last one in `StubModules` and the only one that returned made-up values (`gethostname()` was
+`"localhost"`, the default-timeout functions did nothing), went in N3 ticket 2, together with `StubModules.java`.
 
 **Standard-library paths that changed.** With the real modules present, stdlib code that probes for them now takes its
 real path instead of a fallback: `getpass` has `unix_getpass` (termios) rather than only `fallback_getpass`;
@@ -618,13 +623,154 @@ lower a hard limit; inside a JVM the only soft limits to touch are `RLIMIT_NOFIL
 `test_subprocess.test_preexec_fork_failure` (soft `RLIMIT_NPROC` 0) is never run under pyJVM. Test hooks: the system
 properties `pyjvm.test.pwbuf` (first `pwd`/`grp` buffer size) and `pyjvm.test.ptsbuf` (first pty name buffer size).
 
-**Obligations for N3 and N6.** N3 (sockets) uses `PosixArgs.fd` only where CPython uses `PyObject_AsFileDescriptor`
-(`_socket`'s own descriptor arguments, e.g. `socket(fileno=)`, `dup`, `close`, are plain C ints: no `fileno()`, no bool
-warning); reuses the `PosixArgs` buffer helpers (`readBuffer`, `checkBufferLength`, `isIndex`) with native memory, never
-a heap segment; makes blocking socket calls on the main thread wait with the readiness slicing of N0 D5
-(`PosixFds.awaitReady`: a 0 ms probe, then 50 ms poll slices), keeping `lockWait`'s polled back-off only for calls that
-have no pollable readiness; and must adopt every descriptor it creates. N6 `_curses` can
-test under a pty with `os.openpty` and `termios` and must open any terminal with `O_NOCTTY`.
+**Obligations for N6.** N6 `_curses` can test under a pty with `os.openpty` and `termios` and must open any terminal
+with `O_NOCTTY`. (The obligations N2 placed on N3 were met: `_socket`'s own descriptor arguments are plain C ints, buffers
+are native memory, main-thread waits use N0 D5's slicing, every descriptor is adopted; see "Sockets (N3)".)
+
+### Sockets (N3: POSIX `_socket`)
+
+`_socket` on POSIX is real (N3; plan `work/n3_plan.md`, measurements `work/n3/measure/`, reports in `work/n3/`). The
+`StubModules` shell that returned made-up values (`gethostname()` was `"localhost"`, the default-timeout functions did
+nothing) was removed in N3 ticket 2, and `StubModules.java` with it: it held nothing else.
+
+**Classes** (POSIX only, never initialised on Windows; `tests/test_import_runtime.py::test_windows_never_loads_posix_ffm`
+lists them): `PosixSocketConsts` (generated constant table: 353 / 364 / 394 integer names on 3.13 / 3.14 / 3.15, lane-gated),
+`SocketCommon` (OS-independent helpers: timeout parsing with the per-lane texts, the `timed out` error), `PosixSockets` (FFM
+handles, raw wrappers that return the result or `-errno`, the wait primitive `waitFd`), `PosixSocketModule` (the module, the
+`_socket.socket` type, creation, `fileno=`, `close`/`detach`/`dup`/`socketpair`, timeouts, the call rule, the finalizer),
+`PosixSockAddr` (address <-> `sockaddr`, `inet_aton/ntoa/pton/ntop`, byte-order functions), `PosixSocketIo` (`bind`, `listen`,
+`_accept`, `connect`, `connect_ex`, `getsockname`, `getpeername`, `send*`, `recv*`, `shutdown`), `PosixSocketOpts`
+(`getsockopt`, `setsockopt`), `PosixSocketMsg` (`sendmsg`, `recvmsg`, `recvmsg_into`, `CMSG_LEN`, `CMSG_SPACE`), `PosixNetDb`
+(`gethostname`, `sethostname`, `getservby*`, `getprotobyname`, `if_nameindex` and friends) and `PosixResolver` (`getaddrinfo`,
+`getnameinfo`, `gethostbyname`, `gethostbyname_ex`, `gethostbyaddr`). N3 also added `os.sendfile` to `PosixOsFds` (Linux
+signature, `EINTR` retried through `dispatchPending`), so `socket.sendfile` takes the native path. No `Windows*` file was
+edited and Windows code does not use `SocketCommon`.
+
+**A socket is a kernel descriptor.** `fileno()` is the kernel's number and there is no Java-side socket table, so
+`select`/`poll`/`epoll` (N0), `os.read`/`os.write`/`os.set_blocking`/`os.dup`, `fcntl` (N2), `subprocess` redirection and
+`pass_fds` (N1) and `signal.set_wakeup_fd` work on sockets with no further code. `selectors.DefaultSelector` is
+`EpollSelector` and asyncio's loop on Linux is `_UnixSelectorEventLoop` (cases `selectors_basic`, `asyncio_tcp_echo`,
+`asyncio_run_timers`, `asyncio_subprocess_pipes`). The FFM conventions above apply (errno captured per call, no heap pointer
+reaches the kernel, per-thread scratch buffers, payloads over 1 MiB through `malloc`).
+
+**Families.** `AF_INET`, `AF_INET6` and `AF_UNIX` (path names and the Linux abstract namespace) work for `bind`, `connect`,
+`sendto`, `sendmsg` and address results. Socket types are whatever the kernel accepts (`SOCK_STREAM`, `SOCK_DGRAM`, `SOCK_SEQPACKET`,
+UDP-Lite and SCTP streams ran in `test_socket`). A socket of another family can be created and used with `send`/`recv` and options,
+but `bind`/`connect`/`sendto` raise `OSError("<caller>(): bad family")`. All constants of the reference build are present so that
+`socket.py`'s enums match, but the families behind them are unsupported: CAN, TIPC, NETLINK, PACKET, ALG (also no `sendmsg_afalg`),
+VSOCK, RDS, Bluetooth. Absent names: `_socket.CAPI`, `sendmsg_afalg`, `share`/`fromshare` (Windows only in CPython too). Out of
+scope because the pieces do not exist: `ssl` (`_ssl` is the next blocker for `http.client.HTTPSConnection` and asyncio TLS),
+`os.fork` (so `socketserver.Forking*`), `multiprocessing`.
+
+**Blocking, timeouts and signals** (N0 D5 applied to sockets). The descriptor is `O_NONBLOCK` whenever the socket has a timeout,
+as in CPython. On the main thread, once `_signal` is imported, a blocking call first waits for readiness in 50 ms `poll` slices
+that run pending Python signal handlers, and a timeout socket waits in the same slices up to its deadline; `EINTR` is retried
+after the handlers (PEP 475). Limits, by design (plan 1.5):
+- signal latency on the main thread is up to about 50 ms; the idle cost of a main-thread blocking `recv` was measured at 0.2-0.3%
+  of one CPU (`work/n3/perf.md`; the limit set was 2%);
+- a blocking `connect` (no timeout) is one `connect(2)`: no handler runs until it returns, and a raising handler cannot end it
+  early (CPython's can). On loopback it returns at once; to a silent host the kernel takes about two minutes. `create_connection`
+  with a timeout and asyncio are not affected;
+- `send` on a blocking stream socket is one `send(2)` after the pre-wait, so a large send to a stalled peer is not interruptible;
+  `sendall` is a loop and stays interruptible;
+- two blocking accepters racing for one pending connection on the main thread can leave the loser inside `accept(2)`;
+- `getaddrinfo`, `getnameinfo` and `gethostby*` are one libc call each: handlers wait for as long as libc takes; there is no
+  resolver cache and no timeout around them;
+- off the main thread, or before `_signal` is imported, blocking calls are plain blocking calls and a timeout socket polls once
+  with the full time left; a handler for a signal that arrives during `Thread.join` runs at the main thread's next check;
+- closing a socket does not wake a thread blocked in `accept`/`recv` on it (Linux; CPython is the same); `shutdown(SHUT_RDWR)` does.
+A caller's `MSG_DONTWAIT` on a blocking socket raises `BlockingIOError` at once. `MSG_NOSIGNAL` is added invisibly to every send,
+so the JVM never receives `SIGPIPE`; `send` to a closed peer raises `BrokenPipeError`.
+
+**Lifetime (late close).** A socket dropped without `close()` is closed by a `Cleaner` (a daemon thread), later than CPython closes
+it, and only if the descriptor's generation (`PosixFds.gen`) is unchanged, so a stale socket never closes a reused number. pyJVM
+does not emit `ResourceWarning: unclosed <socket ...>`. Consequences: a peer sees EOF late, a listening port stays bound until a
+collection, and a dropped `http.client.HTTPResponse` leaves a keep-alive server waiting in `recv` (two `test_httpservers` tests
+hang for this reason); code must close its sockets (`gc.collect()` runs the pending closes). Every descriptor a socket call
+creates (`socket`, `socketpair`, `accept4`, `dup`, descriptors received through `SCM_RIGHTS`) is adopted. All are
+close-on-exec (`SOCK_CLOEXEC`, `accept4`), so `subprocess` children do not inherit sockets unless Python passes them (`pass_fds`,
+`stdin=sock`, `os.set_inheritable`). One CPython-compatible exception: descriptors **received** through `SCM_RIGHTS` are inheritable
+(`recvmsg` does not add `MSG_CMSG_CLOEXEC`). `socket.close(n)`, `dup(n)` and `socket(fileno=n)` act on any number, JVM-owned ones
+included, as `os.close` does.
+
+**`AF_UNIX` and the emulated working directory.** The JVM cannot `chdir`. When `os.chdir` has set the emulated directory
+(`PosixModule.cwd`), a relative `AF_UNIX` path is joined to it by string before the system call. After the first `os.chdir`, the
+107-byte path limit applies to the joined absolute path, and `getsockname()`, `getpeername()` and `recvfrom()` report that
+absolute path where CPython reports the relative one. Before the first `os.chdir` nothing differs.
+
+**Names.** `getaddrinfo`, `getnameinfo`, `gethostbyname*`, `gethostbyaddr`, `getservby*`, `getprotobyname`, `if_*` and `gethostname`
+call libc, so NSS, `/etc/hosts`, `/etc/services` and `/etc/protocols` are the host's. `gethostname()` returns the real host name
+(the fake `"localhost"` is gone), `sethostname` is real. `inet_aton`/`inet_pton`/`inet_ntop` call libc (glibc's exact parsing);
+`inet_ntoa` and the byte-order functions are Java. Gaps: pyJVM has no `unicodedata`, so no `idna` codec: a non-ASCII host name
+gives `TypeError: encoding of hostname failed` where CPython resolves it or raises a `gaierror`, and `http.client`'s `set_tunnel`
+fails with `LookupError: unknown encoding: idna`. pyJVM has no `os.uname` on POSIX, so `platform.release()` is `''`. Only this
+host was measured: glibc 2.39, `files dns` name service, IPv6 loopback enabled, no vcan interface. Not measured at all: a
+real resolver failure (no DNS query was ever made by a case or a pytest), root-only behaviour, path MTU, a blackholed `connect`,
+`SO_LINGER` resets, urgent data.
+
+**Standard-library paths that changed.** With a real `_socket`, stdlib code that probed for it and fell back on `OSError` takes
+its real path. The cases and pytests show these paths working against loopback and `AF_UNIX` peers: the epoll selector loop and its
+self-pipe, `socketserver`, `http.server`, `http.client`, `urllib.request`, `logging.handlers.SocketHandler`/`DatagramHandler`,
+`socket.socketpair`, `makefile` and `sendfile` (`socketserver_http_loopback`, `asyncio_tcp_echo`, `tests/test_posix_socket_servers.py`,
+`tests/test_posix_asyncio.py`). `socket.gethostname()` is the real name (pinned against `/proc/sys/kernel/hostname`). Cases whose
+behaviour differs from the N0 baseline at the final gate are listed, with their cause, in HANDOFF (the N3 ticket 15 entry).
+
+**CPython's own tests** (3.15 lane, Linux; name lookups only inside these runs, never the `network` resource; every run went
+through a wrapper that sets `test.support.use_resources`).
+- `test_socket` (751 tests; `work/n3/cpython_test_socket.md`): CPython 678 passed / 0 failed / 0 errors / 71 skipped; pyJVM
+  **663 / 5 / 10 / 71**. 16 tests differ and each is labelled: out of scope, family: 10 (CAN 2, ALG 7, VSOCK 1); core GC timing
+  (no `ResourceWarning`, no reference-count deallocation) 3; `TestLazyImport` (`cpython_only`) 1; `test_socket_type` (no
+  "immutable but subclassable" type flag) 1; `testUnencodableAddr` (`os.unlink` of a surrogateescape path) 1. The 52
+  `ThreadableTest` classes (532 tests) pass only because ticket 12 gave builtin callables a `__call__`; before, all of them hung.
+- `test_selectors`: 76 passed / 0 / 0 / 41 skipped on both interpreters; `test_above_fd_setsize` ran alone in a fresh JVM (2 ok,
+  2 skipped, no hang). `test_asyncio` (`work/n3/cpython_test_asyncio.md`; `test_selector_events`, `test_sock_lowlevel`,
+  `test_streams`, `test_server`, `test_buffered_proto`, `test_sendfile`, `test_base_events`, `test_unix_events`, `test_events`
+  without 8 names (22 tests) that bind a wildcard address): **194 tests differ** from CPython, all labelled: out of scope with
+  reason 106 (45 of them are all of `test_sock_lowlevel`, which does not import because the compiler rejects `yield`/`await` in an
+  augmented assignment; 16 need `co_flags`), ssl 46, `sys.executable` 26, GC timing 6, fork 5, family 4, multiprocessing 1.
+  No N3 socket defect was found behind any label.
+- Servers (`work/n3/cpython_test_servers.md`): `test_socketserver` 22 ok of 28 (6 skipped: fork); `test_httpservers` 83 ok of 103
+  (10 errors, 8 skipped, 2 hang and were deselected); `test_httplib` 115 ok of 150 (23 errors, 12 skipped). The 56 differences are
+  labelled: fork 6, ssl 15, `sys.executable` 1, no `idna` 18, core defects 14, GC timing 2. None lies inside the ten N3 classes.
+
+**Speed** (`work/n3/perf.md`, 3.15, warm, median of three rounds, other JVM runs were active; pyJVM against CPython): 20 000
+`socketpair` round trips 1.6x; 64 MiB over loopback TCP 5.7x; 2 000 connect/accept/close 2.9x; 200 `http.client` GETs 8.8x; 5 000
+numeric `getaddrinfo` 7.7x warm (the C call alone 1.7x; the rest is `socket.py`'s enum conversion, core enum speed); **2 000
+asyncio stream echo round trips 22-28x** (about 0.7 ms against 28 us a round trip, flat after warm-up, on the epoll path; not
+profiled). The echo ratio is above the 10x line set for the ticket; it was reported, not fixed.
+
+**Core defects found while testing sockets and not fixed.** None is in the socket classes. They are planned for a separate core
+phase, C1 (`work/c1_plan.md`): a class with two builtin exception bases gets a misordered MRO (`issubclass(Foo, LookupError)` is
+false); `type(int).__name__` is `'PyBuiltinType'` and there is no immutable-but-subclassable type flag; no general `__buffer__`
+protocol; `class S(staticmethod)` construction; unconsumed class keywords are not rejected; metaclass error texts;
+`type(f.__call__)` is not `method-wrapper`; a subclass that overrides only `__reduce__` is ignored by the socket pickling; the 3.13
+timeout error names `'Decimal'` (CPython `'decimal.Decimal'`); `co_flags` is always 0 (`iscoroutinefunction` is false, so `mock`
+makes a `MagicMock`); `delattr` ignores a class `__delattr__`; `bytes()` ignores `__bytes__`; `os.mkfifo` is absent; the
+compiler rejects `yield`/`await` inside an augmented assignment; `os.mkdir`/`os.unlink`/`listdir` with surrogateescape names
+(Java "Malformed input" or U+FFFD); an `Exception` subclass `__init__` looked up through the class (breaks
+`http.client.LineTooLong`); `bytes += array.array`; a `dict` subclass `__missing__` skipped through a bound `__getitem__` (breaks
+`urllib.parse.quote`); in `class B(int, Enum)` many dunders (`__eq__`, `__repr__`, `__add__`, ...) still resolve to the enum before
+`int`; bound methods of generators report the wrong type; `WarningsModule` raises `RuntimeError` when the stacklevel lands on a
+native frame; no `os.uname`; no `unicodedata`. Core fixes that N3 itself needed (each a lead-approved commit with a case that
+failed before): `__call__` on builtin callables and metaclass class creation (`callable_dunder_call`), `_thread.exit`
+(`thread_exit`), a user exception class that reuses a builtin exception's name no longer rewires the builtin
+(`exception_builtin_name_shadow`), `PyFrameSupport.globalsOf` for native frames (`frame_globals_native`), `hash` of `IntEnum`
+members, bound methods of generators, and `IoText.writeText`'s read-ahead (`io_text_rw`).
+
+**For anyone writing tests that use sockets** (`work/n3_plan.md` 2.3): loopback (`127.0.0.1`, `::1`) and `AF_UNIX` in a
+`tempfile.mkdtemp` directory only, and nothing else is connected to, sent to or listened on; no DNS from cases, pytests or scratch
+scripts (numeric hosts, `localhost` with `AF_INET`, or `AI_NUMERICHOST`); always `bind((host, 0))` and read the port back, never a
+literal or privileged port and never a `bool` as a port; no broadcast, multicast, raw, packet or netlink sockets; a timeout of at
+most 10 s on every socket that can block, helper threads joined with a timeout; servers in daemon threads, stopped with `shutdown()`
+and `server_close()`; every socket and passed descriptor closed; never as root; never `sethostname` with a valid name;
+`socket(fileno=)`, `close(n)` and `dup(n)` only on descriptors the script created; every script under `timeout`, in its own session;
+`urllib` only with an explicit empty `ProxyHandler`. **SAFETY, CPython's own tests:** `tools/pyjvm_regrtest.py` never sets
+`test.support.use_resources`, so every resource counts as enabled, `network` included. The N3 tickets 12-14 therefore ran it under
+wrappers that removed `network`, `urlfetch` and `cpu`. The tool itself was not changed; fixing its default is an open owner item,
+and CPython runs of earlier phases through it were not checked for network-marked tests.
+
+**Windows.** `_socket` on Windows is still `WindowsSocketModule`, untouched by N3. POSIX is now the richer `_socket`; Windows
+still lacks datagram calls and `getaddrinfo`, which arrive when Windows moves onto `SocketCommon` (phase C).
 
 ## Windows overlapped I/O (`_overlapped`, `_socket`, asyncio's ProactorEventLoop)
 
@@ -645,7 +791,9 @@ through `signal.set_wakeup_fd` (a socket, as on CPython): the delivered signal w
 `WSARecv` the loop keeps on its self-pipe completes, and `GetQueuedCompletionStatus` runs the pending Python signal
 handlers (a safe point) before returning. `select.select` on Windows runs in 50 ms slices for the same reason.
 `_socket` is a minimal stream-socket subset; host names in addresses go through the JVM resolver, and datagram,
-`AcceptEx`/`ConnectEx` and `getaddrinfo` are absent (asyncio TCP/UDP servers and clients do not work yet).
+`AcceptEx`/`ConnectEx` and `getaddrinfo` are absent (asyncio TCP/UDP servers and clients do not work yet). Since N3 the
+POSIX `_socket` is the richer one (see "Sockets (N3)"); Windows still lacks datagrams and `getaddrinfo` until it moves onto
+`SocketCommon` (phase C).
 
 ## unittest and CPython's test modules
 
@@ -687,11 +835,12 @@ time (stdlib modules are compiled at run time by the self-hosted compiler); late
   `patch.dict`, `Mock(spec=...)`; `tests/conformance/unittest_mock_basic.py`). Not working: `create_autospec`
   (`delattr` of a magic method on the mock type) and configuring a magic method through `mm.__getitem__.return_value`.
 - `_typing` is built from embedded Python source (`TypingSource.java`) and shares the runtime's own `Generic` (the
-  implicit base of PEP 695 classes), so the pure-Python `typing` imports on the 3.13 and 3.15 lanes. On Linux `_socket` is
-  the only import-only shell left; `fcntl`, `pwd`, `grp`, `resource` and `_posixsubprocess` are real since N1 and N2 (see
-  "POSIX native layer"; the `PYJVM_POSIX_FDS=nio` switch that kept their shells was removed in N0 ticket 14).
-- No `faulthandler` and no real sockets (`_socket` is a shell on POSIX until N3). `fcntl`, `termios`, `pwd`, `grp`,
-  `resource`, subprocess spawning and `os.waitpid` are real on Linux, but tests that spawn interpreters
+  implicit base of PEP 695 classes), so the pure-Python `typing` imports on the 3.13 and 3.15 lanes. On Linux no
+  import-only shell is left: `_socket` is real since N3, and `fcntl`, `pwd`, `grp`, `resource` and `_posixsubprocess` since N1 and N2
+  (see "POSIX native layer"; the `PYJVM_POSIX_FDS=nio` switch that kept their shells was removed in N0 ticket 14).
+- No `faulthandler`, no `ssl` (`_ssl`), no `os.fork`, no `unicodedata` (so no `idna` codec). `_socket` is real on Linux (loopback and `AF_UNIX`
+  only were tested; see "Sockets (N3)" for its limits), but Windows still has the small Winsock subset below. `fcntl`, `termios`,
+  `pwd`, `grp`, `resource`, subprocess spawning and `os.waitpid` are real on Linux, but tests that spawn interpreters
   (`script_helper`) still cannot run, because `sys.executable` is the string `"pyjvm"` (see "Processes").
 - Test modules that depend on CPython internals (`sys.getrefcount`, `gc` tracking, `_testcapi`, bytecode, `marshal` of
   code objects) report those tests as errors or skips; the differing ones are listed by `run_cpython_test.py`.
