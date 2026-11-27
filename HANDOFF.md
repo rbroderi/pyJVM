@@ -752,3 +752,51 @@ The 21 test_asyncio tests labelled "core `__call__`" were rerun on 3.15 (whole m
 - `test_accept_connection_skip_connectionabortederror` still errors: create_task gets a MagicMock because `co_flags` is 0. It is relabelled "core `co_flags`", which now counts 16 tests.
 
 Differing tests: 194, down from 214. `work/n3/cpython_test_asyncio.md` rows marked r4. Next: ticket 15.
+
+
+### 2026-11-27 Status at pause (owner asked to pause at the next stopping point)
+
+**Where N3 stands.** Branch `n3` is at 382946f: tickets 0-14 are merged, plus the ticket 13 rerun. Nothing has been pushed since n2. Ticket 15 is the only open N3 ticket.
+
+**Ticket 15 (docs and final gates, Sonnet):**
+- Branch `n3-t15` in `E:\pyjvm-work\wt-n3-A`. Docs commit 35a773b: "Sockets (N3)" in JVM_BACKEND.md, the N3 status in work/native_modules_plan.md, and the `conf_cases.sh` exit-status fix.
+- L-full/W-full were cut off by a machine restart and started again. The agent is told to finish the run in progress, start nothing new, commit, release the run-lock and report which gate parts are done and how to resume the rest.
+- Still to do after the gates:
+  - a fresh Opus review;
+  - the lead appends HANDOFF from the agent's proposed text (the agent does not edit HANDOFF);
+  - merge into `n3`;
+  - sync the WSL clones.
+- Then N3 is ready for the owner to push.
+- Resume note: if the agent's report is missing, check `git -C E:/pyjvm-work/wt-n3-A log n3-t15` and its logs under `E:\pyjvm-work\n3\`. Rerun any gate part that has no clean finish under the exclusive lock (`PYJVM_LOCK_EXCLUSIVE=1`), and compare with `work/n3/baseline.md`.
+
+**After the restart (2026-11-27):** no committed work was lost. WSL came back with no java running and no run-lock files in `E:\pyjvm-work`. The WSL clones `~/pyjvm-n3-A/B/C` are at 382946f.
+
+**Next phase: C1, core defects found during N3.**
+- The plan is `work/c1_plan.md`, written by a Fable planner. It is not committed yet; commit it as the first commit on branch `c1`. Probe evidence is in `E:\pyjvm-work\c1\probe\`.
+- 21 tickets (0-20) in waves A-H; mostly Opus for compiler, MRO, attribute-hook and reduce work.
+- Main finding: most of the listed defects are symptoms of wider gaps:
+  - user `__setattr__`/`__delattr__`/`__getattribute__` are never called;
+  - plain instances can't be pickled or copied at any protocol (there is no `object.__reduce_ex__`);
+  - Raise/Assert/Delete/with fail with await, as AugAssign does;
+  - default reprs are Java toString;
+  - `co_flags` is always 0;
+  - surrogateescape paths fail;
+  - `os.uname` and `os.mkfifo` are missing;
+  - the exception MRO is wrong with two builtin bases;
+  - `type(int)` is not `type`.
+- Owner answers:
+  - all tickets in C1, no split;
+  - `__getattribute__` (T16) and method-wrapper types (T17) both run;
+  - writable `C.__name__` gets a new ticket 19, with exception tables keyed on a fixed creation-name copy;
+  - portable fixes also apply on Windows, with Windows gates compared against a new C1 baseline and every change explained;
+  - chmod, access, link, symlink, readlink and utime move to libc in a new ticket 20.
+- Lead decisions: keep both mid-phase full-gate checkpoints; T5 matches CPython per version for the `class E(ValueError, OSError)` constructor. Shapes with a Python `__init__`/`__new__` between the bases go back to the owner if they need a second primary base.
+- C1 starts on branch `c1` from `n3` after ticket 15 merges. C1 ticket 0 takes a full-gate baseline, so it cannot overlap ticket 15's gates.
+
+**Queue after C1:** N5 remainder (iso2022 codecs), then N6 (sqlite3, ctypes, curses).
+
+**Owner items still open:**
+- `tools/pyjvm_regrtest.py` never sets `test.support.use_resources`, so every resource counts as enabled; earlier phases may have run network tests.
+- `E:\pyjvm\.venv313` has no pytest-timeout.
+- asyncio echo is 22-28x slower than CPython.
+- Cold exception formatting can take ~21 s under load.
