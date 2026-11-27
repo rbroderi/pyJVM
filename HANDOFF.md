@@ -800,3 +800,42 @@ Differing tests: 194, down from 214. `work/n3/cpython_test_asyncio.md` rows mark
 - `E:\pyjvm\.venv313` has no pytest-timeout.
 - asyncio echo is 22-28x slower than CPython.
 - Cold exception formatting can take ~21 s under load.
+
+
+### 2026-11-27 Paused: N3 ticket 15, L-full done, W-full not run
+
+Ticket 15 stopped cleanly at the owner's pause. No processes or run-lock files are left, and WSL clone A is back at `win/n3`.
+
+**Commits on `n3-t15`:**
+- 35a773b: docs plus the conf_cases.sh fix;
+- ff9a20a: STDLIB_STATUS.md and the manifest, regenerated on Linux.
+
+**L-full at ff9a20a (exclusive lock, after the restart):**
+- pytest 236 passed / 3 skipped (baseline 175/3).
+- methodsize 0 of 5459 over 8000 bytes.
+- conformance (429 cases per lane, 11 new):
+
+  | Lane | Passed | Failed | Skipped |
+  |---|---|---|---|
+  | 3.15 | 423 | 3 | 3 |
+  | 3.14 | 409 | 2 | 18 |
+  | 3.13 | 400 | 2 | 27 |
+
+- strict lane: 808 PASS, nothing else.
+- The failing set is the baseline's (time_struct_time_and_strftime on all lanes, zlib_streams on 3.15) plus socket_posix_names, which shows only the two known gap lines (gai idna, gethostname without os.uname), accepted at I-D.
+- Every baseline-passing case still passes, and the 10 other new cases pass on 3 lanes.
+
+**STDLIB regen:** smoke 433/448, unchanged.
+- The socket row's missing list is down to `CAPI`.
+- multiprocessing.popen_forkserver now stops at `_multiprocessing`, where it used to fail with "No support for sending fds": the real socket path replaces a fallback.
+
+**conf_cases.sh:** now exits with `$status` (1 only on FAIL/ERROR or a runner failure). The exit codes have not been confirmed by a run yet.
+
+**To resume:**
+1. Run W-full: `powershell -NoProfile -File E:\pyjvm-work\n3\t15\wfull.ps1` (about 1.5 h, exclusive lock, tree wt-n3-A, logs in `E:\pyjvm-work\n3\t15\wlogs\`). Expected: the baseline pass/fail sets identical by name, plus the 11 new cases. Check `E:\pyjvm-work` for leftover `run.lock*` files first.
+2. Then a fresh Opus review of ticket 15.
+3. HANDOFF entry: finalize from the agent's draft, filling in the W-full results.
+4. Merge into `n3`, then sync WSL.
+5. N3 is then ready for the owner to push; after that, C1.
+
+L-full logs: WSL `~/pyjvm-work/logs/pyjvm-n3-A-ff9a20a/`, and `E:\pyjvm-work\n3\t15\lfull.out`.
