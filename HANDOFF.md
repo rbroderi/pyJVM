@@ -600,3 +600,18 @@ Checks on the rebased tree (tickets 9, 10, 11 together):
 Full L-min/S-min: at I-D.
 
 Gaps (owner items): generator dunder bound methods report type `builtin_function_or_method` (CPython `method-wrapper`); `type(g).__next__` and other type-level generator methods are missing; a finished stored `__next__` re-raises `StopIteration(5)`; argument-count error texts differ.
+
+
+### 2026-11-27 N3 checkpoint I-D (on ac4e74d, tickets 0-11 merged)
+
+Haiku checkpoint agent, logs in `E:\pyjvm-work\n3\id\`. Nothing failed beyond the two known gaps. All runs were on 3 WSL lanes (3.15 on clone A, 3.14 on B, 3.13 on C). No hangs, no WSL restart.
+- **Socket cases:** socket_posix_basic, socket_posix_msg, selectors_basic, asyncio_tcp_echo, socketserver_http_loopback and io_text_rw pass on 3.15 (3 runs each) and once on 3.14 and 3.13. socket_posix_names differs from CPython only on the two allowed lines: `gai idna` (pyJVM TypeError "encoding of hostname failed" vs CPython gaierror -2) and `gethostname` (no `os.uname`).
+- **L-min, the S-min case set and the io extras (22 cases):** all pass on 3 lanes except the same socket_posix_names lines. On 3.13, io_memory and io_codecs_basic are version-gated skips.
+- **S-min pytest (tests/test_posix_*.py, 13 files):** 99 passed per lane (401/331/385 s).
+- **W-min:** javac exit 0; methodsize 0 (5434 methods); test_import_runtime 7 passed; 15 Windows cases pass, including io_text_rw and io_memory (native_stdlib_modules is the skipped directory case).
+
+Notes:
+- Every case run under `conf_cases.sh` exits with status 1 after its PASS line: the final `grep -q` returns 1 when nothing matches. This is a wrapper artifact; fix it at ticket 15.
+- `E:\pyjvm\.venv313` has no pytest-timeout, so test_import_runtime on Windows ran under the overall 1800 s cap only. It was not installed (owner item).
+
+This covers the L-min/S-min/W-min reruns owed by tickets 9, 10 and 11 after their review fixes. Next: wave E (tickets 12-14).
