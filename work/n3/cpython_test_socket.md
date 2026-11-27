@@ -1,7 +1,7 @@
 # CPython `test_socket` under pyJVM (N3 ticket 12)
 
-Lane 3.15. The tree is branch `n3-t12` at `3755f76` (n3 `b98ff3b` plus the ticket 12 commits below; the full run used
-`5cc110f`, and the review rerun used `3755f76`). The test file is CPython
+Lane 3.15. The tree is branch `n3-t12` at `6bd8bb4` (n3 `b98ff3b` plus the ticket 12 commits below; the full run used
+`5cc110f`, and the review rerun used `6bd8bb4`). The test file is CPython
 corpus `5b28ebd`, `Lib/test/test_socket.py`: 86 test classes, 751 tests. Runs used WSL clone `~/pyjvm-n3-A` on
 2026-11-27.
 
@@ -167,17 +167,18 @@ ReentrantMutationTests). The label totals:
 | `d4f5a93` | PosixSocketModule | `_socket.socket` refuses pickle and copy with a TypeError (`NativeTypes.noPickle(sock, true)`) | pytest `test_posix_socket_core.py::test_pickle_is_type_error` |
 | `5d6ad8a` | PosixSocketMsg | Review item 2: sendmsg (data and ancillary data, PyBUF_SIMPLE) and recvmsg_into (PyBUF_WRITABLE) accept an object whose class defines `__buffer__` (PEP 688). `__release_buffer__(view)` runs after the call, ancillary buffers first, as CPython does. Errors follow getargs: `y*` propagates, `w*` becomes recvmsg_into's TypeError. A release error goes to `sys.unraisablehook` with CPython's text. 3.15's "X.__buffer__() must return a memoryview" text is included. | pytest `test_posix_socket_msg.py::test_buffer_protocol_objects` (failed before) |
 | `3180cd6` | PyRuntime (core, lead-approved) | Review item 1: a class whose MRO reaches `type` or `staticmethod`, with no `__call__` of its own, no longer gets the method-wrapper. It gets CPython's unbound slot wrapper: `MetaA.__call__(P)` and `abc.ABCMeta.__call__(P)` create a P, and a metaclass `__call__` can delegate to `MetaA.__call__`. Normal lookup had no such attribute. The `__call__` checks in callMethod/callMethodDynamic moved after the fast paths (nit 9). | case `callable_dunder_call` (failed before) |
-| `542ed89` | PyRuntime, BuiltinsExtra, compiler (core, lead-approved) | Review item 3: a user exception class that reuses a builtin exception's name no longer rewires the builtin's parent in the name-keyed `EXCEPTION_PARENTS`. A handler naming such a class matches only that class's instances, by identity, and not the builtin of the same name. | case `exception_builtin_name_shadow` (failed before on 3.15); test_socket `testExceptionTree` |
-| `0869ac0` | SocketCommon (Javadoc), pytest | Review item 4: the timeout pytest no longer masks `decimal.Decimal`. The 3.13 difference is pinned as exactly 8 lines (see Notes). | the same pytest |
-| `d86b8ff` | PosixSocketModule | Review item 5: socket pickling gives CPython's texts for `_socket.socket`, `socket.socket` and subclasses. Below protocol 2 it raises copyreg's errors; from 2 it raises "cannot pickle 'socket' object". A subclass that defines `__getstate__` reduces normally from protocol 2 and can be copied. | pytest `test_pickle_is_type_error`, with no masking (failed before) |
-| `3755f76` | ThreadModule | Review item 7: adds the `_thread.exit_thread` alias, and `exit`/`exit_thread` give CPython's METH_NOARGS texts | case `thread_exit` |
+| `d98e8bc` | PyRuntime, BuiltinsExtra, compiler (core, lead-approved) | Review item 3: a user exception class that reuses a builtin exception's name no longer rewires the builtin's parent in the name-keyed `EXCEPTION_PARENTS`. A handler naming such a class matches only that class's instances, by identity, and not the builtin of the same name. Re-review: such a class with a second builtin base no longer adds an extra parent (`EXTRA_EXCEPTION_PARENTS`) to the builtin either. Before, `class ConnectionError(ValueError, KeyError)` made the builtin ConnectionError catchable by `except KeyError`. | case `exception_builtin_name_shadow` (failed before on 3.15, both parts); test_socket `testExceptionTree` |
+| `83edf31` | SocketCommon (Javadoc), pytest | Review item 4: the timeout pytest no longer masks `decimal.Decimal`. The 3.13 difference is pinned as exactly 8 lines (see Notes). | the same pytest |
+| `c2e54a6` | PosixSocketModule | Review item 5: socket pickling gives CPython's texts for `_socket.socket`, `socket.socket` and subclasses. Below protocol 2 it raises copyreg's errors; from 2 it raises "cannot pickle 'socket' object". A subclass that defines `__getstate__` reduces normally from protocol 2 and can be copied. | pytest `test_pickle_is_type_error`, with no masking (failed before) |
+| `6bd8bb4` | ThreadModule | Review item 7: adds the `_thread.exit_thread` alias, and `exit`/`exit_thread` give CPython's METH_NOARGS texts | case `thread_exit` |
+| `c846dba` | PyRuntime (core, lead-approved) | Re-review item 2: a metaclass with no `__new__` of its own, called with three arguments, creates a class through `type.__new__` and then runs its `__init__`. This covers `MetaA('X', (), {})`, `type.__call__(MetaA, 'X', (), {})` and `type(name, bases, ns)` when such a metaclass wins. Before, these calls raised "MetaA() takes no arguments", or returned an instance when the metaclass had an `__init__`. A metaclass whose `__new__` returns a class that is an instance of it now also runs its `__init__`: with `MetaNI(MetaN, MetaI)`, `MetaNI('X', (), {})` runs `MetaI.__init__` after `MetaN.__new__`. The metaclass test walks `cls.mro` without allocating. | case `callable_dunder_call` (both parts failed before) |
 
 These fixes resolve the following:
 
 - GeneralModuleTests.testDefaultTimeout (Decimal) and test_pickle.
 - All 52 `ThreadableTest` classes. Before the fixes, each one hung at its first test that ran: the client never
   started, so the server waited for ever. Now 532 tests in them pass, the same as CPython.
-- TestExceptions.testExceptionTree (`542ed89`). Importing `multiprocessing` defines a user
+- TestExceptions.testExceptionTree (`d98e8bc`). Importing `multiprocessing` defines a user
   `class TimeoutError(ProcessError)`, and that class had rewired the builtin `TimeoutError`'s parent away from
   OSError.
 - ReentrantMutationTests, both tests (`5d6ad8a`). These pass PEP 688 `__buffer__` objects. The runtime still has no
@@ -198,8 +199,21 @@ These fixes resolve the following:
 - `f.__call__` of a builtin callable is a `builtin_function_or_method` (a NativeFunction) with no `__self__`. In
   CPython it is a `method-wrapper` whose `__self__` is `f`. Calling it, `hasattr` and `callable` agree with CPython;
   `type(f.__call__)` and `f.__call__.__self__` do not. Nothing in test_socket looks at them.
+- Two pre-existing core defects were found during the re-review. They are reported and not fixed, and the cases
+  avoid them:
+  - A class with two builtin exception bases, such as `class Foo(ValueError, KeyError)`, gets a misordered
+    `__mro__`: `[Foo, ValueError, KeyError, Exception, BaseException, LookupError, object]`. It also answers
+    `issubclass(Foo, LookupError)` with False, although `except LookupError` catches it.
+  - `type(int).__name__` and `int.__class__.__name__` are `'PyBuiltinType'` instead of `'type'`.
+- Known differences in calling a metaclass, recorded and not fixed:
+  - Unconsumed keyword arguments are not rejected. `MetaA('X', (), {}, kw=1)` goes to `__init_subclass__` and is
+    not refused the way CPython refuses it.
+  - Some error texts differ from CPython's:
+    - a metaclass `__init__` with the wrong number of parameters;
+    - `MetaA(5)` (CPython: "type() takes 1 or 3 arguments");
+    - `MetaA(1, 2, 3)` (CPython: "type.__new__() argument 1 must be str, not int").
 
-- Validation of the review round, at `3755f76`:
+- Validation of the review round, at `6bd8bb4`:
   - The cases `callable_dunder_call`, `thread_exit` and `exception_builtin_name_shadow` pass on 3.15, 3.14 and 3.13.
   - The three changed pytests pass on all three lanes, and 3 times in a row on 3.15.
   - The S-min pytest set (`test_posix_fds`, `test_posix_process`, `test_posix_libc` and every `test_posix_socket_*`)
@@ -209,6 +223,20 @@ These fixes resolve the following:
     - `methodsize --runtime` finds 0 methods over 8000 bytes.
     - `test_import_runtime.py` passes 7/7.
     - All 16 Windows cases pass, plus `native_stdlib_modules`.
+- Validation of the re-review, at `c846dba`:
+  - `exception_builtin_name_shadow` and `callable_dunder_call` pass on 3.15, 3.14 and 3.13. Before the fixes, their
+    new parts failed on 3.15.
+  - test_socket TestExceptions passes 2/2 on 3.15.
+  - The S-min pytest set passes 97/97 on 3.15.
+  - W-min:
+    - javac is clean.
+    - `methodsize --runtime` finds 0 methods over 8000 bytes.
+    - All 16 Windows cases pass.
+- Validation of the final review fixes (MetaNI `__new__` plus `__init__`, and the allocation-free metaclass test), at
+  `c846dba`:
+  - `callable_dunder_call` passes on 3.15, 3.14 and 3.13. Its MetaNI lines failed before the fix.
+  - The S-min pytest set passes 97/97 on 3.15.
+  - W-min: javac is clean, methodsize finds 0 methods over 8000 bytes, and all 16 Windows cases pass.
 - The ticket's first listing run (CPython only, import only) ran before the resource guard. No test ran in it.
 - Leftovers: one `@test_*_tmp-\udcff` socket file was left behind in the scratch cwd by the failing `os.unlink` above.
   It was removed.
