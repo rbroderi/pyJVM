@@ -3652,6 +3652,7 @@ public final class PyRuntime {
         @SuppressWarnings("unchecked") List<Object> args=(List<Object>)argsObj;
         @SuppressWarnings("unchecked") Map<Object,Object> kwargs=(Map<Object,Object>)kwargsObj;
         String name=(String)nameObj;
+        if(name.equals("__call__") && hasNoOwnCall(obj)) return callFunction(obj,args,kwargs);   // f.__call__(...), as getattr
         if(kwargs.isEmpty()) return callMethod(obj,name,args.toArray());
         if(obj instanceof String fmt && name.equals("format")) return FormatTemplate.format(fmt,args,kwargs);
         if(obj instanceof List<?> && name.equals("sort") && args.isEmpty()) { ListMethods.sortInPlace((List<Object>)obj,kwargs); return null; }
@@ -3853,6 +3854,7 @@ public final class PyRuntime {
     }
 
     static Object callMethod(Object obj, String name, Object[] args) {
+        if(name.equals("__call__") && hasNoOwnCall(obj)) return callFunction(obj,new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());   // f.__call__(...), as getattr
         if(obj instanceof PyLazyIterator lazy && (name.equals("__iter__") || name.equals("__next__"))){
             requireArgs(name,args,0);
             return name.equals("__iter__")?lazy:next_(lazy);
