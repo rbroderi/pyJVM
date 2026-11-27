@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The skeleton of the POSIX ``_socket`` module (N3 ticket 2): the generated constants, the exception classes, the
 registration and the imports that depend on them. Each test runs pyJVM on a small script and compares the output with the
-reference CPython of the lane; the names that the later N3 tickets add are checked as "absent under pyJVM" (the script
-prints the same line on both interpreters).
+reference CPython of the lane; ``CAPI`` and ``sendmsg_afalg``, which N3 never implements, are checked as "absent under
+pyJVM" (the script prints the same line on both interpreters).
 
 SAFETY (n3_plan 2.3): no socket is created, no name is resolved and nothing is sent or listened on."""
 from __future__ import annotations
@@ -107,21 +107,13 @@ import sys
 import _socket
 
 cpython = sys.implementation.name == "cpython"
-# The names the later N3 tickets install are absent under pyJVM for now (no placeholder answers anything); every one of
-# them exists on CPython, so the line printed is True on both.
-MODULE_NAMES = ("gethostname", "sethostname", "getdefaulttimeout", "setdefaulttimeout", "getaddrinfo", "getnameinfo",
-                "gethostbyname", "gethostbyname_ex", "gethostbyaddr", "getservbyname", "getservbyport", "getprotobyname",
-                "htons", "ntohs", "htonl", "ntohl", "inet_aton", "inet_ntoa", "inet_pton", "inet_ntop", "socketpair",
-                "dup", "close", "if_nameindex", "if_nametoindex", "if_indextoname", "CMSG_LEN", "CMSG_SPACE")
-METHOD_NAMES = ("bind", "listen", "_accept", "connect", "connect_ex", "getsockname", "getpeername", "send", "sendall",
-                "sendto", "recv", "recv_into", "recvfrom", "recvfrom_into", "shutdown", "getsockopt", "setsockopt",
-                "sendmsg", "recvmsg", "recvmsg_into")
-print("module names absent", all(hasattr(_socket, n) == cpython for n in MODULE_NAMES))
-print("method names absent", all(hasattr(_socket.socket, n) == cpython for n in METHOD_NAMES))
+# The two names N3 never implements (plan 1.1) are absent under pyJVM and present on CPython, so the line printed is
+# True on both. (The names that tickets 3-9 install are checked by those tickets' own tests, not here: a list of
+# "absent for now" names in this file would break with every ticket.)
 print("CAPI and sendmsg_afalg absent", hasattr(_socket, "CAPI") == cpython, hasattr(_socket.socket, "sendmsg_afalg") == cpython)
 '''
 
 
 def test_unimplemented_names_are_absent(jvm_kit, tmp_path, monkeypatch):
-    """No fake ``gethostname``/timeouts any more: what a later ticket implements is absent until then."""
+    """``CAPI`` and ``sendmsg_afalg`` stay absent: nothing pretends to provide them."""
     _compare(jvm_kit, tmp_path, monkeypatch, ABSENT)
