@@ -149,6 +149,9 @@ POSIX_FFM_CLASSES = (
     # N2: the classes that exist from ticket 1 on, then those of the later tickets (absent classes are simply not in the log)
     "PosixLibcConsts", "PosixArgs", "PosixFcntlModule", "PosixResourceModule", "PosixAccounts", "PosixOsTty",
     "PosixTermiosModule",
+    # N3: the POSIX _socket classes (SocketCommon is pure Java, but it too is only reached from the POSIX module)
+    "PosixSocketConsts", "SocketCommon", "PosixSockets", "PosixSocketModule", "PosixSockAddr", "PosixSocketIo",
+    "PosixSocketOpts", "PosixSocketMsg", "PosixNetDb", "PosixResolver",
 )
 
 
