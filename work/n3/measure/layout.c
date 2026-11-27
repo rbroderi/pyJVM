@@ -32,7 +32,7 @@ int main(void) {
     S(struct ucred); O(struct ucred, pid); O(struct ucred, uid); O(struct ucred, gid);
     S(struct ip_mreq); S(struct ip_mreqn); S(struct ipv6_mreq);
     S(struct if_nameindex); O(struct if_nameindex, if_index); O(struct if_nameindex, if_name);
-    S(struct hostent); S(struct servent); O(struct servent, s_name); O(struct servent, s_port); O(struct servent, s_proto);
+    S(struct hostent); O(struct hostent, h_name); O(struct hostent, h_aliases); O(struct hostent, h_addrtype); O(struct hostent, h_length); O(struct hostent, h_addr_list); S(struct servent); O(struct servent, s_name); O(struct servent, s_port); O(struct servent, s_proto);
     S(struct protoent); O(struct protoent, p_proto);
     S(struct pollfd); S(socklen_t); S(sa_family_t); S(in_port_t);
     C(AF_UNSPEC); C(AF_UNIX); C(AF_INET); C(AF_INET6); C(SOCK_STREAM); C(SOCK_DGRAM); C(SOCK_RAW); C(SOCK_SEQPACKET); C(SOCK_NONBLOCK); C(SOCK_CLOEXEC);

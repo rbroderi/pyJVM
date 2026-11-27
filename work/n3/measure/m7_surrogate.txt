@@ -1,0 +1,8 @@
+N3 ticket 7, CPython 3.13, 3.14 and 3.15 (identical), measured 2026-11-26 on Linux. Not in m7_resolver.py because pyJVM has no
+idna codec (no unicodedata): there the same call gives LookupError('unknown encoding: idna'). Neither call reaches a resolver.
+gethostbyname, gethostbyname_ex and gethostbyaddr parse their argument with "et" and the idna encoding, NOT UTF-8:
+a lone surrogate gives the idna codec's own exception, which is not replaced.
+
+gethostbyname("\udc80")    -> UnicodeEncodeError ('idna', '\udc80', 0, 1, "Invalid character '\\udc80'")
+gethostbyname_ex("\udc80") -> UnicodeEncodeError ('idna', '\udc80', 0, 1, "Invalid character '\\udc80'")
+gethostbyaddr("\udc80")    -> UnicodeEncodeError ('idna', '\udc80', 0, 1, "Invalid character '\\udc80'")

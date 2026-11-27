@@ -1,0 +1,8 @@
+HSTRERROR -1 Resolver internal error
+HSTRERROR 0 Resolver Error 0 (no error)
+HSTRERROR 1 Unknown host
+HSTRERROR 2 Host name lookup failure
+HSTRERROR 3 Unknown server error
+HSTRERROR 4 No address associated with name
+HSTRERROR 5 Unknown resolver error
+HSTRERROR 99 Unknown resolver error

@@ -1,0 +1,144 @@
+== getaddrinfo
+gai 127.0.0.1 80 -> [(2, 1, 6, '', ('127.0.0.1', 80)), (2, 2, 17, '', ('127.0.0.1', 80)), (2, 3, 0, '', ('127.0.0.1', 80))]
+gai stream -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai kw -> [(2, 2, 17, '', ('127.0.0.1', 80))]
+gai kw order -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai ::1 -> [(10, 1, 6, '', ('::1', 80, 0, 0))]
+gai ::1 scope -> [(10, 1, 6, '', ('fe80::1', 80, 0, 1))]
+gai None passive -> [(2, 1, 6, '', ('0.0.0.0', 80)), (10, 1, 6, '', ('::', 80, 0, 0))]
+gai None -> [(10, 1, 6, '', ('::1', 80, 0, 0)), (2, 1, 6, '', ('127.0.0.1', 80))]
+gai None v4 passive -> [(2, 1, 6, '', ('0.0.0.0', 80))]
+gai localhost v4 -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai port str -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai port http -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai port bytes -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai port None -> [(2, 1, 6, '', ('127.0.0.1', 0))]
+gai port bad svc !! gaierror -8 (-8, 'Servname not supported for ai_socktype')
+gai port numeric str nul -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai port float !! OSError None ('Int or String expected',)
+gai port bytearray !! OSError None ('Int or String expected',)
+gai port list !! OSError None ('Int or String expected',)
+gai port -1 !! gaierror -8 (-8, 'Servname not supported for ai_socktype')
+gai port 70000 -> [(2, 1, 6, '', ('127.0.0.1', 4464))]
+gai port 2**70 !! gaierror -8 (-8, 'Servname not supported for ai_socktype')
+gai port 0 -> [(2, 1, 6, '', ('127.0.0.1', 0))]
+gai host bytes -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai host bytearray !! TypeError None ('getaddrinfo() argument 1 must be string or None',)
+gai host int !! TypeError None ('getaddrinfo() argument 1 must be string or None',)
+gai host list !! TypeError None ('getaddrinfo() argument 1 must be string or None',)
+gai both None !! gaierror -2 (-2, 'Name or service not known')
+gai host empty !! gaierror -2 (-2, 'Name or service not known')
+gai host bytes empty !! gaierror -2 (-2, 'Name or service not known')
+gai numeric fail !! gaierror -2 (-2, 'Name or service not known')
+gai family mismatch !! gaierror -9 (-9, 'Address family for hostname not supported')
+gai v6 on v4 !! gaierror -9 (-9, 'Address family for hostname not supported')
+gai bad family !! gaierror -6 (-6, 'ai_family not supported')
+gai unix family !! gaierror -6 (-6, 'ai_family not supported')
+gai bad socktype !! gaierror -7 (-7, 'ai_socktype not supported')
+gai bad flags !! gaierror -1 (-1, 'Bad value for ai_flags')
+gai canonname -> [(2, 1, 6, '127.0.0.1', ('127.0.0.1', 80))]
+gai canonname v6 -> [(10, 1, 6, '::1', ('::1', 80, 0, 0))]
+gai nul -> [(2, 1, 6, '', ('127.0.0.1', 80)), (2, 2, 17, '', ('127.0.0.1', 80)), (2, 3, 0, '', ('127.0.0.1', 80))]
+gai numericserv -> [(2, 1, 6, '', ('127.0.0.1', 80))]
+gai numericserv name !! gaierror -2 (-2, 'Name or service not known')
+gai 0 args !! TypeError None ("getaddrinfo() missing required argument 'host' (pos 1)",)
+gai 1 arg !! TypeError None ("getaddrinfo() missing required argument 'port' (pos 2)",)
+gai 7 args !! TypeError None ('getaddrinfo() takes at most 6 arguments (7 given)',)
+gai bad kw !! TypeError None ("getaddrinfo() got an unexpected keyword argument 'bogus'",)
+gai dup kw !! TypeError None ("argument for getaddrinfo() given by name ('host') and position (1)",)
+gai family str !! TypeError None ("'str' object cannot be interpreted as an integer",)
+gai family float !! TypeError None ("'float' object cannot be interpreted as an integer",)
+gai family big !! OverflowError None ('signed integer is greater than maximum',)
+gai type big !! OverflowError None ('signed integer is less than minimum',)
+gai family None !! TypeError None ("'NoneType' object cannot be interpreted as an integer",)
+gai result types list ['int', 'int', 'int', 'str', 'tuple'] ['str', 'int']
+gai v6 types ['str', 'int', 'int', 'int']
+gaierror OSError gaierror socket -2 Name or service not known None [Errno -2] Name or service not known
+gaierror is OSError OSError socket
+== getnameinfo
+gni numeric -> ('127.0.0.1', '80')
+gni v6 -> ('::1', '80')
+gni v6 2-tuple -> ('::1', '80')
+gni v6 3-tuple -> ('::1', '80')
+gni service name -> ('127.0.0.1', 'http')
+gni host name -> ('localhost', '80')
+gni both names -> ('localhost', 'http')
+gni port 0 -> ('127.0.0.1', '0')
+gni dgram service -> ('127.0.0.1', 'domain')
+gni scope -> ('fe80::1%lo', '80')
+gni scope big -> ('fe80::1%2147483648', '80')
+gni flowinfo ok -> ('::1', '80')
+gni flowinfo !! OverflowError None ('getnameinfo(): flowinfo must be 0-1048575.',)
+gni bad tuple !! TypeError None ('getnameinfo(): illegal sockaddr argument',)
+gni empty tuple !! TypeError None ('getnameinfo(): illegal sockaddr argument',)
+gni 5 tuple !! TypeError None ('getnameinfo(): illegal sockaddr argument',)
+gni not tuple !! TypeError None ('getnameinfo() argument 1 must be a tuple',)
+gni list !! TypeError None ('getnameinfo() argument 1 must be a tuple',)
+gni 1 arg !! TypeError None ('getnameinfo() takes exactly 2 arguments (1 given)',)
+gni 3 args !! TypeError None ('getnameinfo() takes exactly 2 arguments (3 given)',)
+gni kw !! TypeError None ('getnameinfo() takes no keyword arguments',)
+gni 0 args !! TypeError None ('getnameinfo() takes exactly 2 arguments (0 given)',)
+gni flags str !! TypeError None ("'str' object cannot be interpreted as an integer",)
+gni flags big !! OverflowError None ('signed integer is greater than maximum',)
+gni str port !! TypeError None ("'str' object cannot be interpreted as an integer",)
+gni float port !! TypeError None ("'float' object cannot be interpreted as an integer",)
+gni big port !! OverflowError None ('signed integer is greater than maximum',)
+gni neg port !! gaierror -8 (-8, 'Servname not supported for ai_socktype')
+gni port 70000 -> ('127.0.0.1', '4464')
+gni host bytes !! TypeError None ('getnameinfo(): illegal sockaddr argument',)
+gni host int !! TypeError None ('getnameinfo(): illegal sockaddr argument',)
+gni host nul !! ValueError None ('embedded null character',)
+gni bad host !! gaierror -2 (-2, 'Name or service not known')
+gni bad flags !! gaierror -1 (-1, 'Bad value for ai_flags')
+gni v4 with 4 !! OSError None ('IPv4 sockaddr must be 2 tuple',)
+gni v4 with 3 !! OSError None ('IPv4 sockaddr must be 2 tuple',)
+gni flow str !! TypeError None ("'str' object cannot be interpreted as an integer",)
+== gethostby*
+gethostbyname ip -> '127.0.0.1'
+gethostbyname localhost -> '127.0.0.1'
+gethostbyname empty -> '0.0.0.0'
+gethostbyname bcast -> '255.255.255.255'
+gethostbyname 255 -> '255.255.255.255'
+gethostbyname bytes -> '127.0.0.1'
+gethostbyname bytearray -> '127.0.0.1'
+gethostbyname v6 !! gaierror -9 (-9, 'Address family for hostname not supported')
+gethostbyname short -> '127.0.0.1'
+gethostbyname int !! TypeError None ('gethostbyname() argument 1 must be str, bytes or bytearray, not int',)
+gethostbyname None !! TypeError None ('gethostbyname() argument 1 must be str, bytes or bytearray, not None',)
+gethostbyname list !! TypeError None ('gethostbyname() argument 1 must be str, bytes or bytearray, not list',)
+gethostbyname memoryview !! TypeError None ('gethostbyname() argument 1 must be str, bytes or bytearray, not memoryview',)
+gethostbyname nul !! TypeError None ('gethostbyname() argument 1 must be encoded string without null bytes, not str',)
+gethostbyname bytes nul !! TypeError None ('gethostbyname() argument 1 must be encoded string without null bytes, not bytes',)
+gethostbyname 0 args !! TypeError None ('gethostbyname() takes exactly 1 argument (0 given)',)
+gethostbyname 2 args !! TypeError None ('gethostbyname() takes exactly 1 argument (2 given)',)
+gethostbyname kw !! TypeError None ('gethostbyname() takes no keyword arguments',)
+gethostbyname_ex localhost -> ('localhost', [], ['127.0.0.1'])
+gethostbyname_ex ip -> ('127.0.0.1', [], ['127.0.0.1'])
+gethostbyname_ex bytes -> ('127.0.0.1', [], ['127.0.0.1'])
+gethostbyname_ex v6 !! gaierror -9 (-9, 'Address family for hostname not supported')
+gethostbyname_ex int !! TypeError None ('gethostbyname_ex() argument 1 must be str, bytes or bytearray, not int',)
+gethostbyname_ex None !! TypeError None ('gethostbyname_ex() argument 1 must be str, bytes or bytearray, not None',)
+gethostbyname_ex nul !! TypeError None ('gethostbyname_ex() argument 1 must be encoded string without null bytes, not str',)
+gethostbyname_ex 0 args !! TypeError None ('gethostbyname_ex() takes exactly 1 argument (0 given)',)
+gethostbyname_ex kw !! TypeError None ('gethostbyname_ex() takes no keyword arguments',)
+gethostbyaddr 127.0.0.1 -> ('localhost', [], ['127.0.0.1'])
+gethostbyaddr ::1 -> ('str', ['::1'])
+gethostbyaddr bytes -> ('localhost', [], ['127.0.0.1'])
+gethostbyaddr empty !! OSError None ('wildcard resolved to multiple address',)
+gethostbyaddr int !! TypeError None ('gethostbyaddr() argument 1 must be str, bytes or bytearray, not int',)
+gethostbyaddr None !! TypeError None ('gethostbyaddr() argument 1 must be str, bytes or bytearray, not None',)
+gethostbyaddr nul !! TypeError None ('gethostbyaddr() argument 1 must be encoded string without null bytes, not str',)
+gethostbyaddr 0 args !! TypeError None ('gethostbyaddr() takes exactly 1 argument (0 given)',)
+gethostbyaddr kw !! TypeError None ('gethostbyaddr() takes no keyword arguments',)
+getfqdn -> 'str'
+== audit
+AUDIT socket.getaddrinfo ('127.0.0.1', 80, 0, 1, 0)
+AUDIT socket.getaddrinfo (b'127.0.0.1', '80', 2, 1, 6)
+AUDIT socket.getaddrinfo (None, None, 0, 0, 0)
+AUDIT socket.gethostbyname ('127.0.0.1',)
+AUDIT socket.gethostbyname (b'127.0.0.1',)
+AUDIT socket.gethostbyname ('127.0.0.1',)
+AUDIT socket.gethostbyaddr ('127.0.0.1',)
+AUDIT socket.getnameinfo (('127.0.0.1', 80),)
+AUDIT socket.getnameinfo (('::1', 80, 0, 0),)
+done
