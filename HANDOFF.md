@@ -743,3 +743,12 @@ The tree was rebased onto 91204e9 (tickets 13 and 14) at merge; W-min on the mer
 - rerun ticket 13's 21 `__call__` tests;
 - ticket 15;
 - phase C1 (core defects from N3) is being planned in `work/c1_plan.md`, on branch `c1` after N3.
+
+
+### 2026-11-27 N3 ticket 13 rerun after ticket 12 (report only)
+
+The 21 test_asyncio tests labelled "core `__call__`" were rerun on 3.15 (whole modules: test_selector_events, test_sendfile, test_base_events), under the guard wrapper.
+- 20 now pass, as on CPython.
+- `test_accept_connection_skip_connectionabortederror` still errors: create_task gets a MagicMock because `co_flags` is 0. It is relabelled "core `co_flags`", which now counts 16 tests.
+
+Differing tests: 194, down from 214. `work/n3/cpython_test_asyncio.md` rows marked r4. Next: ticket 15.
