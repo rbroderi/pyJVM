@@ -649,3 +649,35 @@ A stale run.lock slot 1 (dead Windows pid 25148, 2026-11-26) was moved to `E:\py
 - **Asyncio echo 22-28x (flagged above 10x).** Flat after warm-up (~0.7 ms per round trip against 28 us), with `_UnixSelectorEventLoop`/EpollSelector on both lanes. The cost is in the epoll/run-once/callback path or in asyncio's Python code under pyJVM. No profile was taken.
 - **Numeric getaddrinfo 11x cold, 7.7x warm.** `_socket.getaddrinfo` is 1.7x; 85% of the cost is socket.py's enum conversion (core enum speed).
 - Idle blocking recv costs 0.2-0.3% of one CPU (limit 2%).
+
+
+### 2026-11-27 N3 ticket 13 merged (b75f2af fix, 22c60af report)
+
+Report `work/n3/cpython_test_asyncio.md`: test_selectors plus nine test_asyncio modules, 3.15 lane. Every run went through the guard wrapper `E:\pyjvm-work\n3\t13\t13_regrtest.py`, with network, urlfetch and cpu off; cpu was on only for the isolated fd_setsize run. 8 test_events names (22 tests) that bind a wildcard address were deselected. test_above_fd_setsize ran alone in a fresh JVM: 2 ok and 2 skip, no hang. test_sock_lowlevel does not import (see below).
+
+**Labels, 214 differing tests, none unclassified:**
+
+| Label | Tests |
+|---|---|
+| out of scope with reason | 105, 45 of them sock_lowlevel |
+| ssl | 46 |
+| sys.executable | 26 |
+| core `__call__` (ticket 12's fix pending; rerun these 21 after it merges) | 21 |
+| GC timing | 6 |
+| fork | 5 |
+| family | 4 |
+| multiprocessing | 1 |
+
+**Core fix (lead-approved, 2.5):** `PyFrameSupport.globalsOf` returns an empty dict for frames of runtime-built native classes (`<native>`, for example `Context.run`) instead of raising. The check is cached in a `ClassValue`, and globals() is unchanged. Before the fix, asyncio debug mode broke: `traceback.extract_stack` hit the native frame, test_server hung, and `test_blocking_socket` ran away to 8.7 GB. Test: the case `frame_globals_native`, CPython-compared on 3 lanes and Windows. Fresh Opus review: accept after fixes, all applied. The review found no N3 socket defect hidden in any label (21 traced).
+
+**Core defects, report only** (one-line repros in `E:\pyjvm-work\n3\t13\probe1.py`, `probe2.py`, `probe5.py`):
+- `co_flags` is always 0, so `iscoroutinefunction` is False and mock uses MagicMock (15 tests).
+- delattr ignores a class `__delattr__` (25).
+- `bytes()` ignores `__bytes__` (13, including `test_huge_content*`, which spins because wsgiref stops after the Server line).
+- `os.mkfifo` is absent (5).
+- The compiler rejects `yield`/`await` inside AugAssign at compiler.py:2022, so all 45 sock_lowlevel tests fail to import; with that one line rewritten, 39/39 match.
+- Smaller defects: pickle of builtin types at protocols 0-2, `repr(function)` without ` at 0x...`, object `__ne__`, coroutine `__name__`, partialmethod repr, mappingproxy pprint.
+
+**Follow-up:** `WarningsModule.java:81` still raises RuntimeError when the stacklevel lands on a native frame.
+
+**Checks:** L-min/S-min cases on 3 lanes (only the two known socket_posix_names lines differ); S-min pytest 99 per lane; W-min javac, methodsize 0 (5438), 16 Windows cases including the asyncio cases and frame_globals_native.
