@@ -1,6 +1,7 @@
 # CPython `test_socket` under pyJVM (N3 ticket 12)
 
-Lane 3.15. The tree is branch `n3-t12` at `5cc110f` (n3 `b98ff3b` plus the ticket 12 commits below). The test file is CPython
+Lane 3.15. The tree is branch `n3-t12` at `3755f76` (n3 `b98ff3b` plus the ticket 12 commits below; the full run used
+`5cc110f`, and the review rerun used `3755f76`). The test file is CPython
 corpus `5b28ebd`, `Lib/test/test_socket.py`: 86 test classes, 751 tests. Runs used WSL clone `~/pyjvm-n3-A` on
 2026-11-27.
 
@@ -28,7 +29,12 @@ corpus `5b28ebd`, `Lib/test/test_socket.py`: 86 test classes, 751 tests. Runs us
   scratch `r1` directory. The client thread died at `hasattr(test_func, '__call__')`, and the server then blocked for
   ever. The hung JVM was stopped by pid.
   - The lead approved a core fix. The fix and the other changes are listed under "Fixed here".
-  - Every class was then run again into `r2`. That is the table below.
+  - Every class was then run again into `r2`.
+  - After the review fixes, the 34 classes they could affect were run again into `r3`. These were
+    GeneralModuleTests, BasicTCPTest, CmsgMacroTests, ThreadedVSOCK, every Sendmsg/Recvmsg class, TestExceptions,
+    SendRecvFdsTests and ReentrantMutationTests. In `r3`, TestExceptions and ReentrantMutationTests changed to match
+    CPython. All other classes gave the same results as in `r2`.
+  - The table below shows `r2`, with the `r3` results for those 34 classes.
 - Columns are pass / fail / error / skip. `(T)` marks a class built on `ThreadableTest`.
 
 | Class | tests | CPython | pyJVM |
@@ -98,7 +104,7 @@ corpus `5b28ebd`, `Lib/test/test_socket.py`: 86 test classes, 751 tests. Runs us
 | TCPTimeoutTest | 3 | 3 / 0 / 0 / 0 | 3 / 0 / 0 / 0 |
 | UDPTimeoutTest | 2 | 2 / 0 / 0 / 0 | 2 / 0 / 0 / 0 |
 | UDPLITETimeoutTest | 2 | 2 / 0 / 0 / 0 | 2 / 0 / 0 / 0 |
-| TestExceptions | 2 | 2 / 0 / 0 / 0 | 1 / 1 / 0 / 0 |
+| TestExceptions | 2 | 2 / 0 / 0 / 0 | 2 / 0 / 0 / 0 |
 | TestLinuxAbstractNamespace | 6 | 6 / 0 / 0 / 0 | 6 / 0 / 0 / 0 |
 | TestUnixDomain | 6 | 5 / 0 / 0 / 1 | 4 / 0 / 1 / 1 |
 | BufferIOTest (T) | 8 | 8 / 0 / 0 / 0 | 8 / 0 / 0 / 0 |
@@ -118,27 +124,28 @@ corpus `5b28ebd`, `Lib/test/test_socket.py`: 86 test classes, 751 tests. Runs us
 | CreateServerFunctionalTest | 4 | 4 / 0 / 0 / 0 | 4 / 0 / 0 / 0 |
 | SendRecvFdsTests | 1 | 1 / 0 / 0 / 0 | 1 / 0 / 0 / 0 |
 | FreeThreadingTests | 1 | 1 / 0 / 0 / 0 | 1 / 0 / 0 / 0 |
-| ReentrantMutationTests | 2 | 2 / 0 / 0 / 0 | 0 / 0 / 2 / 0 |
-| **Total** | 751 | 678 / 0 / 0 / 71 (+1 deselected) | 660 / 6 / 12 / 71 (+1 deselected) |
+| ReentrantMutationTests | 2 | 2 / 0 / 0 / 0 | 2 / 0 / 0 / 0 |
+| **Total** | 751 | 678 / 0 / 0 / 71 (+1 deselected) | 663 / 5 / 10 / 71 (+1 deselected) |
 
 The `tests` column counts the loader's listing, and the per-lane cells count RESULT lines. In GeneralModuleTests the
 `locale=` subtests of one test are reported separately; they are not counted in the cells.
 
 ## Every difference
 
-There are 19 differing tests. The label totals:
+There are 16 differing tests (19 in `r2`; the review fixes resolved `testExceptionTree` and the 2
+ReentrantMutationTests). The label totals:
 
 | Label | Tests |
 |---|---|
 | out of scope: family | 10 |
 | core GC timing (no ResourceWarning, late close) | 3 |
-| out of scope with reason | 6 |
+| out of scope with reason | 3 |
 | unclassified | 0 |
 
 | Class.test | CPython | pyJVM | Cause | Label |
 |---|---|---|---|---|
 | TestLazyImport.test_lazy_import | ok | skip | `@cpython_only` (it checks CPython's lazy-import machinery) | out of scope with reason: CPython implementation detail |
-| ThreadedVSOCKSocketStreamTest.testStream | skip | error | CPython skips on WSL (`platform.release()`). pyJVM has no `os.uname`, so the WSL check is false. The test then fails at `bind(): bad family`, before any syscall. `AF_VSOCK` addresses are not supported. | out of scope: family |
+| ThreadedVSOCKSocketStreamTest.testStream | skip | error | Two causes. (1) CPython skips on WSL: the skip test reads `platform.release()`, which comes from `os.uname()`. pyJVM has no `os.uname` on POSIX, so `platform.release()` returns `''`, the WSL check is false and the test runs (an error, not a skip). (2) It then fails at `bind(): bad family`, before any syscall: `AF_VSOCK` addresses are not supported. | out of scope: family (and the missing `os.uname`, reported) |
 | GeneralModuleTests.test_dealloc_warn | ok | fail | No ResourceWarning for a socket that is dropped without being closed | core GC timing |
 | GeneralModuleTests.test_weakref | ok | fail | The proxy is still alive after `del`; there is no refcount-driven deallocation | core GC timing |
 | GeneralModuleTests.test_socket_type | ok | fail | `_socket.socket.foo = 1` is not refused. pyJVM has a "sealed" flag (immutable and not subclassable) but no flag for "immutable but subclassable" (PyClass/PyRuntime). | out of scope with reason: core type flag, reported |
@@ -146,9 +153,7 @@ There are 19 differing tests. The label totals:
 | BasicCANTest.testTooLongInterfaceName | ok | fail | The same cause (the expected "interface name too long" comes from CAN address parsing) | out of scope: family |
 | LinuxKernelCryptoAPI (7 tests) | ok | error | `AF_ALG`: `bind(): bad family`; there is no `sendmsg_afalg` | out of scope: family |
 | UnbufferedFileObjectClassTestCase.testMakefileCloseSocketDestroy | ok | fail | `sys.getrefcount` does not drop when the file is closed (there are no refcounts) | core GC timing |
-| TestExceptions.testExceptionTree | ok | fail | Importing `multiprocessing` (test_socket imports it) defines its own `class TimeoutError(ProcessError)`. From then on the builtin `TimeoutError`'s MRO is `(TimeoutError, ProcessError, Exception, ...)` and `issubclass(TimeoutError, OSError)` is False. The builtin's bases are looked up by class name (probes `p6.py`, `p7.py`). | out of scope with reason: core defect, reported |
 | TestUnixDomain.testUnencodableAddr | ok | error | `bind` and `getsockname` with the surrogate-escaped path pass. The cleanup `os.unlink(path)` fails with "Malformed input or input contains unmappable characters": the os module cannot encode a surrogateescape path. | out of scope with reason: os module, reported |
-| ReentrantMutationTests (2 tests) | ok | error | The data and buffers are Python objects with `__buffer__` (PEP 688). The runtime has no `__buffer__` protocol anywhere (`bytes(obj)` and `memoryview(obj)` don't have one either), so sendmsg/recvmsg_into reject them. | out of scope with reason: no PEP 688 in the runtime, reported |
 
 ## Fixed here (commits on `n3-t12`)
 
@@ -160,15 +165,50 @@ There are 19 differing tests. The label totals:
 | `98b1f66` | SocketCommon | The timeout argument accepts `__index__` objects; on 3.15 it also accepts any real number through `__float__` (Decimal, Fraction), with CPython's texts | pytest `test_posix_socket_core.py::test_timeout_argument_types` |
 | `5cc110f` | SocketCommon | On 3.14 the TypeError names the module-qualified type (`%T`), as measured; 3.13 and 3.15 use the bare name | the same pytest on 3.14 |
 | `d4f5a93` | PosixSocketModule | `_socket.socket` refuses pickle and copy with a TypeError (`NativeTypes.noPickle(sock, true)`) | pytest `test_posix_socket_core.py::test_pickle_is_type_error` |
+| `5d6ad8a` | PosixSocketMsg | Review item 2: sendmsg (data and ancillary data, PyBUF_SIMPLE) and recvmsg_into (PyBUF_WRITABLE) accept an object whose class defines `__buffer__` (PEP 688). `__release_buffer__(view)` runs after the call, ancillary buffers first, as CPython does. Errors follow getargs: `y*` propagates, `w*` becomes recvmsg_into's TypeError. A release error goes to `sys.unraisablehook` with CPython's text. 3.15's "X.__buffer__() must return a memoryview" text is included. | pytest `test_posix_socket_msg.py::test_buffer_protocol_objects` (failed before) |
+| `3180cd6` | PyRuntime (core, lead-approved) | Review item 1: a class whose MRO reaches `type` or `staticmethod`, with no `__call__` of its own, no longer gets the method-wrapper. It gets CPython's unbound slot wrapper: `MetaA.__call__(P)` and `abc.ABCMeta.__call__(P)` create a P, and a metaclass `__call__` can delegate to `MetaA.__call__`. Normal lookup had no such attribute. The `__call__` checks in callMethod/callMethodDynamic moved after the fast paths (nit 9). | case `callable_dunder_call` (failed before) |
+| `542ed89` | PyRuntime, BuiltinsExtra, compiler (core, lead-approved) | Review item 3: a user exception class that reuses a builtin exception's name no longer rewires the builtin's parent in the name-keyed `EXCEPTION_PARENTS`. A handler naming such a class matches only that class's instances, by identity, and not the builtin of the same name. | case `exception_builtin_name_shadow` (failed before on 3.15); test_socket `testExceptionTree` |
+| `0869ac0` | SocketCommon (Javadoc), pytest | Review item 4: the timeout pytest no longer masks `decimal.Decimal`. The 3.13 difference is pinned as exactly 8 lines (see Notes). | the same pytest |
+| `d86b8ff` | PosixSocketModule | Review item 5: socket pickling gives CPython's texts for `_socket.socket`, `socket.socket` and subclasses. Below protocol 2 it raises copyreg's errors; from 2 it raises "cannot pickle 'socket' object". A subclass that defines `__getstate__` reduces normally from protocol 2 and can be copied. | pytest `test_pickle_is_type_error`, with no masking (failed before) |
+| `3755f76` | ThreadModule | Review item 7: adds the `_thread.exit_thread` alias, and `exit`/`exit_thread` give CPython's METH_NOARGS texts | case `thread_exit` |
 
 These fixes resolve the following:
 
 - GeneralModuleTests.testDefaultTimeout (Decimal) and test_pickle.
 - All 52 `ThreadableTest` classes. Before the fixes, each one hung at its first test that ran: the client never
   started, so the server waited for ever. Now 532 tests in them pass, the same as CPython.
+- TestExceptions.testExceptionTree (`542ed89`). Importing `multiprocessing` defines a user
+  `class TimeoutError(ProcessError)`, and that class had rewired the builtin `TimeoutError`'s parent away from
+  OSError.
+- ReentrantMutationTests, both tests (`5d6ad8a`). These pass PEP 688 `__buffer__` objects. The runtime still has no
+  general `__buffer__` protocol: `bytes(obj)` and `memoryview(obj)` do not call `__buffer__`. Only sendmsg and
+  recvmsg_into honour it.
 
 ## Notes
 
+- Timeout TypeError on 3.13, a known difference that is pinned and not fixed. CPython builds the text from
+  `tp_name`, and for a C type `tp_name` carries the module: `'decimal.Decimal' object cannot be interpreted as an
+  integer`. pyJVM's decimal is the pure-Python `_pydecimal`, a heap class, so the text says `'Decimal'`. The bare name
+  is right for heap classes only. There is no general way to know which classes are C types in CPython. 3.14 (`%T`,
+  module-qualified) and 3.15 match.
+
+- A subclass of `staticmethod` cannot be instantiated with arguments (`class S(staticmethod): pass; S(len)` raises
+  "S() takes no arguments"). This is a core defect outside test_socket, reported; `callable_dunder_call` reaches
+  `S.__call__` with a plain `staticmethod(len)` instead.
+- `f.__call__` of a builtin callable is a `builtin_function_or_method` (a NativeFunction) with no `__self__`. In
+  CPython it is a `method-wrapper` whose `__self__` is `f`. Calling it, `hasattr` and `callable` agree with CPython;
+  `type(f.__call__)` and `f.__call__.__self__` do not. Nothing in test_socket looks at them.
+
+- Validation of the review round, at `3755f76`:
+  - The cases `callable_dunder_call`, `thread_exit` and `exception_builtin_name_shadow` pass on 3.15, 3.14 and 3.13.
+  - The three changed pytests pass on all three lanes, and 3 times in a row on 3.15.
+  - The S-min pytest set (`test_posix_fds`, `test_posix_process`, `test_posix_libc` and every `test_posix_socket_*`)
+    passes 97/97 on 3.15, 3.14 and 3.13.
+  - W-min:
+    - javac is clean.
+    - `methodsize --runtime` finds 0 methods over 8000 bytes.
+    - `test_import_runtime.py` passes 7/7.
+    - All 16 Windows cases pass, plus `native_stdlib_modules`.
 - The ticket's first listing run (CPython only, import only) ran before the resource guard. No test ran in it.
 - Leftovers: one `@test_*_tmp-\udcff` socket file was left behind in the scratch cwd by the failing `os.unlink` above.
   It was removed.
