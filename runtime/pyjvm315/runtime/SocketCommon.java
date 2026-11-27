@@ -24,6 +24,10 @@ final class SocketCommon {
      * "or float", 3.15 "must be real number, not str"); a negative value is {@code ValueError('Timeout value out of
      * range')}, NaN {@code ValueError('Invalid value NaN (not a number)')}, a value that does not fit
      * {@code OverflowError('timestamp out of range for C PyTime_t')}.
+     * <p>The bare type name of the 3.13 and 3.15 texts (CPython's {@code tp_name}) holds for heap classes only: CPython's
+     * C types carry their module ({@code 'decimal.Decimal'} on 3.13), and the same classes are heap classes here
+     * ({@code _pydecimal}), so pyJVM prints {@code 'Decimal'}. There is no general way to tell which classes are C types
+     * in CPython; the difference is pinned in tests/test_posix_socket_core.py.
      */
     static long parseTimeout(Object o) {
         o = NativeSubclass.unwrap(o);

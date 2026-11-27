@@ -67,6 +67,18 @@ def _same_as_cpython(kit, tmp_path: Path, script: str) -> str:
     return ref.stdout
 
 
+def _both(kit, tmp_path: Path, script: str) -> tuple[str, str]:
+    """Run ``script`` under the reference CPython and under pyJVM; both must exit 0; returns (CPython, pyJVM) output."""
+    main = tmp_path / "main.py"
+    main.write_text(script, encoding="utf-8")
+    ref = subprocess.run([sys.executable, str(main)], capture_output=True, encoding="utf-8", timeout=120,
+                         stdin=subprocess.DEVNULL, cwd=tmp_path)
+    assert ref.returncode == 0, ref.stderr
+    proc = _run_pyjvm(kit, main, {})
+    assert proc.returncode == 0, proc.stderr
+    return ref.stdout, proc.stdout
+
+
 # (a) every creating call gives a kernel descriptor that is close-on-exec and owned: os.closerange closes it.
 ADOPT = '''
 import os, fcntl, _socket
@@ -266,7 +278,8 @@ a.close(); b.close()
 
 # (g) timeout argument types (N3 ticket 12, CPython's GeneralModuleTests.testDefaultTimeout): an object with __index__
 # is taken on every lane (before __float__ when it has both); from 3.15 any real number (Decimal, Fraction, __float__).
-# A C type's name in CPython's TypeError text is module-qualified ('decimal.Decimal'), so that prefix is dropped.
+# Known difference, pinned below: on 3.13 CPython's text uses tp_name, which is module-qualified for a C type
+# ('decimal.Decimal'); pyJVM's decimal is the pure-Python one, a heap class, so it prints the bare 'Decimal'.
 TIMEOUT_TYPES = '''
 import decimal, fractions, socket
 class F:
@@ -291,14 +304,20 @@ for name, v in (("I", I()), ("FI", FI()), ("ISub", ISub(2)), ("Decimal", D("11.1
                     s.settimeout(v); r = s.gettimeout()
             print(name, target, r)
         except (TypeError, ValueError, OverflowError) as e:
-            print(name, target, type(e).__name__, str(e).replace("decimal.Decimal", "Decimal"))
+            print(name, target, type(e).__name__, e)
         finally:
             socket.setdefaulttimeout(None)
 '''
 
 
 def test_timeout_argument_types(jvm_kit, tmp_path):
-    out = _same_as_cpython(jvm_kit, tmp_path, TIMEOUT_TYPES)
+    out, jvm = _both(jvm_kit, tmp_path, TIMEOUT_TYPES)
+    if sys.version_info[:2] == (3, 13):
+        c_type = "'decimal.Decimal' object cannot be interpreted as an integer"
+        assert out.count(c_type) == 8, out    # Decimal, nan, neg, huge on both targets
+        assert jvm == out.replace(c_type, "'Decimal' object cannot be interpreted as an integer")
+    else:
+        assert jvm == out
     assert "I default 3.0\nI socket 3.0\nFI default 5.0\nFI socket 5.0\n" in out
     if sys.version_info >= (3, 15):
         assert "Decimal socket 11.125\nFraction default 12.125\n" in out
