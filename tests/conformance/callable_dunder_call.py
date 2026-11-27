@@ -88,3 +88,47 @@ def shadowed():
 shadowed.__call__ = "own attribute"
 print(shadowed.__call__, shadowed())
 print(plain.__call__.__call__(2))
+
+# A `__call__` inherited from a builtin base (type, staticmethod) is that base's unbound slot wrapper, not the wrapper
+# that would call the class itself.
+import abc
+
+
+class P:
+    def __init__(self, *args):
+        self.args = args
+
+
+class MetaA(type):
+    pass
+
+
+class MetaB(MetaA):
+    def __call__(cls, *a):
+        return ("MetaB", MetaA.__call__(cls, *a).args)
+
+
+class K(metaclass=MetaB):
+    def __init__(self, *args):
+        self.args = args
+
+
+class S(staticmethod):
+    pass
+
+
+for label, value in [("MetaA.__call__(P)", lambda: MetaA.__call__(P)), ("MetaA.__call__(P, 1, 2)", lambda: MetaA.__call__(P, 1, 2)),
+                     ("abc.ABCMeta.__call__(P)", lambda: abc.ABCMeta.__call__(P)), ("type.__call__(P, 3)", lambda: type.__call__(P, 3))]:
+    r = value()
+    print(label, type(r).__name__, r.args)
+print("K()", K(), K(1, 2))
+# S(len) itself is not constructed: pyJVM cannot instantiate a staticmethod subclass with arguments (reported)
+print("S.__call__", S.__call__(staticmethod(len), [1]), staticmethod.__call__(staticmethod(len), [1, 2]))
+for label, f in [("type.__call__(5)", lambda: type.__call__(5)), ("MetaA.__call__()", lambda: MetaA.__call__()),
+                 ("S.__call__(len)", lambda: S.__call__(len, [1]))]:
+    try:
+        f()
+    except TypeError as e:
+        print(label, "TypeError:", e)
+call = getattr(MetaA, "__call__")
+print("getattr", type(call(P)).__name__)

@@ -3652,7 +3652,6 @@ public final class PyRuntime {
         @SuppressWarnings("unchecked") List<Object> args=(List<Object>)argsObj;
         @SuppressWarnings("unchecked") Map<Object,Object> kwargs=(Map<Object,Object>)kwargsObj;
         String name=(String)nameObj;
-        if(name.equals("__call__") && hasNoOwnCall(obj)) return callFunction(obj,args,kwargs);   // f.__call__(...), as getattr
         if(kwargs.isEmpty()) return callMethod(obj,name,args.toArray());
         if(obj instanceof String fmt && name.equals("format")) return FormatTemplate.format(fmt,args,kwargs);
         if(obj instanceof List<?> && name.equals("sort") && args.isEmpty()) { ListMethods.sortInPlace((List<Object>)obj,kwargs); return null; }
@@ -3676,6 +3675,7 @@ public final class PyRuntime {
             }
             return IntMethods.fromBytes(Arrays.copyOf(positional,highest));
         }
+        if(name.equals("__call__") && (hasNoOwnCall(obj) || inheritedCallBase(obj)!=null)) return callFunction(getattr(obj,name),args,kwargs);   // f.__call__(..., k=v), as getattr
         throw new PyException("TypeError",name+"() does not accept keyword arguments");
     }
 
@@ -3854,7 +3854,6 @@ public final class PyRuntime {
     }
 
     static Object callMethod(Object obj, String name, Object[] args) {
-        if(name.equals("__call__") && hasNoOwnCall(obj)) return callFunction(obj,new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());   // f.__call__(...), as getattr
         if(obj instanceof PyLazyIterator lazy && (name.equals("__iter__") || name.equals("__next__"))){
             requireArgs(name,args,0);
             return name.equals("__iter__")?lazy:next_(lazy);
@@ -3899,6 +3898,7 @@ public final class PyRuntime {
         }
         if(obj instanceof PyMethodDescriptor || obj instanceof PyManagedProperty || obj instanceof PyFunction || obj instanceof BoundCallable || obj instanceof NativeFunction)
             return callFunction(getattr(obj,name),new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());
+        if(name.equals("__call__") && (hasNoOwnCall(obj) || inheritedCallBase(obj)!=null)) return callFunction(getattr(obj,name),new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());   // f.__call__(...), as getattr
         TypeSlots.CallMethod slot = TypeSlots.callMethodSlot(obj);
         if (slot == null && obj instanceof PyCode code) {
             if (name.equals("co_positions") && args.length == 0 && code.shown != null) return TracebackFormat.codePositions(code.shown);
@@ -4018,16 +4018,49 @@ public final class PyRuntime {
     private static boolean hasNoOwnCall(Object obj){
         if(obj instanceof PyFunction f)return !f.attrs.containsKey("__call__");
         if(obj instanceof NativeFunction nf)return !nf.attrs.containsKey("__call__");
-        if(obj instanceof PyClass c)return c.lookupAttr("__call__")==MISSING && c.lookupMethod("__call__")==null && (c.metaclass==null || c.metaclass.lookupAttr("__call__")==MISSING && c.metaclass.lookupMethod("__call__")==null);
-        if(obj instanceof PyBuiltinType bt)return !builtinHasMethod(bt.name,"__call__");
+        if(obj instanceof PyClass c){
+            if(c.lookupAttr("__call__")!=MISSING || c.lookupMethod("__call__")!=null)return false;
+            for(PyClass k:c.mro)if(k.builtinBaseName!=null && builtinOwnsCall(k.builtinBaseName))return false;   // type, staticmethod: an unbound slot wrapper
+            return c.metaclass==null || c.metaclass.lookupAttr("__call__")==MISSING && c.metaclass.lookupMethod("__call__")==null;
+        }
+        if(obj instanceof PyBuiltinType bt)return !builtinOwnsCall(bt.name);
         return obj instanceof BoundMethod || obj instanceof BoundCallable || obj instanceof BoundSuperMethod || obj instanceof BoundClassMethod || obj instanceof BoundStaticMethod || obj instanceof UnboundMethod || obj instanceof PyBuiltinFunction || obj instanceof BuiltinBoundMethod;
+    }
+    /** A builtin base whose instances are callable through a type-level {@code __call__} (CPython 3.10+ staticmethod too). */
+    private static boolean builtinOwnsCall(String base){ return base.equals("staticmethod") || builtinHasMethod(base,"__call__"); }
+    /** The builtin type ({@code type}, {@code staticmethod}) whose {@code __call__} a class without its own inherits, else null. */
+    private static String inheritedCallBase(Object obj){
+        if(obj instanceof PyBuiltinType bt)return bt.name.equals("type")||bt.name.equals("staticmethod")?bt.name:null;
+        if(!(obj instanceof PyClass c) || c.lookupAttr("__call__")!=MISSING || c.lookupMethod("__call__")!=null)return null;
+        for(PyClass k:c.mro)if(k.builtinBaseName!=null && builtinOwnsCall(k.builtinBaseName))return k.builtinBaseName;
+        return null;
+    }
+    /**
+     * CPython's unbound slot wrapper {@code T.__call__} of {@code type} or {@code staticmethod}, as reached through a
+     * subclass ({@code MetaA.__call__}, {@code abc.ABCMeta.__call__}, {@code S.__call__}): {@code type.__call__(cls, ...)}
+     * creates the instance without the metaclass's own {@code __call__} (so a metaclass {@code __call__} can delegate to
+     * it), {@code staticmethod.__call__(sm, ...)} calls the wrapped callable.
+     */
+    private static NativeFunction callSlot(String base){
+        return new NativeFunction("__call__",(a,k)->{
+            if(a.isEmpty())throw new PyException("TypeError","descriptor '__call__' of '"+base+"' object needs an argument");
+            Object self=a.get(0);
+            List<Object> rest=new ArrayList<>(a.subList(1,a.size()));
+            if(base.equals("type") && self instanceof PyClass c)return instantiateDefault(c,rest.toArray(),k);
+            if(base.equals("type") ? self instanceof PyBuiltinType : truth(isInstance(self,builtinType("staticmethod"))))return callFunction(self,rest,k);
+            throw new PyException("TypeError","descriptor '__call__' requires a '"+base+"' object but received a '"+typeName(self)+"'");
+        });
     }
     public static Object getattr(Object obj, Object nameObj) {
         if(obj instanceof PyBuiltinType bt && bt.name.equals("int") && "from_bytes".equals(nameObj))
             return new NativeFunction("from_bytes",(a,k)->callMethodDynamic(obj,"from_bytes",a,k));
         if(!(nameObj instanceof String))throw new PyException("TypeError","attribute name must be string");
         String name = (String)nameObj;
-        if(name.equals("__call__") && hasNoOwnCall(obj))return new NativeFunction("__call__",(a,k)->callFunction(obj,a,k));   // CPython's method-wrapper
+        if(name.equals("__call__")){
+            if(hasNoOwnCall(obj))return new NativeFunction("__call__",(a,k)->callFunction(obj,a,k));   // CPython's method-wrapper
+            String callBase=inheritedCallBase(obj);
+            if(callBase!=null)return callSlot(callBase);
+        }
         if(obj instanceof TypeParamsObject tp)return tp.getattr(name);
         if(obj==null && name.equals("__doc__"))return "The type of the None singleton.";
         if(obj==null && name.equals("__new__"))return NONE_NEW;
