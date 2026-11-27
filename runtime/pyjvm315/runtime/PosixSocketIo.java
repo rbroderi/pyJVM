@@ -516,8 +516,10 @@ final class PosixSocketIo {
      * {@code from} is non-null: then {@code from[0]} gets the decoded sender address). The data is copied out inside the
      * operation; above {@code BUF_MAX} the buffer is {@code malloc}ed and freed in {@code finally}. On the main thread a
      * blocking socket adds {@code MSG_DONTWAIT} after the pre-wait unless the caller passed {@code MSG_WAITALL}.
+     * The kernel's return value goes to {@code got[0]}: with {@code MSG_TRUNC} on a datagram socket it is the datagram's
+     * full length and can exceed {@code n}; only the {@code min(r, n)} bytes actually written are copied out.
      */
-    private static byte[] receive(PosixSocketModule.Sock s, long n, int flags, Object[] from) {
+    private static byte[] receive(PosixSocketModule.Sock s, long n, int flags, Object[] from, long[] got) {
         if (n > Integer.MAX_VALUE - 8) throw new PyException("MemoryError", null);   // args (), as CPython's PyErr_NoMemory
         boolean big = n > PosixSockets.BUF_MAX;
         MemorySegment own = big ? PosixNative.nativeAlloc(n) : null;
@@ -533,13 +535,29 @@ final class PosixSocketIo {
                     r = PosixSockets.recvfrom(fd, buf, n, flags | extra, t.addr, t.len);
                     if (r >= 0) from[0] = decodeAddr(t);
                 }
-                if (r >= 0) out[0] = buf.asSlice(0, r).toArray(JAVA_BYTE);
+                if (r >= 0) {
+                    out[0] = buf.asSlice(0, Math.min(r, n)).toArray(JAVA_BYTE);
+                    got[0] = r;
+                }
                 return r;
             });
         } finally {
             if (big) PosixNative.nativeFree(own);
         }
         return out[0];
+    }
+
+    /**
+     * The bytes {@code recv}/{@code recvfrom} return when the kernel reported {@code r} bytes but only {@code d} were
+     * written ({@code MSG_TRUNC} on a datagram socket, {@code r > bufsize}). Measured (work/n3/measure/t9r.py): 3.15
+     * raises {@code ValueError: size larger than allocated size}; 3.13/3.14 return {@code r} bytes whose tail past
+     * {@code bufsize} is uninitialised memory. Deviation: here that tail is zeroed.
+     */
+    private static byte[] truncated(byte[] d, long r) {
+        if (r <= d.length) return d;
+        if (LangVersion.atLeast(3, 15)) throw new PyException("ValueError", "size larger than allocated size");
+        if (r > Integer.MAX_VALUE - 8) throw new PyException("MemoryError", null);
+        return java.util.Arrays.copyOf(d, (int) r);
     }
 
     /** {@code recv(bufsize[, flags])}; {@code bufsize} 0 returns {@code b''} without a system call (CPython). */
@@ -550,7 +568,9 @@ final class PosixSocketIo {
         if (n < 0) throw new PyException("ValueError", "negative buffersize in recv");
         PosixSocketModule.Sock s = PosixSocketModule.sock(self);
         if (n == 0) return new PyBytes(new byte[0]);
-        return new PyBytes(receive(s, n, flags, null));
+        long[] got = new long[1];
+        byte[] d = receive(s, n, flags, null, got);
+        return new PyBytes(truncated(d, got[0]));
     }
 
     /** {@code recvfrom(bufsize[, flags])} -> {@code (data, address)}; the address is None when the kernel gives none. */
@@ -561,8 +581,9 @@ final class PosixSocketIo {
         if (n < 0) throw new PyException("ValueError", "negative buffersize in recvfrom");
         PosixSocketModule.Sock s = PosixSocketModule.sock(self);
         Object[] from = new Object[1];
-        byte[] d = receive(s, n, flags, from);
-        return NativeTypes.tuple(new PyBytes(d), from[0]);
+        long[] got = new long[1];
+        byte[] d = receive(s, n, flags, from, got);
+        return NativeTypes.tuple(new PyBytes(truncated(d, got[0])), from[0]);
     }
 
     /**
@@ -578,9 +599,10 @@ final class PosixSocketIo {
         if (size < n) throw new PyException("ValueError", "buffer too small for requested bytes");
         PosixSocketModule.Sock s = PosixSocketModule.sock(self);
         if (n == 0) return 0L;
-        byte[] d = receive(s, n, (int) (long) (Long) v[2], null);
+        long[] got = new long[1];
+        byte[] d = receive(s, n, (int) (long) (Long) v[2], null, got);
         IoUtil.fill(v[0], d, 0, d.length);
-        return (long) d.length;
+        return got[0];                                      // MSG_TRUNC: the full length, as CPython (t9r.py)
     }
 
     /** {@code recvfrom_into(buffer[, nbytes[, flags]])} -> {@code (nbytes, address)}. */
@@ -593,8 +615,9 @@ final class PosixSocketIo {
         else if (n > size) throw new PyException("ValueError", "nbytes is greater than the length of the buffer");
         PosixSocketModule.Sock s = PosixSocketModule.sock(self);
         Object[] from = new Object[1];
-        byte[] d = receive(s, n, (int) (long) (Long) v[2], from);
+        long[] got = new long[1];
+        byte[] d = receive(s, n, (int) (long) (Long) v[2], from, got);
         IoUtil.fill(v[0], d, 0, d.length);
-        return NativeTypes.tuple((long) d.length, from[0]);
+        return NativeTypes.tuple(got[0], from[0]);
     }
 }
