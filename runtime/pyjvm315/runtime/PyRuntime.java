@@ -4007,6 +4007,11 @@ public final class PyRuntime {
         if(a.size()>1||!k.isEmpty())throw new PyException("TypeError","NoneType takes no arguments");
         return null;
     });
+    // attribute names answered with a bound builtin method (as IntMethods.NAMES)
+    private static final Set<String> SET_ITERATOR_METHODS = Set.of("__iter__","__next__","__length_hint__");
+    private static final Set<String> GENERATOR_METHODS = Set.of("__iter__","__next__","send","throw","close");
+    private static final Set<String> COROUTINE_METHODS = Set.of("send","throw","close","__await__");
+    private static final Set<String> ASYNC_GENERATOR_METHODS = Set.of("__aiter__","__anext__","asend","athrow","aclose");
     public static Object getattr(Object obj, Object nameObj) {
         if(obj instanceof PyBuiltinType bt && bt.name.equals("int") && "from_bytes".equals(nameObj))
             return new NativeFunction("from_bytes",(a,k)->callMethodDynamic(obj,"from_bytes",a,k));
@@ -4064,8 +4069,11 @@ public final class PyRuntime {
         if(obj instanceof String && StringMethods.NAMES.contains(name))return new BuiltinBoundMethod(obj,name);
         if(obj instanceof List<?> && ListMethods.NAMES.contains(name))return new BuiltinBoundMethod(obj,name);
         if((obj instanceof Long || obj instanceof BigInteger || obj instanceof Boolean) && IntMethods.NAMES.contains(name))return new BuiltinBoundMethod(obj,name);
-        if(obj instanceof PySetIterator && Set.of("__iter__","__next__","__length_hint__").contains(name))return new BuiltinBoundMethod(obj,name);
+        if(obj instanceof PySetIterator && SET_ITERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
         if(obj instanceof PyLazyIterator && (name.equals("__iter__") || name.equals("__next__")))return new BuiltinBoundMethod(obj,name);
+        if(obj instanceof PyGenerator && GENERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);   // email.feedparser stores gen.__next__
+        if(obj instanceof PyCoroutine && COROUTINE_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
+        if(obj instanceof PyAsyncGenerator && ASYNC_GENERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
         if(obj instanceof PyBuiltinFunction bf){
             if(name.equals("__name__") || name.equals("__qualname__"))return bf.name;
             if(name.equals("__doc__"))return null;

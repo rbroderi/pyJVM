@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-pyJVM-Linking-Exception
 package pyjvm315.runtime;
 
+import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import static pyjvm315.runtime.NativeTypes.*;
 
+import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.MemorySegment;
 import java.lang.invoke.MethodHandle;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +26,10 @@ final class PosixOsFds {
     private static final MethodHandle GETUID = id("getuid"), GETEUID = id("geteuid"), GETGID = id("getgid"), GETEGID = id("getegid"), GETPPID = id("getppid");
 
     private static MethodHandle id(String name) { return PosixNative.fnNoCapture(name, FunctionDescriptor.of(JAVA_INT)); }
+
+    /** {@code ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count)} (Linux signature). */
+    private static final MethodHandle SENDFILE = PosixNative.fn("sendfile",
+        FunctionDescriptor.of(JAVA_LONG, JAVA_INT, JAVA_INT, ADDRESS, JAVA_LONG));
 
     static void install(PyModule m) {
         fn(m, "close", (a, k) -> { PosixFds.close(PosixFiles.fd(a.get(0))); return null; });
@@ -62,6 +70,7 @@ final class PosixOsFds {
         fn(m, "get_terminal_size", (a, k) -> terminalSize(m, a));
         fn(m, "stat", (a, k) -> stat(a, k));
         fn(m, "lstat", (a, k) -> lstat(a, k));
+        fn(m, "sendfile", (a, k) -> sendfile(a, k));
         installPipes(m);
         PosixOsProc.install(m);
     }
@@ -160,6 +169,43 @@ final class PosixOsFds {
         byte[] got = PosixFds.read(fd, Math.min(IoUtil.bufferSize(target), 1 << 30));
         IoUtil.fill(target, got, 0, got.length);
         return (long) got.length;
+    }
+
+    private static final String[] SENDFILE_NAMES = {"out_fd", "in_fd", "offset", "count"};
+
+    /**
+     * {@code os.sendfile(out_fd, in_fd, offset, count)}, Linux form: all four by position or keyword, in Argument Clinic's
+     * order of checks (measured on 3.13-3.15); {@code offset=None} uses and moves the file position of in_fd. The
+     * negative-count ValueError is 3.15's; before that the kernel's EINVAL is the answer. EINTR is retried after the handlers ran.
+     */
+    private static Object sendfile(List<Object> a, Map<Object, Object> k) {
+        int given = a.size() + k.size();                  // Argument Clinic counts keywords too
+        if (given > 4) throw new PyException("TypeError", "sendfile() takes at most 4 arguments (" + given + " given)");
+        Object[] v = new Object[4];
+        for (int i = 0; i < 4; i++) {
+            if (i < a.size()) v[i] = a.get(i);
+            else if (k.containsKey(SENDFILE_NAMES[i])) v[i] = k.get(SENDFILE_NAMES[i]);
+            else throw new PyException("TypeError", "sendfile() missing required argument '" + SENDFILE_NAMES[i] + "' (pos " + (i + 1) + ")");
+        }
+        int outFd = PosixFds.cfd(PosixFiles.fd(v[0])), inFd = PosixFds.cfd(PosixFiles.fd(v[1]));
+        boolean hasOffset = v[2] != null;
+        long offset = hasOffset ? offset(v[2]) : 0;
+        long count = IoUtil.asLong(v[3]);
+        if (count < 0 && LangVersion.atLeast(3, 15)) throw new PyException("ValueError", "count cannot be negative");
+        if (count != 0) PosixFds.awaitReady(outFd, PosixFds.POLLOUT);
+        PosixNative.Tl t = PosixNative.tl();
+        try (Arena ar = Arena.ofConfined()) {
+            MemorySegment cell = hasOffset ? ar.allocate(8) : MemorySegment.NULL;
+            while (true) {
+                if (hasOffset) cell.set(JAVA_LONG, 0, offset);
+                long r;
+                try { r = (long) SENDFILE.invokeExact(t.cs, outFd, inFd, cell, count); } catch (Throwable x) { throw PosixNative.rethrow(x); }
+                if (r >= 0) return r;
+                int e = PosixNative.errno(t.cs);
+                if (e != PosixFds.EINTR) throw PosixNative.osError(e, null);
+                SignalModule.dispatchPending();           // nothing was transferred, and no result is pending
+            }
+        }
     }
 
     // ---- stat, lstat -------------------------------------------------------------------------------------------

@@ -174,7 +174,8 @@ final class IoText {
         t.plen += enc.length;
         if (!t.reg && t.plen > 0) { t.reg = true; IoUtil.dirty(t); }
         if (t.plen > t.chunk || needflush || t.writeThrough) writeFlush(t);
-        t.decoded = ""; t.used = 0; t.hasSnap = false;
+        // CPython drops the read-ahead on a write only when a snapshot exists (seekable streams); socket makefile("rw") keeps it
+        if (t.hasSnap) { t.decoded = ""; t.used = 0; t.hasSnap = false; }
         if (t.decoder != null) t.decoder.reset();
         if (needflush) PyRuntime.callMethod(t.buffer, "flush", new Object[0]);
         return text.codePointCount(0, text.length());
