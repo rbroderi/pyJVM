@@ -1,0 +1,6 @@
+# pyJVM-lane deselections of ticket 14 (hangs, see work/n3/cpython_test_servers.md). One Class.method per line.
+# test_get: the client discards the HTTPResponse of a reply without Content-Length; CPython closes the connection when that
+# object is deallocated, pyJVM does not (core GC timing), so the handler thread waits in recv for a next request and
+# tearDown's server.shutdown() never returns. Confirmed by running each test alone under a 150 s timeout (test_err ends).
+RequestHandlerLoggingTestCase.test_get
+RequestHandlerColorizedLoggingTestCase.test_get
