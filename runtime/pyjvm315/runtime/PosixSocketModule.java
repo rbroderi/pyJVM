@@ -100,6 +100,7 @@ final class PosixSocketModule {
         PosixSocketIo.install(sock);
         PosixSocketOpts.install(sock);
         PosixSocketMsg.install(sock, m);
+        NativeTypes.noPickle(sock, true);      // pickle/copy: TypeError at every protocol, CPython's texts
         finish(sock);
         sock.instanceDictAllowed = false;      // as CPython's type: no __dict__ (subclasses without __slots__ get one)
         sockClass = sock;

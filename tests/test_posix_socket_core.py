@@ -304,6 +304,42 @@ def test_timeout_argument_types(jvm_kit, tmp_path):
         assert "Decimal socket 11.125\nFraction default 12.125\n" in out
 
 
+# test_socket GeneralModuleTests.test_pickle: pickling a socket is a TypeError at every protocol. _socket.socket's texts
+# are CPython's (short name below protocol 2); socket.socket's differ (CPython reaches them through copyreg and
+# socket.socket.__getstate__), so only the type is compared there. Unbound, unconnected sockets only.
+PICKLE = '''
+import copy, pickle, socket, _socket
+for label, cls in (("_socket", _socket.socket), ("socket", socket.socket)):
+    s = cls()
+    try:
+        for proto in range(pickle.HIGHEST_PROTOCOL + 1):
+            try:
+                pickle.dumps(s, proto)
+                print(label, proto, "pickled")
+            except Exception as e:
+                print(label, proto, type(e).__name__, e if label == "_socket" else "")
+        try:
+            copy.copy(s)
+            print(label, "copied")
+        except Exception as e:
+            print(label, "copy", type(e).__name__)
+    finally:
+        s.close()
+'''
+
+
+def test_pickle_is_type_error(jvm_kit, tmp_path):
+    out = _same_as_cpython(jvm_kit, tmp_path, PICKLE)
+    assert "_socket 0 TypeError cannot pickle 'socket' object\n_socket 1 TypeError cannot pickle 'socket' object\n" in out
+    assert "_socket 2 TypeError cannot pickle '_socket.socket' object\n" in out
+    assert out.count("TypeError") == 2 * (pickle_protocols() + 1), out
+
+
+def pickle_protocols() -> int:
+    import pickle
+    return pickle.HIGHEST_PROTOCOL + 1
+
+
 def test_blocking_mode_and_select(jvm_kit, tmp_path):
     out = _same_as_cpython(jvm_kit, tmp_path, BLOCKING)
     assert out.splitlines()[:3] == ["settimeout 1.0 1.0 True False", "settimeout None None True True",
