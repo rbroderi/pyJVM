@@ -136,7 +136,8 @@ public final class ThreadModule {
             if (Thread.currentThread() == MAIN) throw new PyException("KeyboardInterrupt", null);
             MAIN.interrupt(); return null;
         });
-        fn(m, "exit", (a, k) -> { requireNone("exit", a, k); throw new PyException("SystemExit", null); });   // silent in a thread (excepthook)
+        for (String exit : new String[]{"exit", "exit_thread"})   // exit_thread: the old alias, still in CPython 3.13-3.15
+            fn(m, exit, (a, k) -> { noArgs("_thread." + exit, a, k); throw new PyException("SystemExit", null); });   // silent in a thread (excepthook)
         fn(m, "start_new_thread", (a, k) -> startNew(a));
         fn(m, "start_joinable_thread", (a, k) -> startJoinable(a, k));
         fn(m, "_make_thread_handle", (a, k) -> {
@@ -345,6 +346,12 @@ public final class ThreadModule {
     public static Object handleRepr(Object self) {
         HandleState h = hs(self);
         return "<_thread._ThreadHandle object: ident=" + (h.started ? h.ident : 0) + ">";
+    }
+
+    /** CPython's METH_NOARGS texts (measured on 3.13-3.15): keywords first, then the positional count. */
+    private static void noArgs(String name, List<Object> a, java.util.Map<Object,Object> k) {
+        if (k != null && !k.isEmpty()) throw new PyException("TypeError", name + "() takes no keyword arguments");
+        if (!a.isEmpty()) throw new PyException("TypeError", name + "() takes no arguments (" + a.size() + " given)");
     }
 
     private static void requireNone(String name, List<Object> a, java.util.Map<Object,Object> k) {

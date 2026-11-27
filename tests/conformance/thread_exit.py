@@ -9,10 +9,18 @@ try:
     _thread.exit()
 except SystemExit as e:
     print("main thread:", type(e).__name__, e.args)
+for name in ("exit", "exit_thread"):
+    fn = getattr(_thread, name)
+    print(name, fn.__name__, fn is _thread.exit)
+    for args, kwargs in (((1,), {}), ((1, 2), {}), ((), {"x": 1})):
+        try:
+            fn(*args, **kwargs)
+        except TypeError as e:
+            print(" ", args, kwargs, "TypeError:", e)
 try:
-    _thread.exit(1)
-except TypeError:
-    print("with an argument: TypeError")
+    _thread.exit_thread()
+except SystemExit as e:
+    print("exit_thread:", type(e).__name__, e.args)
 
 steps = []
 done = threading.Event()
