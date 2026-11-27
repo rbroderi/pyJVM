@@ -11,7 +11,7 @@ The manifest records, per module and per language lane, how far the CPython `Lib
 
 ## Windows host
 
-The manifest below was measured on a POSIX host (Linux, Ubuntu 24.04 in WSL, glibc 2.39), where descriptors, pipes, `select`/`poll`/`epoll` and signals during blocking I/O are real kernel facilities (N0) and processes are created with `posix_spawn` (N1: `_posixsubprocess`, `os.posix_spawn`, the wait family, `os.kill`, `os.system`), but `_socket` is still an importable shell without sockets. On Windows the runtime has a real Winsock `_socket` (stream sockets, IPv4/IPv6; no datagram calls and no name resolution, so `getaddrinfo`-based calls such as `create_connection` and `asyncio.create_server` raise AttributeError), `_overlapped` (completion ports, events, waits, named pipes, `WSARecv`/`WSARecvInto`/`WSASend`; the `AcceptEx`/`ConnectEx`/`DisconnectEx`/`TransmitFile`/`WSAConnect`/`BindLocal`/`WSARecvFrom*`/`WSASendTo` names are absent), `select.select` on sockets and `signal.set_wakeup_fd` with a socket. With these `asyncio` imports and `asyncio.run` works on the ProactorEventLoop (timers, tasks, threads and executors, subprocess pipes, named-pipe servers and clients).
+The manifest below was measured on a POSIX host (Linux, Ubuntu 24.04 in WSL, glibc 2.39), where descriptors, pipes, `select`/`poll`/`epoll` and signals during blocking I/O are real kernel facilities (N0) and processes are created with `posix_spawn` (N1: `_posixsubprocess`, `os.posix_spawn`, the wait family, `os.kill`, `os.system`) and `_socket` is a real socket module (N3: AF_INET, AF_INET6 and AF_UNIX, names resolved through libc; no `ssl`, no `os.fork`). On Windows the runtime has a real Winsock `_socket` (stream sockets, IPv4/IPv6; no datagram calls and no name resolution, so `getaddrinfo`-based calls such as `create_connection` and `asyncio.create_server` raise AttributeError), `_overlapped` (completion ports, events, waits, named pipes, `WSARecv`/`WSARecvInto`/`WSASend`; the `AcceptEx`/`ConnectEx`/`DisconnectEx`/`TransmitFile`/`WSAConnect`/`BindLocal`/`WSARecvFrom*`/`WSASendTo` names are absent), `select.select` on sockets and `signal.set_wakeup_fd` with a socket. With these `asyncio` imports and `asyncio.run` works on the ProactorEventLoop (timers, tasks, threads and executors, subprocess pipes, named-pipe servers and clients).
 
 ## Lanes
 
@@ -44,7 +44,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 5 | missing-native: _curses | `curses`, `curses.ascii`, `curses.has_key`, `curses.panel`, `curses.textpad` |
 | 5 | missing-native: _sqlite3 | `dbm.sqlite3`, `sqlite3`, `sqlite3.__main__`, `sqlite3.dbapi2`, `sqlite3.dump` |
 | 5 | missing-native: pyexpat | `plistlib`, `xml.dom.expatbuilder`, `xml.parsers.expat`, `xmlrpc.client`, `xmlrpc.server` |
-| 3 | missing-native: _multiprocessing | `multiprocessing.forkserver`, `multiprocessing.resource_tracker`, `multiprocessing.synchronize` |
+| 4 | missing-native: _multiprocessing | `multiprocessing.forkserver`, `multiprocessing.popen_forkserver`, `multiprocessing.resource_tracker`, `multiprocessing.synchronize` |
 | 2 | missing-native: _bz2 | `bz2`, `encodings.bz2_codec` |
 | 2 | missing-native: mmap | `multiprocessing.heap`, `multiprocessing.shared_memory` |
 | 2 | missing-native: msvcrt | `_pyrepl.windows_console`, `multiprocessing.popen_spawn_win32` |
@@ -60,8 +60,8 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 1 | missing-native: codecs.mbcs_encode | `encodings.mbcs` |
 | 1 | missing-native: codecs.oem_encode | `encodings.oem` |
 | 1 | runtime-error: AttributeError: module 'codecs' has no attribute 'utf_7_encode' | `encodings.utf_7` |
-| 1 | runtime-error: ImportError: No support for sending fds between processes | `multiprocessing.popen_forkserver` |
-| 3 | 3 further reasons | |
+| 1 | runtime-error: SAXReaderNotAvailable: expat not supported | `xml.sax.expatreader` |
+| 2 | 2 further reasons | |
 
 ## Top blockers, lane 3.15
 
@@ -79,8 +79,8 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 5 | missing-native: pyexpat | `plistlib`, `xml.dom.expatbuilder`, `xml.parsers.expat`, `xmlrpc.client`, `xmlrpc.server` |
 | 4 | missing-native: _interpreters | `concurrent.futures.interpreter`, `concurrent.interpreters`, `concurrent.interpreters._crossinterp`, `concurrent.interpreters._queues` |
 | 4 | missing-native: _lsprof | `cProfile`, `profiling.tracing`, `profiling.tracing.__main__`, `profiling.tracing._utils` |
+| 4 | missing-native: _multiprocessing | `multiprocessing.forkserver`, `multiprocessing.popen_forkserver`, `multiprocessing.resource_tracker`, `multiprocessing.synchronize` |
 | 3 | missing-native: _bz2 | `bz2`, `compression.bz2`, `encodings.bz2_codec` |
-| 3 | missing-native: _multiprocessing | `multiprocessing.forkserver`, `multiprocessing.resource_tracker`, `multiprocessing.synchronize` |
 | 2 | missing-native: _lzma | `compression.lzma`, `lzma` |
 | 2 | missing-native: _zstd | `compression.zstd`, `compression.zstd._zstdfile` |
 | 2 | missing-native: mmap | `multiprocessing.heap`, `multiprocessing.shared_memory` |
@@ -92,7 +92,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 1 | missing-native: _symtable | `symtable` |
 | 1 | missing-native: _tracemalloc | `tracemalloc` |
 | 1 | missing-native: codecs.mbcs_encode | `encodings.mbcs` |
-| 7 | 7 further reasons | |
+| 6 | 6 further reasons | |
 
 ## Modules that are not at `smoke`
 
@@ -165,7 +165,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `multiprocessing.forkserver` | compiles | missing-native: _multiprocessing |
 | `multiprocessing.heap` | compiles | missing-native: mmap |
 | `multiprocessing.managers` | imports | smoke-mismatch: names differ: missing SharedMemoryManager; extra none |
-| `multiprocessing.popen_forkserver` | compiles | runtime-error: ImportError: No support for sending fds between processes |
+| `multiprocessing.popen_forkserver` | compiles | missing-native: _multiprocessing |
 | `multiprocessing.popen_spawn_win32` | compiles | missing-native: msvcrt |
 | `multiprocessing.resource_tracker` | compiles | missing-native: _multiprocessing |
 | `multiprocessing.shared_memory` | compiles | missing-native: mmap |
@@ -179,7 +179,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `shutil` | imports | smoke-mismatch: names differ: missing disk_usage; extra none |
 | `signal` | imports | smoke-mismatch: names differ: missing pidfd_send_signal,sigtimedwait,sigwaitinfo,struct_siginfo; extra none |
 | `smtplib` | imports | smoke-mismatch: names differ: missing SMTP_SSL; extra none |
-| `socket` | imports | smoke-mismatch: names differ: missing AF_ALG,AF_APPLETALK,AF_ASH,AF_ATMPVC,AF_ATMSVC,AF_AX25...; extra none |
+| `socket` | imports | smoke-mismatch: names differ: missing CAPI; extra none |
 | `socketserver` | imports | smoke-mismatch: names differ: missing ForkingMixIn,ForkingTCPServer,ForkingUDPServer,ForkingUnixDatagramServer,ForkingUnixStreamServer; extra none |
 | `sqlite3` | compiles | missing-native: _sqlite3 |
 | `sqlite3.__main__` | compiles | missing-native: _sqlite3 |
@@ -315,7 +315,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `multiprocessing.forkserver` | compiles | missing-native: _multiprocessing |
 | `multiprocessing.heap` | compiles | missing-native: mmap |
 | `multiprocessing.managers` | imports | smoke-mismatch: names differ: missing SharedMemoryManager; extra none |
-| `multiprocessing.popen_forkserver` | compiles | runtime-error: ImportError: No support for sending fds between processes |
+| `multiprocessing.popen_forkserver` | compiles | missing-native: _multiprocessing |
 | `multiprocessing.popen_spawn_win32` | compiles | missing-native: msvcrt |
 | `multiprocessing.resource_tracker` | compiles | missing-native: _multiprocessing |
 | `multiprocessing.shared_memory` | compiles | missing-native: mmap |
@@ -346,7 +346,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `shutil` | imports | smoke-mismatch: names differ: missing disk_usage; extra none |
 | `signal` | imports | smoke-mismatch: names differ: missing pidfd_send_signal,sigtimedwait,sigwaitinfo,struct_siginfo; extra none |
 | `smtplib` | imports | smoke-mismatch: names differ: missing SMTP_SSL; extra none |
-| `socket` | imports | smoke-mismatch: names differ: missing AF_ALG,AF_APPLETALK,AF_ASH,AF_ATMPVC,AF_ATMSVC,AF_AX25...; extra none |
+| `socket` | imports | smoke-mismatch: names differ: missing CAPI; extra none |
 | `socketserver` | imports | smoke-mismatch: names differ: missing ForkingMixIn,ForkingTCPServer,ForkingUDPServer,ForkingUnixDatagramServer,ForkingUnixStreamServer; extra none |
 | `sqlite3` | compiles | missing-native: _sqlite3 |
 | `sqlite3.__main__` | compiles | missing-native: _sqlite3 |
