@@ -4012,11 +4012,20 @@ public final class PyRuntime {
     private static final Set<String> GENERATOR_METHODS = Set.of("__iter__","__next__","send","throw","close");
     private static final Set<String> COROUTINE_METHODS = Set.of("send","throw","close","__await__");
     private static final Set<String> ASYNC_GENERATOR_METHODS = Set.of("__aiter__","__anext__","asend","athrow","aclose");
+    /** A function, method, builtin or class with no {@code __call__} of its own (instance dict, class MRO, metaclass): its {@code __call__} is the method-wrapper. User instances are excluded. */
+    private static boolean hasNoOwnCall(Object obj){
+        if(obj instanceof PyFunction f)return !f.attrs.containsKey("__call__");
+        if(obj instanceof NativeFunction nf)return !nf.attrs.containsKey("__call__");
+        if(obj instanceof PyClass c)return c.lookupAttr("__call__")==MISSING && c.lookupMethod("__call__")==null && (c.metaclass==null || c.metaclass.lookupAttr("__call__")==MISSING && c.metaclass.lookupMethod("__call__")==null);
+        if(obj instanceof PyBuiltinType bt)return !builtinHasMethod(bt.name,"__call__");
+        return obj instanceof BoundMethod || obj instanceof BoundCallable || obj instanceof BoundSuperMethod || obj instanceof BoundClassMethod || obj instanceof BoundStaticMethod || obj instanceof UnboundMethod || obj instanceof PyBuiltinFunction || obj instanceof BuiltinBoundMethod;
+    }
     public static Object getattr(Object obj, Object nameObj) {
         if(obj instanceof PyBuiltinType bt && bt.name.equals("int") && "from_bytes".equals(nameObj))
             return new NativeFunction("from_bytes",(a,k)->callMethodDynamic(obj,"from_bytes",a,k));
         if(!(nameObj instanceof String))throw new PyException("TypeError","attribute name must be string");
         String name = (String)nameObj;
+        if(name.equals("__call__") && hasNoOwnCall(obj))return new NativeFunction("__call__",(a,k)->callFunction(obj,a,k));   // CPython's method-wrapper
         if(obj instanceof TypeParamsObject tp)return tp.getattr(name);
         if(obj==null && name.equals("__doc__"))return "The type of the None singleton.";
         if(obj==null && name.equals("__new__"))return NONE_NEW;
