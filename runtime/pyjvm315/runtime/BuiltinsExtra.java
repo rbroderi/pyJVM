@@ -511,6 +511,9 @@ public final class BuiltinsExtra {
         }
         if (type instanceof PyClass cls && throwable instanceof PyException p && p.instance instanceof PyInstance inst && inst.cls.exceptionBase != null)
             return inst.cls.mro.contains(cls);   // by identity: exception class names repeat across modules
+        // Builtin exception types are never PyClass: a class that reuses a builtin's name (multiprocessing's
+        // TimeoutError) matches its own instances only (above), not the builtin of the same name
+        if (type instanceof PyClass cls && PyRuntime.BUILTIN_EXCEPTION_NAMES.contains(cls.name)) return false;
         return exceptionMatches(throwable, type instanceof PyClass cls ? cls.name : type);
     }
 

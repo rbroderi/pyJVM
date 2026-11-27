@@ -3081,6 +3081,15 @@ public final class PyRuntime {
     static final Set<String> BUILTIN_EXCEPTION_NAMES = new java.util.HashSet<>(EXCEPTION_PARENTS.keySet()); static { BUILTIN_EXCEPTION_NAMES.add("BaseException"); }
     /** Further exception bases of a class with several (class UnsupportedOperation(OSError, ValueError)). */
     static final Map<String,List<String>> EXTRA_EXCEPTION_PARENTS = new java.util.concurrent.ConcurrentHashMap<>();
+    /**
+     * Records a user exception class's parent by name. A builtin exception's own entry is never replaced: a user class
+     * that reuses the name (multiprocessing's {@code class TimeoutError(ProcessError)}) would otherwise rewire the
+     * builtin's hierarchy for every module (socket.timeout no longer an OSError). The user class itself is matched by
+     * identity through its MRO ({@link #classExcIs}, {@code BuiltinsExtra.exceptionMatchesValue}).
+     */
+    static void registerExceptionParent(String name, String parent) {
+        if(!BUILTIN_EXCEPTION_NAMES.contains(name)) EXCEPTION_PARENTS.put(name,parent);
+    }
     static boolean exceptionIsSubclass(String actual, String requested) {
         if(!EXTRA_EXCEPTION_PARENTS.isEmpty()) {
             for(String n=actual;n!=null;n=EXCEPTION_PARENTS.get(n)) {
@@ -3134,16 +3143,16 @@ public final class PyRuntime {
             if(pyBase.sealed) throw new PyException("TypeError","type '"+pyBase.displayModule()+"."+pyBase.name+"' is not an acceptable base type");
             target.bases.add(pyBase);
             if(target.origBases!=null) target.origBases.items.add(pyBase);
-            if(pyBase.exceptionBase!=null && target.exceptionBase==null){ target.exceptionBase=pyBase.exceptionBase; EXCEPTION_PARENTS.put(target.name,pyBase.name); }
+            if(pyBase.exceptionBase!=null && target.exceptionBase==null){ target.exceptionBase=pyBase.exceptionBase; registerExceptionParent(target.name,pyBase.name); }
             return;
         }
         if(base instanceof TypeParamsGeneric generic && generic.origin instanceof PyClass origin){ classAddBase(cls,origin); return; }
         if(base instanceof PyBuiltinType sealed && sealed.name.equals("sentinel")) throw new PyException("TypeError","type 'sentinel' is not an acceptable base type");
         if(base instanceof PyBuiltinType exc && exceptionIsSubclass(exc.name,"BaseException")) {
             target.ownExcBases.add(exc.name);
-            if(target.exceptionBase==null){ target.exceptionBase=exc.name; target.builtinBaseName=exc.name; EXCEPTION_PARENTS.put(target.name,exc.name); }
-            else if(!target.exceptionBase.equals("BaseExceptionGroup") && !exceptionIsSubclass(target.exceptionBase,exc.name)) EXTRA_EXCEPTION_PARENTS.computeIfAbsent(target.name,k->new java.util.concurrent.CopyOnWriteArrayList<>()).add(exc.name);
-            else if(target.exceptionBase.equals("BaseExceptionGroup") && exceptionIsSubclass(exc.name,"Exception")){ target.exceptionBase="ExceptionGroup"; target.builtinBaseName="ExceptionGroup"; target.ownExcBases.add("ExceptionGroup"); EXCEPTION_PARENTS.put(target.name,"ExceptionGroup"); }
+            if(target.exceptionBase==null){ target.exceptionBase=exc.name; target.builtinBaseName=exc.name; registerExceptionParent(target.name,exc.name); }
+            else if(!target.exceptionBase.equals("BaseExceptionGroup") && !exceptionIsSubclass(target.exceptionBase,exc.name)){ if(!BUILTIN_EXCEPTION_NAMES.contains(target.name)) EXTRA_EXCEPTION_PARENTS.computeIfAbsent(target.name,k->new java.util.concurrent.CopyOnWriteArrayList<>()).add(exc.name); }   // a builtin's name: as registerExceptionParent
+            else if(target.exceptionBase.equals("BaseExceptionGroup") && exceptionIsSubclass(exc.name,"Exception")){ target.exceptionBase="ExceptionGroup"; target.builtinBaseName="ExceptionGroup"; target.ownExcBases.add("ExceptionGroup"); registerExceptionParent(target.name,"ExceptionGroup"); }
             return;
         }
         if(base instanceof PyBuiltinType builtin && (builtin.name.equals("object") || builtin.name.equals("type") || builtin.name.equals("super") || builtin.name.equals("module") || DESCRIPTOR_TYPES.contains(builtin.name) || builtin.name.equals("GenericAlias"))) {

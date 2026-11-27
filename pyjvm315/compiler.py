@@ -3552,6 +3552,8 @@ class Compiler:
             return not self.run_time_star and (name in self.global_names or scope.has(name) or name in scope.local_names or name in scope.free_names)
         if name == "WindowsError":
             return True   # evaluated at run time: OSError on Windows, NameError elsewhere
+        if name in EXCEPTION_TYPES and name in self.classes:
+            return True   # the module's own class reuses a builtin's name (multiprocessing's TimeoutError): match by identity
         if name in EXCEPTION_TYPES or name in self.classes or name in self.functions:
             return False
         if name in {"object", "int", "bool", "float", "complex", "str", "bytes", "bytearray", "list", "tuple", "dict", "set", "frozenset", "range", "type", "property"}:
