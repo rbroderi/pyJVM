@@ -136,6 +136,7 @@ public final class ThreadModule {
             if (Thread.currentThread() == MAIN) throw new PyException("KeyboardInterrupt", null);
             MAIN.interrupt(); return null;
         });
+        fn(m, "exit", (a, k) -> { requireNone("exit", a, k); throw new PyException("SystemExit", null); });   // silent in a thread (excepthook)
         fn(m, "start_new_thread", (a, k) -> startNew(a));
         fn(m, "start_joinable_thread", (a, k) -> startJoinable(a, k));
         fn(m, "_make_thread_handle", (a, k) -> {
