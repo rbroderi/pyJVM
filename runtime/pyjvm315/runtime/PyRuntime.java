@@ -3622,6 +3622,18 @@ public final class PyRuntime {
         return instantiateDefault(cls,args,kwargs);
     }
 
+    /** {@code cls} derives from {@code type} (a metaclass); walks the MRO without allocating. */
+    private static boolean isMetaclass(PyClass cls){
+        for(PyClass k:cls.mro)if("type".equals(k.builtinBaseName))return true;
+        return false;
+    }
+    /** Runs the metaclass {@code cls.__init__(made, *args, **kwargs)} when one is defined, as CPython's type_call. */
+    private static void metaclassInit(PyClass cls,PyClass made,Object[] args,Map<Object,Object> kwargs){
+        PyMethod init=cls.lookupMethod("__init__");
+        if(init==null)return;
+        Object initResult=invokeMetaclassInstance(init,made,new ArrayList<Object>(Arrays.asList(args)),kwargs);
+        if(initResult!=null) throw new PyException("TypeError","__init__() should return None, not '"+typeName(initResult)+"'");
+    }
     static Object instantiateDefault(PyClass cls,Object[] args,Map<Object,Object> kwargs) {
         Object created;
         PyMethod newMethod=cls.lookupMethod("__new__");
@@ -3630,6 +3642,13 @@ public final class PyRuntime {
             newArgs.add(cls);
             newArgs.addAll(Arrays.asList(args));
             created=invokeOnClassKw(cls,newMethod,newArgs,kwargs);
+            // a metaclass's __new__ made a class that is an instance of cls: cls.__init__ runs too (CPython's type_call)
+            if(created instanceof PyClass made && made.metaclass!=null && made.metaclass.mro.contains(cls)) { metaclassInit(cls,made,args,kwargs); return created; }
+        } else if(args.length==3 && isMetaclass(cls)) {
+            // a metaclass without __new__ of its own: type.__new__(cls, name, bases, ns), then cls.__init__ (MetaA('X', (), {}))
+            created=typeNew(cls,args[0],args[1],args[2],kwargs);
+            metaclassInit(cls,(PyClass)created,args,kwargs);
+            return created;
         } else {
             created=cls.nativeKind!=null?NativeSubclass.allocate(cls,cls.nativeKind,args,kwargs):typeMro(cls).contains(builtinType("super"))?new PySuper(cls):PyInstance.create(cls);
             if(created instanceof PyInstance li && li.fields instanceof ThreadModule.LocalFields lf) lf.recordInit(args,kwargs);

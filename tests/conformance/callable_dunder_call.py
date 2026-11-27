@@ -132,3 +132,45 @@ for label, f in [("type.__call__(5)", lambda: type.__call__(5)), ("MetaA.__call_
         print(label, "TypeError:", e)
 call = getattr(MetaA, "__call__")
 print("getattr", type(call(P)).__name__)
+# type.__call__ with a metaclass as self creates a class, as calling the metaclass does
+for label, make in [("MetaA('X', (), {})", lambda: MetaA("X", (), {"a": 1})),
+                    ("type.__call__(MetaA, 'Y', (), {})", lambda: type.__call__(MetaA, "Y", (), {"a": 2})),
+                    ("MetaA.__call__(MetaA, 'Z', (P,), {})", lambda: MetaA.__call__(MetaA, "Z", (P,), {"a": 3}))]:
+    made = make()
+    print(label, type(made).__name__, made.__name__, made.a, [c.__name__ for c in made.__mro__])
+
+
+class MetaI(type):
+    def __init__(cls, name, bases, ns):
+        super().__init__(name, bases, ns)
+        cls.tag = "init " + name
+
+
+W = type.__call__(MetaI, "W", (), {})
+print("MetaI", type(W).__name__, W.tag, type.__call__(type, 5).__name__)
+
+
+class MetaN(type):
+    def __new__(mcls, name, bases, ns):
+        ns = dict(ns, made_by="MetaN.__new__")
+        return super().__new__(mcls, name, bases, ns)
+
+
+class MetaNI(MetaN, MetaI):
+    pass
+
+
+# __new__ and an inherited __init__: both run, as CPython's type_call does
+for label, make in [("MetaNI('X', (), {})", lambda: MetaNI("X", (), {})),
+                    ("type.__call__(MetaNI, 'Y', (), {})", lambda: type.__call__(MetaNI, "Y", (), {})),
+                    ("MetaN('Z', (), {})", lambda: MetaN("Z", (), {}))]:
+    made = make()
+    print(label, type(made).__name__, made.made_by, getattr(made, "tag", "no tag"))
+
+
+class Plain3:
+    def __init__(self, a, b, c):
+        self.abc = (a, b, c)
+
+
+print("Plain3", Plain3(1, 2, 3).abc)
