@@ -225,6 +225,76 @@ def test_recvmsg_into_three_buffers(jvm_kit, tmp_path):
     assert out.splitlines()[4] == "5 b'xy' b'z1' b'2\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00' 1 0 None"
 
 
+# PEP 688: an object whose class defines __buffer__ is a buffer for sendmsg (data and ancillary data, flags 0) and
+# recvmsg_into (flags 1, the view must be writable); __release_buffer__ runs after the call with the same view, an error
+# from it goes to sys.unraisablehook. Includes CPython's ReentrantMutationTests (__buffer__ clears the list being read).
+BUFFER = '''
+import sys
+log = []
+class Buf:
+    def __init__(self, view, release=True): self.view, self.release = view, release
+    def __buffer__(self, flags):
+        log.append(("buffer", flags))
+        return self.view
+class Rel(Buf):
+    def __release_buffer__(self, view):
+        log.append(("release", view is self.view))
+        if not self.release: raise ValueError("release failed")
+def unraisable(u): log.append(("unraisable", u.err_msg, u.exc_type.__name__, str(u.exc_value), u.object))
+sys.unraisablehook = unraisable
+a, b = pair()
+print(a.sendmsg([Rel(memoryview(b"ab")), Buf(memoryview(b"cd")), b"e"]), log); log.clear()
+print(b.recv(100))
+r, w = os.pipe()
+anc = [(socket.SOL_SOCKET, socket.SCM_RIGHTS, Rel(memoryview(struct.pack("i", r))))]
+print(a.sendmsg([Rel(memoryview(b"x"), release=False)], anc), log); log.clear()
+msg, anc2, flags, addr = b.recvmsg(10, socket.CMSG_SPACE(4))
+fds = got(anc2)
+print(msg, len(fds), flags)
+for f in fds + [r, w]: os.close(f)
+buf = bytearray(4)
+a.send(b"hello!")
+print(b.recvmsg_into([Rel(memoryview(buf)), bytearray(2)]), buf, log); log.clear()
+for label, obj in [("readonly", Rel(memoryview(b"abcd"))), ("not a view", Rel(b"abcd")),
+                   ("non-contiguous", Rel(memoryview(bytearray(8))[::2]))]:
+    try: b.recvmsg_into([obj])
+    except TypeError as e: print(label, "TypeError", e, log)
+    log.clear()
+class Boom:
+    def __buffer__(self, flags): raise KeyError("boom")
+try: b.recvmsg_into([Boom()])
+except TypeError as e: print("recvmsg_into raises", e)
+try: a.sendmsg([Boom()])
+except KeyError as e: print("sendmsg raises KeyError", e)
+try: a.sendmsg([Rel(b"abcd")])
+except TypeError as e: print("sendmsg", e, log)
+log.clear()
+seq = []
+class MutBuffer:
+    def __buffer__(self, flags):
+        seq.clear()
+        return memoryview(b"Hello")
+seq[:] = [MutBuffer(), b"World", b"Test"]
+a.sendmsg(seq)
+print(b.recv(1024))
+buf1 = bytearray(100)
+class MutInto:
+    def __buffer__(self, flags):
+        seq.clear()
+        return memoryview(buf1)
+seq[:] = [MutInto(), bytearray(100), bytearray(100)]
+a.send(b"Hello World!")
+print(b.recvmsg_into(seq)[0], bytes(buf1).rstrip(b"\\x00"))
+a.close(); b.close()
+'''
+
+
+def test_buffer_protocol_objects(jvm_kit, tmp_path):
+    out = _same_as_cpython(jvm_kit, tmp_path, BUFFER).splitlines()
+    assert out[0] == "5 [('buffer', 0), ('buffer', 0), ('release', True)]"
+    assert out[-2:] == ["b'HelloWorldTest'", "12 b'Hello World!'"]
+
+
 # (e) 2000 rounds of passing two descriptors, alternating recvmsg with a truncating control buffer and a 512 KiB payload
 # buffer (the arena path) and recvmsg_into with room for both and a 2 MiB buffer (the malloc path), after a warm-up of 500.
 # The descriptor count must not change; the RSS line is pyJVM-only. A leaked native buffer would add about 2.5 GiB; the

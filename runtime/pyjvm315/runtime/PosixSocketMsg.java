@@ -189,6 +189,64 @@ final class PosixSocketMsg {
         return t;
     }
 
+    /**
+     * The buffers this call took from classes that define {@code __buffer__} (PEP 688), as CPython's
+     * {@code slot_bf_getbuffer}: {@code __buffer__(flags)} must return a memoryview, which stands in for the object; on
+     * {@link #close} each object's {@code __release_buffer__(view)}, when its class defines one, is called in order, and
+     * an exception from it goes to {@code sys.unraisablehook} with CPython's text
+     * "Exception ignored in __release_buffer__ of NAME" and object None (measured on 3.13-3.15).
+     */
+    private static final class Views implements AutoCloseable {
+        private final List<Object[]> held = new ArrayList<>();
+
+        /** {@code y*} ({@code PyBUF_SIMPLE}): an exception from {@code __buffer__} propagates. */
+        Object readable(Object o) {
+            Object mv = export(o, 0L);
+            if (mv == null) return o;
+            held.add(new Object[]{o, mv});
+            return mv;
+        }
+
+        /**
+         * {@code w*} ({@code PyBUF_WRITABLE}) with recvmsg_into's text: getargs clears any error (from {@code __buffer__}
+         * or a view that is read-only or not contiguous) and raises the replacement TypeError; a view that was refused
+         * is not released through {@code __release_buffer__}, as in CPython.
+         */
+        Object writable(Object o) {
+            Object mv;
+            try {
+                mv = export(o, 1L);
+            } catch (PyException e) {
+                throw new PyException("TypeError", INTO_BUFS);
+            }
+            if (mv == null) return PosixSocketMsg.writable(o);
+            Object t = PosixSocketMsg.writable(mv);
+            held.add(new Object[]{o, mv});
+            return t;
+        }
+
+        private static Object export(Object o, long flags) {
+            if (!(o instanceof PyInstance p) || p.cls.lookupMethod("__buffer__") == null) return null;
+            Object mv = PyRuntime.callMethod(o, "__buffer__", new Object[]{flags});
+            if (!(mv instanceof PyMemoryView)) throw new PyException("TypeError", LangVersion.atLeast(3, 15)
+                ? p.cls.name + ".__buffer__() must return a memoryview, not " + PyRuntime.typeName(mv)
+                : "__buffer__ returned non-memoryview object");
+            return mv;
+        }
+
+        @Override
+        public void close() {
+            for (Object[] h : held) {
+                if (!(h[0] instanceof PyInstance p) || p.cls.lookupMethod("__release_buffer__") == null) continue;
+                try {
+                    PyRuntime.callMethod(h[0], "__release_buffer__", new Object[]{h[1]});
+                } catch (PyException e) {
+                    WeakrefDelivery.unraisable("Exception ignored in __release_buffer__ of " + p.cls.name, null, e);
+                }
+            }
+        }
+    }
+
     private static PyException osError(int errno) { return PosixSocketModule.osError(errno); }
 
     private static boolean mainThread() { return SignalModule.active && SignalModule.isMain(); }
@@ -256,7 +314,7 @@ final class PosixSocketMsg {
      * CPython's {@code PyArg_Parse(item, "(iiy*):[sendmsg() ancillary data items]")}: a sequence of exactly three (3.13:
      * any sequence but bytes; 3.14+: also not str or bytearray), then level, type (C ints) and data (bytes-like).
      */
-    private static Cmsg item(Object it) {
+    private static Cmsg item(Object it, Views views) {
         boolean v314 = LangVersion.atLeast(3, 14);
         Object u = NativeSubclass.unwrap(it);
         String kind = v314 ? "tuple" : "sequence";
@@ -266,7 +324,7 @@ final class PosixSocketMsg {
         if (!(n instanceof Long l && l == 3)) throw new PyException("TypeError", ITEMS + kind + " of length 3, not " + n);
         int level = parseInt(PyRuntime.getitem(it, 0L));
         int type = parseInt(PyRuntime.getitem(it, 1L));
-        byte[] data = IoUtil.bytesLike(PyRuntime.getitem(it, 2L));
+        byte[] data = IoUtil.bytesLike(views.readable(PyRuntime.getitem(it, 2L)));
         return new Cmsg(level, type, data);
     }
 
@@ -280,7 +338,8 @@ final class PosixSocketMsg {
         int flags = a.size() < 3 ? 0 : LangVersion.atLeast(3, 15) ? asInt(a.get(2)) : parseInt(a.get(2));
         Object address = a.size() > 3 ? a.get(3) : null;
         PosixSocketModule.Sock s = PosixSocketModule.sock(self);
-        try (Mem mem = new Mem()) {
+        // CPython releases the ancillary buffers before the data buffers: resources close in reverse order
+        try (Views views = new Views(); Views ancViews = new Views(); Mem mem = new Mem()) {
             MemorySegment name = MemorySegment.NULL;
             int nameLen = 0;
             if (address != null) {
@@ -292,7 +351,7 @@ final class PosixSocketMsg {
             List<byte[]> data = new ArrayList<>(parts.size());
             long total = 0;
             for (Object p : parts) {
-                byte[] b = IoUtil.bytesLike(p);
+                byte[] b = IoUtil.bytesLike(views.readable(p));
                 data.add(b);
                 total += b.length;
             }
@@ -300,7 +359,7 @@ final class PosixSocketMsg {
             long controlLen = 0;
             if (a.size() > 1) {
                 for (Object it : fast(a.get(1), "sendmsg() argument 2 must be an iterable")) {
-                    Cmsg c = item(it);
+                    Cmsg c = item(it, ancViews);
                     cmsgs.add(c);
                     if (c.data.length > SOCKLEN_T_LIMIT - space(1)) throw new PyException("OSError", "ancillary data item too large");
                     controlLen += space(c.data.length);
@@ -377,12 +436,14 @@ final class PosixSocketMsg {
         List<Object> items = fast(a.get(0), "recvmsg_into() argument 1 must be an iterable");
         Object[] bufs = new Object[items.size()];
         long[] sizes = new long[bufs.length];
-        for (int i = 0; i < bufs.length; i++) {
-            bufs[i] = writable(items.get(i));
-            sizes[i] = IoUtil.bufferSize(bufs[i]);
+        try (Views views = new Views()) {
+            for (int i = 0; i < bufs.length; i++) {
+                bufs[i] = views.writable(items.get(i));
+                sizes[i] = IoUtil.bufferSize(bufs[i]);
+            }
+            PosixSocketModule.Sock s = PosixSocketModule.sock(self);
+            return guts(s, bufs, sizes, anc, flags, false);
         }
-        PosixSocketModule.Sock s = PosixSocketModule.sock(self);
-        return guts(s, bufs, sizes, anc, flags, false);
     }
 
     /** What one successful {@code recvmsg(2)} returned, copied out of native memory inside the operation. */
