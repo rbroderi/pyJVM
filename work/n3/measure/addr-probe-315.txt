@@ -1,0 +1,141 @@
+lane (3, 15)
+--- scope_id
+scope ('::1', 0, 0, 0) ok ('::1', 0, 0) 
+scope ('::1', 0, 0, 1) ok ('::1', 0, 0) 
+scope ('::1', 0, 0, 2147483647) ok ('::1', 0, 0) 
+scope ('::1', 0, 0, 2147483648) ok ('::1', 0, 0) 
+scope ('::1', 0, 0, 4294967295) ok ('::1', 0, 0) 
+scope ('::1', 0, 0, 4294967296) ok ('::1', 0, 0) [('DeprecationWarning', 'integer value out of range')]
+scope ('::1', 0, 0, -1) ok ('::1', 0, 0) 
+scope ('::1', 0, 0, -2147483648) ok ('::1', 0, 0) 
+scope ('::1', 0, 0, -2147483649) ok ('::1', 0, 0) [('DeprecationWarning', 'integer value out of range')]
+scope ('::1', 0, 0, -4294967296) ok ('::1', 0, 0) [('DeprecationWarning', 'integer value out of range')]
+scope ('::1', 0, 0, 18446744073709551616) ok ('::1', 0, 0) [('DeprecationWarning', 'integer value out of range')]
+scope ('::1', 0, 0, 1267650600228229401496703205376) ok ('::1', 0, 0) [('DeprecationWarning', 'integer value out of range')]
+--- flowinfo
+flow ('::1', 0, 0, 0) ok ('::1', 0, 0) 
+flow ('::1', 0, 1048575, 0) ok ('::1', 0, 0) 
+flow ('::1', 0, 1048576, 0) !! OverflowError ('bind(): flowinfo must be 0-1048575.',) 
+flow ('::1', 0, 2147483648, 0) !! OverflowError ('bind(): flowinfo must be 0-1048575.',) 
+flow ('::1', 0, 4294967296, 0) ok ('::1', 0, 0) [('DeprecationWarning', 'integer value out of range')]
+flow ('::1', 0, 4294967297, 0) ok ('::1', 0, 0) [('DeprecationWarning', 'integer value out of range')]
+flow ('::1', 0, -1, 0) !! OverflowError ('bind(): flowinfo must be 0-1048575.',) 
+flow ('::1', 0, -2147483649, 0) !! OverflowError ('bind(): flowinfo must be 0-1048575.',) [('DeprecationWarning', 'integer value out of range')]
+flow ('::1', 0, 18446744073709551616, 0) ok ('::1', 0, 0) [('DeprecationWarning', 'integer value out of range')]
+flow ('::1', 0, 1267650600228229401496703205376, 0) ok ('::1', 0, 0) [('DeprecationWarning', 'integer value out of range')]
+--- port
+port ('127.0.0.1', 0) ok ('127.0.0.1',) 
+port ('127.0.0.1', 2147483647) !! OverflowError ('bind(): port must be 0-65535.',) 
+port ('127.0.0.1', 2147483648) !! OverflowError ('bind(): port must be 0-65535.',) 
+port ('127.0.0.1', 4294967296) !! OverflowError ('bind(): port must be 0-65535.',) 
+port ('127.0.0.1', -2147483648) !! OverflowError ('bind(): port must be 0-65535.',) 
+port ('127.0.0.1', -2147483649) !! OverflowError ('bind(): port must be 0-65535.',) 
+port ('127.0.0.1', 70000) !! OverflowError ('bind(): port must be 0-65535.',) 
+port ('127.0.0.1', 9223372036854775808) !! OverflowError ('bind(): port must be 0-65535.',) 
+port ('127.0.0.1', 18446744073709551616) !! OverflowError ('bind(): port must be 0-65535.',) 
+port6 ('::1', 2147483647) !! OverflowError ('bind(): port must be 0-65535.',) 
+port6 ('::1', 2147483648) !! OverflowError ('bind(): port must be 0-65535.',) 
+port6 ('::1', 70000) !! OverflowError ('bind(): port must be 0-65535.',) 
+port6 ('::1', 18446744073709551616) !! OverflowError ('bind(): port must be 0-65535.',) 
+port6 ('::1', -1) !! OverflowError ('bind(): port must be 0-65535.',) 
+--- host types
+h (b'127.0.0.1', 0) ok ('127.0.0.1',) 
+h (bytearray(b'127.0.0.1'), 0) ok ('127.0.0.1',) 
+h (<memory at 0x7b101e2f3640>, 0) !! TypeError ('str, bytes or bytearray expected, not memoryview',) 
+h (array('B', [49, 50, 55, 46, 48, 46, 48, 46, 49]), 0) !! TypeError ('str, bytes or bytearray expected, not array.array',) 
+h (b'127.0.0.1\x00', 0) !! TypeError ('host name must not contain null character',) 
+h (bytearray(b'1\x00'), 0) !! TypeError ('host name must not contain null character',) 
+h ('1\x00', 0) !! TypeError ('host name must not contain null character',) 
+h ('127.0.0.1', 0) ok ('127.0.0.1',) 
+h (b'127.0.0.1', 0) ok ('127.0.0.1',) 
+h (1.5, 0) !! TypeError ('str, bytes or bytearray expected, not float',) 
+h ((), 0) !! TypeError ('str, bytes or bytearray expected, not tuple',) 
+--- idna errors (fail inside the codec, before any lookup)
+i ('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 0) !! gaierror (-2, 'Name or service not known') 
+i ('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.b', 0) !! gaierror (-2, 'Name or service not known') 
+i ('a..b', 0) !! gaierror (-2, 'Name or service not known') 
+i ('.', 0) !! gaierror (-3, 'Temporary failure in name resolution') 
+i ('éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé', 0) !! TypeError ('encoding of hostname failed',) 
+i ('éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.x', 0) !! TypeError ('encoding of hostname failed',) 
+i ('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 0) !! gaierror (-2, 'Name or service not known') 
+i ('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 0) !! gaierror (-2, 'Name or service not known') 
+i ('127.0.0.1', 0) ok ('127.0.0.1',) 
+--- order
+o ('::1', 70000) !! gaierror (-9, 'Address family for hostname not supported') 
+o (None, 70000) !! TypeError ('str, bytes or bytearray expected, not NoneType',) 
+o ('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 70000 !! gaierror (-2, 'Name or service not known') 
+o ('127.0.0.1', 'x') !! TypeError ("'str' object cannot be interpreted as an integer",) 
+o (5, 'x') !! TypeError ('str, bytes or bytearray expected, not int',) 
+o ('127.0.0.1', 1.0) !! TypeError ("'float' object cannot be interpreted as an integer",) 
+o ('::1', 0, 1048576, 'x') !! TypeError ("'str' object cannot be interpreted as an integer",) 
+o ('::1', 0, 'x') !! TypeError ("'str' object cannot be interpreted as an integer",) 
+o ('::1', 0, 0, 'x') !! TypeError ("'str' object cannot be interpreted as an integer",) 
+o ('::1', 0, 0, 1.5) !! TypeError ("'float' object cannot be interpreted as an integer",) 
+o ('::1', 0, 1.5) !! TypeError ("'float' object cannot be interpreted as an integer",) 
+o ('127.0.0.1', 70000) !! gaierror (-9, 'Address family for hostname not supported') 
+o ('127.0.0.1', 0, 1048576) !! gaierror (-9, 'Address family for hostname not supported') 
+o (None, 0, 1048576) !! TypeError ('str, bytes or bytearray expected, not NoneType',) 
+o ('::1', 70000, 1048576) !! OverflowError ('bind(): port must be 0-65535.',) 
+o ('::1', 0, 1048576, 1099511627776) !! OverflowError ('bind(): flowinfo must be 0-1048575.',) [('DeprecationWarning', 'integer value out of range')]
+o ((), 0) !! TypeError ('str, bytes or bytearray expected, not tuple',) 
+o ('::1', 0, None) !! TypeError ("'NoneType' object cannot be interpreted as an integer",) 
+o ('::1',) !! TypeError ('AF_INET6 address must be a tuple (host, port[, flowinfo[, scopeid]])',) 
+--- special forms
+s ('<broadcast>', 0) ok ('255.255.255.255',) 
+s ('<broadcast>', 0) !! OSError ('address family mismatched',) 
+s ('255.255.255.255', 0) ok ('255.255.255.255',) 
+s ('255.255.255.255', 0) !! OSError ('address family mismatched',) 
+s ('', 0) ok ('::', 0, 0) 
+s ('', 0) ok ('0.0.0.0',) 
+s ('0.0.0.0', 0) ok ('0.0.0.0',) 
+s (b'', 0) ok ('0.0.0.0',) 
+--- numeric forms through getaddrinfo (AI_NUMERICHOST: no DNS)
+num '127.000.000.001' gai4 ('127.0.0.1', 0) gai6 ('gaierror', (-9, 'Address family for hostname not supported')) pton4 OSError
+num '0127.0.0.1' gai4 ('87.0.0.1', 0) gai6 ('gaierror', (-9, 'Address family for hostname not supported')) pton4 OSError
+num '127.1' gai4 ('127.0.0.1', 0) gai6 ('gaierror', (-9, 'Address family for hostname not supported')) pton4 OSError
+num '0x7f.0.0.1' gai4 ('127.0.0.1', 0) gai6 ('gaierror', (-9, 'Address family for hostname not supported')) pton4 OSError
+num '2130706433' gai4 ('127.0.0.1', 0) gai6 ('gaierror', (-9, 'Address family for hostname not supported')) pton4 OSError
+num '127.0.0.1.' gai4 ('gaierror', (-2, 'Name or service not known')) gai6 ('gaierror', (-2, 'Name or service not known')) pton4 OSError
+num ' 127.0.0.1' gai4 ('gaierror', (-2, 'Name or service not known')) gai6 ('gaierror', (-2, 'Name or service not known')) pton4 OSError
+num '127.0.0.1 ' gai4 ('gaierror', (-2, 'Name or service not known')) gai6 ('gaierror', (-2, 'Name or service not known')) pton4 OSError
+num '127.0.0.01' gai4 ('127.0.0.1', 0) gai6 ('gaierror', (-9, 'Address family for hostname not supported')) pton4 OSError
+num '00127.0.0.1' gai4 ('87.0.0.1', 0) gai6 ('gaierror', (-9, 'Address family for hostname not supported')) pton4 OSError
+num '+127.0.0.1' gai4 ('gaierror', (-2, 'Name or service not known')) gai6 ('gaierror', (-2, 'Name or service not known')) pton4 OSError
+num '127.0.0.1x' gai4 ('gaierror', (-2, 'Name or service not known')) gai6 ('gaierror', (-2, 'Name or service not known')) pton4 OSError
+num '::ffff:127.0.0.1' gai4 ('127.0.0.1', 0) gai6 ('::ffff:127.0.0.1', 0, 0, 0) pton4 OSError
+num '[::1]' gai4 ('gaierror', (-2, 'Name or service not known')) gai6 ('gaierror', (-2, 'Name or service not known')) pton4 OSError
+num '::1 ' gai4 ('gaierror', (-2, 'Name or service not known')) gai6 ('gaierror', (-2, 'Name or service not known')) pton4 OSError
+num ' ::1' gai4 ('gaierror', (-2, 'Name or service not known')) gai6 ('gaierror', (-2, 'Name or service not known')) pton4 OSError
+num '::01' gai4 ('gaierror', (-9, 'Address family for hostname not supported')) gai6 ('::1', 0, 0, 0) pton4 OSError
+num '0::1' gai4 ('gaierror', (-9, 'Address family for hostname not supported')) gai6 ('::1', 0, 0, 0) pton4 OSError
+--- unix
+rel -> 'rel' True
+pathlike-bytes-nul -> 'x'
+empty-bytes -> b'\x00bdd02'
+memoryview -> 'mv'
+bytearray -> 'ba'
+str -> 'str1'
+emptystr -> b'\x00cfd56'
+len 50 ok 50
+len 100 ok 100
+len 106 ok 106
+len 107 ok 107
+len 108 !! OSError ('AF_UNIX path too long',)
+connect nul FileNotFoundError (2, 'No such file or directory')
+connect tuple TypeError ("a bytes-like object is required, not 'tuple'",)
+connect None TypeError ("a bytes-like object is required, not 'NoneType'",)
+abs-empty-name -> b'\x00'
+abs-str -> b'\x00n3t4-126169-s'
+abs-nul-end -> b'\x00n3t4-126169-e\x00\x00'
+abs-107 -> b'\x00zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz
+abs-108 !! OSError ('AF_UNIX path too long',)
+path-107 -> 'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+path-108 !! OSError ('AF_UNIX path too long',)
+surrogate -> 'sur\udcff'
+nonascii -> 'é€'
+badsur !! UnicodeEncodeError ('utf-8', 'a\ud800', 1, 2, 'surrogates not allowed')
+from unbound None
+from path 'send1'
+from abstract b'\x00n3t4-PID-snd'
+from abs-nul b'\x00n3t4-PID-a\x00b\x00'
+autobind bytes 6 b'\x00'

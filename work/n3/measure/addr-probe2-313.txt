@@ -1,0 +1,27 @@
+lane (3, 13)
+--- type errors vs resolution failure (v6 literal on AF_INET -> EAI_ADDRFAMILY, no lookup)
+t ('::1', 'x') !! TypeError ("'str' object cannot be interpreted as an integer",) cause=None ctx=None 
+t ('::1', None) !! TypeError ("'NoneType' object cannot be interpreted as an integer",) cause=None ctx=None 
+t ('::1', 1.5) !! TypeError ("'float' object cannot be interpreted as an integer",) cause=None ctx=None 
+t ('::1', 1180591620717411303424) !! OverflowError ('bind(): port must be 0-65535.',) cause=None ctx=None 
+t ('127.0.0.1', 'x') !! TypeError ("'str' object cannot be interpreted as an integer",) cause=None ctx=None 
+t ('127.0.0.1', 0, 'x') !! TypeError ("'str' object cannot be interpreted as an integer",) cause=None ctx=None 
+t ('127.0.0.1', 0, 0, 'x') !! TypeError ("'str' object cannot be interpreted as an integer",) cause=None ctx=None 
+t ('127.0.0.1', 0, 0, None) !! TypeError ("'NoneType' object cannot be interpreted as an integer",) cause=None ctx=None 
+t ('127.0.0.1', 70000, 1048576, 1.5) !! TypeError ("'float' object cannot be interpreted as an integer",) cause=None ctx=None 
+t ('127.0.0.1', 0, 1180591620717411303424, 0) !! gaierror (-9, 'Address family for hostname not supported') cause=None ctx=None 
+t ('::1', 0, 1180591620717411303424, 0) ok 
+t ('127.0.0.1', 0, 1048576, 1180591620717411303424) !! gaierror (-9, 'Address family for hostname not supported') cause=None ctx=None 
+t ['::1', 0] !! TypeError ('bind(): AF_INET6 address must be tuple, not list',) cause=None ctx=None 
+t 'x' !! TypeError ('bind(): AF_INET address must be tuple, not str',) cause=None ctx=None 
+t None !! TypeError ('bind(): AF_INET6 address must be tuple, not NoneType',) cause=None ctx=None 
+t 5 !! TypeError ('bind(): AF_INET6 address must be tuple, not int',) cause=None ctx=None 
+--- idna failures (all non-ASCII, all fail in the codec)
+i ('éééééééééééééééééééééééééééééééééééééééééééééééééééééééééé !! TypeError ('encoding of hostname failed',) cause=None ctx=None 
+i ('é..a', 0) !! TypeError ('encoding of hostname failed',) cause=None ctx=None 
+i ('\ud800', 0) !! TypeError ('encoding of hostname failed',) cause=None ctx=None 
+i ('é\ud800', 0) !! TypeError ('encoding of hostname failed',) cause=None ctx=None 
+i ('éééééééééééééééééééééééééééééééééééééééééééééééééééééééééé !! TypeError ('encoding of hostname failed',) cause=None ctx=None 
+--- bytes-ish hosts
+b (bytearray(b'127.0.0.1'), 0) ok 
+b (b'127.0.0.1', 0) ok 
