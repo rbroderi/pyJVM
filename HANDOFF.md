@@ -681,3 +681,65 @@ Report `work/n3/cpython_test_asyncio.md`: test_selectors plus nine test_asyncio 
 **Follow-up:** `WarningsModule.java:81` still raises RuntimeError when the stacklevel lands on a native frame.
 
 **Checks:** L-min/S-min cases on 3 lanes (only the two known socket_posix_names lines differ); S-min pytest 99 per lane; W-min javac, methodsize 0 (5438), 16 Windows cases including the asyncio cases and frame_globals_native.
+
+
+### 2026-11-27 N3 ticket 12 merged (b84d6ac..0916dc6, 16 commits)
+
+Report `work/n3/cpython_test_socket.md`. test_socket, 3.15 lane, 751 tests, run through the guard wrapper `E:\pyjvm-work\n3\t12\t12_regrtest.py` (network/urlfetch/cpu off).
+- CPython: 678 passed, 0 failed, 0 errors, 71 skipped.
+- pyJVM: 663/5/10/71 (first pass 660/6/12/71).
+
+16 tests differ, all labelled:
+
+| Label | Tests |
+|---|---|
+| out of scope: family (CAN, ALG, VSOCK) | 10 |
+| core GC timing | 3 |
+| TestLazyImport (cpython_only) | 1 |
+| test_socket_type (no immutable-type flag) | 1 |
+| testUnencodableAddr (os.unlink surrogateescape) | 1 |
+
+The ThreadedVSOCK error comes from the missing POSIX `os.uname`.
+
+Before this ticket, all 52 ThreadableTest classes hung, because no builtin callable had `__call__`; their 532 tests now pass.
+
+**Lead-approved core fixes (2.5)**, each a separate commit with a case that fails before:
+- `__call__` on builtin callables. PyRuntime getattr/callMethod/callMethodDynamic: `hasNoOwnCall`, `builtinOwnsCall`/`inheritedCallBase`/`callSlot`. A class whose MRO reaches `type` or `staticmethod` gets the slot wrapper. User instances are unchanged; the miss path allocates nothing; the callMethod checks run after the fast paths. Case: `callable_dunder_call`.
+- `_thread.exit` raises SystemExit; `_thread.exit_thread` alias; CPython argument texts. Case: `thread_exit`.
+- A user exception class that reuses a builtin exception's name (multiprocessing.TimeoutError) no longer rewires the builtin's parent, in either EXCEPTION_PARENTS or EXTRA_EXCEPTION_PARENTS. Before: after `import multiprocessing`, a socket timeout escaped `except OSError`. Changes: `registerExceptionParent`, `BuiltinsExtra.exceptionMatchesValue` (identity match), compiler `_except_name_is_variable`. Case: `exception_builtin_name_shadow`.
+- Metaclass class creation in `instantiateDefault`:
+  - `MetaA('X', (), {})` and `type.__call__(MetaA, ...)` build a class through typeNew and run the metaclass `__init__`;
+  - a metaclass with both `__new__` and `__init__` now runs `__init__`;
+  - `isMetaclass` walks the MRO without allocating.
+
+**Socket fixes (N3 files):**
+- Timeouts accept `__index__`, and on 3.15 any real number, with per-version texts.
+- Socket pickling gives CPython's texts; a subclass with `__getstate__` reduces normally.
+- sendmsg/recvmsg_into accept PEP 688 `__buffer__` objects and call `__release_buffer__`.
+
+**Review.** A fresh Opus reviewer ran three rounds: accept after fixes, then accept after one fix, then accept. Everything was applied, including the hot-path allocation and the metaclass `__new__` plus `__init__` gap.
+
+**Core defects found, not fixed (planned for C1):**
+- A class with two builtin exception bases gets a misordered MRO (`issubclass(Foo, LookupError)` is False).
+- `type(int).__name__` is `'PyBuiltinType'`.
+- No immutable-type flag.
+- os.unlink surrogateescape.
+- No general `__buffer__` protocol.
+- `class S(staticmethod)` constructor.
+- Unconsumed class kwargs are not rejected.
+- Metaclass error texts.
+- `type(f.__call__)` is not method-wrapper.
+- A subclass overriding only `__reduce__` is ignored by the socket reduce_ex.
+- 3.13 timeout text names `'Decimal'` (CPython `'decimal.Decimal'`).
+
+**Checks on the final tree:**
+- the three cases on 3 lanes;
+- S-min pytest 97 per lane;
+- W-min: javac, methodsize 0 (5455), 16 Windows cases.
+
+The tree was rebased onto 91204e9 (tickets 13 and 14) at merge; W-min on the merged tree runs at ticket 15.
+
+**Next:**
+- rerun ticket 13's 21 `__call__` tests;
+- ticket 15;
+- phase C1 (core defects from N3) is being planned in `work/c1_plan.md`, on branch `c1` after N3.
