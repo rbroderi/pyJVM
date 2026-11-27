@@ -1,6 +1,8 @@
 # N3 ticket 13: CPython test_selectors and test_asyncio under pyJVM
 
 Lane: 3.15 (WSL clone `~/pyjvm-n3-B`), branch `n3-t13`, run `r3` (with the core fix in commit 334e70e).
+Update (branch `n3-t13b`): after ticket 12's `__call__` fix merged (n3 at e68acc4), test_selector_events, test_sendfile and
+test_base_events were rerun as run `r4`. Their rows and lines below come from r4; every other module is from r3.
 Each module ran through `tools/run_cpython_test.py`: the CPython reference first, then pyJVM. The runner was
 swapped for a wrapper (`t13_regrtest.py`) that enforces the resource guard and the deselections below.
 Every module ran in the foreground under `timeout` (module 1800 s), in its own session, stdin `/dev/null`.
@@ -46,13 +48,13 @@ passed/failed/errors/skipped. CPython 3.15 is the reference.
 | module | pyJVM | CPython |
 |---|---|---|
 | test_selectors | 76/0/0/41 (+4 deselected) | 76/0/0/41 (+4 deselected) |
-| test_selector_events | 112/15/4/0 | 131/0/0/0 |
+| test_selector_events (r4) | 127/0/4/0 | 131/0/0/0 |
 | test_sock_lowlevel | 0/0/0/0 (import fails) | 45/0/0/0 |
 | test_streams | 60/8/3/4 | 75/0/0/0 |
 | test_server | 2/10/0/1 | 12/0/0/1 |
 | test_buffered_proto | 1/0/0/1 | 1/0/0/1 |
-| test_sendfile | 51/0/3/12 | 66/0/0/0 |
-| test_base_events | 86/5/27/0 | 118/0/0/0 |
+| test_sendfile (r4) | 54/0/0/12 | 66/0/0/0 |
+| test_base_events (r4) | 88/5/25/0 | 118/0/0/0 |
 | test_unix_events | 82/0/3/5 | 90/0/0/0 |
 | test_events | 202/5/27/34 (+22 deselected) | 272/0/0/0 (+22 deselected) |
 
@@ -82,27 +84,12 @@ pyJVM passed/failed/errors/skipped: 76/0/0/41 (+4 deselected); CPython: 76/0/0/4
 
 ### selev
 
-pyJVM passed/failed/errors/skipped: 112/15/4/0; CPython: 131/0/0/0
+pyJVM passed/failed/errors/skipped: 127/0/4/0; CPython: 131/0/0/0
 
 - `test_selector_events.BaseSelectorEventLoopTests.test_accept_connection_multiple`: CPython ok, pyJVM ERROR. out of scope with reason: core `co_flags` is 0, so `inspect.iscoroutinefunction` is False (PyFrameSupport.java, code attributes); mock builds MagicMock, not AsyncMock
-- `test_selector_events.BaseSelectorEventLoopTests.test_accept_connection_skip_connectionabortederror`: CPython ok, pyJVM ERROR. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
+- `test_selector_events.BaseSelectorEventLoopTests.test_accept_connection_skip_connectionabortederror`: CPython ok, pyJVM ERROR. out of scope with reason: core `co_flags` is 0, so `inspect.iscoroutinefunction` is False (PyFrameSupport.java, code attributes); mock builds MagicMock, not AsyncMock
 - `test_selector_events.BaseSelectorEventLoopTests.test_accept_connection_zero_one`: CPython ok, pyJVM ERROR. out of scope with reason: core `co_flags` is 0, so `inspect.iscoroutinefunction` is False (PyFrameSupport.java, code attributes); mock builds MagicMock, not AsyncMock
 - `test_selector_events.BaseSelectorEventLoopTests.test_sock_connect_resolve_using_socket_params`: CPython ok, pyJVM ERROR. out of scope with reason: core `delattr` ignores a class `__delattr__`, so mock's `_mock_set_magics` fails (PyRuntime.java delattr)
-- `test_selector_events.SelectorSocketTransportBufferedProtocolTests.test_buffer_updated_error`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportBufferedProtocolTests.test_proto_type_switch`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportBufferedProtocolTests.test_read_eof_received_error`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportBufferedProtocolTests.test_read_ready`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportBufferedProtocolTests.test_read_ready_conn_reset`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportBufferedProtocolTests.test_read_ready_eof`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportBufferedProtocolTests.test_read_ready_eof_keep_open`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportBufferedProtocolTests.test_read_ready_err`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportBufferedProtocolTests.test_read_ready_tryagain`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportBufferedProtocolTests.test_read_ready_tryagain_interrupted`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportTests.test_pause_reading_connection_made`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportTests.test_write_buffer_after_close`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportTests.test_write_eof_buffer`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportTests.test_write_ready_resume_writing_closes`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
-- `test_selector_events.SelectorSocketTransportTests.test_write_sendmsg_resume_writing_closes`: CPython ok, pyJVM FAIL. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
 
 ### bproto
 
@@ -111,19 +98,16 @@ pyJVM passed/failed/errors/skipped: 1/0/0/1; CPython: 1/0/0/1
 
 ### sendfile
 
-pyJVM passed/failed/errors/skipped: 51/0/3/12; CPython: 66/0/0/0
+pyJVM passed/failed/errors/skipped: 54/0/0/12; CPython: 66/0/0/0
 
-- `test_sendfile.EPollEventLoopTests.test_sendfile_no_fallback_for_fallback_transport`: CPython ok, pyJVM ERROR. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
 - `test_sendfile.EPollEventLoopTests.test_sendfile_ssl`: CPython ok, pyJVM skipped. blocked: ssl
 - `test_sendfile.EPollEventLoopTests.test_sendfile_ssl_close_peer_after_receiving`: CPython ok, pyJVM skipped. blocked: ssl
 - `test_sendfile.EPollEventLoopTests.test_sendfile_ssl_partial`: CPython ok, pyJVM skipped. blocked: ssl
 - `test_sendfile.EPollEventLoopTests.test_sendfile_ssl_pre_and_post_data`: CPython ok, pyJVM skipped. blocked: ssl
-- `test_sendfile.PollEventLoopTests.test_sendfile_no_fallback_for_fallback_transport`: CPython ok, pyJVM ERROR. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
 - `test_sendfile.PollEventLoopTests.test_sendfile_ssl`: CPython ok, pyJVM skipped. blocked: ssl
 - `test_sendfile.PollEventLoopTests.test_sendfile_ssl_close_peer_after_receiving`: CPython ok, pyJVM skipped. blocked: ssl
 - `test_sendfile.PollEventLoopTests.test_sendfile_ssl_partial`: CPython ok, pyJVM skipped. blocked: ssl
 - `test_sendfile.PollEventLoopTests.test_sendfile_ssl_pre_and_post_data`: CPython ok, pyJVM skipped. blocked: ssl
-- `test_sendfile.SelectEventLoopTests.test_sendfile_no_fallback_for_fallback_transport`: CPython ok, pyJVM ERROR. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
 - `test_sendfile.SelectEventLoopTests.test_sendfile_ssl`: CPython ok, pyJVM skipped. blocked: ssl
 - `test_sendfile.SelectEventLoopTests.test_sendfile_ssl_close_peer_after_receiving`: CPython ok, pyJVM skipped. blocked: ssl
 - `test_sendfile.SelectEventLoopTests.test_sendfile_ssl_partial`: CPython ok, pyJVM skipped. blocked: ssl
@@ -159,7 +143,7 @@ pyJVM passed/failed/errors/skipped: 2/10/0/1; CPython: 12/0/0/1
 
 ### base
 
-pyJVM passed/failed/errors/skipped: 86/5/27/0; CPython: 118/0/0/0
+pyJVM passed/failed/errors/skipped: 88/5/25/0; CPython: 118/0/0/0
 
 - `test_base_events.BaseEventLoopTests.test_asyncgen_finalization_by_gc`: CPython ok, pyJVM FAIL. core GC timing (no ResourceWarning, late close): async generator not finalized by gc.collect
 - `test_base_events.BaseEventLoopTests.test_asyncgen_finalization_by_gc_in_other_thread`: CPython ok, pyJVM FAIL. core GC timing (no ResourceWarning, late close): async generator not finalized by gc.collect
@@ -177,7 +161,6 @@ pyJVM passed/failed/errors/skipped: 86/5/27/0; CPython: 118/0/0/0
 - `test_base_events.BaseEventLoopWithSelectorTests.test_create_connection_multiple_errors_local_addr`: CPython ok, pyJVM ERROR. out of scope with reason: core `delattr` ignores a class `__delattr__`, so mock's `_mock_set_magics` fails (PyRuntime.java delattr)
 - `test_base_events.BaseEventLoopWithSelectorTests.test_create_connection_no_inet_pton`: CPython ok, pyJVM ERROR. out of scope with reason: core `delattr` ignores a class `__delattr__`, so mock's `_mock_set_magics` fails (PyRuntime.java delattr)
 - `test_base_events.BaseEventLoopWithSelectorTests.test_create_connection_service_name`: CPython ok, pyJVM ERROR. out of scope with reason: core `delattr` ignores a class `__delattr__`, so mock's `_mock_set_magics` fails (PyRuntime.java delattr)
-- `test_base_events.BaseEventLoopWithSelectorTests.test_create_connection_ssl_server_hostname_default`: CPython ok, pyJVM ERROR. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
 - `test_base_events.BaseEventLoopWithSelectorTests.test_create_connection_timeout`: CPython ok, pyJVM ERROR. out of scope with reason: core `delattr` ignores a class `__delattr__`, so mock's `_mock_set_magics` fails (PyRuntime.java delattr)
 - `test_base_events.BaseEventLoopWithSelectorTests.test_create_connection_transport_error_closes_sock`: CPython ok, pyJVM ERROR. out of scope with reason: core `delattr` ignores a class `__delattr__`, so mock's `_mock_set_magics` fails (PyRuntime.java delattr)
 - `test_base_events.BaseEventLoopWithSelectorTests.test_create_datagram_endpoint_cant_bind`: CPython ok, pyJVM ERROR. out of scope with reason: core `delattr` ignores a class `__delattr__`, so mock's `_mock_set_magics` fails (PyRuntime.java delattr)
@@ -189,7 +172,6 @@ pyJVM passed/failed/errors/skipped: 86/5/27/0; CPython: 118/0/0/0
 - `test_base_events.BaseEventLoopWithSelectorTests.test_create_server_cant_bind`: CPython ok, pyJVM ERROR. out of scope with reason: core `delattr` ignores a class `__delattr__`, so mock's `_mock_set_magics` fails (PyRuntime.java delattr)
 - `test_base_events.BaseEventLoopWithSelectorTests.test_create_server_nosoreuseport`: CPython ok, pyJVM ERROR. out of scope with reason: core `delattr` ignores a class `__delattr__`, so mock's `_mock_set_magics` fails (PyRuntime.java delattr)
 - `test_base_events.BaseEventLoopWithSelectorTests.test_create_server_soreuseport_only_defined`: CPython ok, pyJVM ERROR. out of scope with reason: core `delattr` ignores a class `__delattr__`, so mock's `_mock_set_magics` fails (PyRuntime.java delattr)
-- `test_base_events.BaseEventLoopWithSelectorTests.test_getnameinfo`: CPython ok, pyJVM ERROR. core: `__call__` (fix pending, ticket 12); a `side_effect` function is taken for an iterable
 - `test_base_events.BaseEventLoopWithSelectorTests.test_log_slow_callbacks`: CPython ok, pyJVM FAIL. out of scope with reason: core coroutine without `__name__`/`__qualname__` in Task repr (PyCoroutine.java)
 - `test_base_events.BaseEventTests.test_ipaddr_info`: CPython ok, pyJVM ERROR. out of scope with reason: no `idna` codec (needs unicodedata)
 - `test_base_events.BaseEventTests.test_ipaddr_info_no_inet_pton`: CPython ok, pyJVM ERROR. out of scope with reason: core `delattr` ignores a class `__delattr__`, so mock's `_mock_set_magics` fails (PyRuntime.java delattr)
@@ -321,23 +303,45 @@ Over all 10 modules (one count per differing test):
 
 | label | tests |
 |---|---|
-| out of scope with reason | 105 (60, plus the 45 of test_sock_lowlevel) |
+| out of scope with reason | 106 (61, plus the 45 of test_sock_lowlevel) |
 | blocked: ssl | 46 |
 | blocked: `sys.executable` | 26 |
-| core: `__call__` (fix pending, ticket 12) | 21 |
 | core GC timing (no ResourceWarning, late close) | 6 |
 | blocked: fork | 5 |
 | out of scope: family | 4 |
 | blocked: multiprocessing | 1 |
+| core: `__call__` | 0 (was 21 in r3; fixed by ticket 12) |
 | blocked: `_testcapi` | 0 |
 | unsafe: not run | 0 |
-| total | 214 |
+| total | 194 (r3: 214) |
 
 No test is unclassified.
 
-## Tests to rerun after ticket 12 (`__call__`) merges
+## Rerun after ticket 12's `__call__` fix (r4, n3 at e68acc4)
 
-21 tests. Mock's `_callable` checks `__call__`, which pyJVM's `getattr` does not find, so a `side_effect` function is taken for an iterable.
+r3 had 21 tests labelled "core: `__call__` (fix pending, ticket 12)": mock's `_callable` checks `__call__`, which pyJVM's
+`getattr` did not find, so a `side_effect` function was taken for an iterable. The three modules were rerun whole on the
+3.15 lane (clone B), CPython first and then pyJVM, under the same guard wrapper and run lock (selector_events 9 min 45 s
+including the runtime build, sendfile 2 min, base_events 1 min; no hang).
+
+20 of the 21 now pass, as on CPython:
+
+- test_selector_events.SelectorSocketTransportBufferedProtocolTests (10): `test_buffer_updated_error`, `test_proto_type_switch`,
+  `test_read_eof_received_error`, `test_read_ready`, `test_read_ready_conn_reset`, `test_read_ready_eof`,
+  `test_read_ready_eof_keep_open`, `test_read_ready_err`, `test_read_ready_tryagain`, `test_read_ready_tryagain_interrupted`
+- test_selector_events.SelectorSocketTransportTests (5): `test_pause_reading_connection_made`, `test_write_buffer_after_close`,
+  `test_write_eof_buffer`, `test_write_ready_resume_writing_closes`, `test_write_sendmsg_resume_writing_closes`
+- test_sendfile.{EPoll,Poll,Select}EventLoopTests (3): `test_sendfile_no_fallback_for_fallback_transport`
+- test_base_events.BaseEventLoopWithSelectorTests (2): `test_create_connection_ssl_server_hostname_default`, `test_getnameinfo`
+
+One still differs, for another reason:
+
+- test_selector_events.BaseSelectorEventLoopTests.`test_accept_connection_skip_connectionabortederror`: CPython ok, pyJVM ERROR.
+  The `side_effect` now works. The test then reaches `create_task` on the patched `_accept_connection2`, and mock builds a
+  MagicMock instead of an AsyncMock because `co_flags` is 0. Relabelled: out of scope with reason, core `co_flags` (the same
+  cause as `test_accept_connection_multiple` and `test_accept_connection_zero_one`).
+
+The r3 list (for reference):
 
 - test_selector_events.BaseSelectorEventLoopTests: `test_accept_connection_skip_connectionabortederror`
 - test_selector_events.SelectorSocketTransportBufferedProtocolTests: `test_buffer_updated_error`, `test_proto_type_switch`,
@@ -348,7 +352,6 @@ No test is unclassified.
 - test_sendfile.{EPoll,Poll,Select}EventLoopTests: `test_sendfile_no_fallback_for_fallback_transport`
 - test_base_events.BaseEventLoopWithSelectorTests: `test_create_connection_ssl_server_hostname_default`, `test_getnameinfo`
 
-Rerun: `test_asyncio.test_selector_events`, `test_asyncio.test_sendfile` and `test_asyncio.test_base_events`.
 
 ## Defects found (report only, not fixed here)
 
@@ -357,9 +360,9 @@ They were run on CPython 3.15 and pyJVM 3.15 (clone B at 55dda13, log `~/pyjvm-w
 
 | defect | tests | where | reproduction (CPython -> pyJVM) |
 |---|---|---|---|
-| code attributes return 0 (`co_flags`), so `inspect.iscoroutinefunction` is False | 15 | `PyFrameSupport.java` (code attributes, about line 171) | probe1: `af.__code__.co_flags` 0x83 -> 0x0; `iscoroutinefunction(af)` True -> False |
+| code attributes return 0 (`co_flags`), so `inspect.iscoroutinefunction` is False | 16 | `PyFrameSupport.java` (code attributes, about line 171) | probe1: `af.__code__.co_flags` 0x83 -> 0x0; `iscoroutinefunction(af)` True -> False |
 | `delattr` ignores a class `__delattr__` (mock `_mock_set_magics`) | 25 | `PyRuntime.java` (delattr) | probe1: `delattr(D(), "foo")` calls `D.__delattr__` -> AttributeError |
-| `getattr` does not find `__call__` | 21 | `PyRuntime.java` getattr (ticket 12) | probe1: `getattr(f, "__call__", None) is not None` True -> False; `Mock(side_effect=lambda: 42)()` 42 -> TypeError "object is not an iterator" |
+| `getattr` does not find `__call__` (fixed by ticket 12; r4 rerun: 20 of 21 now pass) | 0 (r3: 21) | `PyRuntime.java` getattr (ticket 12) | probe1: `getattr(f, "__call__", None) is not None` True -> False; `Mock(side_effect=lambda: 42)()` 42 -> TypeError "object is not an iterator" |
 | `bytes(obj)` ignores `__bytes__` | 13 (7 test_streams, 6 test_sock_lowlevel) | `PyRuntime.java` (bytesFromObject, about line 2064) | probe5: `bytes(B())` with `__bytes__` b'ok' -> TypeError "'B' object is not iterable"; probe2: GET to `run_test_server` returns the full response -> no output before the 120 s alarm |
 | pickle of a builtin type in a `__reduce__` result | 1 | `PyRuntime.java` (reduce) | probe5: `pickle.dumps(IncompleteReadError(b"ab", 5), 0)` (and protocols 1, 2) -> PicklingError "Can't pickle PyBuiltinType object" |
 | `__repr__` assigned on a Mock after creation not used | 1 | `PyRuntime.java` (repr lookup) | probe5: `m.__repr__ = Mock(return_value="<R>"); repr(m)` `<R>` -> `<Mock id=...>` |
