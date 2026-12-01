@@ -895,3 +895,58 @@ L-full logs: WSL `~/pyjvm-work/logs/pyjvm-n3-A-ff9a20a/`, and `E:\pyjvm-work\n3\
 2. Windows phase C, moving onto SocketCommon.
 3. N5 remainder (iso2022).
 4. N6, where `_ssl` is the next blocker for HTTPS and asyncio TLS.
+
+
+### 2026-12-01 C1 ticket 0: branch, slots, probes, baseline
+
+Branch `c1` was cut from `n3` (4d95ffb); the plan was committed as c627cd2. Ticket 0 changes no runtime code. Its outputs are under `work/c1/`; `brief_common.md` and the scratch files are in `E:\pyjvm-work\c1\`.
+
+**Slots:**
+- Worktrees `E:\pyjvm-work\wt-c1-A/B/C` and WSL clones `~/pyjvm-c1-A/B/C` (remote `win`; `.venv31x` linked to `~/pyjvm-n0`'s).
+- `E:\pyjvm-work\c1\refresh_all.sh` detaches all three WSL clones at `win/c1`.
+
+**Probes** (`work/c1/probes/`): the planner's CPython and POSIX probes were rerun on 3.13, 3.14 and 3.15 and match the stored outputs.
+- The comparison was against those stored outputs, not row by row against plan section 3.
+- p4 has no stored output.
+
+**C1 baseline** (`work/c1/baseline.md`, `baseline_cases.tsv`): built from N3 ticket 15's full gates at ff9a20a, plus `format_percent` rerun at c1. C-full was not rerun: `runtime/`, `pyjvm315/`, `tests/` and `tools/` differ only in that case.
+
+| OS | Lane | Passed | Failed | Skipped |
+| --- | --- | --- | --- | --- |
+| Linux | 3.15 | 423 | 3 | 3 |
+| Linux | 3.14 | 409 | 2 | 18 |
+| Linux | 3.13 | 400 | 2 | 27 |
+| Windows | 3.15 | 426 | 0 | 3 |
+| Windows | 3.14 | 411 | 0 | 18 |
+| Windows | 3.13 | 402 | 0 | 27 |
+
+- Linux failures: socket_posix_names and time_struct_time_and_strftime on every lane, plus zlib_streams on 3.15.
+- Linux: pytest 236 passed / 3 skipped; strict lane 808.
+- Windows: pytest 138 passed / 104 skipped.
+- methodsize 0 on both.
+
+**Per-ticket gates:**
+- `work/c1/kmin.sh` at the base, with the compiler step on:
+  - javac clean; methodsize 0;
+  - core set on 3.15: 162 PASS, 2 SKIP, out of 164;
+  - old lanes: 12 PASS;
+  - L-min: 26 PASS, 1 SKIP;
+  - selfhost plus exec_backend: 11 passed.
+  - Pass list: `kmin_base_passlist.txt`.
+- `work/c1/wmin.ps1` at the base: javac clean; methodsize 0; pytest 7 passed; 14 of 14 cases pass.
+- The `show_locks` lines added to `kmin.sh` after review are syntax-checked but have not run yet.
+
+**Guard** (`work/c1/regrtest_guard.py`):
+- It denies network, urlfetch and cpu even when `use_resources` is reset to None.
+- It refuses to start with any form of `-u network`/`all` or with `C1_RESOURCES` naming network, and refuses any `regrtest` test, since those start unguarded `-m test` children.
+- Its self-check has been run on WSL 3.15 only; the uv-managed Pythons have no `test` package.
+
+**Review:** a fresh Opus review gave "accept after fixes". It checked baseline totals and names against the source logs on 5 lanes. Its 8 minor findings and nits were all applied:
+- timeouts on the javac and methodsize steps of `wmin.ps1`;
+- plan sections 2.2-2.5 pasted into the brief;
+- cpu hardening and the regrtest refusal in the guard;
+- the stale Windows self-check log removed;
+- held run-lock slots printed after a timeout;
+- a pass list written without a BOM.
+
+**Next:** wave A (T1 suspension in statements, Opus; T2 surrogateescape paths, Sonnet; T4 `__bytes__`, bytes concatenation and `__missing__`, Sonnet).
