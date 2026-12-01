@@ -1034,3 +1034,35 @@ Branch `c1` was cut from `n3` (4d95ffb); the plan was committed as c627cd2. Tick
 A re-review checked that the checkcast is sound: the env slot is written only at handler entry. It probed nested, re-entered and coroutine handlers against CPython.
 
 **Found here, not fixed:** C1-F6. A function called inside a generator handler, or an exception sent in by `throw()`, gets `__context__` None.
+
+
+### 2026-12-01 C1 ticket 5 merged (4efb531): exception classes with several builtin bases
+
+**What changed:**
+- Exception classes with several builtin bases get CPython's C3 `__mro__`, `mro()` and `__bases__`, built once at class creation (`PyClass.fullMro`/`declBases`). `mro` is the projection onto PyClass. `typeMro` returns the cached list.
+- `issubclass`, `isinstance`, `except` and `super()` follow that order.
+- `str()` uses the `__str__` of the first builtin in the MRO that defines one. This also fixes `str()` of KeyError subclasses: `"'k'"`, not `k`.
+- Instances get an OSError layout and fields wherever OSError stands among the bases.
+- `OSError.__new__` parses its arguments according to which builtin `__init__` the MRO resolves to, per lane (Q8).
+- On 3.14+, `super().__init__` skips builtin exceptions that have no `__init__` of their own (`PyClass.OWN_INIT_314`, in `superAttribute`). A plain `ValueError.__init__` attribute still resolves, as in CPython.
+- A non-OSError builtin `__new__` on an OSError-layout class raises CPython's "X.__new__(C) is not safe, use Y.__new__()". Y is the first type up the base chain that has no Python `__new__`.
+
+**Lines granted by the lead, outside the Owns line:**
+- `superAttribute`;
+- `callBuiltinTypeMethod`'s `osNew` guard;
+- `BuiltinsExtra.initOSErrorFields`;
+- `ExceptionGroupSupport.exceptionNew`.
+
+**Tests:**
+- Measurements: `work/c1/measure/t5_exc_shapes*` and `t5_stdlib_mro.py`. The `__mro__` of 25 stdlib exception classes is unchanged.
+- Before the change: Windows 3.15 failed on the case. Wrong MRO `[Foo, ValueError, KeyError, Exception, BaseException, LookupError, object]`; `AttributeError: ... 'errno'`.
+- After:
+  - case `exception_multi_base_mro` passes on Linux and Windows, 3.13-3.15;
+  - K-min core 166 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0 (getattr 7579 bytes);
+  - W-min 15 of 15.
+
+**Review:** two rounds plus a delta re-review. Accepted; the "is not safe" class name was fixed. Hot paths: `classExcIs` is untouched, and the new `superAttribute` test runs only after a builtin-method hit.
+
+**Open:**
+- C1-F8: S2 on 3.13, and `E(None, None)` with OSError as a later base.
+- C1-F9: `VO.__new__` AttributeError; `ValueError.__new__(KeyError)` not rejected; reprs of builtin `__init__`; copy/pickle of exceptions (T10).
