@@ -1,0 +1,29 @@
+aug name -> 3
+aug attr -> 3
+aug subscript -> {'k': 3}
+aug subscript awaited key -> {'k': 3}
+aug slice -> [1, 9, 2, 3]
+aug old value loaded first -> {'x': 2}
+aug in generator -> 5
+aug yield from -> EXC TypeError unsupported operand type(s) for +=: 'int' and 'NoneType'
+aug async gen -> [3]
+raise with await -> ('m',)
+raise from await -> KeyError
+assert await -> ('m2',)
+del subscript await -> {}
+match await subject -> three
+match with await in body -> three
+annassign await -> 3
+return await in lambda default -> 4
+with await -> 5
+global aug await -> 3
+nonlocal aug await -> 3
+try/finally aug await -> 30
+while aug await -> 6
+starred assign await -> (1, [2, 3])
+import in async -> b
+delete name / pass / global with yield elsewhere -> ok
+type alias stmt in coroutine -> T
+async with + aug -> 1
+async for + aug -> 3
+(3, 15)

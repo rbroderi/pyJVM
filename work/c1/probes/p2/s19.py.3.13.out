@@ -1,0 +1,15 @@
+19 descriptors in class body -> (2, 3, 'H2', 7)
+19 S(len) -> 3
+19 type(S(len)) -> S
+19 Host.s / Host().s -> (2, 3)
+19 Host.c -> ('Host', 'Host')
+19 Host().p -> 7
+19 SI kw -> t
+19 SI pos -> ('t', 2)
+19 S(fn=len) -> EXC TypeError staticmethod() takes no keyword arguments
+19 SN __new__ only -> EXC TypeError staticmethod expected 1 argument, got 2
+19 S() -> EXC TypeError staticmethod expected 1 argument, got 0
+19 S(len).__func__/__wrapped__ -> (True, True)
+19 isinstance -> (True, True)
+19 staticmethod() -> EXC TypeError staticmethod expected 1 argument, got 0
+19 S(len, 1) -> EXC TypeError staticmethod expected 1 argument, got 2

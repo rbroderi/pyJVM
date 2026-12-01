@@ -1,0 +1,16 @@
+stage 1: 12 class files in E:\pyjvm-work\n0\bc-wt-n3-A-315\.1c7751ee6e155ee7.selfhosted.32180.tmp\stage1
+{
+  "summary": {
+    "passed": 0,
+    "unsupported": 0,
+    "failed": 1,
+    "skipped": 0
+  },
+  "results": [
+    {
+      "name": "s22.py",
+      "status": "FAIL",
+      "detail": "stdout differs\nCPython: \"22 bytes(Buf()) -> b'buf'\\n22 bytearray(Buf()) -> bytearray(b'buf')\\n22 memoryview(Buf()) -> b'buf'\\n22 released after bytes() -> 1\\n22 b'' + Buf() -> b'xbuf'\\n22 b''.join([Buf()]) -> b'buf'\\n22 bytes(BufBad()) -> EXC TypeError BufBad.__buffer__() must return a memoryview, not bytes\\n22 bytes.__buffer__ -> b'ab'\\n22 collections.abc.Buffer -> (True, True)\\n22 inspect.BufferFlags -> 0\\n22 struct/binascii with Buf -> b'627566'\\n22 open().write(Buf()) -> 3\\n22 memoryview cycle -> (b'abc', False, [('buf', 284), 'rel'], None)\\n22 memoryview(Buf()).obj is obj -> False\\n22 with memoryview -> ([b'abc'], [('buf', 284), 'rel'])\\n22 bytearray += Buf -> bytearray(b'xbuf')\\n22 bytes.join / startswith / in -> (b'buf-buf', True)\\n22 int.from_bytes(Buf()) -> 6452582\\n22 hashlib -> 3ef31aff\\n22 struct.unpack -> (b'buf',)\\n22 str(Buf(), ascii) -> buf\\n22 bytes(Buf raising) -> EXC KeyError 'k'\\n22 __bytes__ wins over __buffer__ -> b'byt'\\n22 release raising -> b'buf'\\n\"\nJVM:     \"22 bytes(Buf()) -> EXC TypeError 'Buf' object is not iterable\\n22 bytearray(Buf()) -> EXC TypeError 'Buf' object is not iterable\\n22 memoryview(Buf()) -> EXC TypeError memoryview: a bytes-like object is required\\n22 released after bytes() -> EXC TypeError 'Buf' object is not iterable\\n22 b'' + Buf() -> EXC TypeError numeric operand required: bytes\\n22 b''.join([Buf()]) -> EXC TypeError a bytes-like object is required\\n22 bytes(BufBad()) -> EXC TypeError 'BufBad' object is not iterable\\n22 bytes.__buffer__ -> EXC AttributeError 'bytes' object has no attribute '__buffer__'\\n22 collections.abc.Buffer -> (True, False)\\n22 inspect.BufferFlags -> 0\\n22 struct/binascii with Buf -> EXC TypeError a bytes-like object is required, not 'Buf'\\n22 open().write(Buf()) -> EXC TypeError a bytes-like object is required, not 'Buf'\\n22 memoryview cycle -> EXC TypeError memoryview: a bytes-like object is required\\n22 memoryview(Buf()).obj is obj -> EXC TypeError memoryview: a bytes-like object is required\\n22 with memoryview -> EXC TypeError memoryview: a bytes-like object is required\\n22 bytearray += Buf -> EXC TypeError 'Buf' object is not iterable\\n22 bytes.join / startswith / in -> EXC TypeError a bytes-like object is required\\n22 int.from_bytes(Buf()) -> EXC TypeError 'Buf' object is not iterable\\n22 hashlib -> EXC TypeError object supporting the buffer API required\\n22 struct.unpack -> EXC TypeError a bytes-like object is required, not 'Buf'\\n22 str(Buf(), ascii) -> EXC TypeError decoding to str: need a bytes-like object, Buf found\\n22 bytes(Buf raising) -> EXC TypeError 'BR' object is not iterable\\n22 __bytes__ wins over __buffer__ -> EXC TypeError 'BW' object is not iterable\\n22 release raising -> EXC TypeError 'RR' object is not iterable\\n\"\nJVM stderr: ''"
+    }
+  ]
+}
