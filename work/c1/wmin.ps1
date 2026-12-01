@@ -72,7 +72,8 @@ if ($ms -match ' 0 over 8000') { Pass 'methodsize - - PASS' } else { Pass 'metho
 # 3. pytest tests/test_import_runtime.py
 $to = @()
 & $py313 -c 'import pytest_timeout' *>$null
-if ($LASTEXITCODE -eq 0) { $to = @('--timeout', '600') }
+if ($LASTEXITCODE -eq 0) { $to = @('--timeout', '600') } else { Say "pytest: pytest-timeout is not installed in .venv313; only the overall $PytestTimeoutSec s limit applies" }
+$global:LASTEXITCODE = 0   # the probe's exit code must not become the script's
 $held = Enter-RunLock "wmin $tag pytest"
 try {
     $p = Start-Process -FilePath $py313 -ArgumentList (@('-m', 'pytest', 'tests/test_import_runtime.py', '-q', '-p', 'no:cacheprovider', '-rfE') + $to) `
@@ -141,3 +142,6 @@ foreach ($c in $cases) {
 }
 Say "cases (3.15): $np PASS, $nf FAIL, $ns SKIP, $nm MISSING (of $($cases.Count))"
 Say "W-min done $(Get-Date -Format T); pass list: $pass"
+# exit 0 only when no step FAILed and no case is MISSING (SKIP is version-gated and allowed)
+$bad = @(Get-Content $pass | Where-Object { $_ -match ' (FAIL|MISSING)$' }).Count
+exit $(if ($bad -eq 0) { 0 } else { 1 })
