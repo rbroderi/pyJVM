@@ -567,6 +567,23 @@ public final class PyRuntime {
         return null;
     }
 
+    /**
+     * str() of an exception instance without a Python __str__/__repr__: the __str__ of the first builtin in the class's MRO that has
+     * its own (PyClass.excStr): OSError's ("[Errno n] text"), KeyError's (one argument shown with repr), else BaseException's.
+     */
+    private static String exceptionStr(PyInstance instance,PyTuple a){
+        PyClass cls=instance.cls;
+        byte kind=cls.fullMro!=null?cls.excStr:PyClass.EXC_STR_BASE;
+        if(kind==PyClass.EXC_STR_OS && (cls.excOsPrimary || instance.fields.get("errno")!=null || instance.fields.get("strerror")!=null || instance.fields.get("filename")!=null)){
+            // OSError as a later base: errno/strerror/filename are None until parsed (exceptionInitDefault), which OSError.__str__ reads as unset
+            String os=BuiltinsExtra.osErrorStrFrom(instance.fields);
+            if(os!=null) return os;
+        }
+        if(a.items.isEmpty()) return "";
+        if(a.items.size()==1) return kind==PyClass.EXC_STR_KEY?pyRepr(a.items.get(0)):pyStr(a.items.get(0));
+        return pyRepr(a);
+    }
+
     public static String pyStr(Object value) {
         if (value == null) return "None";
         if (value instanceof TypeParamsObject tp) return tp.repr();
@@ -603,12 +620,7 @@ public final class PyRuntime {
             }
             m=instance.cls.lookupMethod("__repr__");
             if(m!=null){Object out=invoke(instance,m,new Object[0]);if(!(out instanceof String))throw new PyException("TypeError","__repr__ returned non-string");return (String)out;}
-            if(instance.cls.exceptionBase!=null && instance.fields.get("args") instanceof PyTuple a) {
-                String os=BuiltinsExtra.osErrorStr(instance);
-                if(os!=null) return os;
-                if(a.items.isEmpty()) return "";
-                return a.items.size()==1 ? pyStr(a.items.get(0)) : pyRepr(a);
-            }
+            if(instance.cls.exceptionBase!=null && instance.fields.get("args") instanceof PyTuple a) return exceptionStr(instance,a);
             if(instance.payload!=null) return NativeSubclass.repr(instance);
             if(instance.payload!=null && (instance.cls.nativeKind.equals("str") || instance.cls.nativeKind.equals("bytes"))) return pyStr(instance.payload);
         }
@@ -3147,7 +3159,7 @@ public final class PyRuntime {
         if(base instanceof PyClass pyBase){
             if(pyBase.name.equals("lock") && "_thread".equals(pyBase.moduleName)) throw new PyException("TypeError","type '_thread.lock' is not an acceptable base type");
             if(pyBase.sealed) throw new PyException("TypeError","type '"+pyBase.displayModule()+"."+pyBase.name+"' is not an acceptable base type");
-            target.bases.add(pyBase);
+            target.bases.add(pyBase); target.declBases.add(pyBase);
             if(target.origBases!=null) target.origBases.items.add(pyBase);
             if(pyBase.exceptionBase!=null && target.exceptionBase==null){ target.exceptionBase=pyBase.exceptionBase; registerExceptionParent(target.name,pyBase.name); }
             return;
@@ -3155,17 +3167,17 @@ public final class PyRuntime {
         if(base instanceof TypeParamsGeneric generic && generic.origin instanceof PyClass origin){ classAddBase(cls,origin); return; }
         if(base instanceof PyBuiltinType sealed && sealed.name.equals("sentinel")) throw new PyException("TypeError","type 'sentinel' is not an acceptable base type");
         if(base instanceof PyBuiltinType exc && exceptionIsSubclass(exc.name,"BaseException")) {
-            target.ownExcBases.add(exc.name);
+            target.ownExcBases.add(exc.name); target.declBases.add(exc);
             if(target.exceptionBase==null){ target.exceptionBase=exc.name; target.builtinBaseName=exc.name; registerExceptionParent(target.name,exc.name); }
             else if(!target.exceptionBase.equals("BaseExceptionGroup") && !exceptionIsSubclass(target.exceptionBase,exc.name)){ if(!BUILTIN_EXCEPTION_NAMES.contains(target.name)) EXTRA_EXCEPTION_PARENTS.computeIfAbsent(target.name,k->new java.util.concurrent.CopyOnWriteArrayList<>()).add(exc.name); }   // a builtin's name: as registerExceptionParent
             else if(target.exceptionBase.equals("BaseExceptionGroup") && exceptionIsSubclass(exc.name,"Exception")){ target.exceptionBase="ExceptionGroup"; target.builtinBaseName="ExceptionGroup"; target.ownExcBases.add("ExceptionGroup"); registerExceptionParent(target.name,"ExceptionGroup"); }
             return;
         }
         if(base instanceof PyBuiltinType builtin && (builtin.name.equals("object") || builtin.name.equals("type") || builtin.name.equals("super") || builtin.name.equals("module") || DESCRIPTOR_TYPES.contains(builtin.name) || builtin.name.equals("GenericAlias"))) {
-            target.builtinBaseName=builtin.name; target.builtinBasePos=target.bases.size();
+            target.builtinBaseName=builtin.name; target.builtinBasePos=target.bases.size(); target.declBases.add(builtin);
             return;
         }
-        if(base instanceof PyBuiltinType nativeBase && NativeSubclass.isKind(nativeBase.name)){ NativeSubclass.addBase(target,nativeBase); return; }
+        if(base instanceof PyBuiltinType nativeBase && NativeSubclass.isKind(nativeBase.name)){ target.declBases.add(nativeBase); NativeSubclass.addBase(target,nativeBase); return; }
         if(!(base instanceof PyBuiltinType) && base!=null && Boolean.TRUE.equals(hasattr(base,"__mro_entries__"))){   // PEP 560
             PyTuple one=new PyTuple(); one.items.add(base);
             PyClass owner=(PyClass)cls;
@@ -3223,6 +3235,7 @@ public final class PyRuntime {
     }
 
     static PyTuple explicitBasesTuple(PyClass cls) {
+        if(cls.fullMro!=null){PyTuple declared=new PyTuple(); declared.items.addAll(cls.declBases); return declared;}   // exception classes: every builtin base, in written order
         PyTuple tuple=new PyTuple(); tuple.items.addAll(cls.bases);
         if(cls.builtinBaseName!=null){
             int pos=cls.builtinBasePos;
@@ -3507,6 +3520,7 @@ public final class PyRuntime {
     }
     static boolean isType(Object value){return value instanceof PyClass || value instanceof PyBuiltinType;}
     static List<Object> typeMro(Object type) {
+        if(type instanceof PyClass exc && exc.fullMro!=null)return exc.fullMro;   // an exception class: the cached C3 order (immutable)
         ArrayList<Object> mro=new ArrayList<>();
         String builtin=null;
         if(type instanceof PyClass cls){mro.addAll(cls.mro);for(PyClass base:cls.mro)if(base.builtinBaseName!=null){builtin=base.builtinBaseName;break;}}
@@ -3604,7 +3618,8 @@ public final class PyRuntime {
                 Object bound=ExceptionGroupSupport.getattr(sup.self,name);
                 if(bound!=MISSING) return bound;
             }
-            if(base instanceof PyBuiltinType builtin && builtinHasMethod(builtin.name,name)) {
+            if(base instanceof PyBuiltinType builtin && builtinHasMethod(builtin.name,name)
+                    && !(name.equals("__init__") && exceptionIsSubclass(builtin.name,"BaseException") && !PyClass.excOwnsInit(builtin.name))) {
                 Object callable=new BuiltinBoundMethod(base,name);
                 return name.equals("__new__") || name.equals("__init_subclass__") || sup.self==sup.owner?callable:new BoundCallable(callable,sup.self);
             }
@@ -3658,7 +3673,7 @@ public final class PyRuntime {
         } else {
             created=cls.nativeKind!=null?NativeSubclass.allocate(cls,cls.nativeKind,args,kwargs):typeMro(cls).contains(builtinType("super"))?new PySuper(cls):PyInstance.create(cls);
             if(created instanceof PyInstance li && li.fields instanceof ThreadModule.LocalFields lf) lf.recordInit(args,kwargs);
-            if(cls.exceptionBase!=null && created instanceof PyInstance exc) { boolean osInit=cls.lookupMethod("__init__")!=null && exceptionIsSubclass(cls.exceptionBase,"OSError"); PyTuple t=new PyTuple(); if(!osInit)t.items.addAll(Arrays.asList(args)); exc.fields.put("args",t); if(!osInit)BuiltinsExtra.initOSErrorFields(exc,args); if(BuiltinsExtra.isGroupType(cls.exceptionBase)) BuiltinsExtra.initGroupInstance(exc,args); }
+            if(cls.exceptionBase!=null && created instanceof PyInstance exc) exceptionInitDefault(cls,exc,args);
         }
 
         if(newMethod!=null && cls.exceptionBase!=null && created instanceof PyInstance made && made.cls.exceptionBase!=null && cls.lookupMethod("__init__")==null && !exceptionIsSubclass(made.cls.exceptionBase,"OSError")) ExceptionGroupSupport.setArgsField(made,args);
@@ -3678,6 +3693,33 @@ public final class PyRuntime {
             }
         }
         return created;
+    }
+
+    /**
+     * BaseException/OSError construction of an instance of an exception class without a Python __new__ (lead, Q8: per version).
+     * OSError as the primary base: as before. OSError as a later builtin base ({@code E(ValueError, OSError)}): CPython still lays the
+     * instance out as an OSError, so errno, strerror, filename and filename2 exist (None unless parsed); OSError.__new__ parses the
+     * arguments only when the builtin __init__ that the MRO resolves to is OSError's (3.13: the first builtin exception in the MRO;
+     * 3.14+: the first that defines __init__, see PyClass.excOsParse) and no Python __init__ exists; a Python __init__ starts from
+     * OSError.__new__'s empty args.
+     */
+    private static void exceptionInitDefault(PyClass cls,PyInstance exc,Object[] args){
+        if(cls.excOsBase==null || cls.excOsPrimary){
+            boolean osInit=cls.excOsPrimary && cls.lookupMethod("__init__")!=null;
+            PyTuple t=new PyTuple(); if(!osInit)t.items.addAll(Arrays.asList(args)); exc.fields.put("args",t);
+            if(!osInit)BuiltinsExtra.initOSErrorFields(exc,args);
+            if(BuiltinsExtra.isGroupType(cls.exceptionBase)) BuiltinsExtra.initGroupInstance(exc,args);
+            return;
+        }
+        boolean pyInit=cls.lookupMethod("__init__")!=null;
+        PyTuple t=new PyTuple(); if(!pyInit)t.items.addAll(Arrays.asList(args)); exc.fields.put("args",t);
+        exc.fields.put("errno",null); exc.fields.put("strerror",null); exc.fields.put("filename",null); exc.fields.put("filename2",null);
+        if(pyInit || !cls.excOsParse || args.length<2 || args.length>5) return;
+        // the parse of OSError(errno, strerror[, filename[, winerror[, filename2]]]) of the class's OSError-family base
+        if(BuiltinsExtra.newException(cls.excOsBase,Arrays.asList(args)) instanceof PyExceptionValue parsed && parsed.value instanceof PyExcArgs parsedArgs){
+            if(parsedArgs.attrs!=null) exc.fields.putAll(parsedArgs.attrs);
+            exc.fields.put("args",parsedArgs.args);
+        }
     }
 
     static void requireArgs(String name,Object[] args,int count) { if(args.length!=count) throw new PyException("TypeError",name+"() takes "+count+" arguments"); }
@@ -3842,7 +3884,7 @@ public final class PyRuntime {
         if(exceptionIsSubclass(builtin.name,"BaseException") && name.equals("__new__")) return ExceptionGroupSupport.exceptionNew(builtin,args);
         if(exceptionIsSubclass(builtin.name,"BaseException") && name.equals("__init__")) {   // BaseException.__init__(self, *args)
             if(args.length<1 || !(args[0] instanceof PyInstance self)) throw new PyException("TypeError","descriptor '__init__' requires an exception instance");
-            boolean osNew=exceptionIsSubclass(builtin.name,"OSError") && exceptionIsSubclass(self.cls.exceptionBase,"OSError") && self.cls.lookupMethod("__new__")!=null;
+            boolean osNew=exceptionIsSubclass(builtin.name,"OSError") && self.cls.excOsBase!=null && self.cls.lookupMethod("__new__")!=null;
             if(osNew)return null;   // OSError.__init__ does nothing when __new__ already parsed the arguments
             PyTuple t=new PyTuple(); t.items.addAll(Arrays.asList(args).subList(1,args.length)); self.fields.put("args",t);
             if(exceptionIsSubclass(builtin.name,"OSError"))BuiltinsExtra.initOSErrorFields(self,Arrays.copyOfRange(args,1,args.length));
@@ -4311,18 +4353,9 @@ public final class PyRuntime {
                 return t;
             }
             if(name.equals("__mro__")) {
-                PyTuple t=new PyTuple(); t.items.addAll(cls.mro);
-                if(cls.exceptionBase!=null){
-                    LinkedHashSet<String> excs=new LinkedHashSet<>();
-                    for(PyClass c:cls.mro)for(String b:c.ownExcBases)excs.add(b);
-                    LinkedHashSet<String> chain=new LinkedHashSet<>();
-                    for(String b:excs)chain.add(b);
-                    for(String b:excs)for(String n=EXCEPTION_PARENTS.get(b);n!=null;n=EXCEPTION_PARENTS.get(n))chain.add(n);
-                    chain.add("BaseException"); chain.remove("object");
-                    for(String n:chain)t.items.add(builtinType(n));
-                    t.items.add(builtinType("object"));
-                    return t;
-                }
+                PyTuple t=new PyTuple();
+                if(cls.fullMro!=null){t.items.addAll(cls.fullMro);return t;}
+                t.items.addAll(cls.mro);
                 if(cls.builtinBaseName!=null) t.items.add(builtinType(cls.builtinBaseName));
                 if(cls.builtinBaseName==null || !cls.builtinBaseName.equals("object")) t.items.add(builtinType("object"));
                 return t;

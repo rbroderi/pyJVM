@@ -349,7 +349,7 @@ public final class BuiltinsExtra {
      * trimmed args tuple; subclasses that define __init__ or __new__ are left to them.
      */
     static void initOSErrorFields(PyInstance exc, Object[] args) {
-        if (args.length < 2 || args.length > 5 || !exceptionIsSubclass(exc.cls.exceptionBase, "OSError")) return;
+        if (args.length < 2 || args.length > 5 || exc.cls.excOsBase == null) return;
         Object errno = args[0];
         boolean mapped = false;
         if (ImportSupport.WINDOWS) {

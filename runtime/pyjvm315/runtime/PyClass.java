@@ -93,32 +93,97 @@ final class PyClass {
     /** Cache of PyRuntime.builtinMroCut for a finalized class: -2 not computed yet; reset whenever mro is recomputed. */
     int builtinCut = -2;
 
+    /** Every declared base in written order (PyClass or PyBuiltinType), as classAddBase accepted it: __bases__ of an exception class. */
+    final ArrayList<Object> declBases = new ArrayList<>(2);
+    /**
+     * CPython's C3 order over PyClass and PyBuiltinType elements, for a class with {@code exceptionBase != null} only (else null):
+     * __mro__, mro(), typeMro (issubclass, super()). {@link #mro} is its projection onto the PyClass elements.
+     */
+    List<Object> fullMro = null;
+    static final byte EXC_STR_BASE = 0, EXC_STR_KEY = 1, EXC_STR_OS = 2;
+    /** Whose __str__ str() of an instance uses: the first builtin in fullMro with its own __str__ (KeyError's, OSError's, else BaseException's). */
+    byte excStr = EXC_STR_BASE;
+    /** The first OSError-family builtin in fullMro (CPython lays the instance out as an OSError, wherever it stands), else null. */
+    String excOsBase = null;
+    /** The builtin __init__ that fullMro resolves to on this lane is OSError's, so OSError.__new__ parses errno/strerror/filename. */
+    boolean excOsParse = false;
+    /** exceptionBase (the primary builtin exception base) is OSError or one of its subclasses. */
+    boolean excOsPrimary = false;
+    /** Whether builtin exception {@code name} has __init__ in its own __dict__ on this lane (super() stops there). */
+    static boolean excOwnsInit(String name) { return !LangVersion.atLeast(3, 14) || OWN_INIT_314.contains(name); }
+    /** Builtin exceptions with __init__ in their own __dict__ on 3.14+ (3.13: every builtin exception has one). */
+    private static final Set<String> OWN_INIT_314 = Set.of("AttributeError", "BaseException", "BaseExceptionGroup", "ImportError", "NameError",
+        "OSError", "StopIteration", "SyntaxError", "SystemExit", "UnicodeDecodeError", "UnicodeEncodeError", "UnicodeTranslateError");
+    /** Builtin exceptions with __str__ in their own __dict__ that keep BaseException's text for pyStr (3.13 adds AttributeError, NameError). */
+    private static final Set<String> OWN_STR_BASE = Set.of("BaseException", "BaseExceptionGroup", "ImportError", "SyntaxError",
+        "UnicodeDecodeError", "UnicodeEncodeError", "UnicodeTranslateError");
+
     void computeMro() {
         builtinCut = -2;
+        if (exceptionBase != null) { computeExceptionMro(); return; }
+        fullMro = null;
         if (bases.isEmpty()) { mro = List.of(this); return; }
-        ArrayList<List<PyClass>> seqs = new ArrayList<>();
+        ArrayList<List<Object>> seqs = new ArrayList<>();
         for (PyClass base : bases) seqs.add(new ArrayList<>(base.mro));
         seqs.add(new ArrayList<>(bases));
         ArrayList<PyClass> out = new ArrayList<>();
-        out.add(this);
+        for (Object o : c3Merge(this, seqs)) out.add((PyClass) o);
+        mro = List.copyOf(out);
+    }
+
+    /** Design items 2-3 of C1 ticket 5: the C3 merge over builtin exception bases too; mro keeps the PyClass elements in that order. */
+    private void computeExceptionMro() {
+        ArrayList<List<Object>> seqs = new ArrayList<>();
+        for (Object base : declBases) seqs.add(new ArrayList<>(typeMro(base)));
+        seqs.add(new ArrayList<>(declBases));
+        List<Object> full = List.copyOf(c3Merge(this, seqs));
+        ArrayList<PyClass> out = new ArrayList<>();
+        for (Object o : full) if (o instanceof PyClass c) out.add(c);
+        boolean lane314 = LangVersion.atLeast(3, 14);
+        byte str = EXC_STR_BASE; boolean strFound = false;
+        String osBase = null, initOwner = null;
+        for (Object o : full) {
+            if (!(o instanceof PyBuiltinType b) || !exceptionIsSubclass(b.name, "BaseException")) continue;
+            if (!strFound) {
+                if (b.name.equals("KeyError")) { str = EXC_STR_KEY; strFound = true; }
+                else if (b.name.equals("OSError")) { str = EXC_STR_OS; strFound = true; }
+                else if (OWN_STR_BASE.contains(b.name) || !lane314 && (b.name.equals("AttributeError") || b.name.equals("NameError"))) strFound = true;
+            }
+            if (osBase == null && exceptionIsSubclass(b.name, "OSError")) osBase = b.name;
+            if (initOwner == null && excOwnsInit(b.name)) initOwner = b.name;
+        }
+        fullMro = full;
+        mro = List.copyOf(out);
+        excStr = str;
+        excOsBase = osBase;
+        excOsParse = initOwner != null && exceptionIsSubclass(initOwner, "OSError");
+        excOsPrimary = exceptionIsSubclass(exceptionBase, "OSError");
+    }
+
+    /** C3 linearization of {@code head} over {@code seqs} (consumed); CPython's TypeError, naming the blocked heads, when it cannot finish. */
+    private static ArrayList<Object> c3Merge(PyClass head, ArrayList<List<Object>> seqs) {
+        ArrayList<Object> out = new ArrayList<>();
+        out.add(head);
         while (true) {
             seqs.removeIf(List::isEmpty);
-            if (seqs.isEmpty()) break;
-            PyClass candidate = null;
-            outer:
-            for (List<PyClass> seq : seqs) {
-                PyClass head = seq.get(0);
+            if (seqs.isEmpty()) return out;
+            Object candidate = null;
+            for (List<Object> seq : seqs) {
+                Object first = seq.get(0);
                 boolean inTail = false;
-                for (List<PyClass> other : seqs) {
-                    if (other.size() > 1 && other.subList(1, other.size()).contains(head)) { inTail = true; break; }
+                for (List<Object> other : seqs) {
+                    if (other.size() > 1 && other.subList(1, other.size()).contains(first)) { inTail = true; break; }
                 }
-                if (!inTail) { candidate = head; break outer; }
+                if (!inTail) { candidate = first; break; }
             }
-            if (candidate == null) throw new IllegalArgumentException("inconsistent method resolution order for class " + name);
+            if (candidate == null) {
+                LinkedHashSet<String> heads = new LinkedHashSet<>();
+                for (List<Object> seq : seqs) heads.add(seq.get(0) instanceof PyClass c ? c.name : ((PyBuiltinType) seq.get(0)).name);
+                throw new PyException("TypeError", "Cannot create a consistent method resolution order (MRO) for bases " + String.join(", ", heads));
+            }
             out.add(candidate);
-            for (List<PyClass> seq : seqs) if (!seq.isEmpty() && seq.get(0) == candidate) seq.remove(0);
+            for (List<Object> seq : seqs) if (!seq.isEmpty() && seq.get(0) == candidate) seq.remove(0);
         }
-        mro = List.copyOf(out);
     }
     @Override public String toString() { String m = attrs.get("__module__") instanceof String declared ? declared : moduleName; return "<class '" + (m.equals("builtins") ? "" : m + ".") + name + "'>"; }
 }

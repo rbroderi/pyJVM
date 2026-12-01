@@ -148,10 +148,24 @@ public final class ExceptionGroupSupport {
         }
         if (!(args[0] instanceof PyClass cls) || cls.exceptionBase == null)
             throw new PyException("TypeError", builtin.name + ".__new__(X): X is not a subtype of " + builtin.name);
+        if (cls.excOsBase != null && !exceptionIsSubclass(builtin.name, "OSError"))   // CPython's tp_new safety check: the layout is OSError's
+            throw new PyException("TypeError", builtin.name + ".__new__(" + cls.name + ") is not safe, use " + unsafeNewTarget(cls) + ".__new__()");
         PyInstance made = new PyInstance(cls);
         setConstructorArgs(made, Arrays.copyOfRange(args, 1, args.length));
         BuiltinsExtra.initOSErrorFields(made, Arrays.copyOfRange(args, 1, args.length));
         return made;
+    }
+
+    /** The type CPython names in that message: walk tp_base from cls while the type's __new__ is a Python one. */
+    private static String unsafeNewTarget(PyClass cls) {
+        PyClass c = cls;
+        while (c.lookupMethod("__new__") != null) {
+            PyClass next = null;
+            for (PyClass b : c.bases) if (b.excOsBase != null) { next = b; break; }
+            if (next == null) return cls.excOsBase;
+            c = next;
+        }
+        return c.name;
     }
 
     static void setArgsField(PyInstance exc, Object[] args) {
