@@ -547,6 +547,7 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
           - `len.__reduce__.__qualname__` is `'__reduce__'`, where CPython gives `'builtin_function_or_method.__reduce__'`.
           - `len.__reduce__ == len.__reduce__` is False.
           - `dir(len)` lacks `__reduce__`, `__reduce_ex__` and `__module__`.
+          - Called through `getattr(len,'__reduce_ex__')(...)`, the argument errors read `object.__reduce_ex__() ...`. CPython reads `builtin_function_or_method.__reduce_ex__() ...` for this call form, and `object.` only for the direct `len.__reduce_ex__(...)`.
       - **Wrong error texts for builtin types used as operands (T7 review).** Each row gives CPython's text, then pyJVM's.
         - `int.nope`: CPython `type object 'int' has no attribute 'nope'`; pyJVM `'type' object has no attribute 'nope'`.
         - `len(int)`: CPython `object of type 'type' has no len()`; pyJVM `object has no len(): type`.
