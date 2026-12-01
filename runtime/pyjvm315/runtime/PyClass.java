@@ -93,6 +93,9 @@ final class PyClass {
     /** Cache of PyRuntime.builtinMroCut for a finalized class: -2 not computed yet; reset whenever mro is recomputed. */
     int builtinCut = -2;
 
+    /** BufferProtocol's cache of "__buffer__ is written in Python": (epoch << 1) | answer; 0 not computed yet (C1 ticket 9). */
+    int bufferKey;
+
     /** Every declared base in written order (PyClass or PyBuiltinType), as classAddBase accepted it: __bases__ of an exception class. */
     final ArrayList<Object> declBases = new ArrayList<>(2);
     /**
@@ -119,6 +122,14 @@ final class PyClass {
         "UnicodeDecodeError", "UnicodeEncodeError", "UnicodeTranslateError");
 
     void computeMro() {
+        try {
+            computeMro0();
+        } finally {
+            BufferProtocol.classChanged();   // after the new mro is in place: subclasses may resolve __buffer__ differently (C1 ticket 9)
+        }
+    }
+
+    private void computeMro0() {
         builtinCut = -2;
         if (exceptionBase != null) { computeExceptionMro(); return; }
         fullMro = null;

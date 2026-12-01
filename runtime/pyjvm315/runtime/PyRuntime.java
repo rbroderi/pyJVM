@@ -532,7 +532,7 @@ public final class PyRuntime {
         if(value instanceof PyDict fd && fd.isFrozen())return normalizeHash((long)fd.hashCode());
         if(value instanceof List<?> || value instanceof Map<?,?> || value instanceof Set<?> || value instanceof PyByteArray)
             throw new PyException("TypeError","unhashable type: '"+typeName(value)+"'");
-        if(value instanceof PyMemoryView view){if(!view.readonly())throw new PyException("ValueError","cannot hash writable memoryview object");return byteHash(view.toByteArray());}
+        if(value instanceof PyMemoryView view){Object h=view.hashCache;if(h!=null)return h;view.checkReleased();if(!view.readonly())throw new PyException("ValueError","cannot hash writable memoryview object");return view.hashCache=byteHash(view.toByteArray());}   // cached, as CPython (C1 ticket 9)
         if(value instanceof PyInstance instance) {
             int cut=instance.payload!=null?builtinMroCut(instance.cls):Integer.MAX_VALUE, i=0;
             if(cut<0)cut=Integer.MAX_VALUE;
@@ -901,6 +901,7 @@ public final class PyRuntime {
     public static Object iadd(Object a,Object b) {
         if(a instanceof PyInstance instance){PyMethod method=instance.cls.lookupMethod("__iadd__");if(method!=null){Object value=invoke(instance,method,new Object[]{b});if(value!=NOT_IMPLEMENTED)return value;}if(instance.payload!=null)return NativeSubclass.inplace(instance,"__iadd__",b);}
         if(a instanceof PyByteArray array) {
+            {byte[] ex=BufferProtocol.copyOr(b,"can't concat "," to bytearray");if(ex!=null){for(byte value:ex)array.data.add(value);return array;}}   // PEP 688 (C1 ticket 9)
             if((a==b || b instanceof PyMemoryView view && view.source==a) && ((PyByteSequence)b).byteSize()>0)
                 throw new PyException("BufferError","Existing exports of data: object cannot be re-sized");
             PyByteSequence seq=b instanceof PyByteSequence bs?bs:ArrayModule.asArray(b);
@@ -936,7 +937,7 @@ public final class PyRuntime {
         if(b instanceof PyComplex y)return new PyComplex(complexReal(a,false)+y.real,y.imag);
         if (a instanceof String sa && b instanceof String sb) return sa + sb;
         if (a instanceof PyTuple ta && b instanceof PyTuple tb) { PyTuple out=new PyTuple(); out.items.addAll(ta.items); out.items.addAll(tb.items); return out; }
-        if((a instanceof PyBytes || a instanceof PyByteArray) && b instanceof PyByteSequence bb) {
+        if((a instanceof PyBytes || a instanceof PyByteArray) && b instanceof PyByteSequence bb && !(bb instanceof PyMemoryView v && v.released())) {   // released: concatBuffer's TypeError (C1 ticket 9)
             byte[] x=((PyByteSequence)a).toByteArray(),y=bb.toByteArray(),out=new byte[x.length+y.length];
             System.arraycopy(x,0,out,0,x.length);System.arraycopy(y,0,out,x.length,y.length);
             return a instanceof PyByteArray?new PyByteArray(out):new PyBytes(out);
@@ -1188,6 +1189,8 @@ public final class PyRuntime {
             case "int", "bool", "float" -> names.add("__round__");
             case "complex" -> names.addAll(List.of("real","imag","conjugate"));
             case "object" -> names.addAll(List.of("__new__","__init__","__init_subclass__","__setattr__","__delattr__"));
+            case "bytes" -> names.add("__buffer__");   // PEP 688 (C1 ticket 9): collections.abc.Buffer reads type.__dict__
+            case "bytearray", "memoryview" -> names.addAll(List.of("__buffer__","__release_buffer__"));
         }
     }
 
@@ -1388,6 +1391,7 @@ public final class PyRuntime {
         if(a instanceof PySlice x && b instanceof PySlice y)return truth(eq(x.start,y.start)) && truth(eq(x.stop,y.stop)) && truth(eq(x.step,y.step));
         if(a instanceof PyTuple x && b instanceof PyTuple y)return sequenceEqual(x.items,y.items);
         if(a instanceof List<?> x && b instanceof List<?> y)return sequenceEqual(x,y);
+        if(a instanceof PyMemoryView m && m.released() || b instanceof PyMemoryView n && n.released())return a==b;   // a released view compares by identity (C1 ticket 9)
         return Objects.equals(a,b);
     }
     static boolean integerFloatEqual(BigInteger integer,double number){
@@ -1828,7 +1832,7 @@ public final class PyRuntime {
 
     public static Object contains(Object container, Object needle) {
         {Object meta=metaSpecial(container,"__contains__",needle);if(meta!=MISSING)return meta;}
-        if(container instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__contains__");if(m!=null)return invoke(instance,m,new Object[]{needle});{Object viaAttr=classAttrDunder(instance,"__contains__",needle);if(viaAttr!=MISSING)return truth(viaAttr);}if(instance.payload!=null){container=instance.payload;if(container instanceof String || container instanceof PyByteSequence)needle=NativeSubclass.unwrap(needle);}}
+        if(container instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__contains__");if(m!=null)return invoke(instance,m,new Object[]{needle});{Object viaAttr=classAttrDunder(instance,"__contains__",needle);if(viaAttr!=MISSING)return truth(viaAttr);}if(instance.payload!=null){container=instance.payload;if(container instanceof String || container instanceof PyByteSequence && !BufferProtocol.exports(needle))needle=NativeSubclass.unwrap(needle);}}
         if (container instanceof String s && needle instanceof String n) return s.contains(n);
         if(container instanceof PyByteSequence seq) {
             if(isIntLike(needle)) {
@@ -1839,6 +1843,7 @@ public final class PyRuntime {
                 if(nd.length==0)return true;
                 outer: for(int i=0;i+nd.length<=hay.length;i++){for(int j=0;j<nd.length;j++)if(hay[i+j]!=nd[j])continue outer;return true;}return false;
             }
+            if(BufferProtocol.exports(needle)) return contains(seq, new PyBytes(BufferProtocol.copy(needle,BufferProtocol.SIMPLE,true)));   // PEP 688 (C1 ticket 9)
             throw new PyException("TypeError","a bytes-like object is required");
         }
         if (container instanceof Map<?, ?> m) return m.containsKey(needle);
@@ -2103,6 +2108,9 @@ public final class PyRuntime {
     }
     static byte[] bytesFromObject(Object value){return bytesFromObject(value,"bytes");}
     static byte[] bytesFromObject(Object value,String target){
+        // PEP 688 (C1 ticket 9): __buffer__ before any payload, after __index__; bytes() of a bytes subclass reads the bytes
+        if(BufferProtocol.exports(value) && ((PyInstance)value).cls.lookupMethod("__index__")==null && !(target.equals("bytes") && ((PyInstance)value).payload instanceof PyBytes))
+            return BufferProtocol.copy(value,BufferProtocol.FULL_RO,false);
         if(value instanceof PyInstance w && w.payload!=null && w.cls.lookupMethod("__iter__")==null && w.cls.lookupMethod("__index__")==null) value=w.payload;
         if(value instanceof PyByteSequence seq) return seq.toByteArray();
         { ArrayData arr=ArrayModule.asArray(value); if(arr!=null) return arr.toByteArray(); }
@@ -2131,8 +2139,9 @@ public final class PyRuntime {
         return new PyByteArray(((PyBytes)bytes2(value,encoding)).data);
     }
     public static Object memoryview1(Object value){
+        { PyMemoryView exported=BufferProtocol.memoryview(value); if(exported!=null) return exported; }   // PEP 688, before any payload (C1 ticket 9)
         value=NativeSubclass.unwrap(value);
-        if(value instanceof PyMemoryView view) return new PyMemoryView(view.source,view.start,view.length,view.step);
+        if(value instanceof PyMemoryView view) return new PyMemoryView(view.source,view.start,view.length,view.step).derivedFrom(view);
         if(value instanceof PyByteSequence seq) return new PyMemoryView(seq);
         { ArrayData arr=ArrayModule.asArray(value); if(arr!=null) return new PyMemoryView(arr); }
         throw new PyException("TypeError","memoryview: a bytes-like object is required");
@@ -2166,6 +2175,7 @@ public final class PyRuntime {
         return out.append(quote).toString();
     }
     static byte[] requireBytesLike(Object value){
+        { byte[] exported=BufferProtocol.copy(value,BufferProtocol.SIMPLE,true); if(exported!=null) return exported; }   // PEP 688, before any payload (C1 ticket 9)
         if(value instanceof PyInstance w && w.payload instanceof PyByteSequence seq) return seq.toByteArray();
         if(value instanceof PyByteSequence seq) return seq.toByteArray();
         throw new PyException("TypeError","a bytes-like object is required");
@@ -2320,7 +2330,13 @@ public final class PyRuntime {
     }
     static Object binaryStartsEnds(PyByteSequence seq,Object[] args,boolean starts){
         if(args.length<1||args.length>3)throw new PyException("TypeError",(starts?"startswith":"endswith")+"() takes from 1 to 3 arguments");
-        byte[] hay=seq.toByteArray(), needle=requireBytesLike(args[0]);
+        byte[] hay=seq.toByteArray(), needle;
+        // PEP 688 (C1 ticket 9): a bytes subclass is read as bytes, not through __buffer__; a TypeError from an
+        // exporter becomes CPython's text, other errors propagate (measured on 3.13-3.15)
+        if(args[0] instanceof PyInstance w && w.payload instanceof PyBytes b) needle=b.toByteArray();
+        else try{needle=requireBytesLike(args[0]);}catch(PyException e){
+            if(!e.typeName.equals("TypeError")||!BufferProtocol.exports(args[0]))throw e;
+            throw new PyException("TypeError",(starts?"startswith":"endswith")+" first arg must be bytes or a tuple of bytes, not "+typeName(args[0]));}
         int start=args.length>=2?clampSliceBound(args[1],hay.length,0):0;
         int end=args.length>=3?clampSliceBound(args[2],hay.length,hay.length):hay.length;
         if(end<start||needle.length>end-start)return false;
@@ -2384,7 +2400,11 @@ public final class PyRuntime {
     }
     static Object binaryJoin(PyByteSequence sep,Object iterableObj){
         ArrayList<byte[]> parts=new ArrayList<>();int total=0;
-        for(Object value:iterable(iterableObj)){byte[] raw=requireBytesLike(value);parts.add(raw);total=Math.addExact(total,raw.length);}
+        for(Object value:iterable(iterableObj)){
+            byte[] raw;
+            try{raw=BufferProtocol.exports(value)?BufferProtocol.copy(value,BufferProtocol.SIMPLE,true):requireBytesLike(value);}   // PEP 688 (C1 ticket 9)
+            catch(PyException e){throw new PyException("TypeError","sequence item "+parts.size()+": expected a bytes-like object, "+typeName(value)+" found");}   // CPython replaces any error
+            parts.add(raw);total=Math.addExact(total,raw.length);}
         byte[] delimiter=sep.toByteArray();
         if(parts.size()>1)total=Math.addExact(total,Math.multiplyExact(delimiter.length,parts.size()-1));
         byte[] out=new byte[total];int pos=0;
@@ -2437,7 +2457,7 @@ public final class PyRuntime {
         for(int i=start;step>0?i<stop:i>stop;i+=step) if(i>=0&&i<size) vals.add((byte)seq.unsignedAt(i));
         byte[] raw=new byte[vals.size()];for(int i=0;i<vals.size();i++)raw[i]=vals.get(i);
         // a memoryview slice stays a (possibly strided) view of the same exporter
-        if(asView && seq instanceof PyMemoryView mv) return new PyMemoryView(mv.source,mv.start+start*mv.step,raw.length,mv.step*step);
+        if(asView && seq instanceof PyMemoryView mv) return new PyMemoryView(mv.source,mv.start+start*mv.step,raw.length,mv.step*step).derivedFrom(mv);
         if(seq instanceof PyByteArray) return new PyByteArray(raw);
         if(seq instanceof PyMemoryView) return new PyMemoryView(new PyBytes(raw));
         return new PyBytes(raw);
@@ -3257,6 +3277,7 @@ public final class PyRuntime {
         target.methods.remove(name);target.properties.remove(name);
         PyMethod method=methodFromDescriptor(value);
         if(method!=null)target.methods.put(name,method);
+        if(name.equals("__buffer__"))BufferProtocol.classChanged();   // after the change, so no stale answer is cached (C1 ticket 9)
     }
     static PyMethod methodFromDescriptor(Object value){
         String kind="instance";
@@ -3633,6 +3654,7 @@ public final class PyRuntime {
             case "super" -> name.equals("__new__") || name.equals("__init__") || name.equals("__get__");
             case "classmethod","staticmethod","property" -> name.equals("__init__");
             case "GenericAlias" -> name.equals("__new__") || name.equals("__init__");
+            case "memoryview" -> name.equals("__buffer__") || name.equals("__release_buffer__");   // PEP 688 (C1 ticket 9)
             default -> false;
         };
     }
@@ -4468,6 +4490,7 @@ public final class PyRuntime {
             throw new PyException("AttributeError", "'"+exc.typeName+"' object has no attribute '"+name+"'");
         }
         if(obj instanceof PyMemoryView view) {
+            if(view.released()) view.checkAttr(name);   // C1 ticket 9
             if(name.equals("readonly")) return view.readonly();
             switch(name) {
                 case "nbytes": return (long)view.byteSize();
@@ -4729,7 +4752,8 @@ public final class PyRuntime {
         if(obj instanceof PyClass cls){String name=(String)nameObj;
             if(cls.sealed) throw new PyException("TypeError","cannot set '"+name+"' attribute of immutable type '"+cls.displayModule()+"."+cls.name+"'");
             if(cls.metaclass==null && AnnotationSupport.deferred() && AnnotationSupport.isAnnotationName(name)){AnnotationSupport.classDelete(cls,name);return;}
-            if(!cls.attrs.containsKey(name))throw new PyException("AttributeError","attribute not found");cls.attrs.remove(name);cls.methods.remove(name);cls.properties.remove(name);return;}
+            if(!cls.attrs.containsKey(name))throw new PyException("AttributeError","attribute not found");cls.attrs.remove(name);cls.methods.remove(name);cls.properties.remove(name);
+            if(name.equals("__buffer__"))BufferProtocol.classChanged();return;}   // C1 ticket 9
         throw typeError("attribute deletion on unsupported object",obj);
     }
 

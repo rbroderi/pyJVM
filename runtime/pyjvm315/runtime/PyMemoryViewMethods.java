@@ -25,6 +25,7 @@ import java.util.Set;
 final class PyMemoryViewMethods {
     static Object call(Object obj, String name, Object[] args) {
         PyMemoryView view=(PyMemoryView)obj;
+        if(view.released()&&refusedWhenReleased(name))view.checkReleased();   // C1 ticket 9
         return switch(name) {
             case "tobytes" -> { requireArgs(name,args,0); yield new PyBytes(view.toByteArray()); }
             case "tolist" -> {
@@ -45,14 +46,28 @@ final class PyMemoryViewMethods {
                     default -> throw new PyException("ValueError","memoryview: destination format must be a native single character format prefixed with an optional '@'");};
                 if(view.length%size!=0)throw new PyException("TypeError","memoryview: length is not a multiple of itemsize");
                 if(!view.contiguous())throw new PyException("TypeError","memoryview: casts are restricted to C-contiguous views");
-                PyMemoryView out=new PyMemoryView(view.source,view.start,view.length);
+                PyMemoryView out=new PyMemoryView(view.source,view.start,view.length).derivedFrom(view);
                 out.fmt=f.charAt(0); out.itemsize=size; yield out;
             }
             case "__enter__" -> { requireArgs(name,args,0); yield view; }
-            case "__exit__" -> null;
-            case "release" -> { requireArgs(name,args,0); yield null; }
+            case "__exit__" -> { view.release(); yield null; }
+            case "release" -> { requireArgs(name,args,0); view.release(); yield null; }
+            case "__buffer__" -> BufferProtocol.exportSelf(view,args);
+            case "__release_buffer__" -> BufferProtocol.releaseSelf(view,args);
             case "hex" -> callMethod(new PyBytes(view.toByteArray()),"hex",args);
             default -> throw new PyException("AttributeError","'memoryview' object has no attribute '"+name+"'");
+        };
+    }
+
+    /**
+     * The methods CPython refuses on a released view (ValueError): those memoryview has on this lane, except release,
+     * __exit__ and __release_buffer__. Any other name stays the AttributeError (count and index arrive in 3.14).
+     */
+    private static boolean refusedWhenReleased(String name){
+        return switch(name){
+            case "tobytes","tolist","cast","toreadonly","hex","__enter__","__buffer__" -> true;
+            case "count","index" -> LangVersion.atLeast(3,14);
+            default -> false;
         };
     }
 }

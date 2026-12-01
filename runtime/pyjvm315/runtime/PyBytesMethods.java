@@ -25,7 +25,7 @@ import java.util.Set;
 final class PyBytesMethods {
     static Object call(Object obj, String name, Object[] args) {
         PyBytes bytes=(PyBytes)obj;
-        if(!name.equals("join")) args=NativeSubclass.unwrapArgs(args);
+        if(!name.equals("join")) args=BufferProtocol.unwrapBytesArgs(name,args);   // PEP 688 exporters stay themselves (C1 ticket 9)
         return switch(name) {
             case "decode" -> {
                 if(args.length>2) throw new PyException("TypeError","decode() takes at most 2 arguments");
@@ -46,7 +46,12 @@ final class PyBytesMethods {
             case "replace" -> binaryReplace(bytes,args);
             case "split" -> binarySplit(bytes,args);
             case "join" -> { requireArgs(name,args,1); yield binaryJoin(bytes,args[0]); }
-            case "translate" -> binaryTranslate(bytes,args);
+            case "translate" -> {   // CPython's bytes.translate reads a bytes-subclass table or delete by type, anything else through its buffer (measured 3.13-3.15, C1 ticket 9)
+                Object[] own=args;
+                for(int i=0;i<args.length;i++)if(args[i] instanceof PyInstance p&&p.payload instanceof PyBytes raw){if(own==args)own=args.clone();own[i]=raw;}
+                args=own;
+                yield binaryTranslate(bytes,args);
+            }
             case "strip" -> binaryStrip(bytes,args,0);
             case "lstrip" -> binaryStrip(bytes,args,-1);
             case "rstrip" -> binaryStrip(bytes,args,1);
@@ -55,6 +60,7 @@ final class PyBytesMethods {
             case "capitalize" -> { requireArgs(name,args,0); yield binaryCase(bytes,"capitalize"); }
             case "title" -> { requireArgs(name,args,0); yield binaryCase(bytes,"title"); }
             case "swapcase" -> { requireArgs(name,args,0); yield binaryCase(bytes,"swapcase"); }
+            case "__buffer__" -> BufferProtocol.exportSelf(bytes,args);   // PEP 688; bytes has no __release_buffer__ (C1 ticket 9)
             default -> BinaryMethods.call(bytes,name,args);
         };
     }

@@ -44,7 +44,8 @@ final class PyByteArray implements PyByteSequence {
             }
         };
     }
-    @Override public boolean equals(Object other){return other instanceof PyByteSequence seq && Arrays.equals(toByteArray(),seq.toByteArray());}
+    // a released memoryview equals only itself (C1 ticket 9)
+    @Override public boolean equals(Object other){return other instanceof PyByteSequence seq && !(seq instanceof PyMemoryView v && v.released()) && Arrays.equals(toByteArray(),seq.toByteArray());}
     @Override public int hashCode(){return Arrays.hashCode(toByteArray());}
     @Override public String toString(){return "bytearray("+bytesRepr(toByteArray())+")";}
 }

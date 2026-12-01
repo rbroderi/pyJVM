@@ -63,6 +63,7 @@ final class IntMethods {
         byte[] data;
         if (args[0] instanceof PyBytes b) data = b.data;
         else if (args[0] instanceof PyByteArray ba) data = ba.toByteArray();
+        else if (BufferProtocol.exports(args[0]) && (LangVersion.atLeast(3, 15) || !(((PyInstance) args[0]).payload instanceof PyBytes))) data = LangVersion.atLeast(3, 15) ? BufferProtocol.copy(args[0], BufferProtocol.SIMPLE, true) : BufferProtocol.copy(args[0], BufferProtocol.FULL_RO, false);   // PEP 688, flags measured (C1 ticket 9)
         else {
             java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
             for (Object item : iterable(args[0])) {

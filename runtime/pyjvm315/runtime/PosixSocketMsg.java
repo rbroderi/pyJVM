@@ -194,7 +194,8 @@ final class PosixSocketMsg {
      * {@code slot_bf_getbuffer}: {@code __buffer__(flags)} must return a memoryview, which stands in for the object; on
      * {@link #close} each object's {@code __release_buffer__(view)}, when its class defines one, is called in order, and
      * an exception from it goes to {@code sys.unraisablehook} with CPython's text
-     * "Exception ignored in __release_buffer__ of NAME" and object None (measured on 3.13-3.15).
+     * "Exception ignored in __release_buffer__ of NAME" and object None (measured on 3.13-3.15). The acquire and release
+     * rules are {@link BufferProtocol}'s (C1 ticket 9); the error rules of the {@code w*} arguments stay here.
      */
     private static final class Views implements AutoCloseable {
         private final List<Object[]> held = new ArrayList<>();
@@ -226,24 +227,12 @@ final class PosixSocketMsg {
         }
 
         private static Object export(Object o, long flags) {
-            if (!(o instanceof PyInstance p) || p.cls.lookupMethod("__buffer__") == null) return null;
-            Object mv = PyRuntime.callMethod(o, "__buffer__", new Object[]{flags});
-            if (!(mv instanceof PyMemoryView)) throw new PyException("TypeError", LangVersion.atLeast(3, 15)
-                ? p.cls.name + ".__buffer__() must return a memoryview, not " + PyRuntime.typeName(mv)
-                : "__buffer__ returned non-memoryview object");
-            return mv;
+            return BufferProtocol.acquire(o, flags);
         }
 
         @Override
         public void close() {
-            for (Object[] h : held) {
-                if (!(h[0] instanceof PyInstance p) || p.cls.lookupMethod("__release_buffer__") == null) continue;
-                try {
-                    PyRuntime.callMethod(h[0], "__release_buffer__", new Object[]{h[1]});
-                } catch (PyException e) {
-                    WeakrefDelivery.unraisable("Exception ignored in __release_buffer__ of " + p.cls.name, null, e);
-                }
-            }
+            for (Object[] h : held) BufferProtocol.release(h[0], (PyMemoryView) h[1]);
         }
     }
 

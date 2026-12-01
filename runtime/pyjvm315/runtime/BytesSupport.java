@@ -51,15 +51,31 @@ final class BytesSupport {
             || c.lookupMethod("__index__") != null || c.lookupAttr("__index__") != MISSING;
     }
 
-    /** {@code bytes + b} / {@code bytearray + b} when {@code b} is not a plain byte sequence: arrays append, anything else is a TypeError. */
+    /**
+     * {@code bytes + b} / {@code bytearray + b} when {@code b} is not a plain byte sequence: arrays and PEP 688 exporters
+     * append, anything else is a TypeError. As CPython's bytes_concat, any error while getting {@code b}'s buffer (from
+     * its {@code __buffer__} too) becomes "can't concat T to bytes" (measured on 3.13-3.15, C1 ticket 9).
+     */
     static Object concatBuffer(Object a, Object b) {
         Object raw = NativeSubclass.unwrap(b);
-        PyByteSequence seq = raw instanceof PyByteSequence s ? s : ArrayModule.asArray(raw);
-        if (seq == null)
+        // PEP 688 first; a released memoryview is no buffer (C1 ticket 9)
+        PyByteSequence seq = BufferProtocol.exports(b) || raw instanceof PyMemoryView v && v.released() ? null : raw instanceof PyByteSequence s ? s : ArrayModule.asArray(raw);
+        byte[] y = seq != null ? seq.toByteArray() : exportedBytes(b);
+        if (y == null)
             throw new PyException("TypeError", "can't concat " + typeName(b) + " to " + (a instanceof PyByteArray ? "bytearray" : "bytes"));
-        byte[] x = ((PyByteSequence) a).toByteArray(), y = seq.toByteArray(), out = new byte[x.length + y.length];
+        byte[] x = ((PyByteSequence) a).toByteArray(), out = new byte[x.length + y.length];
         System.arraycopy(x, 0, out, 0, x.length);
         System.arraycopy(y, 0, out, x.length, y.length);
         return a instanceof PyByteArray ? new PyByteArray(out) : new PyBytes(out);
+    }
+
+    /** {@code b}'s exported buffer (PyBUF_SIMPLE), or null when it has none or getting it failed (CPython clears that error). */
+    private static byte[] exportedBytes(Object b) {
+        if (!BufferProtocol.exports(b)) return null;
+        try {
+            return BufferProtocol.copy(b, BufferProtocol.SIMPLE, true);
+        } catch (PyException e) {
+            return null;
+        }
     }
 }

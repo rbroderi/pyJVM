@@ -229,6 +229,8 @@ final class NativeSubclass {
         if (!haveObj) return "";
         if (encoding == null && errors == null) return str_(obj);
         Object raw = unwrap(obj);
+        // PEP 688 (C1 ticket 9): a bytes subclass is read as bytes; any other exporter through __buffer__, any error from it replaced
+        if (!(raw instanceof PyBytes)) { byte[] ex = BufferProtocol.copyOr(obj, "decoding to str: need a bytes-like object, ", " found"); if (ex != null) raw = new PyBytes(ex); }
         if (!(raw instanceof PyByteSequence seq)) throw new PyException("TypeError", "decoding to str: need a bytes-like object, " + typeName(obj) + " found");
         String enc = encoding == null ? "utf-8" : (String) unwrap(encoding);
         return Codecs.decode(seq.toByteArray(), enc, errors == null ? "strict" : (String) unwrap(errors));
@@ -383,6 +385,8 @@ final class NativeSubclass {
     static Object binary(String name, Object a, Object b) {
         if (!hasPayload(a) && !hasPayload(b)) return NOT_IMPLEMENTED;
         Object x = unwrap(a), y = unwrap(b);
+        if ((x instanceof PyBytes || x instanceof PyByteArray) && BufferProtocol.exports(b) && name.equals("__add__"))
+            return BytesSupport.concatBuffer(x, b);   // PEP 688: b's __buffer__, not its payload (C1 ticket 9)
         if (x instanceof PyInstance || y instanceof PyInstance) return NOT_IMPLEMENTED;
         return switch (name) {
             case "__add__" -> add(x, y);

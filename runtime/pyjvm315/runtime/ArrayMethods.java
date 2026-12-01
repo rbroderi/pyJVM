@@ -42,7 +42,16 @@ final class ArrayMethods {
         method(cls, c, "__deepcopy__", "deepcopy", "self,memo");
         method(cls, c, "__sizeof__", "sizeof", "self");
         method(cls, c, "__reduce_ex__", "reduceEx", "self,protocol");
+        method(cls, c, "__buffer__", "buffer", "self,flags", defaults("flags", NONE));   // PEP 688 (C1 ticket 9)
+        method(cls, c, "__release_buffer__", "releaseBuffer", "self,view", defaults("view", NONE));
     }
+
+    /** The slot wrappers' own argument check (BufferProtocol) sees a missing argument as zero arguments. */
+    private static Object[] one(Object x) { return x == NONE ? new Object[0] : new Object[]{x}; }
+
+    public static Object buffer(Object self, Object flags) { return BufferProtocol.exportSelf(self, one(flags)); }
+
+    public static Object releaseBuffer(Object self, Object view) { return BufferProtocol.releaseSelf(self, one(view)); }
 
     // ---- element-level --------------------------------------------------------------------------------------
 
