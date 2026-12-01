@@ -1160,3 +1160,52 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 3. All of these are fixed.
 
 **Open (plan section 7):** `co_freevars` misses variables that only pass through; `del code.co_flags` raises TypeError; other `replace` keywords are unsupported; `isinstance(bound_method, types.MethodType)` is False.
+
+
+### 2026-12-01 C1 ticket 20 merged (f6f0430): six POSIX path functions on libc
+
+**What changed:**
+- `os.chmod`, `access`, `link`, `symlink`, `readlink` and `utime` now use libc on POSIX: `fchmodat`, `faccessat`, `linkat`, `symlink`, `readlink` and `utimensat`. `PosixOsPaths` installs them. The Java versions in `PosixFiles` stay for Windows, unchanged.
+- **Argument handling:**
+  - Arguments bind as Argument Clinic does.
+  - Paths use surrogateescape and the emulated cwd.
+  - `__fspath__` is called once per argument.
+  - `filename` and `filename2` keep CPython's types.
+- **Per-function behaviour:**
+  - `symlink` passes its target verbatim, never joined to the cwd.
+  - `readlink` grows its buffer from 1024 bytes to 64 MB, so it cannot truncate.
+  - `utime` passes nanosecond timespecs. It floors floats, needs an exact tuple, and honours an int subclass's `__divmod__`. Its TypeError texts follow each lane.
+  - `link` follows symlinks by default from 3.14 on.
+  - `access` uses the real ids, or the effective ids with `effective_ids=True`, and never raises for a failing check.
+  - `chmod(follow_symlinks=False)` on Linux raises CPython's NotImplementedError.
+  - `follow_symlinks` and `effective_ids` are honoured.
+- **Not supported:**
+  - A `dir_fd` other than None raises NotImplementedError.
+  - An int path given to `chmod` or `utime` keeps the old TypeError.
+- The measurement is in `work/c1/measure/paths2-31x.txt`, made with `paths2_probe.py` on three lanes.
+
+**Incident:** during the failing-before runs, the old Java implementation resolved `""` and `dir_fd`-relative names against the working directory.
+- The case's `os.chmod("", 0o600)` set `~/pyjvm-c1-B/tests/conformance` to 0600. With the owner's approval, the lead restored it to 755 and reset the clone.
+- The first version of the probe changed the mode and times of its own folder, `E:\pyjvm-work\c1\t20`, and created a stray symlink `s14` there through a `dir_fd` row. The lead deleted `s14`.
+- The case, the probe and the pytests now `chdir` into their own mkdtemp before any relative row, and pass no `""` to any function that writes.
+- Lesson for later tickets: under the old implementation, never pass `""` or a `dir_fd`-relative name to a path function.
+
+**Tests:**
+- Before the change, the new rows failed on 3.15 with `TypeError: Malformed input ...` at the surrogate symlink target. The old Java differed from CPython on almost every measured row.
+- After, on c1 with T8:
+  - the `os_surrogate_paths` ticket-20 section passes on Linux 3.13-3.15 and prints `nt` on Windows;
+  - `tests/test_posix_paths.py`: 7 passed, including a 2000-round descriptor count and shutil, tempfile and pathlib on a temp tree;
+  - K-min: core 168 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0 over;
+  - every `os_*` and `io_*` case plus S-min on three lanes passes. The exception is `socket_posix_names`, which fails on the baseline's `gai idna` row;
+  - S-min pytest: 97 passed;
+  - W-min: 15 of 15, exit 0;
+  - no passes lost against the base lists.
+
+**Review:**
+1. A fresh Opus review gave "accept after fixes". The probe was unsafe under the old implementation. `chmod` with `follow_symlinks=False` raised the wrong exception. `utime` accepted tuple subclasses. There were nits about `__fspath__` and `__divmod__`.
+2. A delta re-review accepted the fixes. It checked every row that writes, under both implementations.
+
+**Open (plan section 7):**
+- A `__divmod__` returning NotImplemented is not handled.
+- `dir_fd` is unsupported.
+- The `os.supports_*` sets are empty.
