@@ -569,6 +569,16 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
         - **`codecs.decode` of a buffer.** `codecs.decode(Buf(), 'ascii')` raises in pyJVM; CPython returns the decoded text.
         - **Subclassing memoryview.** `class X(memoryview)` raises "class base must be a class (got builtin type memoryview)" in pyJVM; CPython's text is "type 'memoryview' is not an acceptable base type".
         - **`getattr(memoryview instance, '__buffer__')`** is unsupported (getattr tail).
+        - **Join releases item by item.** CPython's join takes every buffer before releasing any; pyJVM copies and releases one item at a time.
+        - **Subclass `obj` and partition.** `memoryview(S(b'ab')).obj` is `bytes`, where CPython gives a `_buffer_wrapper`. CPython's `partition` also returns a `_buffer_wrapper`, which is a CPython quirk; no case should use that row.
+        - **`bytearray +=` on its own buffer.** `bytearray += X()`, where `__buffer__` returns `memoryview(target)`, gives `bytearray(b'abab')`. CPython raises `BufferError: Existing exports...`.
+        - **Concurrent release.** If `derivedFrom` races with a concurrent `release()`, the buffer can be given back twice. This needs threads.
+        - **Older bytes-subclass gaps** (they predate T9):
+          - `B(b'zz') in b'azzb'` with a plain bytes subclass raises TypeError.
+          - An exporter inside a `startswith` tuple raises TypeError.
+          - `bytes.fromhex(SB)` gives the wrong error, and `b'a'.decode(SB)` shows a Java ClassCastException text.
+          - The `translate` delete argument, self-concatenation, `bytearray.decode`/`==` and `array(..., SB)` read the payload where CPython reads the buffer.
+        - **Metaclass `__setattr__` is never called** when setting a class attribute (T13). Assigning `__bases__` is unsupported.
       - **A nested lambda's free variable resolves to a global (T9 review, compiler; serious).**
         - Inside `lambda o: (lambda s: (s, o))(1)`, the inner `o` resolves to a module global `o` instead of the outer lambda's parameter.
         - Called while a module-level `for o in ...` loop is running, it returns `(1, <global o>)`. CPython returns `(1, 5)`.
