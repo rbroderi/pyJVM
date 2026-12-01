@@ -1301,3 +1301,31 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - BytesIO passes flags 0, where CPython passes 8.
 - Older bytes-subclass gaps remain.
 - Nested-lambda compiler bug: a free variable resolves to a global.
+
+
+### 2026-12-01 C1 checkpoint C-C passed (c1 at 4dab6ad)
+
+**What ran:** a full gate run (C-full) on Linux and Windows, after waves A-C (tickets 1-9 and 20). Every step took the exclusive run lock and ran under its own timeout; nothing hung. The cases were compared one by one, by name, with `work/c1/baseline.md`.
+
+**Results:**
+- **Linux:**
+  - pytest: 243 passed, 3 skipped.
+  - methodsize: 0 over 8000 bytes.
+  - Conformance: 437 / 423 / 414 passed on 3.15 / 3.14 / 3.13.
+  - Strict lane: 808 PASS.
+- **Windows:**
+  - pytest: 138 passed, 111 skipped.
+  - methodsize: 0 over 8000 bytes.
+  - Conformance: 440 / 425 / 416 passed, 0 failed.
+
+**Against the baseline:**
+- No case that passed at the baseline fails or is missing.
+- The failing sets equal the baseline's.
+- All 14 new C1 cases pass on three lanes on both systems. The two POSIX-only cases print `nt` on Windows.
+- The 7 extra Linux tests and 7 extra Windows skips are T20's new `tests/test_posix_paths.py`.
+- **Windows:** no baseline case changed result or output, and no `Windows*` file changed. The portable fixes reach Windows only through the new cases.
+
+**Report:** `work/c1/checkpoint_cc.md`.
+**Scripts:** `E:\pyjvm-work\c1\cc\` (`lfull.sh`, `gate_step.sh`, `wfull.ps1`, and `compare.py`, which compares with the baseline by name and counts the directory cases separately).
+
+**Next:** wave D (T10, T11, T12).
