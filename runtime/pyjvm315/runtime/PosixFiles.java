@@ -107,7 +107,11 @@ final class PosixFiles {
         methodVar(scandirClass, PosixFiles.class, "__exit__", "sdExit", "self", "args");
         method(scandirClass, PosixFiles.class, "close", "sdClose", "self");
         finish(scandirClass);
-        if (IoFd.KERNEL) { PosixOsFds.install(m); PosixOsPaths.install(m); }
+        if (IoFd.KERNEL) {
+            PosixOsFds.install(m); PosixOsPaths.install(m); PosixOsSys.install(m);
+            @SuppressWarnings("unchecked") List<Object> have = (List<Object>) m.attrs.get("_have_functions");
+            have.add("HAVE_MKFIFOAT");     // os.mkfifo in os.supports_dir_fd
+        }
     }
 
     // ---- file descriptors (the table lives in IoFd) ------------------------------------------------

@@ -196,3 +196,77 @@ def test_trees_with_surrogate_names(jvm_kit, tmp_path):
         r"('r\udce9/a\udcff/b\udcfe', [], ['f\udce1.txt'])]" "\n"
         "1\n0\nFalse []\nFalse\n"
     )
+
+
+# C1 ticket 3: os.uname and os.mkfifo. Nothing host-specific is printed; the FIFO is opened non-blocking, read end first,
+# and closed in a finally; every file is in the script's own mkdtemp directory.
+UNAME_THREADS = '''
+import os, platform, threading
+
+FIELDS = ("sysname", "nodename", "release", "version", "machine")
+first = os.uname()
+errors = []
+
+def work():
+    try:
+        for i in range(200):
+            u = os.uname()
+            if u != first or u.machine != "x86_64" or len(u) != 5:
+                errors.append("different")
+    except BaseException as e:
+        errors.append(type(e).__name__)
+
+ts = [threading.Thread(target=work) for _ in range(8)]
+for t in ts:
+    t.start()
+for t in ts:
+    t.join(120)
+print(errors, any(t.is_alive() for t in ts))
+p = platform.uname()
+print([a == b for a, b in zip(tuple(p)[:5], tuple(first))])
+print(platform.system(), platform.machine() == first.machine, platform.release() == first.release)
+'''
+
+
+def test_uname_threads_and_platform(jvm_kit, tmp_path):
+    proc = _run(jvm_kit, UNAME_THREADS, tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout == "[] False\n[True, True, True, True, True]\nLinux True True\n"
+
+
+FIFO = '''
+import os, shutil, stat, tempfile
+
+tmp = tempfile.mkdtemp(prefix="pyjvm_c1t3_fifo_")
+try:
+    p = os.path.join(tmp, "q")
+    os.mkfifo(p, 0o600)
+    print(stat.S_ISFIFO(os.stat(p).st_mode))
+    r = w = None
+    try:
+        r = os.open(p, os.O_RDONLY | os.O_NONBLOCK)
+        w = os.open(p, os.O_WRONLY | os.O_NONBLOCK)
+        total = b""
+        for i in range(50):
+            os.write(w, b"hi%d;" % i)
+            total += os.read(r, 100)
+        print(total == b"".join(b"hi%d;" % i for i in range(50)))
+    finally:
+        for fd in (w, r):
+            if fd is not None:
+                os.close(fd)
+    for i in range(300):
+        q = os.path.join(tmp, "n%d" % i)
+        os.mkfifo(q)
+        os.unlink(q)
+    print(len([n for n in os.listdir(tmp)]))
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+print(os.path.exists(tmp))
+'''
+
+
+def test_mkfifo_round_trip(jvm_kit, tmp_path):
+    proc = _run(jvm_kit, FIFO, tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout == "True\nTrue\n1\nFalse\n"

@@ -56,6 +56,58 @@ final class PosixOsPaths {
         fn(m, "replace", (a, k) -> rename("replace", a, k));
         fn(m, "listdir", (a, k) -> listdir(a, k));
         fn(m, "scandir", (a, k) -> scandir(a, k));
+        fn(m, "mkfifo", (a, k) -> mkfifo(a, k));
+    }
+
+    // ---- mkfifo -------------------------------------------------------------------------------------------------
+
+    /** CPython's {@code dir_fd_converter}: an int or an object with {@code __index__}, within the range of a C int. */
+    private static int dirFdArg(Object o) {
+        java.math.BigInteger b;
+        try { b = BuiltinsExtra.rangeIndex(o); }
+        catch (PyException e) {
+            if (e.typeName.equals("TypeError")) throw new PyException("TypeError", "argument should be integer or None, not " + PyRuntime.typeName(o));
+            throw e;
+        }
+        if (b.bitLength() > 31) throw new PyException("OverflowError", b.signum() > 0 ? "fd is greater than maximum" : "fd is less than minimum");
+        return b.intValue();
+    }
+
+    private static final String[] MKFIFO_NAMES = {"path", "mode", "dir_fd"};
+    private static final MethodHandle MKFIFOAT = PosixNative.fn("mkfifoat", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT));
+
+    /**
+     * {@code mkfifo(path, mode=0o666, *, dir_fd=None)} on libc {@code mkfifoat}. With {@code dir_fd=None} the call uses
+     * {@code AT_FDCWD} and the emulated working directory; an integer {@code dir_fd} is passed through and the path is not
+     * joined to the emulated directory. The errors carry no filename (as CPython's).
+     */
+    private static Object mkfifo(List<Object> a, Map<Object, Object> k) {
+        Object[] v = bind("mkfifo", a, k, MKFIFO_NAMES, 2, 1);
+        pathArg("mkfifo", "path", v[0]);
+        // CPython converts the arguments in order: path (with its NUL check), mode, dir_fd
+        String path = checked(PosixModule.pathString(v[0]));
+        if (path.indexOf('\0') >= 0) throw new PyException("ValueError", "mkfifo: embedded null character in path");
+        int mode = v[1] == ABSENT ? 0666 : PosixFds.cfd(PosixFiles.fd(v[1]));
+        int dirFd = PosixFds.AT_FDCWD;
+        boolean viaDirFd = false;
+        if (v[2] != null && v[2] != ABSENT) { dirFd = dirFdArg(v[2]); viaDirFd = true; }
+        IoUtil.syncAll();
+        PosixNative.Tl t = PosixNative.tl();
+        try (Arena ar = Arena.ofConfined()) {
+            MemorySegment p;
+            if (viaDirFd) {
+                byte[] b = Codecs.encode(path, "utf-8", "surrogateescape");
+                p = ar.allocate(b.length + 1L);
+                MemorySegment.copy(b, 0, p, JAVA_BYTE, 0, b.length);
+            } else p = PosixFds.pathBytes(ar, "mkfifo", path);
+            while (true) {
+                int r = (int) MKFIFOAT.invokeExact(t.cs, dirFd, p, mode);
+                if (r == 0) return null;
+                int e = PosixNative.errno(t.cs);
+                if (e != EINTR) throw PosixNative.osError(e, null);
+                SignalModule.dispatchPending();
+            }
+        } catch (Throwable x) { throw PosixNative.rethrow(x); }
     }
 
     // ---- arguments ----------------------------------------------------------------------------------------
