@@ -3584,18 +3584,22 @@ public final class PyRuntime {
         if(NativeSubclass.isKind(type) && NativeSubclassMethods.hasMember(type,name))return true;
         if(type.equals("float") && name.equals("__getformat__"))return true;
         if(type.equals("set") || type.equals("frozenset"))return setMethodKnown(name,type.equals("frozenset"));
-        if(name.equals("__round__") && Set.of("int","bool","float").contains(type))return true;
-        if(name.equals("__dir__") && type.equals("object"))return true;
+        if(name.equals("__round__") && (type.equals("int") || type.equals("bool") || type.equals("float")))return true;
         if(name.equals("__reduce_ex__") || name.equals("__reduce__"))return true;
         if(name.equals("__init__") && type.equals("code"))return true;
         if(name.equals("__get__") && type.equals("function"))return true;
-        if(exceptionIsSubclass(type,"BaseException") && (name.equals("__init__") || name.equals("__new__")))return true;
-        if(name.equals("__format__") && Set.of("object","str","int","bool","float").contains(type))return true;
+        if((name.equals("__init__") || name.equals("__new__")) && exceptionIsSubclass(type,"BaseException"))return true;
+        // the exception types that define their own __str__/__repr__ (CPython: BaseException, KeyError, OSError); HE.__str__ is BaseException.__str__
+        if(name.equals("__str__") && (type.equals("BaseException") || type.equals("KeyError") || type.equals("OSError") || type.equals("BaseExceptionGroup")
+            || type.equals("UnicodeEncodeError") || type.equals("UnicodeDecodeError") || type.equals("UnicodeTranslateError")
+            || type.equals("SyntaxError") || type.equals("ImportError")))return true;
+        if(name.equals("__repr__") && type.equals("BaseException"))return true;
+        if(name.equals("__format__") && (type.equals("str") || type.equals("int") || type.equals("bool") || type.equals("float")))return true;
         return switch(type){
             case "str" -> name.equals("__mod__") || name.equals("maketrans");
-            case "object" -> Set.of("__new__","__init__","__init_subclass__","__setattr__","__delattr__","__getattribute__","__eq__","__ne__","__repr__","__str__","__hash__","__reduce_ex__","__reduce__").contains(name);
-            case "type" -> Set.of("__new__","__init__","__call__","__setattr__","__delattr__").contains(name);
-            case "super" -> Set.of("__new__","__init__","__get__").contains(name);
+            case "object" -> OBJECT_SLOT_NAMES.contains(name);
+            case "type" -> TYPE_SLOT_NAMES.contains(name);
+            case "super" -> name.equals("__new__") || name.equals("__init__") || name.equals("__get__");
             case "classmethod","staticmethod","property" -> name.equals("__init__");
             case "GenericAlias" -> name.equals("__new__") || name.equals("__init__");
             default -> false;
@@ -3605,6 +3609,142 @@ public final class PyRuntime {
     static final Set<String> OBJECT_INSTANCE_METHODS = Set.of("__init__", "__repr__", "__str__", "__hash__", "__reduce__", "__reduce_ex__",
         "__sizeof__", "__dir__", "__getattribute__", "__setattr__", "__delattr__", "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__",
         "__format__", "__getstate__");
+    /** The slots of {@code object} (CPython 3.6 of the C1 plan); __getstate__ comes with ticket 10. */
+    private static final Set<String> OBJECT_SLOT_NAMES = Set.of("__new__", "__init__", "__init_subclass__", "__subclasshook__", "__setattr__",
+        "__delattr__", "__getattribute__", "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__", "__repr__", "__str__", "__hash__",
+        "__sizeof__", "__dir__", "__format__", "__reduce_ex__", "__reduce__");
+    private static final Set<String> TYPE_SLOT_NAMES = Set.of("__new__", "__init__", "__call__", "__setattr__", "__delattr__");
+
+    /**
+     * A class's inherited builtin slot (C1 ticket 8): the first builtin type in the class's MRO that has {@code name} answers with
+     * {@code getattr(B, name)} (interned). Called only where an AttributeError or the metaclass came next; dunder names only; no allocation.
+     * __reduce__, __reduce_ex__ and __getstate__ are left to ticket 10.
+     */
+    static Object classMiss(PyClass cls,String name){
+        if(!name.startsWith("__") || name.equals("__reduce__") || name.equals("__reduce_ex__") || name.equals("__getstate__"))return MISSING;
+        boolean hash=name.equals("__hash__");
+        List<Object> full=cls.fullMro;
+        if(full!=null){
+            for(int i=0;i<full.size();i++)if(full.get(i) instanceof PyBuiltinType bt){
+                if(hash && unhashableBuiltin(bt.name))return null;   // list.__hash__ is None
+                if(builtinHasMethod(bt.name,name))return getattr(bt,name);
+            }
+            return MISSING;
+        }
+        String builtin=null;
+        List<PyClass> mro=cls.mro;
+        for(int i=0;i<mro.size();i++)if(mro.get(i).builtinBaseName!=null){builtin=mro.get(i).builtinBaseName;break;}
+        if(builtin!=null){   // the same builtin chain as typeMro
+            if(hash && unhashableBuiltin(builtin))return null;
+            if(builtinHasMethod(builtin,name))return getattr(builtinType(builtin),name);
+            if(builtin.equals("ExceptionGroup") && builtinHasMethod("BaseExceptionGroup",name))return getattr(builtinType("BaseExceptionGroup"),name);
+            if(builtin.equals("bool") && builtinHasMethod("int",name))return getattr(builtinType("int"),name);
+            for(String parent=EXCEPTION_PARENTS.get(builtin);parent!=null;parent=EXCEPTION_PARENTS.get(parent))
+                if(builtinHasMethod(parent,name))return getattr(builtinType(parent),name);
+        }
+        return OBJECT_SLOT_NAMES.contains(name)?getattr(builtinType("object"),name):MISSING;
+    }
+    /** The builtin types whose __hash__ is None. */
+    private static boolean unhashableBuiltin(String type){
+        return type.equals("list") || type.equals("dict") || type.equals("set") || type.equals("bytearray");
+    }
+    /**
+     * An instance's inherited builtin slot (C1 ticket 8), found by normal lookup before {@code __getattr__}: classMiss's answer, bound to the
+     * instance; __new__ (static), __init_subclass__ and __subclasshook__ (class methods of object) stay unbound.
+     */
+    static Object instanceMiss(PyInstance instance,String name){
+        Object slot=classMiss(instance.cls,name);
+        if(slot==MISSING || slot==null || name.equals("__new__") || name.equals("__init_subclass__") || name.equals("__subclasshook__"))return slot;
+        return new BoundCallable(slot,instance);
+    }
+    /**
+     * object's rich comparisons called as methods (C1 ticket 8): __eq__ is identity or NotImplemented; __ne__ negates the result of the
+     * type's __eq__ and keeps NotImplemented; __lt__, __le__, __gt__, __ge__ are NotImplemented. MISSING for any other name.
+     */
+    static Object objectCompare(String name,Object[] args){
+        boolean isEq=name.equals("__eq__"),isNe=name.equals("__ne__");
+        if(!isEq && !isNe && !name.equals("__lt__") && !name.equals("__le__") && !name.equals("__gt__") && !name.equals("__ge__"))return MISSING;
+        if(args.length!=2)throw new PyException("TypeError","expected 1 argument, got "+Math.max(0,args.length-1));
+        if(isEq)return args[0]==args[1]?(Object)Boolean.TRUE:NOT_IMPLEMENTED;
+        if(!isNe)return NOT_IMPLEMENTED;
+        Object r=args[0] instanceof PyInstance self
+            ?callFunction(getattr(self.cls,"__eq__"),new ArrayList<>(Arrays.asList(args[0],args[1])),new LinkedHashMap<>())
+            :eq(args[0],args[1]);
+        return r==NOT_IMPLEMENTED?r:(Object)Boolean.valueOf(!truth(r));
+    }
+    /**
+     * A class's {@code __dict__} (C1 ticket 8): a dict snapshot of its attributes and methods with {@code __module__} and {@code __doc__}
+     * (None when the class has none) and without {@code __qualname__}, as CPython's type_new leaves it. Not a mappingproxy (plan section 7).
+     */
+    static LinkedHashMap<Object,Object> classDictView(PyClass cls){
+        LinkedHashMap<Object,Object> out=new LinkedHashMap<>();
+        out.putAll(cls.attrs);
+        for(var entry:cls.methods.entrySet())out.putIfAbsent(entry.getKey(),entry.getValue().function);
+        out.put("__module__",cls.moduleName);
+        out.remove("__qualname__");
+        // a class-body __name__ stays (CPython keeps it); `C.__name__ = x` also lands in attrs until ticket 19, which tells the two apart
+        out.putIfAbsent("__doc__",null);
+        return out;
+    }
+    /** The TypeError of `Exception.__init__(x)` for a non-exception x; it names the builtin whose own __init__ this is (3.14+: PyClass.excOwnsInit). */
+    static PyException exceptionInitError(PyBuiltinType builtin,Object[] args){
+        String owner=builtin.name;
+        while(!PyClass.excOwnsInit(owner) && EXCEPTION_PARENTS.get(owner)!=null)owner=EXCEPTION_PARENTS.get(owner);
+        if(args.length==0)return new PyException("TypeError","descriptor '__init__' of '"+owner+"' object needs an argument");
+        return new PyException("TypeError","descriptor '__init__' requires a '"+owner+"' object but received a '"+typeName(args[0])+"'");
+    }
+    /** Exception.__str__ / KeyError.__str__ / OSError.__str__ / BaseException.__repr__ called through the type (`HE.__str__(e)`). */
+    static Object exceptionSlotCall(PyBuiltinType builtin,String name,Object[] args){
+        String owner=builtin.name.equals("ExceptionGroup") && name.equals("__str__")?"BaseExceptionGroup":builtin.name;   // the type whose own __str__/__repr__ this is
+        while(!builtinHasMethod(owner,name) && EXCEPTION_PARENTS.get(owner)!=null)owner=EXCEPTION_PARENTS.get(owner);
+        if(args.length==0)throw new PyException("TypeError","descriptor '"+name+"' of '"+owner+"' object needs an argument");
+        Object self=args[0];
+        if(!truth(isInstance(self,builtinType(owner))))
+            throw new PyException("TypeError","descriptor '"+name+"' requires a '"+owner+"' object but received a '"+typeName(self)+"'");
+        if(args.length!=1)throw new PyException("TypeError","expected 0 arguments, got "+(args.length-1));
+        if(!(self instanceof PyInstance inst) || inst.cls.exceptionBase==null)return name.equals("__str__")?pyStr(self):pyRepr(self);   // a native exception value
+        PyTuple a=inst.fields.get("args") instanceof PyTuple t?t:new PyTuple();
+        if(name.equals("__repr__"))return inst.cls.name+(a.items.size()==1?"("+pyRepr(a.items.get(0))+")":pyRepr(a));
+        Map<String,Object> f=inst.fields;
+        switch(owner){
+            case "BaseException","KeyError" -> {}
+            case "OSError" -> {String os=BuiltinsExtra.osErrorStrFrom(f);if(os!=null)return os;}
+            case "ImportError" -> {if(f.get("msg") instanceof String msg)return msg;}
+            case "BaseExceptionGroup" -> {
+                if(ExceptionGroupSupport.isGroup(inst)){
+                    int n=ExceptionGroupSupport.groupExceptions(inst).items.size();
+                    return pyStr(ExceptionGroupSupport.groupMessage(inst))+" ("+n+" sub-exception"+(n==1?"":"s")+")";
+                }
+            }
+            case "UnicodeEncodeError","UnicodeDecodeError","UnicodeTranslateError" -> {return unicodeErrorStr(owner,f,a);}
+            case "SyntaxError" -> {
+                Object msg=f.containsKey("msg")?f.get("msg"):a.items.isEmpty()?null:a.items.get(0);
+                Object file=null,line=null;
+                if(a.items.size()==2 && a.items.get(1) instanceof PyTuple info && info.items.size()>=2){file=info.items.get(0);line=info.items.get(1);}
+                if(f.containsKey("filename"))file=f.get("filename");
+                if(f.containsKey("lineno"))line=f.get("lineno");
+                return new SyntaxInfo(file instanceof String s?s:null,line instanceof Long l?l:0L,0,null).describe(pyStr(msg));
+            }
+            default -> throw new PyException("SystemError","exceptionSlotCall: "+owner+"."+name+" is not implemented");
+        }
+        if(a.items.isEmpty())return "";
+        if(a.items.size()==1)return owner.equals("KeyError")?pyRepr(a.items.get(0)):pyStr(a.items.get(0));
+        return pyRepr(a);
+    }
+    /** UnicodeEncodeError / UnicodeDecodeError / UnicodeTranslateError.__str__ of a subclass instance: its attributes, from args unless set. */
+    private static String unicodeErrorStr(String owner,Map<String,Object> f,PyTuple a){
+        boolean translate=owner.equals("UnicodeTranslateError"),decode=owner.equals("UnicodeDecodeError");
+        int o=translate?0:1;
+        if(a.items.size()!=o+4)return "";
+        LinkedHashMap<String,Object> m=new LinkedHashMap<>();
+        if(!translate)m.put("encoding",a.items.get(0));
+        m.put("object",a.items.get(o));m.put("start",a.items.get(o+1));m.put("end",a.items.get(o+2));m.put("reason",a.items.get(o+3));
+        for(String key:m.keySet().toArray(new String[0]))if(f.containsKey(key))m.put(key,f.get(key));
+        Object obj=m.get("object");
+        if(!(m.get("start") instanceof Long) || !(m.get("end") instanceof Long) || (decode?!(obj instanceof PyByteSequence):!(obj instanceof String)))return "";
+        m.put(CodecErrors.KIND,decode?"decode":translate?"translate":"encode");
+        return CodecErrors.describe(m);
+    }
 
     static Object superAttribute(PySuper sup,String name) {
         if(sup.owner==null)return MISSING;
@@ -3836,17 +3976,15 @@ public final class PyRuntime {
             alias.fields.put("__parameters__",new PyTuple());
             return alias;
         }
-        if(builtin.name.equals("object") && (name.equals("__eq__") || name.equals("__ne__"))){
-            requireArgs(name,args,2);
-            if(name.equals("__eq__"))return args[0]==args[1]?(Object)Boolean.TRUE:NOT_IMPLEMENTED;
-            Object r=eq(args[0],args[1]);
-            return r==NOT_IMPLEMENTED?r:(Object)Boolean.valueOf(!truth(r));
-        }
+        if(builtin.name.equals("object") && name.length()==6 && name.startsWith("__") && name.endsWith("__")){Object cmp=objectCompare(name,args);if(cmp!=MISSING)return cmp;}
+        if(builtin.name.equals("object") && name.equals("__sizeof__")){requireArgs(name,args,1);return args[0] instanceof PyInstance?16L:SysExtras.sizeof(args[0]);}
+        if(builtin.name.equals("object") && name.equals("__subclasshook__"))return NOT_IMPLEMENTED;
         if(builtin.name.equals("code") && name.equals("__init__")) throw new PyException("ValueError","no signature found for builtin type <class 'code'>");
         if(builtin.name.equals("object") && name.equals("__init__")){return null;}
         if((builtin.name.equals("object") || builtin.name.equals("type")) && name.equals("__setattr__")){requireArgs(name,args,3);setattrRaw(args[0],args[1],args[2]);return null;}
         if((builtin.name.equals("object") || builtin.name.equals("type")) && name.equals("__delattr__")){requireArgs(name,args,2);delattr(args[0],args[1]);return null;}
         if(name.equals("__reduce_ex__") || name.equals("__reduce__")) throw new PyException("NotImplementedError",builtin.name+"."+name+" is not implemented");
+        if((name.equals("__str__") || name.equals("__repr__")) && exceptionIsSubclass(builtin.name,"BaseException"))return exceptionSlotCall(builtin,name,args);
         if(builtin.name.equals("object") && (name.equals("__repr__") || name.equals("__str__") || name.equals("__hash__"))){
             if(name.equals("__reduce_ex__") || name.equals("__reduce__")) throw new PyException("NotImplementedError","object."+name+" is not implemented");
             requireArgs(name,args,1);
@@ -3883,7 +4021,7 @@ public final class PyRuntime {
         if(builtin.name.equals("int") && name.equals("from_bytes")) return IntMethods.fromBytes(args);
         if(exceptionIsSubclass(builtin.name,"BaseException") && name.equals("__new__")) return ExceptionGroupSupport.exceptionNew(builtin,args);
         if(exceptionIsSubclass(builtin.name,"BaseException") && name.equals("__init__")) {   // BaseException.__init__(self, *args)
-            if(args.length<1 || !(args[0] instanceof PyInstance self)) throw new PyException("TypeError","descriptor '__init__' requires an exception instance");
+            if(args.length<1 || !(args[0] instanceof PyInstance self)) throw exceptionInitError(builtin,args);
             boolean osNew=exceptionIsSubclass(builtin.name,"OSError") && self.cls.excOsBase!=null && self.cls.lookupMethod("__new__")!=null;
             if(osNew)return null;   // OSError.__init__ does nothing when __new__ already parsed the arguments
             PyTuple t=new PyTuple(); t.items.addAll(Arrays.asList(args).subList(1,args.length)); self.fields.put("args",t);
@@ -4044,11 +4182,27 @@ public final class PyRuntime {
             (value instanceof PyInstance descriptor &&
             (descriptor.cls.lookupMethod("__set__") != null || descriptor.cls.lookupMethod("__delete__") != null));
     }
-    private static BuiltinBoundMethod objectStr;
-    private static synchronized BuiltinBoundMethod objectStrSlot(){
-        if(objectStr==null)objectStr=new BuiltinBoundMethod(builtinType("object"),"__str__");
-        return objectStr;
+    /** One BuiltinBoundMethod per (builtin type, name), so `P.__ne__ is object.__ne__` and `HE.__init__ is Exception.__init__` (C1 ticket 8).
+     *  Keyed only on PyBuiltinType (interned, a finite set) and on names that builtinHasMethod accepts; no allocation after the first call. */
+    private static final java.util.concurrent.ConcurrentHashMap<PyBuiltinType,java.util.concurrent.ConcurrentHashMap<String,BuiltinBoundMethod>> BUILTIN_SLOTS=new java.util.concurrent.ConcurrentHashMap<>();
+    static BuiltinBoundMethod builtinSlot(PyBuiltinType type,String name){
+        java.util.concurrent.ConcurrentHashMap<String,BuiltinBoundMethod> slots=BUILTIN_SLOTS.get(type);
+        if(slots==null){
+            slots=new java.util.concurrent.ConcurrentHashMap<>();
+            java.util.concurrent.ConcurrentHashMap<String,BuiltinBoundMethod> prior=BUILTIN_SLOTS.putIfAbsent(type,slots);
+            if(prior!=null)slots=prior;
+        }
+        BuiltinBoundMethod slot=slots.get(name);
+        if(slot==null){
+            slot=new BuiltinBoundMethod(type,name);
+            BuiltinBoundMethod prior=slots.putIfAbsent(name,slot);
+            if(prior!=null)slot=prior;
+        }
+        return slot;
     }
+    /** object's slot `name` (the same object that `object.<name>` gives). */
+    static BuiltinBoundMethod objectSlot(String name){return builtinSlot((PyBuiltinType)builtinType("object"),name);}
+    private static BuiltinBoundMethod objectStrSlot(){return objectSlot("__str__");}
     private static final Set<String> STR_FROM_OBJECT=Set.of("int","bool","float","complex","list","dict","tuple","set","frozenset");
     static Object descriptorGet(Object descriptor, Object instance, Object owner) {
         if(descriptor instanceof PySuper sup)return bindSuper(sup,instance);
@@ -4247,7 +4401,7 @@ public final class PyRuntime {
             return new NativeFunction("__hash__",(a,k)->{if(a.size()!=1)throw new PyException("TypeError","expected 0 arguments, got "+Math.max(0,a.size()-1));return hash(a.get(0));});
         }
         if(obj instanceof PyBuiltinType bt1 && name.equals("__str__") && (bt1.name.equals("object") || STR_FROM_OBJECT.contains(bt1.name)))return objectStrSlot();   // these types inherit object.__str__ (the same object, as enum tests with `is`)
-        if(obj instanceof PyBuiltinType type && builtinHasMethod(type.name,name))return new BuiltinBoundMethod(obj,name);
+        if(obj instanceof PyBuiltinType type && builtinHasMethod(type.name,name))return builtinSlot(type,name);   // interned: `P.__ne__ is object.__ne__`
         if(obj instanceof PyBuiltinType && (name.equals("__repr__")||name.equals("__str__")))return new BuiltinBoundMethod(obj,name);
         if(obj instanceof PyComplex z){
             if(name.equals("real"))return z.real;
@@ -4360,14 +4514,7 @@ public final class PyRuntime {
                 if(cls.builtinBaseName==null || !cls.builtinBaseName.equals("object")) t.items.add(builtinType("object"));
                 return t;
             }
-            if(name.equals("__dict__")) {
-                LinkedHashMap<Object,Object> out=new LinkedHashMap<>();
-                out.putAll(cls.attrs);
-                for(var entry:cls.methods.entrySet())out.putIfAbsent(entry.getKey(),entry.getValue().function);
-                out.put("__module__",cls.moduleName);
-                out.put("__name__",cls.name);
-                return out;
-            }
+            if(name.equals("__dict__")) return classDictView(cls);
             if(name.equals("__type_params__"))return cls.attrs.containsKey(name)?cls.attrs.get(name):TypeParamsSupport.emptyTypeParams();
             Object attr=cls.lookupAttr(name);
             if(attr!=MISSING) return descriptorGet(attr, null, cls);
@@ -4380,15 +4527,11 @@ public final class PyRuntime {
                 return new UnboundMethod(cls,name);
             }
             if(cls.nativeKind!=null || name.equals("__base__")){Object nativeValue=NativeSubclassMethods.classAttribute(cls,name);if(nativeValue!=MISSING)return nativeValue;}
-            if(name.equals("__new__") && cls.exceptionBase==null)return new BuiltinBoundMethod(builtinType("object"),name);
+            {Object slot=classMiss(cls,name);if(slot!=MISSING)return slot;}   // inherited builtin slots come before the metaclass (C1 ticket 8)
             if(metaAttr!=MISSING)return descriptorGet(metaAttr,cls,cls.metaclass);
-            if(name.equals("__subclasshook__"))return new NativeFunction("__subclasshook__",(a,k)->NOT_IMPLEMENTED);
             if(name.equals("__subclasses__"))return new NativeFunction("__subclasses__",(a,k)->PyClass.directSubclasses(cls));
             if(name.equals("mro"))return new NativeFunction("mro",(a,k)->new ArrayList<Object>(((PyTuple)getattr(cls,"__mro__")).items));
-            if(name.equals("__new__") && cls.exceptionBase==null)return new BuiltinBoundMethod(builtinType("object"),name);
-            if(name.equals("__eq__") || name.equals("__ne__") || name.equals("__hash__"))return new BuiltinBoundMethod(builtinType("object"),name);   // inherited object slots (dataclasses reads C.__hash__)
             if(name.equals("__doc__"))return null;
-            if(name.equals("__init__") && cls.exceptionBase==null)return new BuiltinBoundMethod(builtinType("object"),name);
             throw new PyException("AttributeError", "type object '"+cls.name+"' has no attribute '"+name+"'");
         }
         if (obj instanceof PyInstance instance) {
@@ -4409,11 +4552,9 @@ public final class PyRuntime {
             if (method != null) return new BoundMethod(instance, name);
             if(instance.payload!=null){Object nativeValue=NativeSubclassMethods.instanceAttribute(instance,name);if(nativeValue!=MISSING)return nativeValue;}
             if(instance.cls.exceptionBase!=null){Object special=ExceptionGroupSupport.getattr(instance,name);if(special!=MISSING)return special;}
+            {Object slot=instanceMiss(instance,name);if(slot!=MISSING)return slot;}   // inherited builtin slots, before __getattr__ (C1 ticket 8)
             PyMethod getattrMethod=instance.cls.lookupMethod("__getattr__");
             if(getattrMethod!=null) return invoke(instance,getattrMethod,new Object[]{name});
-            if(name.equals("__dir__"))return new BoundCallable(new BuiltinBoundMethod(builtinType("object"),name),obj);
-            if(name.equals("__init__"))return new BoundCallable(new NativeFunction("__init__",(a,k)->null),obj);
-            if(name.equals("__format__"))return new BoundCallable(new BuiltinBoundMethod(builtinType("object"),name),obj);
             if(name.equals("__doc__")) return null;
             throw new PyException("AttributeError", "'" + instance.cls.name + "' object has no attribute '" + name + "'");
         }

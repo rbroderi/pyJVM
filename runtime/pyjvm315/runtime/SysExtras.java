@@ -328,12 +328,16 @@ final class SysExtras {
             Object o = a.isEmpty() ? k.get("object") : a.get(0);
             Object sz;
             try {
-                Object meth = PyRuntime.getattr(o, "__sizeof__");
-                sz = PyRuntime.callFunction(meth, new ArrayList<Object>(), new LinkedHashMap<Object, Object>());
+                // __sizeof__ is looked up on type(o): a class's own attribute lookup finds object.__sizeof__ unbound (C1 ticket 8)
+                if (o instanceof PyClass c && c.metaclass == null) return sizeof(o);
+                Object meth = PyRuntime.getattr(o instanceof PyClass c ? c.metaclass : o, "__sizeof__");
+                ArrayList<Object> margs = new ArrayList<Object>();
+                if (o instanceof PyClass) margs.add(o);
+                sz = PyRuntime.callFunction(meth, margs, new LinkedHashMap<Object, Object>());
                 if (!(sz instanceof Long) && !(sz instanceof BigInteger) && !(sz instanceof Boolean))
                     throw new PyException("TypeError", "'" + PyRuntime.typeName(sz) + "' object cannot be interpreted as an integer");
                 if (PyRuntime.bigInt(sz).signum() < 0) throw new PyException("ValueError", "__sizeof__() should return >= 0");
-                if (o instanceof PyInstance) sz = PyRuntime.bigInt(sz).longValue() + 16L;
+                if (o instanceof PyInstance || o instanceof PyClass) sz =PyRuntime.bigInt(sz).longValue() + 16L;
             } catch (PyException e) {
                 if (e.typeName.equals("AttributeError")) sz = sizeof(o);
                 else if (hasDefault && e.typeName.equals("TypeError")) return dflt;
