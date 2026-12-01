@@ -839,3 +839,59 @@ Ticket 15 stopped cleanly at the owner's pause. No processes or run-lock files a
 5. N3 is then ready for the owner to push; after that, C1.
 
 L-full logs: WSL `~/pyjvm-work/logs/pyjvm-n3-A-ff9a20a/`, and `E:\pyjvm-work\n3\t15\lfull.out`.
+
+
+### 2026-12-01 N3 ticket 15 merged (73fd018..1372975). Phase N3 done
+
+**Docs:**
+- JVM_BACKEND.md gets the "Sockets (N3: POSIX _socket)" subsection: classes, wait rule and limits, lifetime, names, families, test counts, and the 2.3 rules for test writers. It also records the SAFETY note that `tools/pyjvm_regrtest.py` leaves every resource enabled, network included.
+- work/native_modules_plan.md: N3 status, deviations, and obligations for Windows phase C and N6 (`_ssl`).
+- STDLIB_STATUS.md and the manifest are regenerated on Linux: smoke 433/448 unchanged, and the socket row is missing only `CAPI`.
+- `conf_cases.sh` now exits 0 on pass and 1 on FAIL/ERROR or a runner failure. Checked: frames_basic gives 0, time_struct_time_and_strftime gives 1.
+
+**L-full at ff9a20a** (the same tree as the merge, apart from the docs and the format_percent case):
+- pytest 236 passed / 3 skipped; methodsize 0 of 5459; strict 808 PASS.
+- Conformance:
+
+  | Lane | Passed | Failed | Skipped |
+  |---|---|---|---|
+  | 3.15 | 423 | 3 | 3 |
+  | 3.14 | 409 | 2 | 18 |
+  | 3.13 | 400 | 2 | 27 |
+
+- The failing set is the baseline's (time_struct_time_and_strftime on every lane, zlib_streams on 3.15) plus **socket_posix_names on all three lanes**. Its diff is only the two known lines: `gai idna` (no idna codec) and `gethostname`, where pyJVM raises AttributeError because there is no `os.uname`. So this departs from the plan's acceptance ("the six new cases pass"); it was accepted at I-D, and C1 adds `os.uname`.
+- Every baseline-passing case still passes. The other 10 new cases pass on 3 lanes, and the skip lists equal the baseline by name.
+
+**W-full:**
+- methodsize 0.
+- pytest 138 passed / 104 skipped (baseline 136/45). N3 added 61 pytest functions; 59 are Linux-only, and the 2 portable tests in test_posix_socket_resolver run. The reviewer checked this by name.
+- Conformance:
+
+  | Lane | Passed | Failed | Skipped |
+  |---|---|---|---|
+  | 3.15 | 425 | 1 | 3 |
+  | 3.14 | 411 | 0 | 18 |
+  | 3.13 | 402 | 0 | 27 |
+
+  Passes are the baseline plus the new cases; skips equal the baseline.
+- The one failure was **format_percent** (3.15), a reference flake not caused by N3:
+  - `'%99999999999d' % 1` makes the reference CPython build a ~93 GiB string.
+  - This host (63 GiB RAM, 105 GiB commit limit) now succeeds, then fails writing it (OSError EINVAL); at baseline it raised MemoryError, as pyJVM does.
+  - N3 touched neither the case nor PercentFormat.
+  - Fixed in c895f7a: a 20-digit width, which CPython rejects while parsing (`ValueError: width too big at position 0`). It passes on Windows 3.15 and Linux 3.15 (the case is gated to 3.15+). This also stops every gate from asking CPython for ~93 GiB.
+
+**multiprocessing.popen_forkserver** now stops at `_multiprocessing` instead of "No support for sending fds". The cause is `reduction.HAVE_SEND_HANDLE` becoming true (CMSG_LEN/sendmsg exist), not an `except OSError` fallback. The module still does not import, and `reduction.DupFd` now takes the `resource_sharer` path, which nothing tests.
+
+**Review.** A fresh Opus review checked every gate number against the logs and spot-checked 14 doc claims against the code. Verdict: accept after fixes, all applied:
+- limits: MSG_DONTWAIT on a timeout socket, packet loss, multi-homed selection, herror untested;
+- counts: test_socket 749 run plus 1 deselected; test_selectors +4 deselected;
+- the popen_forkserver cause;
+- the plan status line.
+
+**Note for C1:** on Windows, `PyRuntime.getattr` is 7,858 bytes, against the 8,000 methodsize limit.
+
+**Queue:** N3 is done; branch `n3` is ready for the owner to push. Next:
+1. Phase C1, core defects (`work/c1_plan.md`, not committed yet; it becomes the first commit on branch `c1` from `n3`).
+2. Windows phase C, moving onto SocketCommon.
+3. N5 remainder (iso2022).
+4. N6, where `_ssl` is the next blocker for HTTPS and asyncio TLS.
