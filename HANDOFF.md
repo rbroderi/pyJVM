@@ -974,3 +974,33 @@ Branch `c1` was cut from `n3` (4d95ffb); the plan was committed as c627cd2. Tick
 **Review:** a fresh Opus review gave "accept after fixes"; all were applied (qualified name, subclass result kept, keyword rejection, `bytes(len)`). It confirmed that `add` gains only two `instanceof` tests and no allocation.
 
 **Not fixed here:** the unhashable-key text gap. It is recorded as C1-F5 in plan section 7, together with C1-F1..F4 found by T1.
+
+
+### 2026-12-01 C1 ticket 2 merged (4a12101): POSIX paths with surrogateescape
+
+**What changed:**
+- New `PosixOsPaths.java` (POSIX only, behind `IoFd.KERNEL`, listed in `POSIX_FFM_CLASSES`):
+  - libc `mkdir`, `rmdir`, `unlink`, `remove`, `rename`, `replace`;
+  - `listdir` and `scandir` via a raw `open` plus `getdents64`. The layout was measured in `work/c1/measure/dirent64.c`. The directory fd is closed in a `finally`, and a malformed `d_reclen` raises EIO;
+  - a kernel DirEntry.
+- `PosixModule.pathString` decodes bytes paths with surrogateescape on POSIX.
+- Errors keep `filename`/`filename2` in their original type.
+- `dir_fd` other than None raises NotImplementedError.
+- `PosixModule.resolve` maps `InvalidPathException` to FileNotFoundError (ENOENT). So `chdir`, `chmod` and `utime` on a name java.nio cannot hold raise FileNotFoundError, and `access` gives False. `chmod`, `access` and `utime` move to libc in T20; `chdir` through nio stays a known gap (plan 7).
+
+**Windows behaviour change** (for the C-C report, Q6):
+- `DirEntry.is_junction()` is new. `os.walk` and `shutil.rmtree` used to raise AttributeError on 3.13-3.15 and now work.
+- On Windows it returns the JDK's `isOther()`, or False on an IOException. It has not been tested on a real junction.
+- On Linux it is always False.
+
+**Tests:**
+- Before the change: the case stopped with `TypeError: Malformed input or input contains unmappable characters`, and 2 of 3 pytests failed.
+- After:
+  - case `os_surrogate_paths` passes on Linux 3.13-3.15; Windows prints `nt`;
+  - `tests/test_posix_paths.py`: 3 passed;
+  - K-min equals the base plus the new case, methodsize 0;
+  - S-min 82 PASS / 2 SKIP / 3 FAIL (the baseline's `socket_posix_names`); S-min pytest 97 passed;
+  - W-min 15 of 15.
+- After rebasing onto `c1` (with T4), javac is clean.
+
+**Review:** a fresh Opus review checked the descriptor handling, buffer bounds and Windows reachability, and gave "accept after fixes". All fixes were applied: the nio regression mapping, `is_junction` on IOException, `scandir`'s name in the NUL message, the None-path message, "takes exactly", and a NUL test path inside the temp dir.
