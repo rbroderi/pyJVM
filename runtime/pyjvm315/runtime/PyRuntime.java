@@ -69,6 +69,32 @@ public final class PyRuntime {
         return new IllegalArgumentException(message + ": " + typeName(value));
     }
 
+    /** Extra attributes of a module-level builtin function: __module__ and the pickle reduce hooks (len.__reduce__() == 'len'). */
+    static Object builtinFunctionAttr(PyBuiltinFunction bf, String name) {
+        switch(name){
+            case "__module__": return "builtins";
+            case "__reduce__": case "__reduce_ex__": return reduceByName(name,bf.name);
+            default: return MISSING;
+        }
+    }
+    /** {@code __reduce__}/{@code __reduce_ex__} of a module-level builtin function: its name, which pickle saves as a global. */
+    static Object reduceByName(String hook, String functionName) {
+        boolean ex=hook.equals("__reduce_ex__");
+        return new NativeFunction(hook,(a,k)->{
+            if(k!=null && !k.isEmpty())throw new PyException("TypeError",(ex?"object.__reduce_ex__()":"builtin_function_or_method.__reduce__()")+" takes no keyword arguments");
+            if(!ex){
+                if(!a.isEmpty())throw new PyException("TypeError","builtin_function_or_method.__reduce__() takes no arguments ("+a.size()+" given)");
+            }else{
+                if(a.size()!=1)throw new PyException("TypeError","object.__reduce_ex__() takes exactly one argument ("+a.size()+" given)");
+                if(BuiltinsExtra.rangeIndex(a.get(0)).bitLength()>31)throw new PyException("OverflowError","Python int too large to convert to C int");
+            }
+            return functionName;
+        });
+    }
+    static Object nativeFunctionAttr(NativeFunction nf, String name) {
+        return name.equals("__reduce__") || name.equals("__reduce_ex__") ? reduceByName(name,nf.name) : MISSING;
+    }
+
     static String typeName(Object value) {
         if(value instanceof PyObject)return "object";
         if(value instanceof TypeParamsObject tp)return tp.typeName();
@@ -106,7 +132,7 @@ public final class PyRuntime {
         if (value instanceof PyGenerator) return "generator";
         if (value instanceof PyCoroutine) return "coroutine";
         if (value instanceof PyAsyncGenerator) return "async_generator";
-        if (value instanceof PyClass) return "type";
+        if (value instanceof PyClass || value instanceof PyBuiltinType) return "type";
         if (value instanceof PyInstance i) return i.cls.name;
         if (value instanceof PyDictView) return "dict_view";
         if (value instanceof PyModule) return "module";
@@ -4115,7 +4141,7 @@ public final class PyRuntime {
             if(name.equals("__set__")){requireArgs(name,args,2);if(property.setter==null)throw new PyException("AttributeError","property has no setter");return callFunction(property.setter,new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());}
             if(name.equals("__delete__")){requireArgs(name,args,1);if(property.deleter==null)throw new PyException("AttributeError","property has no deleter");return callFunction(property.deleter,new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());}
         }
-        if(obj instanceof PyMethodDescriptor || obj instanceof PyManagedProperty || obj instanceof PyFunction || obj instanceof BoundCallable || obj instanceof NativeFunction)
+        if(obj instanceof PyMethodDescriptor || obj instanceof PyManagedProperty || obj instanceof PyFunction || obj instanceof BoundCallable || obj instanceof NativeFunction || obj instanceof PyBuiltinFunction)
             return callFunction(getattr(obj,name),new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());
         if(name.equals("__call__") && (hasNoOwnCall(obj) || inheritedCallBase(obj)!=null)) return callFunction(getattr(obj,name),new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());   // f.__call__(...), as getattr
         TypeSlots.CallMethod slot = TypeSlots.callMethodSlot(obj);
@@ -4357,11 +4383,15 @@ public final class PyRuntime {
         if(obj instanceof PyBuiltinFunction bf){
             if(name.equals("__name__") || name.equals("__qualname__"))return bf.name;
             if(name.equals("__doc__"))return null;
+            Object bfAttr=builtinFunctionAttr(bf,name);
+            if(bfAttr!=MISSING)return bfAttr;
         }
         if(obj instanceof NativeFunction nf){
             if(nf.attrs.containsKey(name))return nf.attrs.get(name);
             if(name.equals("__name__") || name.equals("__qualname__"))return nf.name;
             if(name.equals("__doc__"))return null;
+            Object nfAttr=nativeFunctionAttr(nf,name);
+            if(nfAttr!=MISSING)return nfAttr;
         }
         if(obj instanceof PyBuiltinType type && (name.equals("__name__") || name.equals("__qualname__")))return type.name;
         if(obj instanceof PyBuiltinType && name.equals("__module__"))return "builtins";
