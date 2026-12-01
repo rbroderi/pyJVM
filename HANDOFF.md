@@ -1066,3 +1066,26 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 **Open:**
 - C1-F8: S2 on 3.13, and `E(None, None)` with OSError as a later base.
 - C1-F9: `VO.__new__` AttributeError; `ValueError.__new__(KeyError)` not rejected; reprs of builtin `__init__`; copy/pickle of exceptions (T10).
+
+
+### 2026-12-01 C1 ticket 3 merged (fbcb06b): os.uname and os.mkfifo on POSIX
+
+**What changed:**
+- New `PosixOsSys.java` (POSIX only):
+  - `os.uname` on libc `uname`, returning `posix.uname_result`. The 390-byte utsname layout was measured in `work/c1/measure/utsname.c`.
+  - `os.mkfifo` on libc `mkfifoat`. Arguments are converted in CPython's order: path with its NUL check, then mode, then dir_fd.
+  - `dir_fd` takes an int or an `__index__` object, with CPython's errors: "argument should be integer or None, not X", and "fd is greater than maximum" / "fd is less than minimum".
+  - Errors carry no filename. `HAVE_MKFIFOAT` is set.
+- `platform.uname()`, `platform.system()` and `sysconfig.get_platform()` now take the real `os.uname` path.
+- `os.mknod` is still absent.
+
+**Tests:**
+- Before the change (a6c2c1d): the case failed on 3.15 with `AttributeError: module 'os' has no attribute 'uname'`, and the pytests failed the same way for `uname` and `mkfifo`.
+- After the change (at eadcd34 plus T3):
+  - case `os_uname_mkfifo` passes on Linux 3.13-3.15 and on Windows (`nt`);
+  - `tests/test_posix_paths.py`: 5 passed;
+  - K-min core 166 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0;
+  - W-min 15 of 15.
+- S-min last ran at a6c2c1d, before the review round and the rebase onto T5: 88 PASS / 2 SKIP / 3 FAIL (the baseline's `socket_posix_names` on its `gai idna` line), and S-min pytest 97 passed. It was not rerun after the review fixes, which touch only `mkfifo` argument conversion. The C-C checkpoint's C-full covers it.
+
+**Review:** a fresh Opus review gave "accept after fixes": the NUL check comes first, `dir_fd` is converted as CPython does, rows were added for those cases, and the rebase onto T5's OSError layout was done. All fixes were applied; the lead checked the delta.
