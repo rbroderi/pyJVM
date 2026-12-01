@@ -515,6 +515,12 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
 - Writable `__buffer__` targets (`readinto`, `recv_into`, `struct.pack_into`); `__release_buffer__` for a memoryview that is dropped without `release()`.
 - Builtin value bases in the C3 order (HANDOFF, N3 ticket 10 gaps a and b); a builtin exception's method that should precede a later class's.
 - No `idna` codec (needs `unicodedata`); `gc.get_referrers`; a finished stored `__next__` re-raising `StopIteration(5)` (N3 ticket 11 note).
+- Found during C1 (lead, 2026-12-01; IDs are cited by case comments that narrow output):
+  - C1-F1: the runtime's assert-failure helper gives an AssertionError with no traceback entries, `args == ('',)` for a bare `assert`, and `__context__` None inside a handler (the compiler's `_stmt` Assert could pass `exception_stack[-1]`); found by T1.
+  - C1-F2: `int += None` raises "numeric operand required: NoneType" instead of CPython's `unsupported operand type(s) for +=: 'int' and 'NoneType'`; found by T1.
+  - C1-F3: `del d['nope']` raises `KeyError('key not found')` instead of `KeyError('nope')`; found by T1.
+  - C1-F4: `del (a[await x], b)` with a tuple or list target raises CompileError; CPython accepts it; found by T1.
+  - C1-F5: an unhashable dict key gives the 3.13 text on every lane; 3.14 and 3.15 say `cannot use 'list' as a dict key (unhashable type: 'list')`; found by T4.
 - Out of scope by instruction: GC/refcount close timing, performance (asyncio echo 22-28x), `tools/pyjvm_regrtest.py`'s network default (ticket 18 works around it with the guard).
 
 ## 8. Questions for the owner
