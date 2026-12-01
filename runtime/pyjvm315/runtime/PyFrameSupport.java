@@ -84,7 +84,7 @@ final class PyFrameSupport {
         return switch (name) {
             case "gi_frame" -> generatorFrame(g);
             case "gi_running" -> g.running;
-            default -> codeOf(g.logicalFrame());
+            default -> g.function != null ? currentCode(g.function) : codeOf(g.logicalFrame());
         };
     }
 
@@ -92,7 +92,7 @@ final class PyFrameSupport {
         return switch (name) {
             case "cr_frame" -> coroutineFrame(c);
             case "cr_running" -> false;
-            default -> new PyCode(c.displayName, c.function != null ? c.function.filename : "", c.function != null ? c.function.firstlineno : 0);
+            default -> c.function != null ? currentCode(c.function) : new PyCode(c.displayName, "", 0);
         };
     }
 
@@ -170,7 +170,112 @@ final class PyFrameSupport {
         throw new PyException("AttributeError", "readonly attribute");
     }
 
+    /** The code object of a function: created on first access and kept, so f.__code__ is f.__code__. */
+    static PyCode codeOf(PyFunction f) {
+        PyCode c = f.code;
+        if (c == null) {
+            c = new PyCode(f.displayName, f.filename, f.firstlineno);
+            c.function = f;
+            f.code = c;
+        }
+        return c;
+    }
+
+    /** co_flags of a function (CPython 3.13 bits; the docstring and class-body bits exist from 3.14). */
+    static long functionFlags(PyFunction f) {
+        long flags = 3;
+        if (f.asyncGeneratorMode) flags |= 0x200; else if (f.asyncMode) flags |= 0x80; else if (f.isGenerator) flags |= 0x20;
+        if (f.vararg != null) flags |= 0x4;
+        if (f.kwarg != null) flags |= 0x8;
+        if (f.nestedScope) flags |= 0x10;
+        if (LangVersion.atLeast(3, 14)) {
+            if (f.docAtDef) flags |= 0x4000000L;
+            if (f.methodScope) flags |= 0x8000000L;
+        }
+        return flags;
+    }
+
+    /** The code object a function currently answers for __code__: the one assigned to it (types.coroutine does), else its own. */
+    static PyCode currentCode(PyFunction f) {
+        return f.attrs.get("__code__") instanceof PyCode c ? c : codeOf(f);
+    }
+
+    /** A generator whose function was passed through types.coroutine (code.replace(co_flags=... | CO_ITERABLE_COROUTINE)) may be awaited. */
+    static boolean isIterableCoroutine(PyGenerator g) {
+        PyFunction f = g.function;
+        return f != null && f.attrs.get("__code__") instanceof PyCode c && c.flagsOverride != null && (c.flagsOverride & 0x100) != 0;
+    }
+
+    private static PyTuple namesTuple(java.util.List<String> names) {
+        PyTuple out = new PyTuple();
+        out.items.addAll(names);
+        return out;
+    }
+
+    /** The attributes a function's code object answers from the function; null for the others. */
+    private static Object functionCodeAttr(PyFunction f, String name) {
+        switch (name) {
+            case "co_flags": return functionFlags(f);
+            case "co_qualname": return f.defQualname != null ? f.defQualname : f.displayName;
+            case "co_argcount": return (long) (f.posonly.size() + f.poskw.size());
+            case "co_posonlyargcount": return (long) f.posonly.size();
+            case "co_kwonlyargcount": return (long) f.kwonly.size();
+            case "co_varnames": case "co_nlocals": {
+                java.util.ArrayList<String> names = new java.util.ArrayList<>(f.posonly);
+                names.addAll(f.poskw); names.addAll(f.kwonly);
+                if (f.vararg != null) names.add(f.vararg);
+                if (f.kwarg != null) names.add(f.kwarg);
+                return name.equals("co_nlocals") ? (Object) (long) names.size() : namesTuple(names);
+            }
+            case "co_freevars": {
+                java.util.ArrayList<String> names = new java.util.ArrayList<>(f.freeNames);
+                java.util.Collections.sort(names);
+                return namesTuple(names);
+            }
+            default: return null;
+        }
+    }
+
+    /** Every attribute of a code object is read-only. */
+    static void setCodeAttr(PyCode code, String name) {
+        if (name.startsWith("co_")) throw new PyException("AttributeError", "readonly attribute");
+        throw new PyException("AttributeError", "'code' object has no attribute '" + name + "' and no __dict__ for setting new attributes");
+    }
+
+    /**
+     * code.replace(co_flags=...): the one replacement pyJVM supports (types.coroutine marks a generator function with
+     * CO_ITERABLE_COROUTINE this way). Every other field would need CPython bytecode and raises the documented error.
+     */
+    private static Object codeReplace(PyCode code) {
+        return new NativeFunction("replace", (args, kwargs) -> replaceCode(code, args, kwargs));
+    }
+
+    /** The body of code.replace: always a copy; positional arguments and every keyword but co_flags are refused. */
+    static Object replaceCode(PyCode code, java.util.List<Object> args, java.util.Map<Object, Object> kwargs) {
+        if (!args.isEmpty()) throw new PyException("TypeError", "replace() takes no positional arguments");
+        PyCode out = new PyCode(code.coName, code.coFilename, code.coFirstlineno);
+        out.function = code.function;
+        out.flagsOverride = code.flagsOverride;
+        for (java.util.Map.Entry<Object, Object> e : kwargs.entrySet()) {
+            if (!"co_flags".equals(e.getKey()))
+                throw new PyException("NotImplementedError", "code.replace(): only co_flags is supported, not '" + e.getKey() + "'");
+            Object value = e.getValue();
+            if (!PyRuntime.isIntLike(value)) throw new PyException("TypeError", "'" + PyRuntime.typeName(value) + "' object cannot be interpreted as an integer");
+            java.math.BigInteger big = PyRuntime.bigInt(value);
+            if (big.bitLength() > 31) throw new PyException("OverflowError", "Python int too large to convert to C int");
+            if (big.signum() < 0) throw new PyException("ValueError", "co_flags must be a positive integer");
+            out.flagsOverride = big.longValue();
+        }
+        return out;
+    }
+
     static Object codeAttr(PyCode code, String name) {
+        if (code.flagsOverride != null && name.equals("co_flags")) return code.flagsOverride;
+        if (code.function != null) {
+            Object own = functionCodeAttr(code.function, name);
+            if (own != null) return own;
+        }
+        if (name.equals("replace")) return codeReplace(code);
         return switch (name) {
             case "co_name", "co_qualname" -> code.coName;
             case "co_filename" -> code.coFilename;

@@ -523,6 +523,7 @@ public final class PyRuntime {
             if(instance.payload!=null)return NativeSubclass.hash(instance);
         }
         if(value instanceof BuiltinBoundMethod bound && bound.self instanceof PyBuiltinType)return normalizeHash((long)bound.hashCode());   // dict.__repr__ is a dict key in pprint
+        if(value instanceof PyCode code)return normalizeHash((long)code.hashCode());   // equal code objects hash alike
         return id(value);
     }
     /**
@@ -2740,6 +2741,7 @@ public final class PyRuntime {
         PyFunction function=(PyFunction)functionObj;
         function.metadata.put("__module__",module);function.metadata.put("__qualname__",qualname);
         function.metadata.put("__name__",function.displayName);function.metadata.put("__doc__",doc);
+        function.docAtDef=doc!=null; function.defQualname=qualname instanceof String q?q:null;
     }
     public static void setFunctionClassCell(Object function,Object present){((PyFunction)function).hasClassCell=truth(present);}
     public static void setFunctionFreeNames(Object function,Object names){((PyFunction)function).freeNames=splitNames((String)names);}
@@ -2892,6 +2894,7 @@ public final class PyRuntime {
     public static Object awaitIterator(Object value){
         if(value instanceof PyCoroutine coroutine) return coroutine.awaitIterator();
         if(value instanceof PyAsyncGenAwaitable awaitable) return awaitable.iterator();
+        if(value instanceof PyGenerator generator && PyFrameSupport.isIterableCoroutine(generator)) return generator;
         if(value instanceof PyInstance instance && instance.cls.lookupMethod("__await__")!=null)
             return invoke(instance,instance.cls.lookupMethod("__await__"),new Object[0]);
         throw new PyException("TypeError","object can't be used in 'await' expression");
@@ -2954,6 +2957,8 @@ public final class PyRuntime {
         pushChecked(frame);
     }
     public static void setFunctionGenerator(Object functionObj){((PyFunction)functionObj).generatorLike=true;}
+    /** bits: 1 = generator function, 2 = nested scope (CO_NESTED), 4 = defined directly in a class body. */
+    public static void setFunctionCodeFacts(Object functionObj,Object bits){PyFunction f=(PyFunction)functionObj;long b=bigInt(bits).longValue();f.isGenerator=(b&1)!=0;f.nestedScope=(b&2)!=0;f.methodScope=(b&4)!=0;}
     public static void traceLine(Object lineObj){Tracing.traceLine(lineObj);}
     public static void traceHandler(Object throwable){Tracing.traceHandler(throwable);}
     public static void popLogicalFrame(){ArrayDeque<ActiveFrame> stack=LOGICAL_FRAMES.get();if(!stack.isEmpty())stack.pop();}
@@ -4116,6 +4121,7 @@ public final class PyRuntime {
         TypeSlots.CallMethod slot = TypeSlots.callMethodSlot(obj);
         if (slot == null && obj instanceof PyCode code) {
             if (name.equals("co_positions") && args.length == 0 && code.shown != null) return TracebackFormat.codePositions(code.shown);
+            if (name.equals("replace")) return PyFrameSupport.replaceCode(code, java.util.Arrays.asList(args), java.util.Map.of());
             throw PyFrameSupport.codeMethod(name);
         }
         if (slot == null) throw new PyException("AttributeError", "'" + typeName(obj) + "' object has no attribute '" + name + "'");
@@ -4308,7 +4314,7 @@ public final class PyRuntime {
             if(function.metadata.containsKey(name))return function.metadata.get(name);
             if(function.attrs.containsKey(name))return function.attrs.get(name);
             if(name.equals("__type_params__"))return TypeParamsSupport.emptyTypeParams();
-            if(name.equals("__code__"))return new PyCode(function.displayName,function.filename,function.firstlineno);
+            if(name.equals("__code__"))return PyFrameSupport.codeOf(function);
             if(FunctionDefaults.handles(name))return FunctionDefaults.get(function,name);
             if(!name.equals("__class__"))throw new PyException("AttributeError","function has no attribute '"+name+"'");
         }
@@ -4585,6 +4591,7 @@ public final class PyRuntime {
             throw new PyException("AttributeError","readonly attribute");
         String name=(String)nameObj;
         if(obj instanceof PyFrame frame){PyFrameSupport.setFrameAttr(frame,name,value);return;}
+        if(obj instanceof PyCode code){PyFrameSupport.setCodeAttr(code,name);return;}
         if(obj instanceof TypeParamsObject tp){tp.setattr(name,value);return;}
         if(obj instanceof PyCell cell && name.equals("cell_contents")){cell.set(value);return;}
         if(obj instanceof PyTraceback tb){
@@ -4739,6 +4746,8 @@ public final class PyRuntime {
                 case "sentinel" -> obj instanceof TypeParamsSentinel;
                 case "module" -> obj instanceof PyModule;
                 case "function" -> obj instanceof PyFunction;
+                case "code" -> obj instanceof PyCode;
+                case "generator" -> obj instanceof PyGenerator;
                 case "type" -> obj instanceof PyClass || obj instanceof PyBuiltinType;
                 case "BaseException", "Exception" -> obj instanceof PyExceptionValue || obj instanceof PyException;
                 default -> false;

@@ -27,6 +27,16 @@ final class PyCode {
     byte[] classBytes; String mode="exec";
     /** The traceback entry this code object was made for (tb.tb_frame.f_code): co_positions() answers for that entry only. */
     PyTraceback shown;
+    /** The function this code object is the __code__ of (argument counts, co_flags, co_varnames come from it); null otherwise. */
+    PyFunction function;
+    /** co_flags given to code.replace(co_flags=...) (types.coroutine); null when the flags come from the function. */
+    Long flagsOverride;
     PyCode(String name,String filename,long firstlineno){this.coName=name;this.coFilename=filename;this.coFirstlineno=firstlineno;}
+    /** Equal when made from the same function with the same name, position and flags (a replace() copy equals its original). */
+    @Override public boolean equals(Object other){
+        return other instanceof PyCode c && c.function==function && Objects.equals(c.flagsOverride,flagsOverride)
+            && Objects.equals(c.coName,coName) && Objects.equals(c.coFilename,coFilename) && c.coFirstlineno==coFirstlineno && c.classBytes==classBytes;
+    }
+    @Override public int hashCode(){return Objects.hash(coName,coFilename,coFirstlineno,flagsOverride);}
     @Override public String toString(){return "<code object "+coName+">";}
 }

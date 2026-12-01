@@ -8,7 +8,7 @@ from .classfile import DEFAULT_TARGET, ClassFile, CodeBuilder, Field, Method
 from .stackmap import FrameError
 from .versions import feature_version, deferred_annotations
 from .patma import HELPERS as PATMA_HELPERS, PREFIX as PATMA_PREFIX, lower_match
-from .annot import lower_annotations, ANNOTATION_MARKERS, CLASSDICT_INTRINSIC
+from .annot import lower_annotations, ANNOTATION_MARKERS, CLASSDICT_INTRINSIC, MARK_ANNOTATE
 from .carets import build_caret_table
 from .excstar import check_except_star_flow, lower_try_star
 from .typeparams import lower_type_params, TP_PREFIX, HELPERS as TYPEPARAM_HELPERS
@@ -221,6 +221,8 @@ class Compiler:
         self.cf = ClassFile(self.class_name, target=target)
         self.functions: dict[str, FunctionInfo] = {}
         self.function_infos: dict[int, FunctionInfo] = {}
+        self.lambda_qualnames: dict[int, str] = {}
+        self.scope_facts: dict[int, int] = {}
         self.function_nodes: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
         self.classes: dict[str, ClassInfo] = {}
         self.class_infos: dict[int, ClassInfo] = {}
@@ -288,6 +290,7 @@ class Compiler:
         self.deleted_names.update(n.name for n in ast.walk(tree) if isinstance(n, ast.ExceptHandler) and n.name)
         self._register_module_globals(tree.body)
         self._register_definitions(tree.body, [], top_level=True)
+        self._collect_lambda_qualnames(tree, "", False, False)
 
         self._add_constructor()
         for node in self.function_nodes:
@@ -835,6 +838,60 @@ class Compiler:
         inner_qualname = (qualname or node.name) + ".<locals>."
         if node.name.startswith(TP_PREFIX): inner_qualname = qualname[:len(qualname) - len(node.name)]  # implicit type-parameter scope (typeparams.py)
         self._register_definitions(node.body, new_enclosing, qualname=inner_qualname)
+
+    def _collect_lambda_qualnames(self, node, prefix: str, nested: bool, in_class: bool) -> None:
+        """Record, keyed by node id, the qualified name of every lambda (`outer.<locals>.<lambda>`, `C.<lambda>`, `<genexpr>.<lambda>`)
+        and, for every def and lambda, the scope facts of co_flags: 2 = nested in a function, lambda, comprehension or type-parameter
+        scope (CO_NESTED), 4 = the immediately enclosing scope is a class body (the 3.14 method bit)."""
+        for child in ast.iter_child_nodes(node):
+            self._lambda_qualname_visit(child, prefix, nested, in_class)
+
+    def _lambda_qualname_visit(self, node, prefix: str, nested: bool, in_class: bool) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            self.scope_facts[id(node)] = (2 if nested else 0) | (4 if in_class else 0)
+            for expr in [*node.decorator_list, *node.args.defaults, *[d for d in node.args.kw_defaults if d is not None]]:
+                self._lambda_qualname_visit(expr, prefix, nested, in_class)
+            inner = prefix if node.name.startswith(TP_PREFIX) else prefix + node.name + ".<locals>."
+            for stmt in node.body: self._lambda_qualname_visit(stmt, inner, True, False)
+        elif isinstance(node, ast.ClassDef):
+            for expr in [*node.decorator_list, *node.bases, *[k.value for k in node.keywords]]:
+                self._lambda_qualname_visit(expr, prefix, nested, in_class)
+            for stmt in node.body: self._lambda_qualname_visit(stmt, prefix + node.name + ".", nested, True)
+        elif isinstance(node, ast.Lambda):
+            qualname = prefix + "<lambda>"
+            self.lambda_qualnames[id(node)] = qualname
+            self.scope_facts[id(node)] = (2 if nested else 0) | (4 if in_class else 0)
+            for expr in [*node.args.defaults, *[d for d in node.args.kw_defaults if d is not None]]:
+                self._lambda_qualname_visit(expr, prefix, nested, in_class)
+            self._lambda_qualname_visit(node.body, qualname + ".<locals>.", True, False)
+        elif isinstance(node, (ast.GeneratorExp, ast.ListComp, ast.SetComp, ast.DictComp)):
+            # a generator expression has its own qualified-name scope (`<genexpr>`); the other comprehensions are inlined
+            inner = prefix + "<genexpr>." if isinstance(node, ast.GeneratorExp) else prefix
+            for index, generator in enumerate(node.generators):
+                if index == 0: self._lambda_qualname_visit(generator.iter, prefix, nested, in_class)
+                else: self._lambda_qualname_visit(generator.iter, inner, True, False)
+                self._lambda_qualname_visit(generator.target, inner, True, False)
+                for cond in generator.ifs: self._lambda_qualname_visit(cond, inner, True, False)
+            if isinstance(node, ast.DictComp):
+                self._lambda_qualname_visit(node.key, inner, True, False)
+                self._lambda_qualname_visit(node.value, inner, True, False)
+            else:
+                self._lambda_qualname_visit(node.elt, inner, True, False)
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in (MARK_ANNOTATE, "__pyjvm_class_annotate__") and node.args:
+            # annotation lowering (annot.py): the synthetic lambdas around the annotations are transparent for qualnames
+            self._annotation_scope_visit(node.args[0], prefix)
+        else:
+            self._collect_lambda_qualnames(node, prefix, nested, in_class)
+
+    def _annotation_scope_visit(self, node, prefix: str) -> None:
+        """Strip the synthetic `lambda format: ...` (and the `(lambda classdict: ...)(...)` wrapper) of lowered annotations; user lambdas
+        inside keep the enclosing prefix and are nested (CO_NESTED) but not methods."""
+        if isinstance(node, ast.Lambda):
+            self._annotation_scope_visit(node.body, prefix)
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Lambda):
+            self._annotation_scope_visit(node.func, prefix)
+        else:
+            self._lambda_qualname_visit(node, prefix, True, False)
 
     def _register_definitions(self, body, enclosing_locals, *, top_level=False, qualname=""):
         for stmt in body:
@@ -2223,6 +2280,8 @@ class Compiler:
             b.pop(); b.aload(marked_slot)
         if self.trace and (info.is_generator or info.is_async or info.is_async_generator):
             b.dup(); b.invokestatic(RUNTIME, "setFunctionGenerator", f"({OBJ})V")
+        b.dup(); self._emit_int((1 if info.is_generator else 0) | self.scope_facts.get(id(node), 0), b)
+        b.invokestatic(RUNTIME, "setFunctionCodeFacts", f"({OBJ * 2})V")
         if info.is_async_generator:
             b.dup(); b.invokestatic(RUNTIME, "setFunctionAsyncGenerator", f"({OBJ})V")
         elif info.is_async:
@@ -2324,12 +2383,14 @@ class Compiler:
         b.invokestatic(RUNTIME,"makeFunctionEx",f"({OBJ*10}){OBJ}")
         b.dup(); b.ldc_string("<lambda>"); b.ldc_string(self.filename); self._emit_int(node.lineno,b)
         b.invokestatic(RUNTIME,"setFunctionMeta",f"({OBJ*4})V")
-        b.dup(); self._emit_module_name(b); b.ldc_string("<lambda>"); b.aconst_null()
+        b.dup(); self._emit_module_name(b); b.ldc_string(self.lambda_qualnames.get(id(node), "<lambda>")); b.aconst_null()
         b.invokestatic(RUNTIME,"setFunctionAttributes",f"({OBJ*4})V")
         b.dup(); self._boxed_bool("__class__" in info.free_names, b)
         b.invokestatic(RUNTIME, "setFunctionClassCell", f"({OBJ * 2})V")
         b.dup(); b.ldc_string(",".join(sorted(info.free_names)))
         b.invokestatic(RUNTIME, "setFunctionFreeNames", f"({OBJ * 2})V")
+        b.dup(); self._emit_int((1 if info.is_generator else 0) | self.scope_facts.get(id(node), 0), b)
+        b.invokestatic(RUNTIME, "setFunctionCodeFacts", f"({OBJ * 2})V")
 
     def _emit_call_parts(self, args: list[ast.expr], keywords: list[ast.keyword], b: CodeBuilder, scope: Scope) -> None:
         b.invokestatic(RUNTIME, "list0", f"(){OBJ}")

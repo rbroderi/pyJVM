@@ -34,6 +34,8 @@ final class PyGenerator implements Iterator<Object>, Iterable<Object> {
     Object bufferedValue = null;
     String displayName, filename; long firstlineno;
     String firstArgument; boolean hasClassCell;
+    /** The generator function that created this generator (set by PyFunction.invokeStatic); null when unknown. Awaitable when types.coroutine marked it. */
+    PyFunction function;
 
     PyGenerator(Object owner, String resumeMethod, PyEnv env) {
         this(owner,resumeMethod,env,resumeMethod,String.valueOf(owner),0);

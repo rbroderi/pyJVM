@@ -34,6 +34,16 @@ final class PyFunction {
     boolean hasClassCell=false;
     List<String> freeNames=List.of();
     PyTuple closureTuple;
+    /** The code object of __code__, created on first access and kept (f.__code__ is f.__code__). */
+    PyCode code;
+    /** True when the definition began with a docstring (co_flags bit on 3.14+); not changed by a later __doc__ assignment. */
+    boolean docAtDef;
+    /** True for a generator function (its body yields): CO_GENERATOR in co_flags. Unlike generatorLike this is not tied to tracing. */
+    boolean isGenerator;
+    /** Scope facts of the definition: inside a function, lambda, comprehension or type-parameter scope (CO_NESTED); directly in a class body (3.14 method bit). */
+    boolean nestedScope, methodScope;
+    /** The qualified name at definition (co_qualname, co_flags); not changed by a later __qualname__ assignment or functools.wraps. */
+    String defQualname;
 
     PyFunction(Object owner, String method, List<String> posonly, List<String> poskw, List<String> kwonly,
                String vararg, String kwarg, LinkedHashMap<String,Object> defaults) {
@@ -124,7 +134,9 @@ final class PyFunction {
                 actual[0] = closure;
                 System.arraycopy(bound, 0, actual, 1, bound.length);
             } else actual = bound;
-            return reflected.invoke(null, actual);
+            Object produced=reflected.invoke(null, actual);
+            if(isGenerator && produced instanceof PyGenerator made) made.function=this;
+            return produced;
         } catch (java.lang.reflect.InvocationTargetException exc) {
             Throwable cause=exc.getCause();
             if (cause instanceof PyException p) { BuiltinsExtra.attachContext(p,logical); p.addFrame(logical.name,logical.filename,logical.firstlineno,logical.line); throw p; }
@@ -165,6 +177,7 @@ final class PyFunction {
                 System.arraycopy(bound, 0, actual, 1, bound.length);
             } else actual = bound;
             Object produced=reflected.invoke(null, actual);
+            if(isGenerator && produced instanceof PyGenerator made) made.function=this;
             if(traced) Tracing.ret(logical,produced,false);
             return produced;
         } catch (java.lang.reflect.InvocationTargetException exc) {
