@@ -57,6 +57,279 @@ final class PosixOsPaths {
         fn(m, "listdir", (a, k) -> listdir(a, k));
         fn(m, "scandir", (a, k) -> scandir(a, k));
         fn(m, "mkfifo", (a, k) -> mkfifo(a, k));
+        fn(m, "chmod", (a, k) -> chmod(a, k));
+        fn(m, "access", (a, k) -> access(a, k));
+        fn(m, "link", (a, k) -> link(a, k));
+        fn(m, "symlink", (a, k) -> symlink(a, k));
+        fn(m, "readlink", (a, k) -> readlink(a, k));
+        fn(m, "utime", (a, k) -> utime(a, k));
+    }
+
+    // ---- chmod, access, link, symlink, readlink, utime (ticket 20) -------------------------------------------------
+
+    private static final int AT_SYMLINK_NOFOLLOW = 0x100, AT_EACCESS = 0x200, AT_SYMLINK_FOLLOW = 0x400;
+    private static final MethodHandle FCHMODAT = PosixNative.fn("fchmodat", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT));
+    private static final MethodHandle FACCESSAT = PosixNative.fn("faccessat", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT));
+    private static final MethodHandle LINKAT = PosixNative.fn("linkat", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, JAVA_INT));
+    private static final MethodHandle SYMLINK = PosixNative.fn("symlink", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
+    private static final MethodHandle READLINK = PosixNative.fn("readlink", FunctionDescriptor.of(JAVA_LONG, ADDRESS, ADDRESS, JAVA_LONG));
+    private static final MethodHandle UTIMENSAT = PosixNative.fn("utimensat", FunctionDescriptor.of(JAVA_INT, JAVA_INT, ADDRESS, ADDRESS, JAVA_INT));
+    private static final int ENAMETOOLONG = 36, EOPNOTSUPP = 95;
+    private static final long READLINK_MAX = 1L << 26;
+
+    /** An argument converted as CPython's {@code int} clinic converter does: {@code __index__}, within a C int. */
+    private static int cInt(Object o) {
+        java.math.BigInteger b = BuiltinsExtra.rangeIndex(o);
+        if (b.bitLength() > 31) throw new PyException("OverflowError", "Python int too large to convert to C int");
+        return b.intValue();
+    }
+
+    /**
+     * {@code path_t} with {@code allow_fd}: a descriptor as a path is not supported here (it keeps the TypeError the Java
+     * versions gave); any other wrong type gets CPython's text, which names the integer form.
+     */
+    private static void pathArgFd(String func, String name, Object o) {
+        Object u = NativeSubclass.unwrap(o);
+        if (u instanceof Long || u instanceof java.math.BigInteger || u instanceof Boolean) return;
+        if (u instanceof String || u instanceof PyBytes || (o instanceof PyInstance i && i.cls.lookupMethod("__fspath__") != null)) return;
+        throw new PyException("TypeError", func + ": " + name + " should be string, bytes, os.PathLike or integer, not " + PyRuntime.typeName(o));
+    }
+
+    /** A path argument converted in CPython's order: type, then the encoding (a lone surrogate), then the NUL check. */
+    private static Object pathFs(String func, String name, Object o, boolean allowFd) {
+        if (allowFd) pathArgFd(func, name, o); else pathArg(func, name, o);
+        Object fs = PosixModule.fspath(o);          // __fspath__ runs once; the result is also the filename of an OSError
+        String s = checked(pstr(fs));
+        if (s.indexOf('\0') >= 0) throw new PyException("ValueError", func + ": embedded null character in " + name);
+        return fs;
+    }
+
+    /** The path text of an {@code os.fspath} result (bytes are decoded with surrogateescape). */
+    private static String pstr(Object fs) {
+        return fs instanceof PyBytes b ? Codecs.decode(b.data, "utf-8", "surrogateescape") : (String) fs;
+    }
+
+    /** {@code dir_fd} is not supported by these six: CPython's converter first (a bad type is a TypeError), then the refusal. */
+    private static void noDirFdArg(String func, Object d) {
+        if (d == null || d == ABSENT) return;
+        dirFdArg(d);
+        throw new PyException("NotImplementedError", "os." + func + ": dir_fd is not supported");
+    }
+
+    private static boolean flag(Object o, boolean dflt) { return o == ABSENT ? dflt : PyRuntime.truth(o); }
+
+    private static MemorySegment cstr(Arena ar, String s) {
+        byte[] b = Codecs.encode(s, "utf-8", "surrogateescape");
+        MemorySegment p = ar.allocate(b.length + 1L);
+        MemorySegment.copy(b, 0, p, JAVA_BYTE, 0, b.length);
+        return p;
+    }
+
+    private static final String[] CHMOD_NAMES = {"path", "mode", "dir_fd", "follow_symlinks"};
+
+    private static Object chmod(List<Object> a, Map<Object, Object> k) {
+        Object[] v = bind("chmod", a, k, CHMOD_NAMES, 2, 2);
+        Object f0 = pathFs("chmod", "path", v[0], true);
+        String path = pstr(f0);
+        int mode = cInt(v[1]);
+        noDirFdArg("chmod", v[2]);
+        boolean follow = flag(v[3], true);
+        IoUtil.syncAll();
+        PosixNative.Tl t = PosixNative.tl();
+        try (Arena ar = Arena.ofConfined()) {
+            MemorySegment p = PosixFds.pathBytes(ar, "chmod", path);
+            if ((int) FCHMODAT.invokeExact(t.cs, PosixFds.AT_FDCWD, p, mode, follow ? 0 : AT_SYMLINK_NOFOLLOW) != 0) {
+                int e = PosixNative.errno(t.cs);
+                if (!follow && e == EOPNOTSUPP)
+                    throw new PyException("NotImplementedError", "chmod: follow_symlinks unavailable on this platform");
+                throw err(e, f0, null);
+            }
+            return null;
+        } catch (Throwable x) { throw PosixNative.rethrow(x); }
+    }
+
+    private static final String[] ACCESS_NAMES = {"path", "mode", "dir_fd", "effective_ids", "follow_symlinks"};
+
+    /** Never raises for a failing check: any failure of {@code faccessat} is {@code False}, as in CPython. */
+    private static Object access(List<Object> a, Map<Object, Object> k) {
+        Object[] v = bind("access", a, k, ACCESS_NAMES, 2, 2);
+        String path = pstr(pathFs("access", "path", v[0], false));
+        int mode = cInt(v[1]);
+        noDirFdArg("access", v[2]);
+        boolean eff = flag(v[3], false), follow = flag(v[4], true);
+        IoUtil.syncAll();
+        PosixNative.Tl t = PosixNative.tl();
+        try (Arena ar = Arena.ofConfined()) {
+            MemorySegment p = PosixFds.pathBytes(ar, "access", path);
+            int flags = (eff ? AT_EACCESS : 0) | (follow ? 0 : AT_SYMLINK_NOFOLLOW);
+            return (int) FACCESSAT.invokeExact(t.cs, PosixFds.AT_FDCWD, p, mode, flags) == 0;
+        } catch (Throwable x) { throw PosixNative.rethrow(x); }
+    }
+
+    private static final String[] LINK_NAMES = {"src", "dst", "src_dir_fd", "dst_dir_fd", "follow_symlinks"};
+
+    /**
+     * {@code linkat(AT_FDCWD, src, AT_FDCWD, dst, flags)}. A source that is a symbolic link is followed by default from
+     * 3.14 on (flag {@code AT_SYMLINK_FOLLOW}); 3.13 calls plain {@code link}, which links the symbolic link itself.
+     */
+    private static Object link(List<Object> a, Map<Object, Object> k) {
+        Object[] v = bind("link", a, k, LINK_NAMES, 2, 2);
+        Object f0 = pathFs("link", "src", v[0], false), f1 = pathFs("link", "dst", v[1], false);
+        String src = pstr(f0), dst = pstr(f1);
+        noDirFdArg("link", v[2]);
+        noDirFdArg("link", v[3]);
+        boolean follow = flag(v[4], true);
+        int flags = follow && LangVersion.atLeast(3, 14) ? AT_SYMLINK_FOLLOW : 0;
+        IoUtil.syncAll();
+        PosixNative.Tl t = PosixNative.tl();
+        try (Arena ar = Arena.ofConfined()) {
+            MemorySegment ps = PosixFds.pathBytes(ar, "link", src), pd = PosixFds.pathBytes(ar, "link", dst);
+            if ((int) LINKAT.invokeExact(t.cs, PosixFds.AT_FDCWD, ps, PosixFds.AT_FDCWD, pd, flags) != 0)
+                throw err(PosixNative.errno(t.cs), f0, f1);
+            return null;
+        } catch (Throwable x) { throw PosixNative.rethrow(x); }
+    }
+
+    private static final String[] SYMLINK_NAMES = {"src", "dst", "target_is_directory", "dir_fd"};
+
+    /** The target bytes are stored as given (never joined to the emulated working directory); only the link path is. */
+    private static Object symlink(List<Object> a, Map<Object, Object> k) {
+        Object[] v = bind("symlink", a, k, SYMLINK_NAMES, 3, 2);
+        Object f0 = pathFs("symlink", "src", v[0], false), f1 = pathFs("symlink", "dst", v[1], false);
+        String src = pstr(f0), dst = pstr(f1);
+        if (v[2] != ABSENT) PyRuntime.truth(v[2]);        // target_is_directory only matters on Windows
+        noDirFdArg("symlink", v[3]);
+        IoUtil.syncAll();
+        PosixNative.Tl t = PosixNative.tl();
+        try (Arena ar = Arena.ofConfined()) {
+            MemorySegment ps = cstr(ar, src), pd = PosixFds.pathBytes(ar, "symlink", dst);
+            if ((int) SYMLINK.invokeExact(t.cs, ps, pd) != 0)
+                throw err(PosixNative.errno(t.cs), f0, f1);
+            return null;
+        } catch (Throwable x) { throw PosixNative.rethrow(x); }
+    }
+
+    private static final String[] READLINK_NAMES = {"path", "dir_fd"};
+
+    /** The buffer starts at 1024 bytes and doubles while the result fills it, so a long target is never truncated. */
+    private static Object readlink(List<Object> a, Map<Object, Object> k) {
+        Object[] v = bind("readlink", a, k, READLINK_NAMES, 1, 1);
+        Object f0 = pathFs("readlink", "path", v[0], false);
+        String path = pstr(f0);
+        noDirFdArg("readlink", v[1]);
+        boolean bytes = f0 instanceof PyBytes;
+        PosixNative.Tl t = PosixNative.tl();
+        try (Arena ar = Arena.ofConfined()) {
+            MemorySegment p = PosixFds.pathBytes(ar, "readlink", path);
+            for (long size = 1024; ; size <<= 1) {
+                MemorySegment buf = ar.allocate(size);
+                long n = (long) READLINK.invokeExact(t.cs, p, buf, size);
+                if (n < 0) throw err(PosixNative.errno(t.cs), f0, null);
+                if (n >= size) {
+                    if (size >= READLINK_MAX) throw err(ENAMETOOLONG, f0, null);
+                    continue;
+                }
+                byte[] out = new byte[(int) n];
+                MemorySegment.copy(buf, JAVA_BYTE, 0, out, 0, (int) n);
+                return bytes ? new PyBytes(out) : Codecs.decode(out, "utf-8", "surrogateescape");
+            }
+        } catch (Throwable x) { throw PosixNative.rethrow(x); }
+    }
+
+    private static final String[] UTIME_NAMES = {"path", "times", "ns", "dir_fd", "follow_symlinks"};
+    private static final java.math.BigInteger BILLION = java.math.BigInteger.valueOf(1_000_000_000L);
+
+    private static PyException timeRange() { return new PyException("OverflowError", "timestamp out of range for platform time_t"); }
+
+    private static boolean hasIndex(Object o) {
+        Object u = NativeSubclass.unwrap(o);
+        return u instanceof Long || u instanceof java.math.BigInteger || u instanceof Boolean
+            || (o instanceof PyInstance i && i.cls.lookupMethod("__index__") != null);
+    }
+
+    /** One element of {@code times}: seconds, floor-rounded to nanoseconds as {@code _PyTime_ObjectToTimespec} does. */
+    private static void timesElement(long[] out, int slot, Object o) {
+        Object u = NativeSubclass.unwrap(o);
+        if (!(u instanceof Double)) {
+            if (hasIndex(o)) {
+                java.math.BigInteger b = BuiltinsExtra.rangeIndex(o);
+                if (b.bitLength() > 63) throw timeRange();
+                out[slot] = b.longValue(); out[slot + 1] = 0;
+                return;
+            }
+            if (LangVersion.atLeast(3, 15) && o instanceof PyInstance i && i.cls.lookupMethod("__float__") != null) {
+                Object f = PyRuntime.callMethod(o, "__float__", new Object[0]);
+                if (!(NativeSubclass.unwrap(f) instanceof Double)) throw new PyException("TypeError", "__float__ returned non-float (type " + PyRuntime.typeName(f) + ")");
+                u = NativeSubclass.unwrap(f);
+            } else if (LangVersion.atLeast(3, 15)) throw new PyException("TypeError", "must be real number, not " + PyRuntime.typeName(o));
+            else if (LangVersion.atLeast(3, 14)) throw new PyException("TypeError", "argument must be int or float, not " + PyRuntime.typeName(o));
+            else throw new PyException("TypeError", "'" + PyRuntime.typeName(o) + "' object cannot be interpreted as an integer");
+        }
+        double d = (Double) u;
+        if (Double.isNaN(d)) throw new PyException("ValueError", "Invalid value NaN (not a number)");
+        double ip = d < 0 ? Math.ceil(d) : Math.floor(d);
+        double fp = Math.floor((d - ip) * 1e9);
+        if (fp >= 1e9) { fp -= 1e9; ip += 1.0; }
+        else if (fp < 0) { fp += 1e9; ip -= 1.0; }
+        if (!(ip >= -9.223372036854775808E18 && ip < 9.223372036854775808E18)) throw timeRange();
+        out[slot] = (long) ip; out[slot + 1] = (long) fp;
+    }
+
+    /** One element of {@code ns}: an int, split into seconds and nanoseconds by {@code divmod} (floor). */
+    private static void nsElement(long[] out, int slot, Object o) {
+        Object u = NativeSubclass.unwrap(o);
+        if (u instanceof Double) throw new PyException("TypeError", "'" + PyRuntime.typeName(o) + "' object cannot be interpreted as an integer");
+        if (o instanceof PyInstance i && i.cls.lookupMethod("__divmod__") != null) {
+            Object r = PyRuntime.callMethod(o, "__divmod__", new Object[]{1_000_000_000L});
+            if (!(r instanceof PyTuple rt) || rt.items.size() != 2)
+                throw new PyException("TypeError", PyRuntime.typeName(o) + ".__divmod__() must return a 2-tuple, not " + PyRuntime.typeName(r));
+            java.math.BigInteger sec = BuiltinsExtra.rangeIndex(rt.items.get(0)), nsec = BuiltinsExtra.rangeIndex(rt.items.get(1));
+            if (sec.bitLength() > 63) throw timeRange();
+            if (nsec.bitLength() > 63) throw new PyException("OverflowError", "Python int too large to convert to C long");
+            out[slot] = sec.longValue(); out[slot + 1] = nsec.longValue();
+            return;
+        }
+        if (!(u instanceof Long || u instanceof java.math.BigInteger || u instanceof Boolean))
+            throw new PyException("TypeError", "unsupported operand type(s) for divmod(): '" + PyRuntime.typeName(o) + "' and 'int'");
+        java.math.BigInteger[] qr = BuiltinsExtra.rangeIndex(o).divideAndRemainder(BILLION);
+        if (qr[1].signum() < 0) { qr[1] = qr[1].add(BILLION); qr[0] = qr[0].subtract(java.math.BigInteger.ONE); }
+        if (qr[0].bitLength() > 63) throw timeRange();
+        out[slot] = qr[0].longValue(); out[slot + 1] = qr[1].longValue();
+    }
+
+    private static Object utime(List<Object> a, Map<Object, Object> k) {
+        Object[] v = bind("utime", a, k, UTIME_NAMES, 2, 1);
+        Object f0 = pathFs("utime", "path", v[0], true);
+        String path = pstr(f0);
+        Object times = v[1], ns = v[2];
+        noDirFdArg("utime", v[3]);
+        boolean follow = flag(v[4], true);
+        boolean haveTimes = times != ABSENT && times != null, haveNs = ns != ABSENT;
+        long[] ts = null;
+        if (haveTimes && haveNs) throw new PyException("ValueError", "utime: you may specify either 'times' or 'ns' but not both");
+        if (haveTimes) {
+            if (!(times instanceof PyTuple t) || t.items.size() != 2)
+                throw new PyException("TypeError", "utime: 'times' must be either a tuple of two " + (LangVersion.atLeast(3, 15) ? "numbers" : "ints") + " or None");
+            ts = new long[4];
+            timesElement(ts, 0, t.items.get(0)); timesElement(ts, 2, t.items.get(1));
+        } else if (haveNs) {
+            if (!(ns instanceof PyTuple t) || t.items.size() != 2)
+                throw new PyException("TypeError", "utime: 'ns' must be a tuple of two ints");
+            ts = new long[4];
+            nsElement(ts, 0, t.items.get(0)); nsElement(ts, 2, t.items.get(1));
+        }
+        IoUtil.syncAll();
+        PosixNative.Tl t = PosixNative.tl();
+        try (Arena ar = Arena.ofConfined()) {
+            MemorySegment p = PosixFds.pathBytes(ar, "utime", path), spec = MemorySegment.NULL;     // NULL: both times are now
+            if (ts != null) {
+                spec = ar.allocate(32, 8);
+                for (int i = 0; i < 4; i++) spec.set(JAVA_LONG, 8L * i, ts[i]);
+            }
+            if ((int) UTIMENSAT.invokeExact(t.cs, PosixFds.AT_FDCWD, p, spec, follow ? 0 : AT_SYMLINK_NOFOLLOW) != 0)
+                throw err(PosixNative.errno(t.cs), f0, null);
+            return null;
+        } catch (Throwable x) { throw PosixNative.rethrow(x); }
     }
 
     // ---- mkfifo -------------------------------------------------------------------------------------------------

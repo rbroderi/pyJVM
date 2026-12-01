@@ -270,3 +270,150 @@ def test_mkfifo_round_trip(jvm_kit, tmp_path):
     proc = _run(jvm_kit, FIFO, tmp_path)
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout == "True\nTrue\n1\nFalse\n"
+
+
+# C1 ticket 20: chmod, access, link, symlink, readlink, utime on libc. Every file is in the script's own mkdtemp
+# directory; nothing outside it changes mode; the tests do not run as root.
+T20_DESCRIPTORS = '''
+import os, shutil, tempfile
+
+def nfds():
+    return len(os.listdir("/proc/self/fd"))
+
+tmp = tempfile.mkdtemp(prefix="pyjvm_c1t20_fd_")
+try:
+    f = os.path.join(tmp, "f")
+    with open(f, "w") as fh:
+        fh.write("x")
+    os.symlink("f", os.path.join(tmp, "w"))
+    def round(i):
+        l = os.path.join(tmp, "l%d" % (i % 5))
+        s = os.path.join(tmp, "s%d" % (i % 5))
+        os.chmod(f, 0o600 + (i % 2))
+        os.access(f, os.R_OK)
+        os.link(f, l)
+        os.symlink("f", s)
+        os.readlink(s)
+        os.utime(f, ns=(i, i))
+        os.utime(f)
+        os.unlink(l)
+        os.unlink(s)
+    round(0)                           # warm-up: class loading, first-use buffers
+    base = nfds()
+    for i in range(2000):
+        round(i)
+    print("after rounds", nfds() - base)
+    for i in range(200):
+        for fn, args in ((os.chmod, (os.path.join(tmp, "no"), 0o600)), (os.readlink, (f,)), (os.link, (os.path.join(tmp, "no"), os.path.join(tmp, "x"))),
+                         (os.utime, (os.path.join(tmp, "no"), (1, 2))), (os.symlink, ("f", f))):
+            try:
+                fn(*args)
+            except OSError:
+                pass
+    print("after failures", nfds() - base)
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+print(os.path.exists(tmp))
+'''
+
+
+def test_no_descriptor_leak_path_functions(jvm_kit, tmp_path):
+    proc = _run(jvm_kit, T20_DESCRIPTORS, tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout == "after rounds 0\nafter failures 0\nFalse\n"
+
+
+T20_VALUES = '''
+import os, shutil, stat, tempfile
+
+tmp = tempfile.mkdtemp(prefix="pyjvm_c1t20_val_")
+old = os.getcwd()
+try:
+    # a relative symlink target is stored as given and survives a change of directory
+    sub = os.path.join(tmp, "sub")
+    os.mkdir(sub)
+    with open(os.path.join(tmp, "target.txt"), "w") as fh:
+        fh.write("t")
+    os.chdir(sub)
+    try:
+        os.symlink("../target.txt", "rel")
+        print(os.readlink("rel"), os.path.exists("rel"))
+        os.chdir(tmp)
+        print(os.readlink("sub/rel"), os.path.exists("sub/rel"), os.readlink(os.path.join(sub, "rel")))
+    finally:
+        os.chdir(old)
+
+    # a long target is never truncated
+    for n in (1023, 1024, 1025, 3000, 4000):
+        t = "x" * n
+        os.symlink(t, os.path.join(tmp, "long%d" % n))
+        r = os.readlink(os.path.join(tmp, "long%d" % n))
+        print(n, len(r), r == t, len(os.readlink(os.fsencode(os.path.join(tmp, "long%d" % n)))))
+
+    # utime keeps nanoseconds
+    p = os.path.join(tmp, "target.txt")
+    ns = (1700000000123456789, 1700000001987654321)
+    os.utime(p, ns=ns)
+    st = os.stat(p)
+    print(st.st_atime_ns == ns[0], st.st_mtime_ns == ns[1])
+    os.utime(p, (1.25, 2.5))
+    st = os.stat(p)
+    print(st.st_atime_ns, st.st_mtime_ns)
+
+    # shutil, tempfile and pathlib on a temp tree
+    src, dst = os.path.join(tmp, "src"), os.path.join(tmp, "dst")
+    for q in (src, dst):
+        with open(q, "w") as fh:
+            fh.write("x")
+    os.chmod(src, 0o640)
+    os.utime(src, ns=(1500000000123456789, 1600000000987654321))
+    shutil.copystat(src, dst)
+    sd, ss = os.stat(dst), os.stat(src)
+    print(oct(stat.S_IMODE(sd.st_mode)), sd.st_atime_ns == ss.st_atime_ns, sd.st_mtime_ns == ss.st_mtime_ns)
+    tree = os.path.join(tmp, "tree")
+    os.mkdir(tree)
+    with open(os.path.join(tree, "a"), "w") as fh:
+        fh.write("a")
+    os.symlink("a", os.path.join(tree, "l"))
+    shutil.copytree(tree, os.path.join(tmp, "tree2"), symlinks=True)
+    print(sorted(os.listdir(os.path.join(tmp, "tree2"))), os.readlink(os.path.join(tmp, "tree2", "l")))
+    with tempfile.TemporaryDirectory(dir=tmp) as td:
+        with tempfile.NamedTemporaryFile(dir=td) as nt:
+            print(oct(stat.S_IMODE(os.stat(nt.name).st_mode)))
+        print(os.listdir(td))
+    from pathlib import Path
+    pp = Path(tmp) / "pp"
+    pp.touch()
+    pp.chmod(0o640)
+    link = Path(tmp) / "pplink"
+    link.symlink_to("pp")
+    print(oct(stat.S_IMODE(pp.stat().st_mode)), link.readlink(), link.is_symlink(), link.resolve() == pp.resolve())
+    link.unlink()
+    pp.unlink()
+finally:
+    os.chdir(old)
+    shutil.rmtree(tmp, ignore_errors=True)
+print(os.path.exists(tmp))
+'''
+
+
+def test_path_function_values(jvm_kit, tmp_path):
+    proc = _run(jvm_kit, T20_VALUES, tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout == (
+        "../target.txt True\n"
+        "../target.txt True ../target.txt\n"
+        "1023 1023 True 1023\n"
+        "1024 1024 True 1024\n"
+        "1025 1025 True 1025\n"
+        "3000 3000 True 3000\n"
+        "4000 4000 True 4000\n"
+        "True True\n"
+        "1250000000 2500000000\n"
+        "0o640 True True\n"
+        "['a', 'l'] a\n"
+        "0o600\n"
+        "[]\n"
+        "0o640 pp True True\n"
+        "False\n"
+    )

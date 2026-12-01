@@ -1,0 +1,1361 @@
+C1 ticket 20: measurement of chmod, access, link, symlink, readlink, utime (step 1)
+=====================================================================================
+Probe: work/c1/measure/paths2_probe.py (every form below; one mkdtemp directory, removed in a finally; the probe now
+chdirs into it first, so every relative name resolves there; the only directory whose mode changes is a subdirectory made
+there, restored before removal; never run as root; temp paths are printed as <T>). Measured in WSL (Ubuntu, Linux
+x86-64 glibc): CPython 3.13, 3.14, 3.15, the Java versions that pyJVM used before this ticket (base commit 64e61fd), and
+the new code. Line format: LABEL ok RESULT | LABEL RAISE TYPE errno strerror filename filename2 | str(e); lines
+starting with "  =" are values read back after the call.
+
+WHAT THE BASE RUN TOUCHED OUTSIDE ITS TEMP DIRECTORY (incident, recorded for the reviewer). The base run used the first
+version of the probe, which still had rows with the name "" and rows with a relative name plus dir_fd, and did not chdir
+into its temp directory. The old Java versions resolve "" to the working directory and ignore dir_fd, so under them:
+chmod("", 0o600) changed the mode of the working directory (the probe folder); utime("", (1, 2)) set that directory's
+times; symlink("f1", "") and symlink("f1", "s14", dir_fd=fd) created a link in the working directory (the stray link
+s14, since deleted). Nothing else was touched. Those rows are gone from the probe (the "" rows that write are deleted;
+the probe works inside its temp directory with the working directory there). The sections "pyJVM before the ticket"
+below come from that base run, so they still list the rows that were deleted afterwards; the CPython sections and the
+section "pyJVM after the ticket" come from the current probe, run on the new code only (the old code was not run again).
+
+SUMMARY
+-------
+1. CPython (all three lanes) accepts, for the six functions: path as str, bytes or os.PathLike; keyword names (chmod:
+   path, mode; access: path, mode; link: src, dst; symlink: src, dst, target_is_directory; readlink: path; utime:
+   path, times, ns); dir_fd (a real descriptor, via the *at calls); follow_symlinks (chmod, access, link, utime);
+   effective_ids (access); an int as the path of chmod and utime (a descriptor). Errors: PermissionError, FileNotFoundError
+   and so on with errno, strerror, filename, and filename2 for link and symlink (src, dst). Wrong argument counts,
+   unknown or duplicate keywords: the Argument Clinic texts. A NUL: ValueError "FUNC: embedded null character in
+   path|src|dst". A lone (non-escape) surrogate: UnicodeEncodeError from the string as given. A wrong path type: "FUNC:
+   path should be string, bytes or os.PathLike, not T" (chmod and utime add ", integer").
+2. The Java versions (pyJVM before this ticket) read their arguments positionally: a keyword call raises IndexError;
+   an unknown keyword, an extra positional argument and dir_fd are silently ignored (dir_fd is applied to nothing); a
+   surrogate-escaped name raises FileNotFoundError (the file is looked up under the wrong name) or a non-OSError
+   TypeError ("Malformed input ..."); errors carry no filename2, the text of an OSError is the JDK's
+   ("<T>/a -> <T>/b: Not a directory", errno 5); bytes paths come back as str in filename; NUL is not detected;
+   follow_symlinks is ignored; chmod ignores the setuid/sticky bits; utime floors floats to whole ns wrongly
+   (2.999999999 -> 2999999999 instead of 2999999998), cannot set negative times (writes 0), loses ns precision above
+   2**53 (Double math), and does not follow CPython's type texts; link follows no symlink (3.14+ follows it by default);
+   readlink of '' is EINVAL (CPython: ENOENT); access of a NUL path is False (CPython: ValueError).
+3. Lane differences in CPython itself (the case compares each lane with its own interpreter):
+   - link(src, dst) where src is a symbolic link: 3.13 links the symbolic link itself (plain link(2)); 3.14 and 3.15
+     follow it by default (linkat with AT_SYMLINK_FOLLOW), also with follow_symlinks=True; follow_symlinks=False links
+     the symbolic link itself on all three.
+   - utime: the TypeError text for a bad 'times' is "... a tuple of two ints or None" on 3.13 and 3.14 and "... two
+     numbers or None" on 3.15; a non-number element: 3.13 "'str' object cannot be interpreted as an integer", 3.14
+     "argument must be int or float, not str", 3.15 "must be real number, not str"; an object with only __float__ is
+     accepted on 3.15 (40.0) and rejected on 3.13 and 3.14; an object with __index__ is accepted on all three; ns
+     elements must be int (a float: "'float' object cannot be interpreted as an integer", an __index__ object:
+     divmod TypeError) on all three.
+4. Forms neither version supports (not implemented in this ticket; listed, not invented): dir_fd other than None
+   (CPython uses the *at calls; here NotImplementedError "os.FUNC: dir_fd is not supported", the text os.open and
+   ticket 2 use; a bad dir_fd type is CPython's TypeError first); an int (descriptor) as the path of chmod and utime
+   (the Java versions raise TypeError "expected str, bytes or os.PathLike object, not int"; kept).
+   Supported newly because the libc call takes them as flags: keyword names, follow_symlinks (chmod, access, link,
+   utime), effective_ids (access), target_is_directory (accepted, no effect on POSIX).
+5. Retry: CPython does not retry these six calls on EINTR, so none is retried here either.
+6. Review additions (T20 review): chmod(symlink, mode, follow_symlinks=False) is NotImplementedError("chmod:
+   follow_symlinks unavailable on this platform") on Linux (fchmodat gives EOPNOTSUPP); utime checks 'times' and 'ns'
+   with an exact tuple test, so a tuple subclass is the TypeError of a non-tuple; an int subclass in 'ns' is divided by
+   its own __divmod__; __fspath__ of a path argument runs once per call. The case has rows for each.
+
+
+====================================================================================================
+CPython 3.15: full output
+====================================================================================================
+posix
+== chmod
+chmod pos ok None
+  = ("'0o600'",)
+chmod kw ok None
+  = ("'0o640'",)
+chmod bytes ok None
+  = ("'0o644'",)
+chmod pathlike ok None
+  = ("'0o604'",)
+chmod surr ok None
+  = ("'0o600'",)
+chmod surr bytes ok None
+  = ("'0o640'",)
+chmod high bits ok None
+  = ("'0o644'",)
+chmod setuid bit ok None
+  = ("'0o4644'",)
+chmod 0o7777 dir ok None
+  = ("'0o755'",)
+chmod dir_fd None ok None
+  = ("'0o600'",)
+chmod follow True ok None
+  = ("'0o640'",)
+chmod follow False ok None
+  = ("'0o600'",)
+chmod dir_fd rel ok None
+  = ("'0o644'",)
+chmod dir_fd bad type RAISE TypeError 'argument should be integer or None, not str'
+chmod none RAISE TypeError "chmod() missing required argument 'path' (pos 1)"
+chmod one RAISE TypeError "chmod() missing required argument 'mode' (pos 2)"
+chmod three pos RAISE TypeError 'chmod() takes exactly 2 positional arguments (3 given)'
+chmod kw bad RAISE TypeError "chmod() got an unexpected keyword argument 'bogus'"
+chmod dup RAISE TypeError "argument for chmod() given by name ('path') and position (1)"
+chmod mode str RAISE TypeError "'str' object cannot be interpreted as an integer"
+chmod mode float RAISE TypeError "'float' object cannot be interpreted as an integer"
+chmod mode neg ok None
+chmod mode big RAISE OverflowError 'Python int too large to convert to C int'
+chmod path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
+chmod path None RAISE TypeError 'chmod: path should be string, bytes, os.PathLike or integer, not NoneType'
+chmod path nul RAISE ValueError 'chmod: embedded null character in path'
+chmod missing RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
+chmod missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' None | "[Errno 2] No such file or directory: b'<T>/nope'"
+chmod missing surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\udce7pe' None | "[Errno 2] No such file or directory: '<T>/n\\udce7pe'"
+chmod lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
+chmod enotdir RAISE NotADirectoryError 20 Not a directory '<T>/f1/x' None | "[Errno 20] Not a directory: '<T>/f1/x'"
+chmod eacces RAISE PermissionError 13 Permission denied '<T>/noperm/in' None | "[Errno 13] Permission denied: '<T>/noperm/in'"
+access eacces dir ok False
+link eacces RAISE PermissionError 13 Permission denied '<T>/noperm/in' '<T>/lnk_x' | "[Errno 13] Permission denied: '<T>/noperm/in' -> '<T>/lnk_x'"
+symlink eacces RAISE PermissionError 13 Permission denied 't' '<T>/noperm/in2' | "[Errno 13] Permission denied: 't' -> '<T>/noperm/in2'"
+readlink eacces RAISE PermissionError 13 Permission denied '<T>/noperm/in' None | "[Errno 13] Permission denied: '<T>/noperm/in'"
+utime eacces RAISE PermissionError 13 Permission denied '<T>/noperm/in' None | "[Errno 13] Permission denied: '<T>/noperm/in'"
+chmod relative ok None
+  = ("'0o600'",)
+chmod relative missing RAISE FileNotFoundError 2 No such file or directory 'nope' None | "[Errno 2] No such file or directory: 'nope'"
+== access
+access F ok True
+access R ok True
+access W ok True
+access X ok False
+access RW ok True
+access RWX ok False
+access mode0 R ok False
+access mode0 F ok True
+access x on 755 ok True
+access kw ok True
+access bytes ok True
+access pathlike ok True
+access surr ok True
+access surr bytes ok True
+access missing ok False
+access missing surr ok False
+access lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
+access enotdir ok False
+access empty ok False
+access nul RAISE ValueError 'access: embedded null character in path'
+access dir_fd None ok True
+access eff None ok True
+access eff True ok True
+access follow True ok True
+access follow False ok True
+access dir_fd rel ok True
+access none RAISE TypeError "access() missing required argument 'path' (pos 1)"
+access one RAISE TypeError "access() missing required argument 'mode' (pos 2)"
+access mode str RAISE TypeError "'str' object cannot be interpreted as an integer"
+access mode float RAISE TypeError "'float' object cannot be interpreted as an integer"
+access mode big RAISE OverflowError 'Python int too large to convert to C int'
+access mode bad bits ok False
+access mode neg ok False
+access path int RAISE TypeError 'access: path should be string, bytes or os.PathLike, not int'
+access path None RAISE TypeError 'access: path should be string, bytes or os.PathLike, not NoneType'
+access kw bad RAISE TypeError "access() got an unexpected keyword argument 'bogus'"
+access three pos RAISE TypeError 'access() takes exactly 2 positional arguments (3 given)'
+access relative ok True
+access dangling ok False
+access dangling nofollow ok True
+== link
+link pos ok None
+  = (2,)
+link exists RAISE FileExistsError 17 File exists '<T>/f1' '<T>/l1' | "[Errno 17] File exists: '<T>/f1' -> '<T>/l1'"
+link missing RAISE FileNotFoundError 2 No such file or directory '<T>/nope' '<T>/l2' | "[Errno 2] No such file or directory: '<T>/nope' -> '<T>/l2'"
+link missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' b'<T>/l2' | "[Errno 2] No such file or directory: b'<T>/nope' -> b'<T>/l2'"
+link kw ok None
+  = (3,)
+link bytes ok None
+link pathlike ok None
+link surr ok None
+link surr bytes ok None
+link surr missing RAISE FileNotFoundError 2 No such file or directory '<T>/n\udce7pe' '<T>/l6' | "[Errno 2] No such file or directory: '<T>/n\\udce7pe' -> '<T>/l6'"
+link lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
+link follow True ok None
+link follow False ok None
+link of symlink default ok None
+  = (False,)
+link of symlink follow True ok None
+  = (False,)
+link of symlink follow False ok None
+  = (True,)
+link src_dir_fd ok None
+link dst_dir_fd ok None
+link both dir_fd ok None
+link dir_fd None ok None
+link dir RAISE PermissionError 1 Operation not permitted '<T>/d1' '<T>/l16' | "[Errno 1] Operation not permitted: '<T>/d1' -> '<T>/l16'"
+link none RAISE TypeError "link() missing required argument 'src' (pos 1)"
+link one RAISE TypeError "link() missing required argument 'dst' (pos 2)"
+link kw bad RAISE TypeError "link() got an unexpected keyword argument 'bogus'"
+link src int RAISE TypeError 'link: src should be string, bytes or os.PathLike, not int'
+link dst None RAISE TypeError 'link: dst should be string, bytes or os.PathLike, not NoneType'
+link nul RAISE ValueError 'link: embedded null character in src'
+link nul dst RAISE ValueError 'link: embedded null character in dst'
+link relative ok None
+  = (True,)
+link relative missing RAISE FileNotFoundError 2 No such file or directory 'nope' 'l19' | "[Errno 2] No such file or directory: 'nope' -> 'l19'"
+link enotdir RAISE NotADirectoryError 20 Not a directory '<T>/f1' '<T>/f1/x' | "[Errno 20] Not a directory: '<T>/f1' -> '<T>/f1/x'"
+== symlink
+symlink pos ok None
+  = ("'f1'", True)
+symlink exists RAISE FileExistsError 17 File exists 'f1' '<T>/s1' | "[Errno 17] File exists: 'f1' -> '<T>/s1'"
+symlink kw ok None
+  = ("'f1'",)
+symlink dangling ok None
+  = ("'nope_target'", False, True)
+symlink bytes ok None
+  = ("'f1'",)
+symlink pathlike ok None
+  = ("'f1'",)
+symlink surr target ok None
+  = ('"\'t\\\\udce7x\'"', '"b\'t\\\\xe7x\'"')
+symlink surr link ok None
+  = ('"\'f1\'"',)
+symlink surr bytes target ok None
+  = ('"\'t\\\\udcffx\'"',)
+symlink lone surr target RAISE UnicodeEncodeError utf-8 't\ud800x' 1 2 surrogates not allowed
+symlink lone surr link RAISE UnicodeEncodeError utf-8 '<T>/s\ud800l' 28 29 surrogates not allowed
+symlink abs target ok None
+  = (True,)
+symlink tid False ok None
+  = (True,)
+symlink tid True ok None
+  = (True,)
+symlink tid pos ok None
+symlink dir_fd ok None
+  = (True,)
+symlink dir_fd None ok None
+symlink empty target RAISE FileNotFoundError 2 No such file or directory '' '<T>/s16' | "[Errno 2] No such file or directory: '' -> '<T>/s16'"
+symlink none RAISE TypeError "symlink() missing required argument 'src' (pos 1)"
+symlink one RAISE TypeError "symlink() missing required argument 'dst' (pos 2)"
+symlink kw bad RAISE TypeError "symlink() got an unexpected keyword argument 'bogus'"
+symlink src int RAISE TypeError 'symlink: src should be string, bytes or os.PathLike, not int'
+symlink dst None RAISE TypeError 'symlink: dst should be string, bytes or os.PathLike, not NoneType'
+symlink nul src RAISE ValueError 'symlink: embedded null character in src'
+symlink nul dst RAISE ValueError 'symlink: embedded null character in dst'
+symlink enoent parent RAISE FileNotFoundError 2 No such file or directory 'f1' '<T>/nodir/s18' | "[Errno 2] No such file or directory: 'f1' -> '<T>/nodir/s18'"
+symlink rel after chdir ok None
+  = ("'../f1'", True)
+symlink dotted ok None
+  = ("'./x/../y'",)
+symlink trailing slash ok None
+  = ("'d1/'",)
+== readlink
+readlink pos ok 'f1'
+readlink kw ok 'f1'
+readlink bytes ok b'f1'
+readlink pathlike ok 'f1'
+readlink surr link ok 'f1'
+readlink surr target ok 't\udce7x'
+readlink surr target bytes ok b't\xe7x'
+readlink non-utf8 str ok 't\udcffx'
+readlink non-utf8 bytes ok b't\xffx'
+readlink notlink RAISE OSError 22 Invalid argument '<T>/f1' None | "[Errno 22] Invalid argument: '<T>/f1'"
+readlink dir RAISE OSError 22 Invalid argument '<T>/d1' None | "[Errno 22] Invalid argument: '<T>/d1'"
+readlink missing RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
+readlink missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' None | "[Errno 2] No such file or directory: b'<T>/nope'"
+readlink missing surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\udce7pe' None | "[Errno 2] No such file or directory: '<T>/n\\udce7pe'"
+readlink lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
+readlink empty RAISE FileNotFoundError 2 No such file or directory '' None | "[Errno 2] No such file or directory: ''"
+readlink dangling ok 'no_such_target'
+readlink dir_fd None ok 'f1'
+readlink dir_fd ok 'f1'
+readlink none RAISE TypeError "readlink() missing required argument 'path' (pos 1)"
+readlink two pos RAISE TypeError 'readlink() takes exactly 1 positional argument (2 given)'
+readlink kw bad RAISE TypeError "readlink() got an unexpected keyword argument 'bogus'"
+readlink int RAISE TypeError 'readlink: path should be string, bytes or os.PathLike, not int'
+readlink None RAISE TypeError 'readlink: path should be string, bytes or os.PathLike, not NoneType'
+readlink nul RAISE ValueError 'readlink: embedded null character in path'
+readlink rel after chdir ok 'f1'
+long 1023 1023 True 1023
+long 1024 1024 True 1024
+long 1025 1025 True 1025
+long 2047 2047 True 2047
+long 2048 2048 True 2048
+long 3000 3000 True 3000
+long 4000 4000 True 4000
+symlink 5000 RAISE OSError 36 File name too long 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy '<T>/long5000' | "[Errno 36] File name too long: 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+== utime
+utime times int ok None
+  = ((100000000000, 200000000000),)
+utime times float ok None
+  = ((100500000000, 200250000000),)
+utime times float tiny ok None
+  = ((1000000001, 2999999998),)
+utime times neg ok None
+  = ((-5000000000, -6500000000),)
+utime times float big ok None
+  = ((1000000000123456835, 1600000000987654209),)
+utime times pos+kw ok None
+  = ((7000000000, 8000000000),)
+utime ns ok None
+  = ((123456789012, 987654321098),)
+utime ns exact ok None
+  = ((1, 2),)
+utime ns big ok None
+  = ((1700000000123456789, 1700000001987654321),)
+utime ns neg ok None
+  = ((-1, -1000000001),)
+utime ns huge ok None
+utime ns float RAISE TypeError "'float' object cannot be interpreted as an integer"
+utime ns not tuple RAISE TypeError "utime: 'ns' must be a tuple of two ints"
+utime ns len RAISE TypeError "utime: 'ns' must be a tuple of two ints"
+utime times list RAISE TypeError "utime: 'times' must be either a tuple of two numbers or None"
+utime times len RAISE TypeError "utime: 'times' must be either a tuple of two numbers or None"
+utime times str RAISE TypeError 'must be real number, not str'
+utime times str2 RAISE TypeError "utime: 'times' must be either a tuple of two numbers or None"
+utime both RAISE ValueError "utime: you may specify either 'times' or 'ns' but not both"
+utime times None ok None
+  = (True,)
+utime now ok None
+  = (True, True)
+utime times=None kw ok None
+utime ns=None RAISE TypeError "utime: 'ns' must be a tuple of two ints"
+utime times None ns ok None
+  = ((3, 4),)
+utime bytes ok None
+  = ((11000000000, 12000000000),)
+utime pathlike ok None
+  = ((13000000000, 14000000000),)
+utime kw path ok None
+  = ((15000000000, 16000000000),)
+utime dir ok None
+  = ((17000000000, 18000000000),)
+utime surr ok None
+  = ((19000000000, 20000000000),)
+utime surr bytes ok None
+  = ((21000000000, 22000000000),)
+utime missing RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
+utime missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' None | "[Errno 2] No such file or directory: b'<T>/nope'"
+utime missing surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\udce7pe' None | "[Errno 2] No such file or directory: '<T>/n\\udce7pe'"
+utime lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
+utime missing now RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
+utime nul RAISE ValueError 'utime: embedded null character in path'
+utime enotdir RAISE NotADirectoryError 20 Not a directory '<T>/u1/x' None | "[Errno 20] Not a directory: '<T>/u1/x'"
+utime path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
+utime path None RAISE TypeError 'utime: path should be string, bytes, os.PathLike or integer, not NoneType'
+utime none RAISE TypeError "utime() missing required argument 'path' (pos 1)"
+utime kw bad RAISE TypeError "utime() got an unexpected keyword argument 'bogus'"
+utime three pos RAISE TypeError 'utime() takes at most 2 positional arguments (3 given)'
+utime dir_fd None ok None
+  = ((23000000000, 24000000000),)
+utime dir_fd ok None
+  = ((25000000000, 26000000000),)
+utime follow True ok None
+  = ((27000000000, 28000000000),)
+utime symlink follows ok None
+  = ((29000000000, 30000000000), True)
+utime follow False ok None
+  = ((29000000000, 30000000000), (31000000000, 32000000000))
+utime follow False ns ok None
+  = ((33, 34),)
+utime follow False now ok None
+  = (True,)
+utime dangling follow RAISE FileNotFoundError 2 No such file or directory '<T>/dangling' None | "[Errno 2] No such file or directory: '<T>/dangling'"
+utime dangling nofollow ok None
+utime relative ok None
+  = ((35000000000, 36000000000),)
+utime relative missing RAISE FileNotFoundError 2 No such file or directory 'nope' None | "[Errno 2] No such file or directory: 'nope'"
+utime int subclass ok None
+  = ((37000000000, 38000000000),)
+utime __index__ ok None
+utime __float__ ok None
+utime ns __index__ RAISE TypeError "unsupported operand type(s) for divmod(): 'Ix' and 'int'"
+  = ((40000000000, 40000000000),)
+utime nan RAISE ValueError 'Invalid value NaN (not a number)'
+utime inf RAISE OverflowError 'timestamp out of range for platform time_t'
+utime bool ok None
+  = ((1000000000, 0),)
+== shutil
+copystat ok None
+  = ("'0o640'", (1500000000123456789, 1600000000987654321))
+copytree symlinks ok '<T>/tree2'
+  = (['a', 'l'], "'a'")
+
+
+====================================================================================================
+CPython 3.14: difference from 3.15 (unified, no context; '-' is 3.15)
+====================================================================================================
+-utime times list RAISE TypeError "utime: 'times' must be either a tuple of two numbers or None"
+-utime times len RAISE TypeError "utime: 'times' must be either a tuple of two numbers or None"
+-utime times str RAISE TypeError 'must be real number, not str'
+-utime times str2 RAISE TypeError "utime: 'times' must be either a tuple of two numbers or None"
++utime times list RAISE TypeError "utime: 'times' must be either a tuple of two ints or None"
++utime times len RAISE TypeError "utime: 'times' must be either a tuple of two ints or None"
++utime times str RAISE TypeError 'argument must be int or float, not str'
++utime times str2 RAISE TypeError "utime: 'times' must be either a tuple of two ints or None"
+-utime __float__ ok None
++utime __float__ RAISE TypeError 'argument must be int or float, not Fl'
+-  = ((40000000000, 40000000000),)
++  = ((39000000000, 39000000000),)
+
+====================================================================================================
+CPython 3.13: difference from 3.15 (unified, no context; '-' is 3.15)
+====================================================================================================
+-  = (False,)
++  = (True,)
+-  = (False,)
++  = (True,)
+-utime times list RAISE TypeError "utime: 'times' must be either a tuple of two numbers or None"
+-utime times len RAISE TypeError "utime: 'times' must be either a tuple of two numbers or None"
+-utime times str RAISE TypeError 'must be real number, not str'
+-utime times str2 RAISE TypeError "utime: 'times' must be either a tuple of two numbers or None"
++utime times list RAISE TypeError "utime: 'times' must be either a tuple of two ints or None"
++utime times len RAISE TypeError "utime: 'times' must be either a tuple of two ints or None"
++utime times str RAISE TypeError "'str' object cannot be interpreted as an integer"
++utime times str2 RAISE TypeError "utime: 'times' must be either a tuple of two ints or None"
+-utime __float__ ok None
++utime __float__ RAISE TypeError "'Fl' object cannot be interpreted as an integer"
+-  = ((40000000000, 40000000000),)
++  = ((39000000000, 39000000000),)
+
+====================================================================================================
+pyJVM before the ticket, lane 3.15: difference from CPython 3.15 ('-' CPython, '+' pyJVM)
+====================================================================================================
+-chmod kw ok None
+-  = ("'0o640'",)
++chmod kw RAISE IndexError 'Index 0 out of bounds for length 0'
++  = ("'0o600'",)
+-chmod surr ok None
+-  = ("'0o600'",)
+-chmod surr bytes ok None
+-  = ("'0o640'",)
++chmod surr RAISE FileNotFoundError 2 No such file or directory '<T>/a\udce7w\udcf0.f' None | "[Errno 2] No such file or directory: '<T>/a\\udce7w\\udcf0.f'"
++  = ("'0o644'",)
++chmod surr bytes RAISE FileNotFoundError 2 No such file or directory '<T>/a\udce7w\udcf0.f' None | "[Errno 2] No such file or directory: '<T>/a\\udce7w\\udcf0.f'"
++  = ("'0o644'",)
+-  = ("'0o4644'",)
++  = ("'0o644'",)
+-chmod dir_fd rel ok None
+-  = ("'0o644'",)
+-chmod dir_fd bad type RAISE TypeError 'argument should be integer or None, not str'
+-chmod none RAISE TypeError "chmod() missing required argument 'path' (pos 1)"
+-chmod one RAISE TypeError "chmod() missing required argument 'mode' (pos 2)"
+-chmod three pos RAISE TypeError 'chmod() takes exactly 2 positional arguments (3 given)'
+-chmod kw bad RAISE TypeError "chmod() got an unexpected keyword argument 'bogus'"
+-chmod dup RAISE TypeError "argument for chmod() given by name ('path') and position (1)"
++chmod dir_fd rel RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
++  = ("'0o600'",)
++chmod dir_fd bad type RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
++chmod none RAISE IndexError 'Index 0 out of bounds for length 0'
++chmod one RAISE IndexError 'Index 1 out of bounds for length 1'
++chmod three pos ok None
++chmod kw bad ok None
++chmod dup ok None
+-chmod mode big RAISE OverflowError 'Python int too large to convert to C int'
+-chmod path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
+-chmod path None RAISE TypeError 'chmod: path should be string, bytes, os.PathLike or integer, not NoneType'
+-chmod path nul RAISE ValueError 'chmod: embedded null character in path'
++chmod mode big ok None
++chmod path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++chmod path None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++chmod path nul RAISE FileNotFoundError 2 No such file or directory '<T>/f1\x00x' None | "[Errno 2] No such file or directory: '<T>/f1\\x00x'"
+-chmod missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' None | "[Errno 2] No such file or directory: b'<T>/nope'"
++chmod missing bytes RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
+-chmod lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
+-chmod empty RAISE FileNotFoundError 2 No such file or directory '' None | "[Errno 2] No such file or directory: ''"
+-chmod enotdir RAISE NotADirectoryError 20 Not a directory '<T>/f1/x' None | "[Errno 20] Not a directory: '<T>/f1/x'"
++chmod lone surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\ud800pe' None | "[Errno 2] No such file or directory: '<T>/n\\ud800pe'"
++chmod empty ok None
++chmod enotdir RAISE OSError 5 <T>/f1/x: Not a directory '<T>/f1/x' None | "[Errno 5] <T>/f1/x: Not a directory: '<T>/f1/x'"
+-link eacces RAISE PermissionError 13 Permission denied '<T>/noperm/in' '<T>/lnk_x' | "[Errno 13] Permission denied: '<T>/noperm/in' -> '<T>/lnk_x'"
+-symlink eacces RAISE PermissionError 13 Permission denied 't' '<T>/noperm/in2' | "[Errno 13] Permission denied: 't' -> '<T>/noperm/in2'"
++link eacces RAISE PermissionError 13 Permission denied '<T>/noperm/in' None | "[Errno 13] Permission denied: '<T>/noperm/in'"
++symlink eacces RAISE PermissionError 13 Permission denied 't' None | "[Errno 13] Permission denied: 't'"
+-access kw ok True
++access kw RAISE IndexError 'Index 0 out of bounds for length 0'
+-access surr ok True
+-access surr bytes ok True
++access surr ok False
++access surr bytes ok False
+-access lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
++access lone surr ok False
+-access empty ok False
+-access nul RAISE ValueError 'access: embedded null character in path'
++access empty ok True
++access nul ok False
+-access dir_fd rel ok True
+-access none RAISE TypeError "access() missing required argument 'path' (pos 1)"
+-access one RAISE TypeError "access() missing required argument 'mode' (pos 2)"
+-access mode str RAISE TypeError "'str' object cannot be interpreted as an integer"
+-access mode float RAISE TypeError "'float' object cannot be interpreted as an integer"
+-access mode big RAISE OverflowError 'Python int too large to convert to C int'
+-access mode bad bits ok False
+-access mode neg ok False
+-access path int RAISE TypeError 'access: path should be string, bytes or os.PathLike, not int'
+-access path None RAISE TypeError 'access: path should be string, bytes or os.PathLike, not NoneType'
+-access kw bad RAISE TypeError "access() got an unexpected keyword argument 'bogus'"
+-access three pos RAISE TypeError 'access() takes exactly 2 positional arguments (3 given)'
++access dir_fd rel ok False
++access none RAISE IndexError 'Index 0 out of bounds for length 0'
++access one RAISE IndexError 'Index 1 out of bounds for length 1'
++access mode str RAISE TypeError "class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
++access mode float ok True
++access mode big ok True
++access mode bad bits ok True
++access mode neg ok True
++access path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++access path None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++access kw bad ok True
++access three pos ok True
+-access dangling nofollow ok True
++access dangling nofollow ok False
+-link exists RAISE FileExistsError 17 File exists '<T>/f1' '<T>/l1' | "[Errno 17] File exists: '<T>/f1' -> '<T>/l1'"
+-link missing RAISE FileNotFoundError 2 No such file or directory '<T>/nope' '<T>/l2' | "[Errno 2] No such file or directory: '<T>/nope' -> '<T>/l2'"
+-link missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' b'<T>/l2' | "[Errno 2] No such file or directory: b'<T>/nope' -> b'<T>/l2'"
+-link kw ok None
+-  = (3,)
++link exists RAISE FileExistsError 17 File exists '<T>/f1' None | "[Errno 17] File exists: '<T>/f1'"
++link missing RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
++link missing bytes RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
++link kw RAISE IndexError 'Index 0 out of bounds for length 0'
++  = (2,)
+-link surr ok None
+-link surr bytes ok None
+-link surr missing RAISE FileNotFoundError 2 No such file or directory '<T>/n\udce7pe' '<T>/l6' | "[Errno 2] No such file or directory: '<T>/n\\udce7pe' -> '<T>/l6'"
+-link lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
++link surr RAISE FileNotFoundError 2 No such file or directory '<T>/s\udce7l' None | "[Errno 2] No such file or directory: '<T>/s\\udce7l'"
++link surr bytes RAISE FileNotFoundError 2 No such file or directory '<T>/s\udce7l2' None | "[Errno 2] No such file or directory: '<T>/s\\udce7l2'"
++link surr missing RAISE FileNotFoundError 2 No such file or directory '<T>/n\udce7pe' None | "[Errno 2] No such file or directory: '<T>/n\\udce7pe'"
++link lone surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\ud800pe' None | "[Errno 2] No such file or directory: '<T>/n\\ud800pe'"
+-  = (False,)
++  = (True,)
+-  = (False,)
++  = (True,)
+-link src_dir_fd ok None
+-link dst_dir_fd ok None
+-link both dir_fd ok None
++link src_dir_fd RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
++link dst_dir_fd RAISE OSError 5 <S>/l13 -> <T>/f1: Invalid cross-device link '<T>/f1' None | "[Errno 5] <S>/l13 -> <T>/f1: Invalid cross-device link: '<T>/f1'"
++link both dir_fd RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
+-link dir RAISE PermissionError 1 Operation not permitted '<T>/d1' '<T>/l16' | "[Errno 1] Operation not permitted: '<T>/d1' -> '<T>/l16'"
+-link none RAISE TypeError "link() missing required argument 'src' (pos 1)"
+-link one RAISE TypeError "link() missing required argument 'dst' (pos 2)"
+-link kw bad RAISE TypeError "link() got an unexpected keyword argument 'bogus'"
+-link src int RAISE TypeError 'link: src should be string, bytes or os.PathLike, not int'
+-link dst None RAISE TypeError 'link: dst should be string, bytes or os.PathLike, not NoneType'
+-link nul RAISE ValueError 'link: embedded null character in src'
+-link nul dst RAISE ValueError 'link: embedded null character in dst'
++link dir RAISE OSError 5 <T>/l16 -> <T>/d1: Operation not permitted '<T>/d1' None | "[Errno 5] <T>/l16 -> <T>/d1: Operation not permitted: '<T>/d1'"
++link none RAISE IndexError 'Index 0 out of bounds for length 0'
++link one RAISE IndexError 'Index 1 out of bounds for length 1'
++link kw bad ok None
++link src int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++link dst None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++link nul RAISE FileNotFoundError 2 No such file or directory '<T>/f1\x00x' None | "[Errno 2] No such file or directory: '<T>/f1\\x00x'"
++link nul dst RAISE FileNotFoundError 2 No such file or directory '<T>/l17\x00x' None | "[Errno 2] No such file or directory: '<T>/l17\\x00x'"
+-link relative missing RAISE FileNotFoundError 2 No such file or directory 'nope' 'l19' | "[Errno 2] No such file or directory: 'nope' -> 'l19'"
+-link enotdir RAISE NotADirectoryError 20 Not a directory '<T>/f1' '<T>/f1/x' | "[Errno 20] Not a directory: '<T>/f1' -> '<T>/f1/x'"
++link relative missing RAISE FileNotFoundError 2 No such file or directory 'nope' None | "[Errno 2] No such file or directory: 'nope'"
++link enotdir RAISE OSError 5 <T>/f1/x -> <T>/f1: Not a directory '<T>/f1' None | "[Errno 5] <T>/f1/x -> <T>/f1: Not a directory: '<T>/f1'"
+-symlink exists RAISE FileExistsError 17 File exists 'f1' '<T>/s1' | "[Errno 17] File exists: 'f1' -> '<T>/s1'"
+-symlink kw ok None
+-  = ("'f1'",)
++symlink exists RAISE FileExistsError 17 File exists 'f1' None | "[Errno 17] File exists: 'f1'"
++symlink kw RAISE IndexError 'Index 0 out of bounds for length 0'
++  = RAISE FileNotFoundError 2
+-symlink surr target ok None
+-  = ('"\'t\\\\udce7x\'"', '"b\'t\\\\xe7x\'"')
+-symlink surr link ok None
+-  = ('"\'f1\'"',)
+-symlink surr bytes target ok None
+-  = ('"\'t\\\\udcffx\'"',)
+-symlink lone surr target RAISE UnicodeEncodeError utf-8 't\ud800x' 1 2 surrogates not allowed
+-symlink lone surr link RAISE UnicodeEncodeError utf-8 '<T>/s\ud800l' 28 29 surrogates not allowed
++symlink surr target RAISE TypeError 'Malformed input or input contains unmappable characters: t\udce7x'
++  = RAISE FileNotFoundError 2
++symlink surr link RAISE FileNotFoundError 2 No such file or directory '<T>/s\udce7l7' None | "[Errno 2] No such file or directory: '<T>/s\\udce7l7'"
++  = RAISE FileNotFoundError 2
++symlink surr bytes target RAISE TypeError 'Malformed input or input contains unmappable characters: t\udcffx'
++  = RAISE FileNotFoundError 2
++symlink lone surr target RAISE TypeError 'Malformed input or input contains unmappable characters: t\ud800x'
++symlink lone surr link RAISE FileNotFoundError 2 No such file or directory '<T>/s\ud800l' None | "[Errno 2] No such file or directory: '<T>/s\\ud800l'"
+-  = (True,)
++  = (False,)
+-symlink empty target RAISE FileNotFoundError 2 No such file or directory '' '<T>/s16' | "[Errno 2] No such file or directory: '' -> '<T>/s16'"
+-symlink empty link RAISE FileNotFoundError 2 No such file or directory 'f1' '' | "[Errno 2] No such file or directory: 'f1' -> ''"
+-symlink none RAISE TypeError "symlink() missing required argument 'src' (pos 1)"
+-symlink one RAISE TypeError "symlink() missing required argument 'dst' (pos 2)"
+-symlink kw bad RAISE TypeError "symlink() got an unexpected keyword argument 'bogus'"
+-symlink src int RAISE TypeError 'symlink: src should be string, bytes or os.PathLike, not int'
+-symlink dst None RAISE TypeError 'symlink: dst should be string, bytes or os.PathLike, not NoneType'
+-symlink nul src RAISE ValueError 'symlink: embedded null character in src'
+-symlink nul dst RAISE ValueError 'symlink: embedded null character in dst'
+-symlink enoent parent RAISE FileNotFoundError 2 No such file or directory 'f1' '<T>/nodir/s18' | "[Errno 2] No such file or directory: 'f1' -> '<T>/nodir/s18'"
++symlink empty target RAISE FileNotFoundError 2 No such file or directory '' None | "[Errno 2] No such file or directory: ''"
++symlink empty link RAISE FileExistsError 17 File exists 'f1' None | "[Errno 17] File exists: 'f1'"
++symlink none RAISE IndexError 'Index 0 out of bounds for length 0'
++symlink one RAISE IndexError 'Index 1 out of bounds for length 1'
++symlink kw bad ok None
++symlink src int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++symlink dst None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++symlink nul src RAISE TypeError 'Nul character not allowed: f1\x00x'
++symlink nul dst RAISE FileNotFoundError 2 No such file or directory '<T>/s17\x00x' None | "[Errno 2] No such file or directory: '<T>/s17\\x00x'"
++symlink enoent parent RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
+-  = ("'d1/'",)
++  = ("'d1'",)
+-readlink kw ok 'f1'
++readlink kw RAISE IndexError 'Index 0 out of bounds for length 0'
+-readlink surr link ok 'f1'
+-readlink surr target ok 't\udce7x'
+-readlink surr target bytes ok b't\xe7x'
+-readlink non-utf8 str ok 't\udcffx'
+-readlink non-utf8 bytes ok b't\xffx'
++readlink surr link RAISE FileNotFoundError 2 No such file or directory '<T>/s\udce7l7' None | "[Errno 2] No such file or directory: '<T>/s\\udce7l7'"
++readlink surr target RAISE FileNotFoundError 2 No such file or directory '<T>/s6' None | "[Errno 2] No such file or directory: '<T>/s6'"
++readlink surr target bytes RAISE FileNotFoundError 2 No such file or directory '<T>/s6' None | "[Errno 2] No such file or directory: '<T>/s6'"
++readlink non-utf8 str RAISE FileNotFoundError 2 No such file or directory '<T>/s8' None | "[Errno 2] No such file or directory: '<T>/s8'"
++readlink non-utf8 bytes RAISE FileNotFoundError 2 No such file or directory '<T>/s8' None | "[Errno 2] No such file or directory: '<T>/s8'"
+-readlink missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' None | "[Errno 2] No such file or directory: b'<T>/nope'"
++readlink missing bytes RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
+-readlink lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
+-readlink empty RAISE FileNotFoundError 2 No such file or directory '' None | "[Errno 2] No such file or directory: ''"
++readlink lone surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\ud800pe' None | "[Errno 2] No such file or directory: '<T>/n\\ud800pe'"
++readlink empty RAISE OSError 22 Invalid argument '' None | "[Errno 22] Invalid argument: ''"
+-readlink dir_fd ok 'f1'
+-readlink none RAISE TypeError "readlink() missing required argument 'path' (pos 1)"
+-readlink two pos RAISE TypeError 'readlink() takes exactly 1 positional argument (2 given)'
+-readlink kw bad RAISE TypeError "readlink() got an unexpected keyword argument 'bogus'"
+-readlink int RAISE TypeError 'readlink: path should be string, bytes or os.PathLike, not int'
+-readlink None RAISE TypeError 'readlink: path should be string, bytes or os.PathLike, not NoneType'
+-readlink nul RAISE ValueError 'readlink: embedded null character in path'
++readlink dir_fd RAISE FileNotFoundError 2 No such file or directory 's1' None | "[Errno 2] No such file or directory: 's1'"
++readlink none RAISE IndexError 'Index 0 out of bounds for length 0'
++readlink two pos ok 'f1'
++readlink kw bad ok 'f1'
++readlink int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++readlink None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++readlink nul RAISE FileNotFoundError 2 No such file or directory '<T>/s1\x00x' None | "[Errno 2] No such file or directory: '<T>/s1\\x00x'"
+-symlink 5000 RAISE OSError 36 File name too long 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy '<T>/long5000' | "[Errno 36] File name too long: 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
++symlink 5000 RAISE OSError 5 <T>/long5000: File name too long 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy None | "[Errno 5] <T>/long5000: File name too long: 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+-  = ((1000000001, 2999999998),)
++  = ((1000000001, 2999999999),)
+-  = ((-5000000000, -6500000000),)
++  = ((0, 0),)
+-  = ((1000000000123456835, 1600000000987654209),)
++  = ((1000000000123456896, 1600000000987654144),)
+-  = ((-1, -1000000001),)
+-utime ns huge ok None
++  = ((0, 0),)
++utime ns huge RAISE OverflowError 'Python int too large to convert to C ssize_t'
+-utime times list RAISE TypeError "utime: 'times' must be either a tuple of two numbers or None"
+-utime times len RAISE TypeError "utime: 'times' must be either a tuple of two numbers or None"
+-utime times str RAISE TypeError 'must be real number, not str'
+-utime times str2 RAISE TypeError "utime: 'times' must be either a tuple of two numbers or None"
++utime times list RAISE TypeError "utime: 'times' must be either a tuple of two ints or None"
++utime times len RAISE TypeError "utime: 'times' must be either a tuple of two ints or None"
++utime times str RAISE TypeError "'str' object cannot be interpreted as an integer"
++utime times str2 RAISE TypeError "utime: 'times' must be either a tuple of two ints or None"
+-utime ns=None RAISE TypeError "utime: 'ns' must be a tuple of two ints"
++utime ns=None ok None
+-utime kw path ok None
+-  = ((15000000000, 16000000000),)
++utime kw path RAISE IndexError 'Index 0 out of bounds for length 0'
++  = ((13000000000, 14000000000),)
+-utime surr ok None
+-  = ((19000000000, 20000000000),)
+-utime surr bytes ok None
+-  = ((21000000000, 22000000000),)
++utime surr RAISE FileNotFoundError 2 No such file or directory '<T>/u\udce7s' None | "[Errno 2] No such file or directory: '<T>/u\\udce7s'"
++  = ((1796122413134096104, 1796122413134096104),)
++utime surr bytes RAISE FileNotFoundError 2 No such file or directory '<T>/u\udce7s' None | "[Errno 2] No such file or directory: '<T>/u\\udce7s'"
++  = ((1796122413134096104, 1796122413134096104),)
+-utime missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' None | "[Errno 2] No such file or directory: b'<T>/nope'"
++utime missing bytes RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
+-utime lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
++utime lone surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\ud800pe' None | "[Errno 2] No such file or directory: '<T>/n\\ud800pe'"
+-utime empty RAISE FileNotFoundError 2 No such file or directory '' None | "[Errno 2] No such file or directory: ''"
+-utime nul RAISE ValueError 'utime: embedded null character in path'
+-utime enotdir RAISE NotADirectoryError 20 Not a directory '<T>/u1/x' None | "[Errno 20] Not a directory: '<T>/u1/x'"
+-utime path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
+-utime path None RAISE TypeError 'utime: path should be string, bytes, os.PathLike or integer, not NoneType'
+-utime none RAISE TypeError "utime() missing required argument 'path' (pos 1)"
+-utime kw bad RAISE TypeError "utime() got an unexpected keyword argument 'bogus'"
+-utime three pos RAISE TypeError 'utime() takes at most 2 positional arguments (3 given)'
++utime empty ok None
++utime nul RAISE FileNotFoundError 2 No such file or directory '<T>/u1\x00x' None | "[Errno 2] No such file or directory: '<T>/u1\\x00x'"
++utime enotdir RAISE OSError 5 <T>/u1/x: Not a directory '<T>/u1/x' None | "[Errno 5] <T>/u1/x: Not a directory: '<T>/u1/x'"
++utime path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++utime path None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++utime none RAISE IndexError 'Index 0 out of bounds for length 0'
++utime kw bad ok None
++utime three pos ok None
+-utime dir_fd ok None
+-  = ((25000000000, 26000000000),)
++utime dir_fd RAISE FileNotFoundError 2 No such file or directory 'u1' None | "[Errno 2] No such file or directory: 'u1'"
++  = ((23000000000, 24000000000),)
+-  = ((29000000000, 30000000000), (31000000000, 32000000000))
++  = ((31000000000, 32000000000), (1796122413142101333, 1796122413138098720))
+-  = ((33, 34),)
++  = ((1796122413142101333, 1796122413138098720),)
+-utime dangling nofollow ok None
++utime dangling nofollow RAISE FileNotFoundError 2 No such file or directory '<T>/dangling' None | "[Errno 2] No such file or directory: '<T>/dangling'"
+-utime __float__ ok None
+-utime ns __index__ RAISE TypeError "unsupported operand type(s) for divmod(): 'Ix' and 'int'"
+-  = ((40000000000, 40000000000),)
+-utime nan RAISE ValueError 'Invalid value NaN (not a number)'
+-utime inf RAISE OverflowError 'timestamp out of range for platform time_t'
++utime __float__ RAISE TypeError "'Fl' object cannot be interpreted as an integer"
++utime ns __index__ ok None
++  = ((39, 39),)
++utime nan ok None
++utime inf ok None
+
+====================================================================================================
+pyJVM before the ticket, lane 3.14: difference from CPython 3.14 ('-' CPython, '+' pyJVM)
+====================================================================================================
+-chmod kw ok None
+-  = ("'0o640'",)
++chmod kw RAISE IndexError 'Index 0 out of bounds for length 0'
++  = ("'0o600'",)
+-chmod surr ok None
+-  = ("'0o600'",)
+-chmod surr bytes ok None
+-  = ("'0o640'",)
++chmod surr RAISE FileNotFoundError 2 No such file or directory '<T>/a\udce7w\udcf0.f' None | "[Errno 2] No such file or directory: '<T>/a\\udce7w\\udcf0.f'"
++  = ("'0o644'",)
++chmod surr bytes RAISE FileNotFoundError 2 No such file or directory '<T>/a\udce7w\udcf0.f' None | "[Errno 2] No such file or directory: '<T>/a\\udce7w\\udcf0.f'"
++  = ("'0o644'",)
+-  = ("'0o4644'",)
++  = ("'0o644'",)
+-chmod dir_fd rel ok None
+-  = ("'0o644'",)
+-chmod dir_fd bad type RAISE TypeError 'argument should be integer or None, not str'
+-chmod none RAISE TypeError "chmod() missing required argument 'path' (pos 1)"
+-chmod one RAISE TypeError "chmod() missing required argument 'mode' (pos 2)"
+-chmod three pos RAISE TypeError 'chmod() takes exactly 2 positional arguments (3 given)'
+-chmod kw bad RAISE TypeError "chmod() got an unexpected keyword argument 'bogus'"
+-chmod dup RAISE TypeError "argument for chmod() given by name ('path') and position (1)"
++chmod dir_fd rel RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
++  = ("'0o600'",)
++chmod dir_fd bad type RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
++chmod none RAISE IndexError 'Index 0 out of bounds for length 0'
++chmod one RAISE IndexError 'Index 1 out of bounds for length 1'
++chmod three pos ok None
++chmod kw bad ok None
++chmod dup ok None
+-chmod mode big RAISE OverflowError 'Python int too large to convert to C int'
+-chmod path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
+-chmod path None RAISE TypeError 'chmod: path should be string, bytes, os.PathLike or integer, not NoneType'
+-chmod path nul RAISE ValueError 'chmod: embedded null character in path'
++chmod mode big ok None
++chmod path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++chmod path None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++chmod path nul RAISE FileNotFoundError 2 No such file or directory '<T>/f1\x00x' None | "[Errno 2] No such file or directory: '<T>/f1\\x00x'"
+-chmod missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' None | "[Errno 2] No such file or directory: b'<T>/nope'"
++chmod missing bytes RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
+-chmod lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
+-chmod empty RAISE FileNotFoundError 2 No such file or directory '' None | "[Errno 2] No such file or directory: ''"
+-chmod enotdir RAISE NotADirectoryError 20 Not a directory '<T>/f1/x' None | "[Errno 20] Not a directory: '<T>/f1/x'"
++chmod lone surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\ud800pe' None | "[Errno 2] No such file or directory: '<T>/n\\ud800pe'"
++chmod empty ok None
++chmod enotdir RAISE OSError 5 <T>/f1/x: Not a directory '<T>/f1/x' None | "[Errno 5] <T>/f1/x: Not a directory: '<T>/f1/x'"
+-link eacces RAISE PermissionError 13 Permission denied '<T>/noperm/in' '<T>/lnk_x' | "[Errno 13] Permission denied: '<T>/noperm/in' -> '<T>/lnk_x'"
+-symlink eacces RAISE PermissionError 13 Permission denied 't' '<T>/noperm/in2' | "[Errno 13] Permission denied: 't' -> '<T>/noperm/in2'"
++link eacces RAISE PermissionError 13 Permission denied '<T>/noperm/in' None | "[Errno 13] Permission denied: '<T>/noperm/in'"
++symlink eacces RAISE PermissionError 13 Permission denied 't' None | "[Errno 13] Permission denied: 't'"
+-access kw ok True
++access kw RAISE IndexError 'Index 0 out of bounds for length 0'
+-access surr ok True
+-access surr bytes ok True
++access surr ok False
++access surr bytes ok False
+-access lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
++access lone surr ok False
+-access empty ok False
+-access nul RAISE ValueError 'access: embedded null character in path'
++access empty ok True
++access nul ok False
+-access dir_fd rel ok True
+-access none RAISE TypeError "access() missing required argument 'path' (pos 1)"
+-access one RAISE TypeError "access() missing required argument 'mode' (pos 2)"
+-access mode str RAISE TypeError "'str' object cannot be interpreted as an integer"
+-access mode float RAISE TypeError "'float' object cannot be interpreted as an integer"
+-access mode big RAISE OverflowError 'Python int too large to convert to C int'
+-access mode bad bits ok False
+-access mode neg ok False
+-access path int RAISE TypeError 'access: path should be string, bytes or os.PathLike, not int'
+-access path None RAISE TypeError 'access: path should be string, bytes or os.PathLike, not NoneType'
+-access kw bad RAISE TypeError "access() got an unexpected keyword argument 'bogus'"
+-access three pos RAISE TypeError 'access() takes exactly 2 positional arguments (3 given)'
++access dir_fd rel ok False
++access none RAISE IndexError 'Index 0 out of bounds for length 0'
++access one RAISE IndexError 'Index 1 out of bounds for length 1'
++access mode str RAISE TypeError "class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
++access mode float ok True
++access mode big ok True
++access mode bad bits ok True
++access mode neg ok True
++access path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++access path None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++access kw bad ok True
++access three pos ok True
+-access dangling nofollow ok True
++access dangling nofollow ok False
+-link exists RAISE FileExistsError 17 File exists '<T>/f1' '<T>/l1' | "[Errno 17] File exists: '<T>/f1' -> '<T>/l1'"
+-link missing RAISE FileNotFoundError 2 No such file or directory '<T>/nope' '<T>/l2' | "[Errno 2] No such file or directory: '<T>/nope' -> '<T>/l2'"
+-link missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' b'<T>/l2' | "[Errno 2] No such file or directory: b'<T>/nope' -> b'<T>/l2'"
+-link kw ok None
+-  = (3,)
++link exists RAISE FileExistsError 17 File exists '<T>/f1' None | "[Errno 17] File exists: '<T>/f1'"
++link missing RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
++link missing bytes RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
++link kw RAISE IndexError 'Index 0 out of bounds for length 0'
++  = (2,)
+-link surr ok None
+-link surr bytes ok None
+-link surr missing RAISE FileNotFoundError 2 No such file or directory '<T>/n\udce7pe' '<T>/l6' | "[Errno 2] No such file or directory: '<T>/n\\udce7pe' -> '<T>/l6'"
+-link lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
++link surr RAISE FileNotFoundError 2 No such file or directory '<T>/s\udce7l' None | "[Errno 2] No such file or directory: '<T>/s\\udce7l'"
++link surr bytes RAISE FileNotFoundError 2 No such file or directory '<T>/s\udce7l2' None | "[Errno 2] No such file or directory: '<T>/s\\udce7l2'"
++link surr missing RAISE FileNotFoundError 2 No such file or directory '<T>/n\udce7pe' None | "[Errno 2] No such file or directory: '<T>/n\\udce7pe'"
++link lone surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\ud800pe' None | "[Errno 2] No such file or directory: '<T>/n\\ud800pe'"
+-  = (False,)
++  = (True,)
+-  = (False,)
++  = (True,)
+-link src_dir_fd ok None
+-link dst_dir_fd ok None
+-link both dir_fd ok None
++link src_dir_fd RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
++link dst_dir_fd RAISE OSError 5 <S>/l13 -> <T>/f1: Invalid cross-device link '<T>/f1' None | "[Errno 5] <S>/l13 -> <T>/f1: Invalid cross-device link: '<T>/f1'"
++link both dir_fd RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
+-link dir RAISE PermissionError 1 Operation not permitted '<T>/d1' '<T>/l16' | "[Errno 1] Operation not permitted: '<T>/d1' -> '<T>/l16'"
+-link none RAISE TypeError "link() missing required argument 'src' (pos 1)"
+-link one RAISE TypeError "link() missing required argument 'dst' (pos 2)"
+-link kw bad RAISE TypeError "link() got an unexpected keyword argument 'bogus'"
+-link src int RAISE TypeError 'link: src should be string, bytes or os.PathLike, not int'
+-link dst None RAISE TypeError 'link: dst should be string, bytes or os.PathLike, not NoneType'
+-link nul RAISE ValueError 'link: embedded null character in src'
+-link nul dst RAISE ValueError 'link: embedded null character in dst'
++link dir RAISE OSError 5 <T>/l16 -> <T>/d1: Operation not permitted '<T>/d1' None | "[Errno 5] <T>/l16 -> <T>/d1: Operation not permitted: '<T>/d1'"
++link none RAISE IndexError 'Index 0 out of bounds for length 0'
++link one RAISE IndexError 'Index 1 out of bounds for length 1'
++link kw bad ok None
++link src int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++link dst None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++link nul RAISE FileNotFoundError 2 No such file or directory '<T>/f1\x00x' None | "[Errno 2] No such file or directory: '<T>/f1\\x00x'"
++link nul dst RAISE FileNotFoundError 2 No such file or directory '<T>/l17\x00x' None | "[Errno 2] No such file or directory: '<T>/l17\\x00x'"
+-link relative missing RAISE FileNotFoundError 2 No such file or directory 'nope' 'l19' | "[Errno 2] No such file or directory: 'nope' -> 'l19'"
+-link enotdir RAISE NotADirectoryError 20 Not a directory '<T>/f1' '<T>/f1/x' | "[Errno 20] Not a directory: '<T>/f1' -> '<T>/f1/x'"
++link relative missing RAISE FileNotFoundError 2 No such file or directory 'nope' None | "[Errno 2] No such file or directory: 'nope'"
++link enotdir RAISE OSError 5 <T>/f1/x -> <T>/f1: Not a directory '<T>/f1' None | "[Errno 5] <T>/f1/x -> <T>/f1: Not a directory: '<T>/f1'"
+-symlink exists RAISE FileExistsError 17 File exists 'f1' '<T>/s1' | "[Errno 17] File exists: 'f1' -> '<T>/s1'"
+-symlink kw ok None
+-  = ("'f1'",)
++symlink exists RAISE FileExistsError 17 File exists 'f1' None | "[Errno 17] File exists: 'f1'"
++symlink kw RAISE IndexError 'Index 0 out of bounds for length 0'
++  = RAISE FileNotFoundError 2
+-symlink surr target ok None
+-  = ('"\'t\\\\udce7x\'"', '"b\'t\\\\xe7x\'"')
+-symlink surr link ok None
+-  = ('"\'f1\'"',)
+-symlink surr bytes target ok None
+-  = ('"\'t\\\\udcffx\'"',)
+-symlink lone surr target RAISE UnicodeEncodeError utf-8 't\ud800x' 1 2 surrogates not allowed
+-symlink lone surr link RAISE UnicodeEncodeError utf-8 '<T>/s\ud800l' 28 29 surrogates not allowed
++symlink surr target RAISE TypeError 'Malformed input or input contains unmappable characters: t\udce7x'
++  = RAISE FileNotFoundError 2
++symlink surr link RAISE FileNotFoundError 2 No such file or directory '<T>/s\udce7l7' None | "[Errno 2] No such file or directory: '<T>/s\\udce7l7'"
++  = RAISE FileNotFoundError 2
++symlink surr bytes target RAISE TypeError 'Malformed input or input contains unmappable characters: t\udcffx'
++  = RAISE FileNotFoundError 2
++symlink lone surr target RAISE TypeError 'Malformed input or input contains unmappable characters: t\ud800x'
++symlink lone surr link RAISE FileNotFoundError 2 No such file or directory '<T>/s\ud800l' None | "[Errno 2] No such file or directory: '<T>/s\\ud800l'"
+-symlink dir_fd ok None
+-  = (True,)
++symlink dir_fd RAISE FileExistsError 17 File exists 'f1' None | "[Errno 17] File exists: 'f1'"
++  = (False,)
+-symlink empty target RAISE FileNotFoundError 2 No such file or directory '' '<T>/s16' | "[Errno 2] No such file or directory: '' -> '<T>/s16'"
+-symlink empty link RAISE FileNotFoundError 2 No such file or directory 'f1' '' | "[Errno 2] No such file or directory: 'f1' -> ''"
+-symlink none RAISE TypeError "symlink() missing required argument 'src' (pos 1)"
+-symlink one RAISE TypeError "symlink() missing required argument 'dst' (pos 2)"
+-symlink kw bad RAISE TypeError "symlink() got an unexpected keyword argument 'bogus'"
+-symlink src int RAISE TypeError 'symlink: src should be string, bytes or os.PathLike, not int'
+-symlink dst None RAISE TypeError 'symlink: dst should be string, bytes or os.PathLike, not NoneType'
+-symlink nul src RAISE ValueError 'symlink: embedded null character in src'
+-symlink nul dst RAISE ValueError 'symlink: embedded null character in dst'
+-symlink enoent parent RAISE FileNotFoundError 2 No such file or directory 'f1' '<T>/nodir/s18' | "[Errno 2] No such file or directory: 'f1' -> '<T>/nodir/s18'"
++symlink empty target RAISE FileNotFoundError 2 No such file or directory '' None | "[Errno 2] No such file or directory: ''"
++symlink empty link RAISE FileExistsError 17 File exists 'f1' None | "[Errno 17] File exists: 'f1'"
++symlink none RAISE IndexError 'Index 0 out of bounds for length 0'
++symlink one RAISE IndexError 'Index 1 out of bounds for length 1'
++symlink kw bad ok None
++symlink src int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++symlink dst None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++symlink nul src RAISE TypeError 'Nul character not allowed: f1\x00x'
++symlink nul dst RAISE FileNotFoundError 2 No such file or directory '<T>/s17\x00x' None | "[Errno 2] No such file or directory: '<T>/s17\\x00x'"
++symlink enoent parent RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
+-  = ("'d1/'",)
++  = ("'d1'",)
+-readlink kw ok 'f1'
++readlink kw RAISE IndexError 'Index 0 out of bounds for length 0'
+-readlink surr link ok 'f1'
+-readlink surr target ok 't\udce7x'
+-readlink surr target bytes ok b't\xe7x'
+-readlink non-utf8 str ok 't\udcffx'
+-readlink non-utf8 bytes ok b't\xffx'
++readlink surr link RAISE FileNotFoundError 2 No such file or directory '<T>/s\udce7l7' None | "[Errno 2] No such file or directory: '<T>/s\\udce7l7'"
++readlink surr target RAISE FileNotFoundError 2 No such file or directory '<T>/s6' None | "[Errno 2] No such file or directory: '<T>/s6'"
++readlink surr target bytes RAISE FileNotFoundError 2 No such file or directory '<T>/s6' None | "[Errno 2] No such file or directory: '<T>/s6'"
++readlink non-utf8 str RAISE FileNotFoundError 2 No such file or directory '<T>/s8' None | "[Errno 2] No such file or directory: '<T>/s8'"
++readlink non-utf8 bytes RAISE FileNotFoundError 2 No such file or directory '<T>/s8' None | "[Errno 2] No such file or directory: '<T>/s8'"
+-readlink missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' None | "[Errno 2] No such file or directory: b'<T>/nope'"
++readlink missing bytes RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
+-readlink lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
+-readlink empty RAISE FileNotFoundError 2 No such file or directory '' None | "[Errno 2] No such file or directory: ''"
++readlink lone surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\ud800pe' None | "[Errno 2] No such file or directory: '<T>/n\\ud800pe'"
++readlink empty RAISE OSError 22 Invalid argument '' None | "[Errno 22] Invalid argument: ''"
+-readlink dir_fd ok 'f1'
+-readlink none RAISE TypeError "readlink() missing required argument 'path' (pos 1)"
+-readlink two pos RAISE TypeError 'readlink() takes exactly 1 positional argument (2 given)'
+-readlink kw bad RAISE TypeError "readlink() got an unexpected keyword argument 'bogus'"
+-readlink int RAISE TypeError 'readlink: path should be string, bytes or os.PathLike, not int'
+-readlink None RAISE TypeError 'readlink: path should be string, bytes or os.PathLike, not NoneType'
+-readlink nul RAISE ValueError 'readlink: embedded null character in path'
++readlink dir_fd RAISE FileNotFoundError 2 No such file or directory 's1' None | "[Errno 2] No such file or directory: 's1'"
++readlink none RAISE IndexError 'Index 0 out of bounds for length 0'
++readlink two pos ok 'f1'
++readlink kw bad ok 'f1'
++readlink int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++readlink None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++readlink nul RAISE FileNotFoundError 2 No such file or directory '<T>/s1\x00x' None | "[Errno 2] No such file or directory: '<T>/s1\\x00x'"
+-symlink 5000 RAISE OSError 36 File name too long 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy '<T>/long5000' | "[Errno 36] File name too long: 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
++symlink 5000 RAISE OSError 5 <T>/long5000: File name too long 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy None | "[Errno 5] <T>/long5000: File name too long: 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+-  = ((1000000001, 2999999998),)
++  = ((1000000001, 2999999999),)
+-  = ((-5000000000, -6500000000),)
++  = ((0, 0),)
+-  = ((1000000000123456835, 1600000000987654209),)
++  = ((1000000000123456896, 1600000000987654144),)
+-  = ((-1, -1000000001),)
+-utime ns huge ok None
++  = ((0, 0),)
++utime ns huge RAISE OverflowError 'Python int too large to convert to C ssize_t'
+-utime times str RAISE TypeError 'argument must be int or float, not str'
++utime times str RAISE TypeError "'str' object cannot be interpreted as an integer"
+-utime ns=None RAISE TypeError "utime: 'ns' must be a tuple of two ints"
++utime ns=None ok None
+-utime kw path ok None
+-  = ((15000000000, 16000000000),)
++utime kw path RAISE IndexError 'Index 0 out of bounds for length 0'
++  = ((13000000000, 14000000000),)
+-utime surr ok None
+-  = ((19000000000, 20000000000),)
+-utime surr bytes ok None
+-  = ((21000000000, 22000000000),)
++utime surr RAISE FileNotFoundError 2 No such file or directory '<T>/u\udce7s' None | "[Errno 2] No such file or directory: '<T>/u\\udce7s'"
++  = ((1796122415806501561, 1796122415806501561),)
++utime surr bytes RAISE FileNotFoundError 2 No such file or directory '<T>/u\udce7s' None | "[Errno 2] No such file or directory: '<T>/u\\udce7s'"
++  = ((1796122415806501561, 1796122415806501561),)
+-utime missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' None | "[Errno 2] No such file or directory: b'<T>/nope'"
++utime missing bytes RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
+-utime lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
++utime lone surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\ud800pe' None | "[Errno 2] No such file or directory: '<T>/n\\ud800pe'"
+-utime empty RAISE FileNotFoundError 2 No such file or directory '' None | "[Errno 2] No such file or directory: ''"
+-utime nul RAISE ValueError 'utime: embedded null character in path'
+-utime enotdir RAISE NotADirectoryError 20 Not a directory '<T>/u1/x' None | "[Errno 20] Not a directory: '<T>/u1/x'"
+-utime path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
+-utime path None RAISE TypeError 'utime: path should be string, bytes, os.PathLike or integer, not NoneType'
+-utime none RAISE TypeError "utime() missing required argument 'path' (pos 1)"
+-utime kw bad RAISE TypeError "utime() got an unexpected keyword argument 'bogus'"
+-utime three pos RAISE TypeError 'utime() takes at most 2 positional arguments (3 given)'
++utime empty ok None
++utime nul RAISE FileNotFoundError 2 No such file or directory '<T>/u1\x00x' None | "[Errno 2] No such file or directory: '<T>/u1\\x00x'"
++utime enotdir RAISE OSError 5 <T>/u1/x: Not a directory '<T>/u1/x' None | "[Errno 5] <T>/u1/x: Not a directory: '<T>/u1/x'"
++utime path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++utime path None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++utime none RAISE IndexError 'Index 0 out of bounds for length 0'
++utime kw bad ok None
++utime three pos ok None
+-utime dir_fd ok None
+-  = ((25000000000, 26000000000),)
++utime dir_fd RAISE FileNotFoundError 2 No such file or directory 'u1' None | "[Errno 2] No such file or directory: 'u1'"
++  = ((23000000000, 24000000000),)
+-  = ((29000000000, 30000000000), (31000000000, 32000000000))
++  = ((31000000000, 32000000000), (1796122415810498117, 1796122415810498117))
+-  = ((33, 34),)
++  = ((1796122415810498117, 1796122415810498117),)
+-utime dangling nofollow ok None
++utime dangling nofollow RAISE FileNotFoundError 2 No such file or directory '<T>/dangling' None | "[Errno 2] No such file or directory: '<T>/dangling'"
+-utime __float__ RAISE TypeError 'argument must be int or float, not Fl'
+-utime ns __index__ RAISE TypeError "unsupported operand type(s) for divmod(): 'Ix' and 'int'"
+-  = ((39000000000, 39000000000),)
+-utime nan RAISE ValueError 'Invalid value NaN (not a number)'
+-utime inf RAISE OverflowError 'timestamp out of range for platform time_t'
++utime __float__ RAISE TypeError "'Fl' object cannot be interpreted as an integer"
++utime ns __index__ ok None
++  = ((39, 39),)
++utime nan ok None
++utime inf ok None
+
+====================================================================================================
+pyJVM before the ticket, lane 3.13: difference from CPython 3.13 ('-' CPython, '+' pyJVM)
+====================================================================================================
+-chmod kw ok None
+-  = ("'0o640'",)
++chmod kw RAISE IndexError 'Index 0 out of bounds for length 0'
++  = ("'0o600'",)
+-chmod surr ok None
+-  = ("'0o600'",)
+-chmod surr bytes ok None
+-  = ("'0o640'",)
++chmod surr RAISE FileNotFoundError 2 No such file or directory '<T>/a\udce7w\udcf0.f' None | "[Errno 2] No such file or directory: '<T>/a\\udce7w\\udcf0.f'"
++  = ("'0o644'",)
++chmod surr bytes RAISE FileNotFoundError 2 No such file or directory '<T>/a\udce7w\udcf0.f' None | "[Errno 2] No such file or directory: '<T>/a\\udce7w\\udcf0.f'"
++  = ("'0o644'",)
+-  = ("'0o4644'",)
++  = ("'0o644'",)
+-chmod dir_fd rel ok None
+-  = ("'0o644'",)
+-chmod dir_fd bad type RAISE TypeError 'argument should be integer or None, not str'
+-chmod none RAISE TypeError "chmod() missing required argument 'path' (pos 1)"
+-chmod one RAISE TypeError "chmod() missing required argument 'mode' (pos 2)"
+-chmod three pos RAISE TypeError 'chmod() takes exactly 2 positional arguments (3 given)'
+-chmod kw bad RAISE TypeError "chmod() got an unexpected keyword argument 'bogus'"
+-chmod dup RAISE TypeError "argument for chmod() given by name ('path') and position (1)"
++chmod dir_fd rel RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
++  = ("'0o600'",)
++chmod dir_fd bad type RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
++chmod none RAISE IndexError 'Index 0 out of bounds for length 0'
++chmod one RAISE IndexError 'Index 1 out of bounds for length 1'
++chmod three pos ok None
++chmod kw bad ok None
++chmod dup ok None
+-chmod mode big RAISE OverflowError 'Python int too large to convert to C int'
+-chmod path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
+-chmod path None RAISE TypeError 'chmod: path should be string, bytes, os.PathLike or integer, not NoneType'
+-chmod path nul RAISE ValueError 'chmod: embedded null character in path'
++chmod mode big ok None
++chmod path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++chmod path None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++chmod path nul RAISE FileNotFoundError 2 No such file or directory '<T>/f1\x00x' None | "[Errno 2] No such file or directory: '<T>/f1\\x00x'"
+-chmod missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' None | "[Errno 2] No such file or directory: b'<T>/nope'"
++chmod missing bytes RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
+-chmod lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
+-chmod empty RAISE FileNotFoundError 2 No such file or directory '' None | "[Errno 2] No such file or directory: ''"
+-chmod enotdir RAISE NotADirectoryError 20 Not a directory '<T>/f1/x' None | "[Errno 20] Not a directory: '<T>/f1/x'"
++chmod lone surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\ud800pe' None | "[Errno 2] No such file or directory: '<T>/n\\ud800pe'"
++chmod empty ok None
++chmod enotdir RAISE OSError 5 <T>/f1/x: Not a directory '<T>/f1/x' None | "[Errno 5] <T>/f1/x: Not a directory: '<T>/f1/x'"
+-link eacces RAISE PermissionError 13 Permission denied '<T>/noperm/in' '<T>/lnk_x' | "[Errno 13] Permission denied: '<T>/noperm/in' -> '<T>/lnk_x'"
+-symlink eacces RAISE PermissionError 13 Permission denied 't' '<T>/noperm/in2' | "[Errno 13] Permission denied: 't' -> '<T>/noperm/in2'"
++link eacces RAISE PermissionError 13 Permission denied '<T>/noperm/in' None | "[Errno 13] Permission denied: '<T>/noperm/in'"
++symlink eacces RAISE PermissionError 13 Permission denied 't' None | "[Errno 13] Permission denied: 't'"
+-access kw ok True
++access kw RAISE IndexError 'Index 0 out of bounds for length 0'
+-access surr ok True
+-access surr bytes ok True
++access surr ok False
++access surr bytes ok False
+-access lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
++access lone surr ok False
+-access empty ok False
+-access nul RAISE ValueError 'access: embedded null character in path'
++access empty ok True
++access nul ok False
+-access dir_fd rel ok True
+-access none RAISE TypeError "access() missing required argument 'path' (pos 1)"
+-access one RAISE TypeError "access() missing required argument 'mode' (pos 2)"
+-access mode str RAISE TypeError "'str' object cannot be interpreted as an integer"
+-access mode float RAISE TypeError "'float' object cannot be interpreted as an integer"
+-access mode big RAISE OverflowError 'Python int too large to convert to C int'
+-access mode bad bits ok False
+-access mode neg ok False
+-access path int RAISE TypeError 'access: path should be string, bytes or os.PathLike, not int'
+-access path None RAISE TypeError 'access: path should be string, bytes or os.PathLike, not NoneType'
+-access kw bad RAISE TypeError "access() got an unexpected keyword argument 'bogus'"
+-access three pos RAISE TypeError 'access() takes exactly 2 positional arguments (3 given)'
++access dir_fd rel ok False
++access none RAISE IndexError 'Index 0 out of bounds for length 0'
++access one RAISE IndexError 'Index 1 out of bounds for length 1'
++access mode str RAISE TypeError "class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
++access mode float ok True
++access mode big ok True
++access mode bad bits ok True
++access mode neg ok True
++access path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++access path None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++access kw bad ok True
++access three pos ok True
+-access dangling nofollow ok True
++access dangling nofollow ok False
+-link exists RAISE FileExistsError 17 File exists '<T>/f1' '<T>/l1' | "[Errno 17] File exists: '<T>/f1' -> '<T>/l1'"
+-link missing RAISE FileNotFoundError 2 No such file or directory '<T>/nope' '<T>/l2' | "[Errno 2] No such file or directory: '<T>/nope' -> '<T>/l2'"
+-link missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' b'<T>/l2' | "[Errno 2] No such file or directory: b'<T>/nope' -> b'<T>/l2'"
+-link kw ok None
+-  = (3,)
++link exists RAISE FileExistsError 17 File exists '<T>/f1' None | "[Errno 17] File exists: '<T>/f1'"
++link missing RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
++link missing bytes RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
++link kw RAISE IndexError 'Index 0 out of bounds for length 0'
++  = (2,)
+-link surr ok None
+-link surr bytes ok None
+-link surr missing RAISE FileNotFoundError 2 No such file or directory '<T>/n\udce7pe' '<T>/l6' | "[Errno 2] No such file or directory: '<T>/n\\udce7pe' -> '<T>/l6'"
+-link lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
++link surr RAISE FileNotFoundError 2 No such file or directory '<T>/s\udce7l' None | "[Errno 2] No such file or directory: '<T>/s\\udce7l'"
++link surr bytes RAISE FileNotFoundError 2 No such file or directory '<T>/s\udce7l2' None | "[Errno 2] No such file or directory: '<T>/s\\udce7l2'"
++link surr missing RAISE FileNotFoundError 2 No such file or directory '<T>/n\udce7pe' None | "[Errno 2] No such file or directory: '<T>/n\\udce7pe'"
++link lone surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\ud800pe' None | "[Errno 2] No such file or directory: '<T>/n\\ud800pe'"
+-link src_dir_fd ok None
+-link dst_dir_fd ok None
+-link both dir_fd ok None
++link src_dir_fd RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
++link dst_dir_fd RAISE OSError 5 <S>/l13 -> <T>/f1: Invalid cross-device link '<T>/f1' None | "[Errno 5] <S>/l13 -> <T>/f1: Invalid cross-device link: '<T>/f1'"
++link both dir_fd RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
+-link dir RAISE PermissionError 1 Operation not permitted '<T>/d1' '<T>/l16' | "[Errno 1] Operation not permitted: '<T>/d1' -> '<T>/l16'"
+-link none RAISE TypeError "link() missing required argument 'src' (pos 1)"
+-link one RAISE TypeError "link() missing required argument 'dst' (pos 2)"
+-link kw bad RAISE TypeError "link() got an unexpected keyword argument 'bogus'"
+-link src int RAISE TypeError 'link: src should be string, bytes or os.PathLike, not int'
+-link dst None RAISE TypeError 'link: dst should be string, bytes or os.PathLike, not NoneType'
+-link nul RAISE ValueError 'link: embedded null character in src'
+-link nul dst RAISE ValueError 'link: embedded null character in dst'
++link dir RAISE OSError 5 <T>/l16 -> <T>/d1: Operation not permitted '<T>/d1' None | "[Errno 5] <T>/l16 -> <T>/d1: Operation not permitted: '<T>/d1'"
++link none RAISE IndexError 'Index 0 out of bounds for length 0'
++link one RAISE IndexError 'Index 1 out of bounds for length 1'
++link kw bad ok None
++link src int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++link dst None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++link nul RAISE FileNotFoundError 2 No such file or directory '<T>/f1\x00x' None | "[Errno 2] No such file or directory: '<T>/f1\\x00x'"
++link nul dst RAISE FileNotFoundError 2 No such file or directory '<T>/l17\x00x' None | "[Errno 2] No such file or directory: '<T>/l17\\x00x'"
+-link relative missing RAISE FileNotFoundError 2 No such file or directory 'nope' 'l19' | "[Errno 2] No such file or directory: 'nope' -> 'l19'"
+-link enotdir RAISE NotADirectoryError 20 Not a directory '<T>/f1' '<T>/f1/x' | "[Errno 20] Not a directory: '<T>/f1' -> '<T>/f1/x'"
++link relative missing RAISE FileNotFoundError 2 No such file or directory 'nope' None | "[Errno 2] No such file or directory: 'nope'"
++link enotdir RAISE OSError 5 <T>/f1/x -> <T>/f1: Not a directory '<T>/f1' None | "[Errno 5] <T>/f1/x -> <T>/f1: Not a directory: '<T>/f1'"
+-symlink exists RAISE FileExistsError 17 File exists 'f1' '<T>/s1' | "[Errno 17] File exists: 'f1' -> '<T>/s1'"
+-symlink kw ok None
+-  = ("'f1'",)
++symlink exists RAISE FileExistsError 17 File exists 'f1' None | "[Errno 17] File exists: 'f1'"
++symlink kw RAISE IndexError 'Index 0 out of bounds for length 0'
++  = RAISE FileNotFoundError 2
+-symlink surr target ok None
+-  = ('"\'t\\\\udce7x\'"', '"b\'t\\\\xe7x\'"')
+-symlink surr link ok None
+-  = ('"\'f1\'"',)
+-symlink surr bytes target ok None
+-  = ('"\'t\\\\udcffx\'"',)
+-symlink lone surr target RAISE UnicodeEncodeError utf-8 't\ud800x' 1 2 surrogates not allowed
+-symlink lone surr link RAISE UnicodeEncodeError utf-8 '<T>/s\ud800l' 28 29 surrogates not allowed
++symlink surr target RAISE TypeError 'Malformed input or input contains unmappable characters: t\udce7x'
++  = RAISE FileNotFoundError 2
++symlink surr link RAISE FileNotFoundError 2 No such file or directory '<T>/s\udce7l7' None | "[Errno 2] No such file or directory: '<T>/s\\udce7l7'"
++  = RAISE FileNotFoundError 2
++symlink surr bytes target RAISE TypeError 'Malformed input or input contains unmappable characters: t\udcffx'
++  = RAISE FileNotFoundError 2
++symlink lone surr target RAISE TypeError 'Malformed input or input contains unmappable characters: t\ud800x'
++symlink lone surr link RAISE FileNotFoundError 2 No such file or directory '<T>/s\ud800l' None | "[Errno 2] No such file or directory: '<T>/s\\ud800l'"
+-symlink dir_fd ok None
+-  = (True,)
++symlink dir_fd RAISE FileExistsError 17 File exists 'f1' None | "[Errno 17] File exists: 'f1'"
++  = (False,)
+-symlink empty target RAISE FileNotFoundError 2 No such file or directory '' '<T>/s16' | "[Errno 2] No such file or directory: '' -> '<T>/s16'"
+-symlink empty link RAISE FileNotFoundError 2 No such file or directory 'f1' '' | "[Errno 2] No such file or directory: 'f1' -> ''"
+-symlink none RAISE TypeError "symlink() missing required argument 'src' (pos 1)"
+-symlink one RAISE TypeError "symlink() missing required argument 'dst' (pos 2)"
+-symlink kw bad RAISE TypeError "symlink() got an unexpected keyword argument 'bogus'"
+-symlink src int RAISE TypeError 'symlink: src should be string, bytes or os.PathLike, not int'
+-symlink dst None RAISE TypeError 'symlink: dst should be string, bytes or os.PathLike, not NoneType'
+-symlink nul src RAISE ValueError 'symlink: embedded null character in src'
+-symlink nul dst RAISE ValueError 'symlink: embedded null character in dst'
+-symlink enoent parent RAISE FileNotFoundError 2 No such file or directory 'f1' '<T>/nodir/s18' | "[Errno 2] No such file or directory: 'f1' -> '<T>/nodir/s18'"
++symlink empty target RAISE FileNotFoundError 2 No such file or directory '' None | "[Errno 2] No such file or directory: ''"
++symlink empty link RAISE FileExistsError 17 File exists 'f1' None | "[Errno 17] File exists: 'f1'"
++symlink none RAISE IndexError 'Index 0 out of bounds for length 0'
++symlink one RAISE IndexError 'Index 1 out of bounds for length 1'
++symlink kw bad ok None
++symlink src int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++symlink dst None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++symlink nul src RAISE TypeError 'Nul character not allowed: f1\x00x'
++symlink nul dst RAISE FileNotFoundError 2 No such file or directory '<T>/s17\x00x' None | "[Errno 2] No such file or directory: '<T>/s17\\x00x'"
++symlink enoent parent RAISE FileNotFoundError 2 No such file or directory 'f1' None | "[Errno 2] No such file or directory: 'f1'"
+-  = ("'d1/'",)
++  = ("'d1'",)
+-readlink kw ok 'f1'
++readlink kw RAISE IndexError 'Index 0 out of bounds for length 0'
+-readlink surr link ok 'f1'
+-readlink surr target ok 't\udce7x'
+-readlink surr target bytes ok b't\xe7x'
+-readlink non-utf8 str ok 't\udcffx'
+-readlink non-utf8 bytes ok b't\xffx'
++readlink surr link RAISE FileNotFoundError 2 No such file or directory '<T>/s\udce7l7' None | "[Errno 2] No such file or directory: '<T>/s\\udce7l7'"
++readlink surr target RAISE FileNotFoundError 2 No such file or directory '<T>/s6' None | "[Errno 2] No such file or directory: '<T>/s6'"
++readlink surr target bytes RAISE FileNotFoundError 2 No such file or directory '<T>/s6' None | "[Errno 2] No such file or directory: '<T>/s6'"
++readlink non-utf8 str RAISE FileNotFoundError 2 No such file or directory '<T>/s8' None | "[Errno 2] No such file or directory: '<T>/s8'"
++readlink non-utf8 bytes RAISE FileNotFoundError 2 No such file or directory '<T>/s8' None | "[Errno 2] No such file or directory: '<T>/s8'"
+-readlink missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' None | "[Errno 2] No such file or directory: b'<T>/nope'"
++readlink missing bytes RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
+-readlink lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
+-readlink empty RAISE FileNotFoundError 2 No such file or directory '' None | "[Errno 2] No such file or directory: ''"
++readlink lone surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\ud800pe' None | "[Errno 2] No such file or directory: '<T>/n\\ud800pe'"
++readlink empty RAISE OSError 22 Invalid argument '' None | "[Errno 22] Invalid argument: ''"
+-readlink dir_fd ok 'f1'
+-readlink none RAISE TypeError "readlink() missing required argument 'path' (pos 1)"
+-readlink two pos RAISE TypeError 'readlink() takes exactly 1 positional argument (2 given)'
+-readlink kw bad RAISE TypeError "readlink() got an unexpected keyword argument 'bogus'"
+-readlink int RAISE TypeError 'readlink: path should be string, bytes or os.PathLike, not int'
+-readlink None RAISE TypeError 'readlink: path should be string, bytes or os.PathLike, not NoneType'
+-readlink nul RAISE ValueError 'readlink: embedded null character in path'
++readlink dir_fd RAISE FileNotFoundError 2 No such file or directory 's1' None | "[Errno 2] No such file or directory: 's1'"
++readlink none RAISE IndexError 'Index 0 out of bounds for length 0'
++readlink two pos ok 'f1'
++readlink kw bad ok 'f1'
++readlink int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++readlink None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++readlink nul RAISE FileNotFoundError 2 No such file or directory '<T>/s1\x00x' None | "[Errno 2] No such file or directory: '<T>/s1\\x00x'"
+-symlink 5000 RAISE OSError 36 File name too long 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy '<T>/long5000' | "[Errno 36] File name too long: 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
++symlink 5000 RAISE OSError 5 <T>/long5000: File name too long 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy None | "[Errno 5] <T>/long5000: File name too long: 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+-  = ((1000000001, 2999999998),)
++  = ((1000000001, 2999999999),)
+-  = ((-5000000000, -6500000000),)
++  = ((0, 0),)
+-  = ((1000000000123456835, 1600000000987654209),)
++  = ((1000000000123456896, 1600000000987654144),)
+-  = ((-1, -1000000001),)
+-utime ns huge ok None
++  = ((0, 0),)
++utime ns huge RAISE OverflowError 'Python int too large to convert to C ssize_t'
+-utime ns=None RAISE TypeError "utime: 'ns' must be a tuple of two ints"
++utime ns=None ok None
+-utime kw path ok None
+-  = ((15000000000, 16000000000),)
++utime kw path RAISE IndexError 'Index 0 out of bounds for length 0'
++  = ((13000000000, 14000000000),)
+-utime surr ok None
+-  = ((19000000000, 20000000000),)
+-utime surr bytes ok None
+-  = ((21000000000, 22000000000),)
++utime surr RAISE FileNotFoundError 2 No such file or directory '<T>/u\udce7s' None | "[Errno 2] No such file or directory: '<T>/u\\udce7s'"
++  = ((1796122418473079619, 1796122418473079619),)
++utime surr bytes RAISE FileNotFoundError 2 No such file or directory '<T>/u\udce7s' None | "[Errno 2] No such file or directory: '<T>/u\\udce7s'"
++  = ((1796122418473079619, 1796122418473079619),)
+-utime missing bytes RAISE FileNotFoundError 2 No such file or directory b'<T>/nope' None | "[Errno 2] No such file or directory: b'<T>/nope'"
++utime missing bytes RAISE FileNotFoundError 2 No such file or directory '<T>/nope' None | "[Errno 2] No such file or directory: '<T>/nope'"
+-utime lone surr RAISE UnicodeEncodeError utf-8 '<T>/n\ud800pe' 28 29 surrogates not allowed
++utime lone surr RAISE FileNotFoundError 2 No such file or directory '<T>/n\ud800pe' None | "[Errno 2] No such file or directory: '<T>/n\\ud800pe'"
+-utime empty RAISE FileNotFoundError 2 No such file or directory '' None | "[Errno 2] No such file or directory: ''"
+-utime nul RAISE ValueError 'utime: embedded null character in path'
+-utime enotdir RAISE NotADirectoryError 20 Not a directory '<T>/u1/x' None | "[Errno 20] Not a directory: '<T>/u1/x'"
+-utime path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
+-utime path None RAISE TypeError 'utime: path should be string, bytes, os.PathLike or integer, not NoneType'
+-utime none RAISE TypeError "utime() missing required argument 'path' (pos 1)"
+-utime kw bad RAISE TypeError "utime() got an unexpected keyword argument 'bogus'"
+-utime three pos RAISE TypeError 'utime() takes at most 2 positional arguments (3 given)'
++utime empty ok None
++utime nul RAISE FileNotFoundError 2 No such file or directory '<T>/u1\x00x' None | "[Errno 2] No such file or directory: '<T>/u1\\x00x'"
++utime enotdir RAISE OSError 5 <T>/u1/x: Not a directory '<T>/u1/x' None | "[Errno 5] <T>/u1/x: Not a directory: '<T>/u1/x'"
++utime path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
++utime path None RAISE TypeError 'expected str, bytes or os.PathLike object, not NoneType'
++utime none RAISE IndexError 'Index 0 out of bounds for length 0'
++utime kw bad ok None
++utime three pos ok None
+-utime dir_fd ok None
+-  = ((25000000000, 26000000000),)
++utime dir_fd RAISE FileNotFoundError 2 No such file or directory 'u1' None | "[Errno 2] No such file or directory: 'u1'"
++  = ((23000000000, 24000000000),)
+-  = ((29000000000, 30000000000), (31000000000, 32000000000))
++  = ((31000000000, 32000000000), (1796122418481094599, 1796122418481094599))
+-  = ((33, 34),)
++  = ((1796122418481094599, 1796122418481094599),)
+-utime dangling nofollow ok None
++utime dangling nofollow RAISE FileNotFoundError 2 No such file or directory '<T>/dangling' None | "[Errno 2] No such file or directory: '<T>/dangling'"
+-utime ns __index__ RAISE TypeError "unsupported operand type(s) for divmod(): 'Ix' and 'int'"
+-  = ((39000000000, 39000000000),)
+-utime nan RAISE ValueError 'Invalid value NaN (not a number)'
+-utime inf RAISE OverflowError 'timestamp out of range for platform time_t'
++utime ns __index__ ok None
++  = ((39, 39),)
++utime nan ok None
++utime inf ok None
+
+====================================================================================================
+pyJVM after the ticket, lane 3.15: difference from CPython 3.15 ('-' CPython, '+' pyJVM)
+====================================================================================================
+-chmod dir_fd rel ok None
+-  = ("'0o644'",)
++chmod dir_fd rel RAISE NotImplementedError 'os.chmod: dir_fd is not supported'
++  = ("'0o600'",)
+-chmod path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
++chmod path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
+-access dir_fd rel ok True
++access dir_fd rel RAISE NotImplementedError 'os.access: dir_fd is not supported'
+-link src_dir_fd ok None
+-link dst_dir_fd ok None
+-link both dir_fd ok None
++link src_dir_fd RAISE NotImplementedError 'os.link: dir_fd is not supported'
++link dst_dir_fd RAISE NotImplementedError 'os.link: dir_fd is not supported'
++link both dir_fd RAISE NotImplementedError 'os.link: dir_fd is not supported'
+-symlink dir_fd ok None
+-  = (True,)
++symlink dir_fd RAISE NotImplementedError 'os.symlink: dir_fd is not supported'
++  = (False,)
+-readlink dir_fd ok 'f1'
++readlink dir_fd RAISE NotImplementedError 'os.readlink: dir_fd is not supported'
+-utime path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
++utime path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
+-utime dir_fd ok None
+-  = ((25000000000, 26000000000),)
++utime dir_fd RAISE NotImplementedError 'os.utime: dir_fd is not supported'
++  = ((23000000000, 24000000000),)
+
+====================================================================================================
+pyJVM after the ticket, lane 3.14: difference from CPython 3.14 ('-' CPython, '+' pyJVM)
+====================================================================================================
+-chmod dir_fd rel ok None
+-  = ("'0o644'",)
++chmod dir_fd rel RAISE NotImplementedError 'os.chmod: dir_fd is not supported'
++  = ("'0o600'",)
+-chmod path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
++chmod path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
+-access dir_fd rel ok True
++access dir_fd rel RAISE NotImplementedError 'os.access: dir_fd is not supported'
+-link src_dir_fd ok None
+-link dst_dir_fd ok None
+-link both dir_fd ok None
++link src_dir_fd RAISE NotImplementedError 'os.link: dir_fd is not supported'
++link dst_dir_fd RAISE NotImplementedError 'os.link: dir_fd is not supported'
++link both dir_fd RAISE NotImplementedError 'os.link: dir_fd is not supported'
+-symlink dir_fd ok None
+-  = (True,)
++symlink dir_fd RAISE NotImplementedError 'os.symlink: dir_fd is not supported'
++  = (False,)
+-readlink dir_fd ok 'f1'
++readlink dir_fd RAISE NotImplementedError 'os.readlink: dir_fd is not supported'
+-utime path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
++utime path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
+-utime dir_fd ok None
+-  = ((25000000000, 26000000000),)
++utime dir_fd RAISE NotImplementedError 'os.utime: dir_fd is not supported'
++  = ((23000000000, 24000000000),)
+
+====================================================================================================
+pyJVM after the ticket, lane 3.13: difference from CPython 3.13 ('-' CPython, '+' pyJVM)
+====================================================================================================
+-chmod dir_fd rel ok None
+-  = ("'0o644'",)
++chmod dir_fd rel RAISE NotImplementedError 'os.chmod: dir_fd is not supported'
++  = ("'0o600'",)
+-chmod path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
++chmod path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
+-access dir_fd rel ok True
++access dir_fd rel RAISE NotImplementedError 'os.access: dir_fd is not supported'
+-link src_dir_fd ok None
+-link dst_dir_fd ok None
+-link both dir_fd ok None
++link src_dir_fd RAISE NotImplementedError 'os.link: dir_fd is not supported'
++link dst_dir_fd RAISE NotImplementedError 'os.link: dir_fd is not supported'
++link both dir_fd RAISE NotImplementedError 'os.link: dir_fd is not supported'
+-symlink dir_fd ok None
+-  = (True,)
++symlink dir_fd RAISE NotImplementedError 'os.symlink: dir_fd is not supported'
++  = (False,)
+-readlink dir_fd ok 'f1'
++readlink dir_fd RAISE NotImplementedError 'os.readlink: dir_fd is not supported'
+-utime path int RAISE OSError 9 Bad file descriptor 12345678 None | '[Errno 9] Bad file descriptor: 12345678'
++utime path int RAISE TypeError 'expected str, bytes or os.PathLike object, not int'
+-utime dir_fd ok None
+-  = ((25000000000, 26000000000),)
++utime dir_fd RAISE NotImplementedError 'os.utime: dir_fd is not supported'
++  = ((23000000000, 24000000000),)
