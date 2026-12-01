@@ -1777,6 +1777,72 @@ class Compiler:
             b.aload(exc_slot); b.athrow()
             b.mark(done)
 
+        def hoisted_name(name: str, origin: ast.AST) -> ast.Name:
+            return ast.copy_location(ast.Name(id=name,ctx=ast.Load()),origin)
+
+        def stmt_after_suspension(rewritten: ast.stmt, origin: ast.stmt, *, reload_exception: bool = False):
+            # Compile a statement whose suspending operands were already evaluated and
+            # persisted.  Inside an except handler the ordinary compiler reads the
+            # handled exception from a JVM local that a resume does not restore, so
+            # it is reloaded from the generator environment first.
+            if rewritten is not origin:
+                ast.copy_location(rewritten,origin); ast.fix_missing_locations(rewritten)
+            if not (reload_exception and gen_active_exception_env and self.exception_stack):
+                self._stmt(rewritten,b,scope,in_function=True); return
+            # The ordinary compiler may athrow this slot, so it carries the Throwable type.
+            fresh=scope.temp(); self._gen_env_load(gen_active_exception_env[-1],b,scope)
+            b.checkcast("java/lang/Throwable"); b.astore(fresh)
+            saved=self.exception_stack[-1]; self.exception_stack[-1]=fresh
+            try:
+                self._stmt(rewritten,b,scope,in_function=True)
+            finally:
+                self.exception_stack[-1]=saved
+
+        def gen_aug_assign(stmt: ast.AugAssign):
+            # CPython's order: target object, key, the old value, the right side,
+            # the in-place operation, the store.  Everything live across a suspension
+            # is persisted; only the right side and the result (used after the last
+            # suspension) are JVM locals.
+            target=stmt.target
+            if isinstance(target,ast.Name):
+                self._load_name(target.id,b,scope); old=persist_gen_value("aug_old")
+                gen_value(stmt.value); value_slot=scope.temp(); b.astore(value_slot)
+                self._gen_env_load(old,b,scope); b.aload(value_slot)
+                self._binary_runtime(stmt.op,b,inplace=True)
+                self._store_name(target.id,b,scope); return
+            if isinstance(target,ast.Attribute):
+                attr=self._class_attr_name(target.attr)
+                gen_value(target.value); obj=persist_gen_value("aug_obj")
+                self._gen_env_load(obj,b,scope); b.ldc_string(attr)
+                b.invokestatic(RUNTIME,"getattr",f"({OBJ}{OBJ}){OBJ}"); old=persist_gen_value("aug_old")
+                gen_value(stmt.value); value_slot=scope.temp(); b.astore(value_slot)
+                self._gen_env_load(old,b,scope); b.aload(value_slot)
+                self._binary_runtime(stmt.op,b,inplace=True); result_slot=scope.temp(); b.astore(result_slot)
+                self._gen_env_load(obj,b,scope); b.ldc_string(attr); b.aload(result_slot)
+                b.invokestatic(RUNTIME,"setattr",f"({OBJ}{OBJ}{OBJ})V"); return
+            if isinstance(target,ast.Subscript):
+                gen_value(target.value); obj=persist_gen_value("aug_obj")
+                if isinstance(target.slice,ast.Slice):
+                    parts={}
+                    for part in ("lower","upper","step"):
+                        expr=getattr(target.slice,part)
+                        if expr is not None:
+                            gen_value(expr); parts[part]=hoisted_name(persist_gen_value("gen_hoist"),expr)
+                    copied=ast.Slice(lower=parts.get("lower"),upper=parts.get("upper"),step=parts.get("step"))
+                    ast.copy_location(copied,target.slice); ast.fix_missing_locations(copied)
+                    self._expr(copied,b,scope)
+                else:
+                    gen_value(target.slice)
+                key=persist_gen_value("aug_key")
+                self._gen_env_load(obj,b,scope); self._gen_env_load(key,b,scope)
+                b.invokestatic(RUNTIME,"getitem",f"({OBJ}{OBJ}){OBJ}"); old=persist_gen_value("aug_old")
+                gen_value(stmt.value); value_slot=scope.temp(); b.astore(value_slot)
+                self._gen_env_load(old,b,scope); b.aload(value_slot)
+                self._binary_runtime(stmt.op,b,inplace=True); result_slot=scope.temp(); b.astore(result_slot)
+                self._gen_env_load(obj,b,scope); self._gen_env_load(key,b,scope); b.aload(result_slot)
+                b.invokestatic(RUNTIME,"setitem",f"({OBJ}{OBJ}{OBJ})V"); return
+            raise CompileError(f"yield inside {type(stmt).__name__} is not implemented yet")
+
         def gen_stmt(stmt: ast.stmt):
             if hasattr(stmt, "lineno"):
                 self._emit_stmt_line(stmt.lineno, b); self._line_emitted = stmt
@@ -1884,7 +1950,7 @@ class Compiler:
                         return
                     item, rest = items[0], items[1:]
                     mgr_name = f"$with_mgr_{synthetic_counter[0]}"; synthetic_counter[0] += 1
-                    self._expr(item.context_expr, b, scope)
+                    gen_value(item.context_expr)
                     mgr_slot = scope.temp(); b.astore(mgr_slot)
                     self._gen_env_store(mgr_name, mgr_slot, b, scope)
                     b.aload(mgr_slot); b.invokestatic(RUNTIME, "withEnter", f"({OBJ}){OBJ}")
@@ -2018,8 +2084,42 @@ class Compiler:
                 else:
                     gen_try_except(stmt.body, stmt.handlers, stmt.orelse)
                 return
+            if isinstance(stmt,ast.AugAssign) and self._contains_yield(stmt):
+                gen_aug_assign(stmt); return
+            if isinstance(stmt,ast.Raise) and self._contains_yield(stmt):
+                gen_value(stmt.exc); exc=hoisted_name(persist_gen_value("gen_hoist"),stmt.exc)
+                cause=None
+                if stmt.cause is not None:
+                    gen_value(stmt.cause); cause=hoisted_name(persist_gen_value("gen_hoist"),stmt.cause)
+                stmt_after_suspension(ast.Raise(exc=exc,cause=cause),stmt,reload_exception=True); return
+            if isinstance(stmt,ast.Assert) and self._contains_yield(stmt):
+                if self.optimize > 0:
+                    return
+                passed=b.label()
+                gen_truth(stmt.test); b.ifne(passed)
+                msg=None
+                if stmt.msg is not None:
+                    gen_value(stmt.msg); msg=hoisted_name(persist_gen_value("gen_hoist"),stmt.msg)
+                failing=ast.Assert(test=ast.copy_location(ast.Constant(False),stmt.test),msg=msg)
+                stmt_after_suspension(failing,stmt)
+                b.mark(passed); return
+            if isinstance(stmt,ast.Delete) and self._contains_yield(stmt):
+                # Targets are deleted one at a time, left to right, as CPython does.
+                for target in stmt.targets:
+                    node=target
+                    if self._contains_yield(target):
+                        node=hoist_apply(target)
+                        if node is None:
+                            raise CompileError(f"suspension inside deletion target {type(target).__name__} is not implemented yet")
+                    stmt_after_suspension(ast.Delete(targets=[node]),stmt)
+                return
             if not isinstance(stmt,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)) and self._contains_yield(stmt):
                 raise CompileError(f"yield inside {type(stmt).__name__} is not implemented yet")
+            if gen_active_exception_env:
+                # Inside a handler this statement may run after a resume: whatever it
+                # reads of the handled exception must not come from a JVM local written
+                # before the suspension.
+                stmt_after_suspension(stmt,stmt,reload_exception=True); return
             self._stmt(stmt,b,scope,in_function=True)
 
         for st in node.body: gen_stmt(st)
