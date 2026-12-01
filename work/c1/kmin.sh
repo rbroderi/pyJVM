@@ -5,7 +5,8 @@
 # Steps (KMIN_STEPS, default "javac methodsize new core old lmin", plus "pytest" when KMIN_COMPILER=1):
 #   javac       javac --release 25 of parser + runtime into a scratch dir outside the repo
 #   methodsize  python -m pyjvm315.methodsize --runtime   (must report 0 methods over 8000 bytes)
-#   new         each given new case, alone, on 315, 314, 313 (timeout 300 each), then two more runs on 315
+#   new         each given new case, alone, on 315, 314, 313 (timeout 300 each; the first case 900, cold cache),
+#               then two more runs on 315
 #   core        the core set on 3.15: every case whose name starts with class_ metaclass_ exception excgroup_ oserror_
 #               generator async subclass_ slots_ super_ hash_ bytes_ bytearray_ builtin unittest_ typing_ weakref_
 #               private_ annotations_, plus callable_dunder_call frame_globals_native thread_exit (one run, timeout
@@ -102,8 +103,12 @@ if want new; then
     say "new: no cases given"
   else
     marker=$L/marker.new; touch "$marker"
+    # The first case on each lane may fill a cold stdlib cache (any compiler.py change invalidates it; a cold 3.15
+    # fill takes about 5 min under load, plan 7 C1-F7), so it gets 900 s; every later run keeps 300 s.
+    first=1
     for c in "$@"; do
-      for lane in 315 314 313; do runcases 300 "$lane" "$c"; done
+      if [ "$first" = 1 ]; then secs=900; first=0; else secs=300; fi
+      for lane in 315 314 313; do runcases "$secs" "$lane" "$c"; done
     done
     classify new "$marker" "315 314 313" "$@"
     for rep in 2 3; do
