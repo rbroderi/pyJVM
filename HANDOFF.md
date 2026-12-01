@@ -1246,3 +1246,58 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - the `object.` vs `builtin_function_or_method.` error prefix depends on the call form;
 - error texts for type operands (`int.nope`, `len(int)`, `setattr(int, ...)`, `int + 1`);
 - `type.__bases__` and the unbound `type` methods are missing.
+
+
+### 2026-12-01 C1 ticket 9 merged (8c26928): the general PEP 688 buffer protocol
+
+**What changed:**
+- **New `BufferProtocol.java`** (pure Java, portable). It handles acquire, release, copy and memoryview, following CPython's `slot_bf_getbuffer`/`slot_bf_releasebuffer` rules and each lane's error texts.
+  - `__buffer__` must return a memoryview. On 3.15 the error text uses the qualname.
+  - Exceptions from `__buffer__` propagate. `__bytes__` is tried before `__buffer__`.
+  - A raising `__release_buffer__` goes to the unraisable hook ("Exception ignored in __release_buffer__ of NAME", object None).
+  - Only a `__release_buffer__` written in Python is called; array's builtin one is skipped.
+- **Flags.** `bytes()`, `bytearray()` and `memoryview()` pass 284. These pass 0: join, concat, startswith/find/replace, hexlify, struct, hashlib, `IoUtil.bytesLike`, `bytearray.extend`, `bytearray +=`, `str(x, enc)` and bytes containment. `int.from_bytes` passes 284 before 3.15 and 0 on 3.15.
+- **Subclasses.** A per-class cached flag (`PyClass.bufferKey`) answers "`__buffer__` resolves to Python". The answer is tied to a global `AtomicInteger` epoch, bumped after a class attribute changes and after `computeMro`.
+  - The flag is checked before the payload, so subclasses of bytes, bytearray and array export through their Python `__buffer__`.
+  - A builtin base cuts the MRO walk, so `class X(bytes, Mix)` uses the bytes data.
+  - As in CPython, a bytes subclass is still read by type by: `bytes()`, startswith/endswith, `str(o, enc)`, `from_bytes` before 3.15, the center/ljust/rjust fill, and the `bytes.translate` table and delete argument.
+- **Managed buffer.** `memoryview(m)`, slices and `cast` share one record with a count of live views, and `__release_buffer__` runs on the last release. The view `__buffer__` returned is never released by the consumer, so an exporter that caches its view keeps working.
+- **Released views:**
+  - they raise ValueError for every lane-existing method and attribute;
+  - they compare by identity (in `eq` and in both Java `equals` directions) and keep a hash cached before release;
+  - repr is `<released memory at ...>`;
+  - consumers raise CPython's wrapped TypeErrors.
+- **Error texts.** Errors are wrapped with CPython's texts for join ("sequence item N: expected a bytes-like object, T found"), startswith/endswith (TypeError only), `str(x, enc)`, extend and `bytearray +=`.
+- **Builtins.** bytes, bytearray, memoryview and array gain a builtin `__buffer__`. All but bytes also gain `__release_buffer__`. `collections.abc.Buffer` works.
+- **Sockets.** `PosixSocketMsg` now uses `BufferProtocol`; its `w*` texts are unchanged.
+- **Hot paths.** getattr is 7270 bytes, up from 7227. The added line is inside the `PyMemoryView` branch and costs a live view one field read.
+
+**Lines the lead granted outside Owns:**
+- `IntMethods.fromBytes`, `bytearray.extend`, the `NativeSubclass` `str(obj, enc)` decode, `PyRuntime.contains`, and `bytearray +=` (the iadd branch);
+- the scope lines acknowledged after review: `nativeDirNames`, `builtinHasMethod`, `requireBytesLike`, `NativeSubclassMethods`, `concatBuffer`, `PyClass.bufferKey`/`computeMro`, `classAddAttr`/delattr, `binaryStartsEnds`/`binaryJoin`/`binarySlice`, `eq`, and hash.
+
+**Measurement:** `work/c1/measure/t9_buffer_flags.py`, with `buffer_flags-31x.txt` from three lanes.
+
+**Tests:**
+- Case `buffer_protocol_pep688` passes on Linux 3.13-3.15 (plus two reruns) and on Windows 3.13 and 3.15.
+- K-min: core 168 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0 over.
+- S-min: 36 PASS plus the pre-existing `socket_posix_names` FAIL (`gai idna`); pytest 97 passed; `test_posix_socket_msg.py` 11 passed.
+- W-min 15 of 15, pytest 7.
+- No row lost against the base lists.
+
+**Review:**
+1. A fresh Opus review gave "accept after fixes": subclass `__buffer__` was ignored; early release with derived views; raw error texts; released views were usable; `bytearray +=` was not wired.
+2. Round 2: the cached returned view was released; a center-fill regression; released-view `==`, repr and hash; a builtin base before a mixin; the epoch race.
+3. Round 3: array's builtin `__release_buffer__` was called; a `bytes.translate` table regression; a released view inside `in`; hash text; 3.13 unknown names; epoch ordering.
+4. All of these are fixed. The lead checked the round-3 fixes by reading the code.
+
+**Open (plan section 7):**
+- `codecs.decode(Buf())` is not wired.
+- `getattr` of memoryview methods (bound-method fetch) fails.
+- join releases item by item; CPython holds every buffer until the join finishes.
+- Dropped views never call `__release_buffer__` (GC timing).
+- A `__release_buffer__`-only subclass is never called.
+- `releaseSelf` skips its source check.
+- BytesIO passes flags 0, where CPython passes 8.
+- Older bytes-subclass gaps remain.
+- Nested-lambda compiler bug: a free variable resolves to a global.
