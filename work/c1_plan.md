@@ -560,6 +560,19 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
         - `issubclass(int, collections.abc.Hashable)` is False.
         - `typing.get_origin(type[int]) is type` is False.
         - `class D(MyInt, enum.Enum)` raises "no attribute '__reduce_ex__'" (T10).
+      - **Gaps in the buffer protocol (T9 review).**
+        - **`__release_buffer__` alone is never called.** In `class R(bytearray)` that defines only `__release_buffer__`, pyJVM never calls it. CPython calls it once per consumer, with a restricted memoryview.
+        - **`releaseSelf` skips its source check.** `m1.__release_buffer__(memoryview(m1))` returns None in pyJVM. CPython raises `ValueError: memoryview's buffer is not this object`.
+        - **`BytesIO.write` flags.** It passes flags 0; CPython passes 8.
+        - **Dropped views never release.** A view dropped without `release()` never calls `__release_buffer__`. For example, `memoryview(b)[0:1].tobytes()` counts `[1, 0]` in pyJVM against CPython's `[1, 1]`. This is the GC-timing limit.
+        - **`b''.join` of an array.** `b''.join([array.array('b', b'ab')])` raises TypeError in pyJVM; CPython returns `b'ab'`. This predates T9.
+        - **`codecs.decode` of a buffer.** `codecs.decode(Buf(), 'ascii')` raises in pyJVM; CPython returns the decoded text.
+        - **Subclassing memoryview.** `class X(memoryview)` raises "class base must be a class (got builtin type memoryview)" in pyJVM; CPython's text is "type 'memoryview' is not an acceptable base type".
+        - **`getattr(memoryview instance, '__buffer__')`** is unsupported (getattr tail).
+      - **A nested lambda's free variable resolves to a global (T9 review, compiler; serious).**
+        - Inside `lambda o: (lambda s: (s, o))(1)`, the inner `o` resolves to a module global `o` instead of the outer lambda's parameter.
+        - Called while a module-level `for o in ...` loop is running, it returns `(1, <global o>)`. CPython returns `(1, 5)`.
+        - This may share a cause with the nested-genexpr entry below.
       - **A free variable in a nested genexpr is not found (T7 review, compiler).** `lambda: [n for n in names if not all(f(n, p) for p in range(6))]` raises `NameError: free variable 'n' is not defined`.
   - C1-F7 (gates): any `compiler.py` change invalidates the stdlib cache, and a cold 3.15 cache fills at about 15 modules a minute (3.14 about 35), so the first new case on 3.15 in K-min can exceed `timeout 300`. Seen twice in T1; the reruns passed in seconds. Lead fix: `work/c1/kmin.sh` gives the first new case 900 s on each lane (others keep 300 s).
 - Out of scope by instruction: GC/refcount close timing, performance (asyncio echo 22-28x), `tools/pyjvm_regrtest.py`'s network default (ticket 18 works around it with the guard).
