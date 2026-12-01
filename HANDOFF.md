@@ -1209,3 +1209,40 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - A `__divmod__` returning NotImplemented is not handled.
 - `dir_fd` is unsupported.
 - The `os.supports_*` sets are empty.
+
+
+### 2026-12-01 C1 ticket 7 merged (02df482): type(int) is type; pickling builtin types and functions
+
+**What changed** (`PyRuntime.java`):
+- **`typeName`.** It returns `"type"` for `PyBuiltinType`, so `type(int) is type`. Error texts that used to say `'PyBuiltinType' object` now say `'type' object`.
+- **`type(int)` calls.** `type(int)(5)`, `type(int)('Q', (int,), {})`, `int.__class__ is type` and `copy.copy(type(int))` now match CPython.
+- **Builtin functions** (`PyBuiltinFunction`, via `builtinFunctionAttr`):
+  - `__module__` is `'builtins'`.
+  - `__reduce__` and `__reduce_ex__` return the function's name, with CPython's argument checks:
+    - `__reduce__` takes no arguments;
+    - `__reduce_ex__` takes exactly one index argument in C-int range, or raises OverflowError;
+    - neither takes keywords.
+- **`NativeFunction`** (via `nativeFunctionAttr`):
+  - It reduces by name, with the same checks.
+  - It has no `__module__`, so `pickle.whichmodule` scans `sys.modules`.
+- **Pickling.** Builtin types and functions pickle at protocols 0-5. Bytes at protocols 0-2 (`c_codecs\nencode`) match CPython byte for byte.
+- **Granted line.** The lead granted `|| obj instanceof PyBuiltinFunction` on the `callMethod` line.
+
+**Tests:**
+- **Before:** `type(int)` was `PyBuiltinType`, and pickling any builtin type raised "Can't pickle PyBuiltinType object".
+- **After:**
+  - cases `type_of_builtin_type` and `pickle_builtin_types` pass on Linux 3.13-3.15 and Windows 3.15;
+  - K-min: core 168 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0 over;
+  - W-min 16 of 16;
+  - no status changed against the base lists.
+
+**Review:**
+1. A fresh Opus review gave "accept after fixes": the reduce hooks ignored their arguments. It found no regressions; many probes improved.
+2. A delta re-review asked for `__index__`, int-subclass and C-int range handling in `__reduce_ex__`. That was fixed with `BuiltinsExtra.rangeIndex` plus an OverflowError above 31 bits, and the fix matches the reviewer's suggested change.
+
+**Open (plan section 7):**
+- class-bound natives reduce to a bare name (CPython: `(getattr, (owner, name))`);
+- `NativeFunction` has no `__module__`;
+- the `object.` vs `builtin_function_or_method.` error prefix depends on the call form;
+- error texts for type operands (`int.nope`, `len(int)`, `setattr(int, ...)`, `int + 1`);
+- `type.__bases__` and the unbound `type` methods are missing.
