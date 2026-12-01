@@ -578,6 +578,14 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
           - An exporter inside a `startswith` tuple raises TypeError.
           - `bytes.fromhex(SB)` gives the wrong error, and `b'a'.decode(SB)` shows a Java ClassCastException text.
           - The `translate` delete argument, self-concatenation, `bytearray.decode`/`==` and `array(..., SB)` read the payload where CPython reads the buffer.
+        - **Memoryview gaps (T9 round-3 review; predate T9):**
+          - fetching a bound method from any memoryview fails: `m.release`, `getattr(m, 'tolist')`, and `hasattr(m, 'hex')` is False;
+          - `memoryview.__doc__` is None;
+          - `b'x' + memoryview(b'abcd')[::2]` returns `b'xac'`, where CPython raises "can't concat memoryview to bytes" because the view is not contiguous;
+          - `bytes.hex(sep)` is unsupported;
+          - a plain bytes or bytearray subclass inside an `endswith` tuple raises TypeError;
+          - `bytearray().__iadd__` is missing;
+          - array `find` against a bytes subclass misbehaves.
         - **Metaclass `__setattr__` is never called** when setting a class attribute (T13). Assigning `__bases__` is unsupported.
       - **A nested lambda's free variable resolves to a global (T9 review, compiler; serious).**
         - Inside `lambda o: (lambda s: (s, o))(1)`, the inner `o` resolves to a module global `o` instead of the outer lambda's parameter.
