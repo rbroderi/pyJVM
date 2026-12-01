@@ -678,8 +678,10 @@ after the handlers (PEP 475). Limits, by design (plan 1.5):
   resolver cache and no timeout around them;
 - off the main thread, or before `_signal` is imported, blocking calls are plain blocking calls and a timeout socket polls once
   with the full time left; a handler for a signal that arrives during `Thread.join` runs at the main thread's next check;
-- closing a socket does not wake a thread blocked in `accept`/`recv` on it (Linux; CPython is the same); `shutdown(SHUT_RDWR)` does.
-A caller's `MSG_DONTWAIT` on a blocking socket raises `BlockingIOError` at once. `MSG_NOSIGNAL` is added invisibly to every send,
+- closing a socket does not wake a thread blocked in `accept`/`recv` on it (Linux; CPython is the same); `shutdown(SHUT_RDWR)` does;
+- `MSG_DONTWAIT` on a socket that has a timeout raises `TimeoutError` after the timeout, not at once;
+- not measured, planned for U6: packet loss and multi-homed address selection; the `herror` path (`gethostby*` failures) is untested.
+A caller's `MSG_DONTWAIT` on a blocking socket raises `BlockingIOError` at once, but only when no data is waiting. `MSG_NOSIGNAL` is added invisibly to every send,
 so the JVM never receives `SIGPIPE`; `send` to a closed peer raises `BrokenPipeError`.
 
 **Lifetime (late close).** A socket dropped without `close()` is closed by a `Cleaner` (a daemon thread), later than CPython closes
@@ -712,17 +714,20 @@ real resolver failure (no DNS query was ever made by a case or a pytest), root-o
 its real path. The cases and pytests show these paths working against loopback and `AF_UNIX` peers: the epoll selector loop and its
 self-pipe, `socketserver`, `http.server`, `http.client`, `urllib.request`, `logging.handlers.SocketHandler`/`DatagramHandler`,
 `socket.socketpair`, `makefile` and `sendfile` (`socketserver_http_loopback`, `asyncio_tcp_echo`, `tests/test_posix_socket_servers.py`,
-`tests/test_posix_asyncio.py`). `socket.gethostname()` is the real name (pinned against `/proc/sys/kernel/hostname`). Cases whose
+`tests/test_posix_asyncio.py`). `socket.gethostname()` is the real name (pinned against `/proc/sys/kernel/hostname`). `multiprocessing.reduction.HAVE_SEND_HANDLE`
+is now true (it is `hasattr(socket, 'CMSG_LEN')` and `sendmsg`, not an `except OSError` fallback), so `reduction.DupFd` takes the
+`resource_sharer` path, which is untested; `multiprocessing.popen_forkserver` still does not import (`_multiprocessing`). Cases whose
 behaviour differs from the N0 baseline at the final gate are listed, with their cause, in HANDOFF (the N3 ticket 15 entry).
 
 **CPython's own tests** (3.15 lane, Linux; name lookups only inside these runs, never the `network` resource; every run went
 through a wrapper that sets `test.support.use_resources`).
-- `test_socket` (751 tests; `work/n3/cpython_test_socket.md`): CPython 678 passed / 0 failed / 0 errors / 71 skipped; pyJVM
+- `test_socket` (749 run plus 1 deselected, `test_sethostname`; the loader lists 751, see the totals row of
+  `work/n3/cpython_test_socket.md`): CPython 678 passed / 0 failed / 0 errors / 71 skipped; pyJVM
   **663 / 5 / 10 / 71**. 16 tests differ and each is labelled: out of scope, family: 10 (CAN 2, ALG 7, VSOCK 1); core GC timing
   (no `ResourceWarning`, no reference-count deallocation) 3; `TestLazyImport` (`cpython_only`) 1; `test_socket_type` (no
   "immutable but subclassable" type flag) 1; `testUnencodableAddr` (`os.unlink` of a surrogateescape path) 1. The 52
   `ThreadableTest` classes (532 tests) pass only because ticket 12 gave builtin callables a `__call__`; before, all of them hung.
-- `test_selectors`: 76 passed / 0 / 0 / 41 skipped on both interpreters; `test_above_fd_setsize` ran alone in a fresh JVM (2 ok,
+- `test_selectors`: 76 passed / 0 / 0 / 41 skipped (+4 deselected) on both interpreters; `test_above_fd_setsize` ran alone in a fresh JVM (2 ok,
   2 skipped, no hang). `test_asyncio` (`work/n3/cpython_test_asyncio.md`; `test_selector_events`, `test_sock_lowlevel`,
   `test_streams`, `test_server`, `test_buffered_proto`, `test_sendfile`, `test_base_events`, `test_unix_events`, `test_events`
   without 8 names (22 tests) that bind a wildcard address): **194 tests differ** from CPython, all labelled: out of scope with
