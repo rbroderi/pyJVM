@@ -950,3 +950,27 @@ Branch `c1` was cut from `n3` (4d95ffb); the plan was committed as c627cd2. Tick
 - a pass list written without a BOM.
 
 **Next:** wave A (T1 suspension in statements, Opus; T2 surrogateescape paths, Sonnet; T4 `__bytes__`, bytes concatenation and `__missing__`, Sonnet).
+
+
+### 2026-12-01 C1 ticket 4 merged (a502419): `__bytes__`, bytes concatenation, `__missing__`
+
+**What changed:**
+- `bytes(obj)` calls `type(obj).__bytes__`; a bytes-subclass result is returned unchanged.
+- The non-bytes TypeError text is chosen per lane. 3.15 uses the module-qualified name (`Outer.BS.__bytes__() must return a bytes, not int`); 3.13 and 3.14 say `__bytes__ returned non-bytes (type int)`.
+- `bytes()`/`bytearray()` raise `cannot convert 'X' object to bytes/bytearray`, including for builtin functions such as `bytes(len)`, and `string argument without an encoding`.
+- `bytes`/`bytearray` + an `array`, a `memoryview` or a bytes subclass concatenates; anything else raises `can't concat X to bytes`.
+- A dict subclass's bound `__getitem__` runs `__missing__` and rejects keywords (`NativeSubclassMethods.instanceAttribute`).
+- `byteValue` now says `'X' object cannot be interpreted as an integer`, which corrects the TypeError text of `bytearray.append`, `insert`, `remove` and `__setitem__`. `memoryview.__setitem__` still differs.
+- New helper `BytesSupport.java`. New cases: `bytes_dunder_bytes`, `bytes_concat_buffer`, `dict_missing_bound_getitem`.
+
+**Tests:**
+- Before the change: all three cases failed on Windows 3.15 (`'B' object is not iterable`, `numeric operand required: bytes`, `KeyError 3`).
+- After:
+  - the cases pass on Linux and Windows, 3.13-3.15;
+  - K-min: core 164 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0;
+  - W-min: 17 of 17;
+  - no regression against the base pass lists.
+
+**Review:** a fresh Opus review gave "accept after fixes"; all were applied (qualified name, subclass result kept, keyword rejection, `bytes(len)`). It confirmed that `add` gains only two `instanceof` tests and no allocation.
+
+**Not fixed here:** the unhashable-key text gap. It is recorded as C1-F5 in plan section 7, together with C1-F1..F4 found by T1.
