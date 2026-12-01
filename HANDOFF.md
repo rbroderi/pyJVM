@@ -1118,3 +1118,45 @@ A re-review checked that the checkcast is sound: the env slot is written only at
   - nothing lost against the base lists.
 
 **Review:** a fresh Opus review gave "accept after fixes": the `getsizeof` regression, invented `__str__` text for exception groups, Unicode errors, SyntaxError and ImportError, unhashable subclasses, and a body `__name__`. A delta re-review accepted the fixes, with probes on three lanes. Gaps it found are listed as C1-F10 in plan section 7.
+
+
+### 2026-12-01 C1 ticket 6 merged (e927043): code objects
+
+**What changed:**
+- **`co_flags`** is built from the function's metadata plus scope facts the compiler emits at definition time (`setFunctionCodeFacts`). These cover generator, coroutine and async-generator, varargs, docstring, CO_NESTED, and the 3.14+ method bit.
+  - "Nested" means the function is enclosed by a function, lambda, comprehension or PEP 695 type-parameter scope.
+  - "Method" means its immediate scope is a class body.
+  - The 3.14+ bits are gated on `LangVersion`.
+- **Other fields:** `co_argcount`, `co_posonlyargcount`, `co_kwonlyargcount`, `co_varnames`, `co_nlocals`, `co_freevars` and `co_qualname` come from the function.
+- **Code object identity:** `f.__code__` is cached. `gi_code` and `cr_code` follow the function's current `__code__`, on both the plain and the traced call paths. Every `co_*` attribute is read-only.
+- **Qualnames:** lambda and genexpr qualnames come from a compiler walker. Lambdas inside lowered annotations take the enclosing scope's name.
+- **`code.replace`:**
+  - With no arguments it returns a copy.
+  - `co_flags=` is supported, with CPython's type, range and sign errors.
+  - Any other keyword raises NotImplementedError naming it.
+  - This makes `types.coroutine` work: a generator whose code has CO_ITERABLE_COROUTINE is awaitable.
+- **Equality and isinstance:** `PyCode` `==` and `hash()` agree. `isinstance` works for `types.CodeType` and `types.GeneratorType`.
+
+**Edits outside the Owns list, approved by the lead after review:**
+- `PyFunction.invokeStatic` and `invokeStaticTraced`: set `PyGenerator.function`;
+- `awaitIterator`: the iterable-coroutine check;
+- `isInstance`: the code and generator cases;
+- `hash()`: the `PyCode` branch;
+- `callMethod`: the `replace()` path;
+- the compiler's scope facts and qualname walker.
+
+**Tests:**
+- **Before** (Windows 3.15), `co_flags` was 0 and the argument counts were 0. Every lambda's qualname was `<lambda>`, the identity checks were False, and assigning a `co_*` attribute raised TypeError.
+- **After**, on the rebased commit with T8:
+  - case `code_object_flags` passes on Linux 3.13-3.15 and Windows 3.15;
+  - K-min with the compiler step: core 168 PASS / 2 SKIP of 170, old 12, L-min 26 PASS / 1 SKIP, selfhost plus exec_backend 11 passed;
+  - methodsize 0 over (getattr 7227 bytes);
+  - W-min 15 of 15, exit 0;
+  - no passes lost against the base lists.
+
+**Review:**
+1. A fresh Opus review gave "accept after fixes". Its findings: `asyncio.sleep(0)` broke under `sys.settrace`/`setprofile`; `gi_code` kept the old code after `types.coroutine`; CO_NESTED and the method bit were derived from the qualname; genexp lambda qualnames were wrong; `replace` had the wrong errors.
+2. A delta re-review found that `==` and `hash()` disagreed, and that lambda qualnames inside annotations were wrong on 3.14+.
+3. All of these are fixed.
+
+**Open (plan section 7):** `co_freevars` misses variables that only pass through; `del code.co_flags` raises TypeError; other `replace` keywords are unsupported; `isinstance(bound_method, types.MethodType)` is False.
