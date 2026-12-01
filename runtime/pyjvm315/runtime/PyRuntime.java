@@ -902,6 +902,7 @@ public final class PyRuntime {
             System.arraycopy(x,0,out,0,x.length);System.arraycopy(y,0,out,x.length,y.length);
             return a instanceof PyByteArray?new PyByteArray(out):new PyBytes(out);
         }
+        if(a instanceof PyBytes || a instanceof PyByteArray) return BytesSupport.concatBuffer(a,b);
         if (a instanceof List<?> la && b instanceof List<?> lb) {
             ArrayList<Object> out = new ArrayList<>(la.size() + lb.size());
             out.addAll(la); out.addAll(lb); return out;
@@ -2047,7 +2048,7 @@ public final class PyRuntime {
     static int byteValue(Object value){
         if(value instanceof PyInstance instance && instance.cls.lookupMethod("__index__")!=null)
             value=invoke(instance,instance.cls.lookupMethod("__index__"),new Object[0]);
-        if(!isIntLike(value))throw new PyException("TypeError","integer argument expected");
+        if(!isIntLike(value))throw new PyException("TypeError","'"+typeName(value)+"' object cannot be interpreted as an integer");
         BigInteger n=bigInt(value);
         if(n.signum()<0 || n.compareTo(BigInteger.valueOf(255))>0)
             throw new PyException("ValueError","bytes must be in range(0, 256)");
@@ -2061,7 +2062,8 @@ public final class PyRuntime {
         for(Object item:iterable(value)) out.add((byte)byteValue(item));
         byte[] raw=new byte[out.size()]; for(int i=0;i<out.size();i++) raw[i]=out.get(i); return raw;
     }
-    static byte[] bytesFromObject(Object value){
+    static byte[] bytesFromObject(Object value){return bytesFromObject(value,"bytes");}
+    static byte[] bytesFromObject(Object value,String target){
         if(value instanceof PyInstance w && w.payload!=null && w.cls.lookupMethod("__iter__")==null && w.cls.lookupMethod("__index__")==null) value=w.payload;
         if(value instanceof PyByteSequence seq) return seq.toByteArray();
         { ArrayData arr=ArrayModule.asArray(value); if(arr!=null) return arr.toByteArray(); }
@@ -2071,17 +2073,21 @@ public final class PyRuntime {
             int n=asIndex(value); if(n<0) throw new PyException("ValueError","negative count");
             return new byte[n];
         }
+        BytesSupport.checkConvertible(value,target);
         return bytesFromIterable(value);
     }
     public static Object bytes0(){return new PyBytes(new byte[0]);}
-    public static Object bytes1(Object value){return new PyBytes(bytesFromObject(value));}
+    public static Object bytes1(Object value){
+        if(value instanceof PyInstance inst){Object viaDunder=BytesSupport.dunderBytes(inst);if(viaDunder!=null)return viaDunder;}
+        return new PyBytes(bytesFromObject(value,"bytes"));
+    }
     public static Object bytes2(Object value,Object encoding){
         if(!(value instanceof String text) || !(encoding instanceof String enc))
             throw new PyException("TypeError","encoding without a string argument");
         return new PyBytes(Codecs.encode(text,enc,"strict"));
     }
     public static Object bytearray0(){return new PyByteArray();}
-    public static Object bytearray1(Object value){return new PyByteArray(bytesFromObject(value));}
+    public static Object bytearray1(Object value){return new PyByteArray(bytesFromObject(value,"bytearray"));}
     public static Object bytearray2(Object value,Object encoding){
         return new PyByteArray(((PyBytes)bytes2(value,encoding)).data);
     }

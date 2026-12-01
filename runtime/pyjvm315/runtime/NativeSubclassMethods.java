@@ -87,10 +87,21 @@ final class NativeSubclassMethods {
     /** getattr(instance, name) once the class MRO and instance dictionary did not answer. */
     static Object instanceAttribute(PyInstance inst, String name) {
         String kind = inst.cls.nativeKind;
+        if ("dict".equals(kind) && name.equals("__getitem__")) return boundDictGetitem(inst);
         if (hasInstanceDunder(kind, name)) return new BuiltinBoundMethod(inst.payload, name);
         if (name.startsWith("__")) return MISSING;
         try { return getattr(inst.payload, name); }
         catch (PyException e) { if (e.typeName.equals("AttributeError")) return MISSING; throw e; }
+    }
+
+    /** {@code inst.__getitem__} of a dict subclass: missing keys reach {@code __missing__} (ticket 4). */
+    private static Object boundDictGetitem(PyInstance inst) {
+        return new NativeFunction("__getitem__", (a, k) -> {
+            if (!k.isEmpty()) throw new PyException("TypeError", "dict.__getitem__() takes no keyword arguments");
+            if (a.size() != 1)
+                throw new PyException("TypeError", "dict.__getitem__() takes exactly one argument (" + a.size() + " given)");
+            return NativeSubclass.dictGet(inst, a.get(0));
+        });
     }
 
     /** getattr(cls, name) when the class derives from a builtin value type and its MRO did not answer. */
