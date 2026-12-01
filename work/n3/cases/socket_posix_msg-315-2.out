@@ -1,0 +1,39 @@
+posix
+sendmsg 6
+recvmsg (b'abcdef', [], 0, None)
+recvmsg peek (b'x', [], 0, None)
+recv b'xyz'
+recvmsg_into (5, [], 0, None)
+b'12' b'345\x00\x00'
+sendmsg empty 0
+sendmsg str TypeError None a bytes-like object is required, not 'str'
+sendmsg int TypeError None sendmsg() argument 1 must be an iterable
+sendmsg bad anc TypeError None [sendmsg() ancillary data items]() argument must be tuple of length 3, not 2
+recvmsg -1 ValueError None negative buffer size in recvmsg()
+recvmsg anc -1 ValueError None invalid ancillary data buffer length
+recvmsg_into ro TypeError None recvmsg_into() argument 1 must be an iterable of single-segment read-write buffers
+sendmsg rights 2
+b'fd' 1 True True 4 0 None True True
+b'via passed fd'
+b'fd' [(1, 1, 4)] True
+3
+b'msg' 2 0 None False
+b'again'
+4
+b'to-x' [] 0 True
+b'0123' True
+('socket.__new__', 4, [2, 2, 0])
+('socket.bind', 2, [])
+('socket.__new__', 4, [2, 2, 0])
+('socket.sendto', 2, [])
+('socket.connect', 2, [])
+('socket.sendmsg', 2, [])
+('socket.getaddrinfo', 5, ['127.0.0.1', 80, 0, 1, 0])
+('socket.gethostbyname', 1, ['127.0.0.1'])
+('socket.gethostname', 0, [])
+('socket.getnameinfo', 1, [])
+('socket.getservbyname', 2, ['http', None])
+('socket.getservbyport', 2, [80, 'tcp'])
+('socket.__new__', 4, [1, 1, 0])
+('socket.__new__', 4, [1, 1, 0])
+done

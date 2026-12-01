@@ -20,30 +20,24 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * The file-descriptor layer behind {@code posix.open/read/write/...} and {@code _io.FileIO}. On POSIX (the default,
- * {@link #KERNEL}) every call goes to {@link PosixFds} and the Python-visible number is the kernel's descriptor, so
- * pipes, {@code dup2}, inheritance flags and non-blocking mode are real; this class only dispatches. On Windows, and on
- * POSIX with {@code PYJVM_POSIX_FDS=nio}, the table below is used: descriptors 0-2 are the process streams; every other
- * descriptor is a FileChannel (or a directory, or a HANDLE-backed pipe end on Windows). {@code dup} shares the entry, so
- * the offset is shared as on a real descriptor.
+ * The file-descriptor layer behind {@code posix.open/read/write/...} and {@code _io.FileIO}. On POSIX
+ * ({@link #KERNEL}) every call goes to {@link PosixFds} and the Python-visible number is the kernel's descriptor, so
+ * pipes, {@code dup2}, inheritance flags and non-blocking mode are real; this class only dispatches. On Windows the
+ * table below is used: descriptors 0-2 are the process streams; every other descriptor is a FileChannel or a
+ * HANDLE-backed pipe end. {@code dup} shares the entry, so the offset is shared as on a real descriptor.
  */
 final class IoFd {
     private IoFd() {}
 
-    /**
-     * POSIX descriptors are kernel descriptors ({@link PosixFds}) instead of this table. Default on POSIX;
-     * {@code PYJVM_POSIX_FDS=nio} is the rollback; always false on Windows (the variable is not even read there).
-     */
-    static final boolean KERNEL = !ImportSupport.WINDOWS && !"nio".equals(System.getenv("PYJVM_POSIX_FDS"));
+    /** POSIX descriptors are kernel descriptors ({@link PosixFds}) instead of this table; false on Windows. */
+    static final boolean KERNEL = !ImportSupport.WINDOWS;
 
     static { if (KERNEL) PosixNative.requireSupportedHost(); }
 
     static final class Fd {
-        FileChannel ch; boolean append; int refs = 1; String path; boolean dir; int std = -1; boolean readable, writable;
-        /** BasicFileAttributes.fileKey() of the file when opened (dev+inode on POSIX; null where unsupported). */
-        Object key;
+        FileChannel ch; boolean append; int refs = 1; String path; int std = -1; boolean readable, writable;
         /**
-         * Windows only. A Win32 HANDLE (0 when none). With {@code nativeIo} the descriptor is backed by the handle itself
+         * A Win32 HANDLE (0 when none). With {@code nativeIo} the descriptor is backed by the handle itself
          * (pipe ends, msvcrt.open_osfhandle) and read/write go through ReadFile/WriteFile; otherwise it is a lazily
          * created second handle on the file behind {@code ch}, made for msvcrt.get_osfhandle.
          */
@@ -77,7 +71,8 @@ final class IoFd {
     /** The descriptor refers to a directory. */
     static boolean isDir(long fd) {
         if (KERNEL) return PosixFds.isDir(fd);
-        return get(fd).dir;
+        get(fd);
+        return false;       // Windows has no directory descriptors
     }
 
     static boolean valid(long fd) { if (KERNEL) return PosixFds.valid(fd); synchronized (IoFd.class) { return fd >= 0 && fd <= Integer.MAX_VALUE && TABLE.containsKey((int) fd); } }
@@ -109,47 +104,26 @@ final class IoFd {
         f.path = path;
         Path p = PosixModule.resolve(path);
         try {
-            if (Files.isDirectory(p)) {
-                // the CRT's _wopen refuses a directory in every mode with EACCES (Windows has no directory descriptors)
-                if (ImportSupport.WINDOWS) throw PosixModule.osError("PermissionError", 13, "Permission denied", path);
-                if (f.writable) throw PosixModule.osError("IsADirectoryError", 21, "Is a directory", path);
-                f.dir = true;
+            // the CRT's _wopen refuses a directory in every mode with EACCES (Windows has no directory descriptors)
+            if (Files.isDirectory(p)) throw PosixModule.osError("PermissionError", 13, "Permission denied", path);
+            if ((flags & 0200000) != 0) throw PosixModule.osError("NotADirectoryError", 20, "Not a directory", path);
+            if ((flags & 0100) != 0 && !Files.exists(p)) {
+                Set<PosixFilePermission> perms = permissions(mode & ~umask());
+                f.ch = FileChannel.open(p, opts, PosixFilePermissions.asFileAttribute(perms));
             } else {
-                if ((flags & 0200000) != 0) throw PosixModule.osError("NotADirectoryError", 20, "Not a directory", path);
-                if ((flags & 0100) != 0 && !Files.exists(p)) {
-                    Set<PosixFilePermission> perms = permissions(mode & ~umask());
-                    f.ch = FileChannel.open(p, opts, PosixFilePermissions.asFileAttribute(perms));
-                } else {
-                    if (!f.writable && f.readable) opts.remove(StandardOpenOption.CREATE);
-                    f.ch = FileChannel.open(p, opts);
-                }
+                if (!f.writable && f.readable) opts.remove(StandardOpenOption.CREATE);
+                f.ch = FileChannel.open(p, opts);
             }
         } catch (IOException e) {
             throw PosixModule.osError(e, path);
         } catch (UnsupportedOperationException e) {
             try { f.ch = FileChannel.open(p, opts); } catch (IOException e2) { throw PosixModule.osError(e2, path); }
         }
-        f.key = fileKey(p);
         return register(f);
     }
 
-    /** The identity of the file {@code p} resolves to (symlinks followed, as open and chmod do), or null if it cannot be read. */
-    static Object fileKey(Path p) {
-        try { return Files.readAttributes(p, java.nio.file.attribute.BasicFileAttributes.class).fileKey(); }
-        catch (IOException | RuntimeException e) { return null; }
-    }
-
-    private static long umask = -1;
-    static long umask() {
-        if (umask < 0) {
-            long m = 022;
-            try {
-                for (String l : Files.readAllLines(Path.of("/proc/self/status"))) if (l.startsWith("Umask:")) m = Long.parseLong(l.substring(6).trim(), 8);
-            } catch (IOException | RuntimeException ignored) { }
-            umask = m;
-        }
-        return umask;
-    }
+    /** The process umask as nt reports it: Windows has none, so the conventional 022. */
+    static long umask() { return 022; }
 
     static Set<PosixFilePermission> permissions(long mode) {
         Set<PosixFilePermission> s = new HashSet<>();
@@ -235,7 +209,6 @@ final class IoFd {
                 int r = STDIN.read(b, 0, n);
                 return r <= 0 ? new byte[0] : r == n ? b : java.util.Arrays.copyOf(b, r);
             }
-            if (f.dir) throw PosixModule.osError("IsADirectoryError", 21, "Is a directory", null);
             if (f.ch == null || !f.readable) throw badFd();
             ByteBuffer buf = ByteBuffer.allocate(n);
             int got = 0;
@@ -250,7 +223,7 @@ final class IoFd {
 
     /**
      * {@link #read} for {@code _io}: on the kernel a read that would block (a non-blocking descriptor) returns null;
-     * elsewhere (Windows, nio) exactly {@link #read}, which never returns null.
+     * on Windows exactly {@link #read}, which never returns null.
      */
     static byte[] readOrNull(long fd, int n) {
         if (KERNEL) return PosixFds.readOrNull(fd, n);
@@ -259,7 +232,7 @@ final class IoFd {
 
     /**
      * {@link #write} for {@code _io}: on the kernel a write that would block (a non-blocking descriptor) returns -1;
-     * elsewhere (Windows, nio) exactly {@link #write}, which never returns a negative count.
+     * on Windows exactly {@link #write}, which never returns a negative count.
      */
     static int writeOrNeg(long fd, byte[] b, int off, int len) {
         if (KERNEL) return PosixFds.writeOrNeg(fd, b, off, len);
@@ -291,10 +264,7 @@ final class IoFd {
     static long seek(long fd, long pos, int how) {
         if (KERNEL) return PosixFds.lseek(fd, pos, how);
         Fd f = get(fd);
-        if (f.ch == null) {
-            if (f.dir) return 0;
-            throw PosixModule.osError("OSError", 29, "Illegal seek", null);
-        }
+        if (f.ch == null) throw PosixModule.osError("OSError", 29, "Illegal seek", null);
         try {
             long target = how == 0 ? pos : how == 1 ? f.ch.position() + pos : how == 2 ? f.ch.size() + pos : -1;
             if (how < 0 || how > 2 || target < 0) throw PosixModule.osError("OSError", 22, "Invalid argument", null);
@@ -334,12 +304,7 @@ final class IoFd {
     static boolean isatty(long fd) {
         if (KERNEL) return PosixFds.isatty(fd);
         Fd f = get(fd);
-        if (f.nativeIo) return WindowsHandles.fileType(f.handle) == WindowsNative.FILE_TYPE_CHAR;
-        String target = null;
-        if (f.std >= 0) {
-            try { target = Files.readSymbolicLink(Path.of("/proc/self/fd/" + f.std)).toString(); } catch (IOException | RuntimeException e) { return false; }
-        } else target = f.path;
-        return target != null && (target.startsWith("/dev/pts/") || target.startsWith("/dev/tty") || target.equals("/dev/console"));
+        return f.nativeIo && WindowsHandles.fileType(f.handle) == WindowsNative.FILE_TYPE_CHAR;
     }
 
     static void flushProcessStreams() { try { STDOUT.flush(); STDERR.flush(); } catch (IOException ignored) { } }

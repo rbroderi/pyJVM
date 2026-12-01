@@ -1,0 +1,16 @@
+recv ValueError size larger than allocated size
+recvfrom ValueError size larger than allocated size
+recv_into 6
+ buf b'ab\x00\x00'
+recvfrom_into (6, None)
+ buf b'ab\x00\x00'
+recv_into nb0 6
+ buf b'abcd'
+recvmsg_into (6, [], 32, None)
+ buf b'abcd'
+recv big ('bytes', 6, b'ab')
+recv 2 of 70000 ValueError size larger than allocated size
+recvmsg trunc fd ValueError size larger than allocated size
+fd delta 0
+walk52 b'p' [(1, 2, 12)] 0 fd delta 1
+after close 1

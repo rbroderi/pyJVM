@@ -508,7 +508,10 @@ public final class PyRuntime {
             throw new PyException("TypeError","unhashable type: '"+typeName(value)+"'");
         if(value instanceof PyMemoryView view){if(!view.readonly())throw new PyException("ValueError","cannot hash writable memoryview object");return byteHash(view.toByteArray());}
         if(value instanceof PyInstance instance) {
+            int cut=instance.payload!=null?builtinMroCut(instance.cls):Integer.MAX_VALUE, i=0;
+            if(cut<0)cut=Integer.MAX_VALUE;
             for(PyClass cls:instance.cls.mro) {
+                if(i++>cut)return NativeSubclass.hash(instance);   // C3 puts the builtin base before this class
                 if(cls.attrs.containsKey("__hash__")) {
                     Object method=cls.attrs.get("__hash__");
                     if(method==null)throw new PyException("TypeError","unhashable type: '"+instance.cls.name+"'");
@@ -521,6 +524,33 @@ public final class PyRuntime {
         }
         if(value instanceof BuiltinBoundMethod bound && bound.self instanceof PyBuiltinType)return normalizeHash((long)bound.hashCode());   // dict.__repr__ is a dict key in pprint
         return id(value);
+    }
+    /**
+     * For an instance of a class with a builtin base (int, str, bytes, frozenset, tuple, ...): the index in {@code cls.mro}
+     * of the last class that CPython's C3 linearization puts BEFORE the builtin, or -1 when no class in the MRO has one.
+     * pyJVM keeps the builtin at the end of {@code mro}, but C3 places it right after the class that lists it as a base and
+     * the bases listed before it (with their ancestors): {@code IntEnum(int, ReprEnum)} linearizes to IntEnum, int,
+     * ReprEnum, Enum, object, so an IntEnum member hashes with int.__hash__, not Enum.__hash__ (asyncio's signal handler
+     * table is keyed by signal.Signals and looked up with plain ints). Used by hash() only; the MRO itself is unchanged.
+     * When several classes in the MRO list a builtin base, C3 puts the builtin after all of them, so the cut is the maximum
+     * over every such class ({@code D(A, B2)} with {@code A(int)} and {@code B2(int)} linearizes to D, A, B2, int).
+     * Known gap: a base shared by the classes before and after the builtin is not placed exactly as C3 would.
+     * The result is cached on a finalized class (PyClass.builtinCut, reset by computeMro).
+     */
+    static int builtinMroCut(PyClass cls){
+        int cached=cls.builtinCut;
+        if(cached!=-2)return cached;
+        List<PyClass> mro=cls.mro;
+        int cut=-1;
+        for(int i=0;i<mro.size();i++){
+            PyClass d=mro.get(i);
+            if(d.builtinBaseName==null || !NativeSubclass.isKind(d.builtinBaseName))continue;   // not `object`, exceptions, ...
+            int c=i, pos=Math.min(Math.max(d.builtinBasePos,0),d.bases.size());
+            for(int j=0;j<pos;j++)for(PyClass b:d.bases.get(j).mro)c=Math.max(c,mro.indexOf(b));
+            cut=Math.max(cut,c);
+        }
+        if(cls.finalized)cls.builtinCut=cut;
+        return cut;
     }
     static Object hashResult(Object result){
         if(!isIntLike(result))throw new PyException("TypeError","__hash__ method should return an integer");
@@ -3051,6 +3081,15 @@ public final class PyRuntime {
     static final Set<String> BUILTIN_EXCEPTION_NAMES = new java.util.HashSet<>(EXCEPTION_PARENTS.keySet()); static { BUILTIN_EXCEPTION_NAMES.add("BaseException"); }
     /** Further exception bases of a class with several (class UnsupportedOperation(OSError, ValueError)). */
     static final Map<String,List<String>> EXTRA_EXCEPTION_PARENTS = new java.util.concurrent.ConcurrentHashMap<>();
+    /**
+     * Records a user exception class's parent by name. A builtin exception's own entry is never replaced: a user class
+     * that reuses the name (multiprocessing's {@code class TimeoutError(ProcessError)}) would otherwise rewire the
+     * builtin's hierarchy for every module (socket.timeout no longer an OSError). The user class itself is matched by
+     * identity through its MRO ({@link #classExcIs}, {@code BuiltinsExtra.exceptionMatchesValue}).
+     */
+    static void registerExceptionParent(String name, String parent) {
+        if(!BUILTIN_EXCEPTION_NAMES.contains(name)) EXCEPTION_PARENTS.put(name,parent);
+    }
     static boolean exceptionIsSubclass(String actual, String requested) {
         if(!EXTRA_EXCEPTION_PARENTS.isEmpty()) {
             for(String n=actual;n!=null;n=EXCEPTION_PARENTS.get(n)) {
@@ -3104,16 +3143,16 @@ public final class PyRuntime {
             if(pyBase.sealed) throw new PyException("TypeError","type '"+pyBase.displayModule()+"."+pyBase.name+"' is not an acceptable base type");
             target.bases.add(pyBase);
             if(target.origBases!=null) target.origBases.items.add(pyBase);
-            if(pyBase.exceptionBase!=null && target.exceptionBase==null){ target.exceptionBase=pyBase.exceptionBase; EXCEPTION_PARENTS.put(target.name,pyBase.name); }
+            if(pyBase.exceptionBase!=null && target.exceptionBase==null){ target.exceptionBase=pyBase.exceptionBase; registerExceptionParent(target.name,pyBase.name); }
             return;
         }
         if(base instanceof TypeParamsGeneric generic && generic.origin instanceof PyClass origin){ classAddBase(cls,origin); return; }
         if(base instanceof PyBuiltinType sealed && sealed.name.equals("sentinel")) throw new PyException("TypeError","type 'sentinel' is not an acceptable base type");
         if(base instanceof PyBuiltinType exc && exceptionIsSubclass(exc.name,"BaseException")) {
             target.ownExcBases.add(exc.name);
-            if(target.exceptionBase==null){ target.exceptionBase=exc.name; target.builtinBaseName=exc.name; EXCEPTION_PARENTS.put(target.name,exc.name); }
-            else if(!target.exceptionBase.equals("BaseExceptionGroup") && !exceptionIsSubclass(target.exceptionBase,exc.name)) EXTRA_EXCEPTION_PARENTS.computeIfAbsent(target.name,k->new java.util.concurrent.CopyOnWriteArrayList<>()).add(exc.name);
-            else if(target.exceptionBase.equals("BaseExceptionGroup") && exceptionIsSubclass(exc.name,"Exception")){ target.exceptionBase="ExceptionGroup"; target.builtinBaseName="ExceptionGroup"; target.ownExcBases.add("ExceptionGroup"); EXCEPTION_PARENTS.put(target.name,"ExceptionGroup"); }
+            if(target.exceptionBase==null){ target.exceptionBase=exc.name; target.builtinBaseName=exc.name; registerExceptionParent(target.name,exc.name); }
+            else if(!target.exceptionBase.equals("BaseExceptionGroup") && !exceptionIsSubclass(target.exceptionBase,exc.name)){ if(!BUILTIN_EXCEPTION_NAMES.contains(target.name)) EXTRA_EXCEPTION_PARENTS.computeIfAbsent(target.name,k->new java.util.concurrent.CopyOnWriteArrayList<>()).add(exc.name); }   // a builtin's name: as registerExceptionParent
+            else if(target.exceptionBase.equals("BaseExceptionGroup") && exceptionIsSubclass(exc.name,"Exception")){ target.exceptionBase="ExceptionGroup"; target.builtinBaseName="ExceptionGroup"; target.ownExcBases.add("ExceptionGroup"); registerExceptionParent(target.name,"ExceptionGroup"); }
             return;
         }
         if(base instanceof PyBuiltinType builtin && (builtin.name.equals("object") || builtin.name.equals("type") || builtin.name.equals("super") || builtin.name.equals("module") || DESCRIPTOR_TYPES.contains(builtin.name) || builtin.name.equals("GenericAlias"))) {
@@ -3583,6 +3622,18 @@ public final class PyRuntime {
         return instantiateDefault(cls,args,kwargs);
     }
 
+    /** {@code cls} derives from {@code type} (a metaclass); walks the MRO without allocating. */
+    private static boolean isMetaclass(PyClass cls){
+        for(PyClass k:cls.mro)if("type".equals(k.builtinBaseName))return true;
+        return false;
+    }
+    /** Runs the metaclass {@code cls.__init__(made, *args, **kwargs)} when one is defined, as CPython's type_call. */
+    private static void metaclassInit(PyClass cls,PyClass made,Object[] args,Map<Object,Object> kwargs){
+        PyMethod init=cls.lookupMethod("__init__");
+        if(init==null)return;
+        Object initResult=invokeMetaclassInstance(init,made,new ArrayList<Object>(Arrays.asList(args)),kwargs);
+        if(initResult!=null) throw new PyException("TypeError","__init__() should return None, not '"+typeName(initResult)+"'");
+    }
     static Object instantiateDefault(PyClass cls,Object[] args,Map<Object,Object> kwargs) {
         Object created;
         PyMethod newMethod=cls.lookupMethod("__new__");
@@ -3591,6 +3642,13 @@ public final class PyRuntime {
             newArgs.add(cls);
             newArgs.addAll(Arrays.asList(args));
             created=invokeOnClassKw(cls,newMethod,newArgs,kwargs);
+            // a metaclass's __new__ made a class that is an instance of cls: cls.__init__ runs too (CPython's type_call)
+            if(created instanceof PyClass made && made.metaclass!=null && made.metaclass.mro.contains(cls)) { metaclassInit(cls,made,args,kwargs); return created; }
+        } else if(args.length==3 && isMetaclass(cls)) {
+            // a metaclass without __new__ of its own: type.__new__(cls, name, bases, ns), then cls.__init__ (MetaA('X', (), {}))
+            created=typeNew(cls,args[0],args[1],args[2],kwargs);
+            metaclassInit(cls,(PyClass)created,args,kwargs);
+            return created;
         } else {
             created=cls.nativeKind!=null?NativeSubclass.allocate(cls,cls.nativeKind,args,kwargs):typeMro(cls).contains(builtinType("super"))?new PySuper(cls):PyInstance.create(cls);
             if(created instanceof PyInstance li && li.fields instanceof ThreadModule.LocalFields lf) lf.recordInit(args,kwargs);
@@ -3645,6 +3703,7 @@ public final class PyRuntime {
             }
             return IntMethods.fromBytes(Arrays.copyOf(positional,highest));
         }
+        if(name.equals("__call__") && (hasNoOwnCall(obj) || inheritedCallBase(obj)!=null)) return callFunction(getattr(obj,name),args,kwargs);   // f.__call__(..., k=v), as getattr
         throw new PyException("TypeError",name+"() does not accept keyword arguments");
     }
 
@@ -3867,6 +3926,7 @@ public final class PyRuntime {
         }
         if(obj instanceof PyMethodDescriptor || obj instanceof PyManagedProperty || obj instanceof PyFunction || obj instanceof BoundCallable || obj instanceof NativeFunction)
             return callFunction(getattr(obj,name),new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());
+        if(name.equals("__call__") && (hasNoOwnCall(obj) || inheritedCallBase(obj)!=null)) return callFunction(getattr(obj,name),new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());   // f.__call__(...), as getattr
         TypeSlots.CallMethod slot = TypeSlots.callMethodSlot(obj);
         if (slot == null && obj instanceof PyCode code) {
             if (name.equals("co_positions") && args.length == 0 && code.shown != null) return TracebackFormat.codePositions(code.shown);
@@ -3977,11 +4037,58 @@ public final class PyRuntime {
         if(a.size()>1||!k.isEmpty())throw new PyException("TypeError","NoneType takes no arguments");
         return null;
     });
+    // attribute names answered with a bound builtin method (as IntMethods.NAMES)
+    private static final Set<String> SET_ITERATOR_METHODS = Set.of("__iter__","__next__","__length_hint__");
+    private static final Set<String> GENERATOR_METHODS = Set.of("__iter__","__next__","send","throw","close");
+    private static final Set<String> COROUTINE_METHODS = Set.of("send","throw","close","__await__");
+    private static final Set<String> ASYNC_GENERATOR_METHODS = Set.of("__aiter__","__anext__","asend","athrow","aclose");
+    /** A function, method, builtin or class with no {@code __call__} of its own (instance dict, class MRO, metaclass): its {@code __call__} is the method-wrapper. User instances are excluded. */
+    private static boolean hasNoOwnCall(Object obj){
+        if(obj instanceof PyFunction f)return !f.attrs.containsKey("__call__");
+        if(obj instanceof NativeFunction nf)return !nf.attrs.containsKey("__call__");
+        if(obj instanceof PyClass c){
+            if(c.lookupAttr("__call__")!=MISSING || c.lookupMethod("__call__")!=null)return false;
+            for(PyClass k:c.mro)if(k.builtinBaseName!=null && builtinOwnsCall(k.builtinBaseName))return false;   // type, staticmethod: an unbound slot wrapper
+            return c.metaclass==null || c.metaclass.lookupAttr("__call__")==MISSING && c.metaclass.lookupMethod("__call__")==null;
+        }
+        if(obj instanceof PyBuiltinType bt)return !builtinOwnsCall(bt.name);
+        return obj instanceof BoundMethod || obj instanceof BoundCallable || obj instanceof BoundSuperMethod || obj instanceof BoundClassMethod || obj instanceof BoundStaticMethod || obj instanceof UnboundMethod || obj instanceof PyBuiltinFunction || obj instanceof BuiltinBoundMethod;
+    }
+    /** A builtin base whose instances are callable through a type-level {@code __call__} (CPython 3.10+ staticmethod too). */
+    private static boolean builtinOwnsCall(String base){ return base.equals("staticmethod") || builtinHasMethod(base,"__call__"); }
+    /** The builtin type ({@code type}, {@code staticmethod}) whose {@code __call__} a class without its own inherits, else null. */
+    private static String inheritedCallBase(Object obj){
+        if(obj instanceof PyBuiltinType bt)return bt.name.equals("type")||bt.name.equals("staticmethod")?bt.name:null;
+        if(!(obj instanceof PyClass c) || c.lookupAttr("__call__")!=MISSING || c.lookupMethod("__call__")!=null)return null;
+        for(PyClass k:c.mro)if(k.builtinBaseName!=null && builtinOwnsCall(k.builtinBaseName))return k.builtinBaseName;
+        return null;
+    }
+    /**
+     * CPython's unbound slot wrapper {@code T.__call__} of {@code type} or {@code staticmethod}, as reached through a
+     * subclass ({@code MetaA.__call__}, {@code abc.ABCMeta.__call__}, {@code S.__call__}): {@code type.__call__(cls, ...)}
+     * creates the instance without the metaclass's own {@code __call__} (so a metaclass {@code __call__} can delegate to
+     * it), {@code staticmethod.__call__(sm, ...)} calls the wrapped callable.
+     */
+    private static NativeFunction callSlot(String base){
+        return new NativeFunction("__call__",(a,k)->{
+            if(a.isEmpty())throw new PyException("TypeError","descriptor '__call__' of '"+base+"' object needs an argument");
+            Object self=a.get(0);
+            List<Object> rest=new ArrayList<>(a.subList(1,a.size()));
+            if(base.equals("type") && self instanceof PyClass c)return instantiateDefault(c,rest.toArray(),k);
+            if(base.equals("type") ? self instanceof PyBuiltinType : truth(isInstance(self,builtinType("staticmethod"))))return callFunction(self,rest,k);
+            throw new PyException("TypeError","descriptor '__call__' requires a '"+base+"' object but received a '"+typeName(self)+"'");
+        });
+    }
     public static Object getattr(Object obj, Object nameObj) {
         if(obj instanceof PyBuiltinType bt && bt.name.equals("int") && "from_bytes".equals(nameObj))
             return new NativeFunction("from_bytes",(a,k)->callMethodDynamic(obj,"from_bytes",a,k));
         if(!(nameObj instanceof String))throw new PyException("TypeError","attribute name must be string");
         String name = (String)nameObj;
+        if(name.equals("__call__")){
+            if(hasNoOwnCall(obj))return new NativeFunction("__call__",(a,k)->callFunction(obj,a,k));   // CPython's method-wrapper
+            String callBase=inheritedCallBase(obj);
+            if(callBase!=null)return callSlot(callBase);
+        }
         if(obj instanceof TypeParamsObject tp)return tp.getattr(name);
         if(obj==null && name.equals("__doc__"))return "The type of the None singleton.";
         if(obj==null && name.equals("__new__"))return NONE_NEW;
@@ -4034,8 +4141,11 @@ public final class PyRuntime {
         if(obj instanceof String && StringMethods.NAMES.contains(name))return new BuiltinBoundMethod(obj,name);
         if(obj instanceof List<?> && ListMethods.NAMES.contains(name))return new BuiltinBoundMethod(obj,name);
         if((obj instanceof Long || obj instanceof BigInteger || obj instanceof Boolean) && IntMethods.NAMES.contains(name))return new BuiltinBoundMethod(obj,name);
-        if(obj instanceof PySetIterator && Set.of("__iter__","__next__","__length_hint__").contains(name))return new BuiltinBoundMethod(obj,name);
+        if(obj instanceof PySetIterator && SET_ITERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
         if(obj instanceof PyLazyIterator && (name.equals("__iter__") || name.equals("__next__")))return new BuiltinBoundMethod(obj,name);
+        if(obj instanceof PyGenerator && GENERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);   // email.feedparser stores gen.__next__
+        if(obj instanceof PyCoroutine && COROUTINE_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
+        if(obj instanceof PyAsyncGenerator && ASYNC_GENERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
         if(obj instanceof PyBuiltinFunction bf){
             if(name.equals("__name__") || name.equals("__qualname__"))return bf.name;
             if(name.equals("__doc__"))return null;

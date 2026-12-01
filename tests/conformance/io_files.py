@@ -13,7 +13,7 @@ def show(label, fn):
         print(label, repr(r).replace(D, "<D>"))
 
 
-D = "/tmp/pyjvm_io_files_conf"
+D = "/tmp/pyjvm_io_files_conf_%d" % os.getpid()  # per process: parallel run slots must not share it
 os.makedirs(D, exist_ok=True)
 P = D + "/f.bin"
 

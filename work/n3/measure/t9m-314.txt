@@ -1,0 +1,240 @@
+VERSION (3, 14)
+== A CMSG_LEN / CMSG_SPACE
+CMSG_LEN(0) -> 16
+CMSG_LEN(1) -> 17
+CMSG_LEN(4) -> 20
+CMSG_LEN(7) -> 23
+CMSG_LEN(8) -> 24
+CMSG_LEN(12) -> 28
+CMSG_LEN(2147483623) -> 2147483639
+CMSG_LEN(2147483624) -> 2147483640
+CMSG_LEN(2147483631) -> 2147483647
+CMSG_LEN(2147483632) !! OverflowError errno=None args=('CMSG_LEN() argument out of range',)
+CMSG_LEN(2147483648) !! OverflowError errno=None args=('CMSG_LEN() argument out of range',)
+CMSG_LEN(-1) !! OverflowError errno=None args=('CMSG_LEN() argument out of range',)
+CMSG_LEN(9223372036854775808) !! OverflowError errno=None args=('Python int too large to convert to C ssize_t',)
+CMSG_LEN(True) -> 17
+CMSG_LEN('x') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+CMSG_LEN(1.0) !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+CMSG_LEN() !! TypeError errno=None args=('CMSG_LEN() takes exactly 1 argument (0 given)',)
+CMSG_LEN(1,2) !! TypeError errno=None args=('CMSG_LEN() takes exactly 1 argument (2 given)',)
+CMSG_LEN(x=1) !! TypeError errno=None args=('CMSG_LEN() takes no keyword arguments',)
+CMSG_SPACE(0) -> 16
+CMSG_SPACE(1) -> 24
+CMSG_SPACE(4) -> 24
+CMSG_SPACE(7) -> 24
+CMSG_SPACE(8) -> 24
+CMSG_SPACE(12) -> 32
+CMSG_SPACE(2147483623) -> 2147483640
+CMSG_SPACE(2147483624) !! OverflowError errno=None args=('CMSG_SPACE() argument out of range',)
+CMSG_SPACE(2147483631) !! OverflowError errno=None args=('CMSG_SPACE() argument out of range',)
+CMSG_SPACE(2147483632) !! OverflowError errno=None args=('CMSG_SPACE() argument out of range',)
+CMSG_SPACE(2147483648) !! OverflowError errno=None args=('CMSG_SPACE() argument out of range',)
+CMSG_SPACE(-1) !! OverflowError errno=None args=('CMSG_SPACE() argument out of range',)
+CMSG_SPACE(9223372036854775808) !! OverflowError errno=None args=('Python int too large to convert to C ssize_t',)
+CMSG_SPACE(True) -> 24
+CMSG_SPACE('x') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+CMSG_SPACE(1.0) !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+CMSG_SPACE() !! TypeError errno=None args=('CMSG_SPACE() takes exactly 1 argument (0 given)',)
+CMSG_SPACE(1,2) !! TypeError errno=None args=('CMSG_SPACE() takes exactly 1 argument (2 given)',)
+CMSG_SPACE(x=1) !! TypeError errno=None args=('CMSG_SPACE() takes no keyword arguments',)
+== B argument texts
+sendmsg() !! TypeError errno=None args=('sendmsg() takes at least 1 argument (0 given)',)
+sendmsg 5 args !! TypeError errno=None args=('sendmsg() takes at most 4 arguments (5 given)',)
+sendmsg kw !! TypeError errno=None args=('socket.sendmsg() takes no keyword arguments',)
+recvmsg 4 args !! TypeError errno=None args=('recvmsg() takes at most 3 arguments (4 given)',)
+recvmsg kw !! TypeError errno=None args=('socket.recvmsg() takes no keyword arguments',)
+recvmsg('x') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+recvmsg(1.0) !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+recvmsg(1, 'x') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+recvmsg(1, 0, 'x') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+recvmsg(1, 0, 2**31) !! OverflowError errno=None args=('signed integer is greater than maximum',)
+recvmsg(-1, 'x') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+recvmsg(2**63) !! OverflowError errno=None args=('Python int too large to convert to C ssize_t',)
+recvmsg(1, 2**31) !! ValueError errno=None args=('invalid ancillary data buffer length',)
+recvmsg(1, 2**20) timeout !! TimeoutError errno=None args=('timed out',)
+recvmsg_into() !! TypeError errno=None args=('recvmsg_into() takes at least 1 argument (0 given)',)
+recvmsg_into 4 args !! TypeError errno=None args=('recvmsg_into() takes at most 3 arguments (4 given)',)
+recvmsg_into kw !! TypeError errno=None args=('socket.recvmsg_into() takes no keyword arguments',)
+recvmsg_into([1]) !! TypeError errno=None args=('recvmsg_into() argument 1 must be an iterable of single-segment read-write buffers',)
+recvmsg_into(bytearray) !! TypeError errno=None args=('recvmsg_into() argument 1 must be an iterable of single-segment read-write buffers',)
+recvmsg_into([ba], -1) !! ValueError errno=None args=('invalid ancillary data buffer length',)
+recvmsg_into([ba], 'x') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+recvmsg_into(5, -1) !! TypeError errno=None args=('recvmsg_into() argument 1 must be an iterable',)
+sendmsg([b'x'], [], 'x') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+sendmsg([b'x'], [], 2**31) !! OverflowError errno=None args=('signed integer is greater than maximum',)
+sendmsg([b'x'], None) !! TypeError errno=None args=('sendmsg() argument 2 must be an iterable',)
+sendmsg([b'x'], 5) !! TypeError errno=None args=('sendmsg() argument 2 must be an iterable',)
+sendmsg([memoryview non-contig]) !! BufferError errno=None args=('memoryview: underlying buffer is not C-contiguous',)
+sendmsg(['x'], [], 'y') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+sendmsg(5, [(1,2)]) !! TypeError errno=None args=('sendmsg() argument 1 must be an iterable',)
+sendmsg([b'x'], [(1,2)], 0, 'bad addr') !! TypeError errno=None args=("a bytes-like object is required, not 'tuple'",)
+sendmsg([b'x'], [], 0, None) -> 1
+  recv -> b'x'
+sendmsg gen -> 3
+  recv -> b'gen'
+sendmsg array -> 4
+  recv -> b'\x01\x00\x00\x00'
+sendmsg tuple of bufs -> 2
+  recv -> b'tu'
+sendmsg anc tuple -> 1
+  recv -> b'x'
+sendmsg anc gen -> 1
+  recv -> b'x'
+== C ancillary item forms
+sendmsg anc list item -> 1
+  got b'z' [(1, 1, 4)] 0 None
+  fd delta 0
+sendmsg anc int item !! TypeError errno=None args=('[sendmsg() ancillary data items]() argument must be 3-item tuple, not int',)
+  fd delta 0
+sendmsg anc str item !! TypeError errno=None args=('[sendmsg() ancillary data items]() argument must be 3-item tuple, not str',)
+  fd delta 0
+sendmsg anc 4-tuple !! TypeError errno=None args=('[sendmsg() ancillary data items]() argument must be tuple of length 3, not 4',)
+  fd delta 0
+sendmsg anc level str !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+  fd delta 0
+sendmsg anc type 2**40 !! OverflowError errno=None args=('signed integer is greater than maximum',)
+  fd delta 0
+sendmsg anc level 2**31 !! OverflowError errno=None args=('signed integer is greater than maximum',)
+  fd delta 0
+sendmsg anc data int !! TypeError errno=None args=("a bytes-like object is required, not 'int'",)
+  fd delta 0
+sendmsg anc data bytearray -> 1
+  got b'z' [(1, 1, 4)] 0 None
+  fd delta 0
+sendmsg anc data memoryview -> 1
+  got b'z' [(1, 1, 4)] 0 None
+  fd delta 0
+sendmsg anc data array -> 1
+  got b'z' [(1, 1, 4)] 0 None
+  fd delta 0
+sendmsg anc tuple subclass -> 1
+  got b'z' [(1, 1, 4)] 0 None
+  fd delta 0
+sendmsg anc level float !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+  fd delta 0
+sendmsg anc bad level -> 1
+  got b'z' [] 0 None
+  fd delta 0
+sendmsg anc empty data -> 1
+  got b'z' [] 0 None
+  fd delta 0
+sendmsg anc bad second item !! TypeError errno=None args=('[sendmsg() ancillary data items]() argument must be tuple of length 3, not 2',)
+  fd delta 0
+== D recvmsg control buffer sizes (one descriptor sent)
+anc 1 -> b'q' [] ctrunc=True fl 8
+  fd delta after closing received 0
+anc 8 -> b'q' [] ctrunc=True fl 8
+  fd delta after closing received 0
+anc 15 -> b'q' [] ctrunc=True fl 8
+  fd delta after closing received 0
+anc 16 -> b'q' [] ctrunc=True fl 8
+  fd delta after closing received 0
+anc 17 -> b'q' [] ctrunc=True fl 8
+  fd delta after closing received 0
+anc 19 -> b'q' [] ctrunc=True fl 8
+  fd delta after closing received 0
+anc 20 -> b'q' [(1, 1, 4)] ctrunc=False fl 0
+  fd delta after closing received 0
+anc 21 -> b'q' [(1, 1, 4)] ctrunc=False fl 0
+  fd delta after closing received 0
+anc 23 -> b'q' [(1, 1, 4)] ctrunc=False fl 0
+  fd delta after closing received 0
+anc 24 -> b'q' [(1, 1, 4)] ctrunc=False fl 0
+  fd delta after closing received 0
+anc 1000 -> b'q' [(1, 1, 4)] ctrunc=False fl 0
+  fd delta after closing received 0
+== E two and three descriptors, truncation
+k=2 anc=20 -> b'm' [(1, 1, 4)] flags=8 inheritable=[True] delta=0
+k=2 anc=23 -> b'm' [(1, 1, 4)] flags=8 inheritable=[True] delta=0
+k=2 anc=24 -> b'm' [(1, 1, 8)] flags=0 inheritable=[True, True] delta=0
+k=2 anc=24 -> b'm' [(1, 1, 8)] flags=0 inheritable=[True, True] delta=0
+k=3 anc=24 -> b'm' [(1, 1, 8)] flags=8 inheritable=[True, True] delta=0
+k=3 anc=32 -> b'm' [(1, 1, 12)] flags=0 inheritable=[True, True, True] delta=0
+== F MSG_CMSG_CLOEXEC, MSG_PEEK with descriptors, two items in one message
+cloexec flags 1073741824 True inheritable False
+peek b'p' [(1, 1, 4)] 0
+after peek b'pk' [(1, 1, 4)] 0
+  delta 0
+sendmsg creds+rights -> 3
+passcred b'two' [(1, 2, 12, True), (1, 1, 4, None)] 0
+creds+rights (sent before SO_PASSCRED) b'pc' [(1, 2, 12)] 0
+sendmsg creds+rights 2 -> 3
+creds+rights b'two' [(1, 2, 12), (1, 1, 4)] 0
+passcred+rights anc 20 [(1, 2, 4)] 8 fds 0 delta 0
+passcred+rights anc 28 [(1, 2, 12)] 8 fds 0 delta 0
+passcred+rights anc 32 [(1, 2, 12)] 8 fds 0 delta 0
+passcred+rights anc 40 [(1, 2, 12)] 8 fds 0 delta 0
+passcred+rights anc 52 [(1, 2, 12)] 0 fds 0 delta 1
+passcred+rights anc 56 [(1, 2, 12), (1, 1, 4)] 0 fds 1 delta 0
+sendmsg foreign pid creds !! PermissionError errno=1 args=(1, 'Operation not permitted')
+== G recvmsg_into
+into 3 bufs -> (9, [], 0, None)
+   [b'012', b'3456', b'78']
+into short -> (3, [], 0, None)
+   [b'9ab', b'\x00\x00\x00\x00']
+  rest !! TimeoutError errno=None args=('timed out',)
+into same twice -> (4, [], 0, None)
+   b'wyz'
+into empty list !! TimeoutError errno=None args=('timed out',)
+into zero-length buf -> (0, [], 0, None)
+  rest -> b'q'
+into mv readonly !! TypeError errno=None args=('recvmsg_into() argument 1 must be an iterable of single-segment read-write buffers',)
+into bytes !! TypeError errno=None args=('recvmsg_into() argument 1 must be an iterable of single-segment read-write buffers',)
+into gen -> (2, [], 0, None)
+recvmsg(0) with data -> (b'', [], 0, None)
+  rest -> b'z'
+recvmsg(0, 0) no data timeout !! TimeoutError errno=None args=('timed out',)
+== H datagrams, addresses, connected sockets
+unbound sender -> 1
+  recvmsg -> (b'u', [], 0, None)
+unbound sender into -> (1, [], 32, None)
+dgram trunc into -> (4, [], 32, None)
+dgram MSG_TRUNC flag -> (b'ab', [], 32, None)
+bad address type !! TypeError errno=None args=("a bytes-like object is required, not 'int'",)
+address to missing path !! FileNotFoundError errno=2 args=(2, 'No such file or directory')
+no address unconnected dgram !! OSError errno=107 args=(107, 'Transport endpoint is not connected')
+stream pair with address !! OSError errno=106 args=(106, 'Transport endpoint is already connected')
+stream pair with None address -> 1
+  recvmsg -> (b'u', [], 0, None)
+dgram pair with address -> 1
+  ux recvmsg -> (b'u', [], 0, None)
+udp connected + other address -> 1
+  t recvmsg -> (b'o', [], 0, ('127.0.0.1', PORT))
+udp connected no address -> 1
+  s recvmsg -> (b'n', [], 0, ('127.0.0.1', PORT))
+udp recvmsg_into address -> (2, [], 0, ('127.0.0.1', PORT))
+udp ipv6 address on v4 !! TypeError errno=None args=('AF_INET address must be a pair (host, port)',)
+udp6 sendmsg/recvmsg -> (b'6', [], 0, ('::1', PORT, 0, 0))
+== I modes and errors
+recvmsg timeout !! TimeoutError errno=None args=('timed out',)
+recvmsg nonblocking !! BlockingIOError errno=11 args=(11, 'Resource temporarily unavailable')
+recvmsg_into nonblocking !! BlockingIOError errno=11 args=(11, 'Resource temporarily unavailable')
+recvmsg MSG_DONTWAIT blocking !! BlockingIOError errno=11 args=(11, 'Resource temporarily unavailable')
+recvmsg MSG_DONTWAIT timeout !! TimeoutError errno=None args=('timed out',)
+sendmsg to closed peer !! BrokenPipeError errno=32 args=(32, 'Broken pipe')
+sendmsg closed !! OSError errno=9 args=(9, 'Bad file descriptor')
+recvmsg closed !! OSError errno=9 args=(9, 'Bad file descriptor')
+recvmsg_into closed !! OSError errno=9 args=(9, 'Bad file descriptor')
+sendmsg closed bad data !! TypeError errno=None args=('sendmsg() argument 1 must be an iterable',)
+recvmsg big bufsize closed !! MemoryError errno=None args=()
+recvmsg at EOF -> (b'', [], 0, None)
+recvmsg_into at EOF -> (0, [], 0, None)
+sendmsg __buffer__ -> 2
+  recv -> b'ev'
+sendmsg anc data str !! TypeError errno=None args=("a bytes-like object is required, not 'str'",)
+sendmsg huge iovec count !! OSError errno=90 args=(90, 'Message too long')
+recvmsg_into huge iovec count !! OSError errno=90 args=(90, 'Message too long')
+  drain -> b'h'
+== J audit
+audit then bad data !! TypeError errno=None args=('sendmsg() argument 1 must be an iterable',)
+audit then bad anc !! TypeError errno=None args=('[sendmsg() ancillary data items]() argument must be tuple of length 3, not 2',)
+bad flags no audit !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+bad address no audit !! TypeError errno=None args=("a bytes-like object is required, not 'int'",)
+('socket.sendmsg', 2, ['socket', None])
+('socket.sendmsg', 2, ['socket', None])
+('socket.sendmsg', 2, ['socket', None])
+('socket.sendmsg', 2, ['socket', None])
+('socket.sendmsg', 2, ['socket', 'TMP/x'])
+== K end
+done

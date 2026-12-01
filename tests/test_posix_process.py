@@ -41,7 +41,6 @@ def _run_pyjvm(kit, main: Path, env: dict[str, str], pass_fds: tuple[int, ...] =
     compile_file(main, out, "ConformanceMain")
     shutil.copytree(runtime / "pyjvm315", out / "pyjvm315", dirs_exist_ok=True)
     full = os.environ.copy()
-    full.pop("PYJVM_POSIX_FDS", None)
     full.update(env)
     full["PYJVM_LANG_VERSION"] = "%d.%d" % reference_version(sys.executable)
     full["PYJVM_STDLIB"] = os.environ.get("PYJVM_STDLIB") or reference_stdlib(sys.executable)
@@ -56,7 +55,6 @@ def _compare(kit, tmp_path: Path, monkeypatch, script: str) -> None:
     runtime, selfhosted = kit
     main = tmp_path / "main.py"
     main.write_text(script, encoding="utf-8")
-    monkeypatch.delenv("PYJVM_POSIX_FDS", raising=False)
     result = compare_file(main, sys.executable, runtime_cache=runtime, selfhosted=selfhosted)
     assert result.status == "PASS", result.detail
 
@@ -159,14 +157,6 @@ for mode in (2**40, 2**64 - 1, 2**70, -2**63, -2**63 - 1):
         show("mode %d" % mode, file_actions=[(O, 5, os.devnull, os.O_RDONLY, mode)])
     print([(x.category.__name__, str(x.message)) for x in w])
 ''')
-
-
-def test_nio_rollback_has_no_posix_spawn(jvm_kit, tmp_path):
-    main = tmp_path / "main.py"
-    main.write_text("import os\nprint(hasattr(os, 'posix_spawn'), hasattr(os, 'posix_spawnp'))\n", encoding="utf-8")
-    proc = _run_pyjvm(jvm_kit, main, {"PYJVM_POSIX_FDS": "nio"})
-    assert proc.returncode == 0, proc.stderr
-    assert proc.stdout == "False False\n"
 
 
 # The child lists the descriptors of its own shell ($$) above 2 without opening any itself ([ -L ] is lstat).
@@ -603,7 +593,6 @@ def test_os_system_matches_cpython(jvm_kit, tmp_path, monkeypatch):
 def test_os_system_output_reaches_inherited_stdout(jvm_kit, tmp_path, monkeypatch):
     main = tmp_path / "main.py"
     main.write_text('import os, sys\nprint("before")\nsys.stdout.flush()\nprint(os.system("echo hi"))\nsys.stdout.flush()\n', encoding="utf-8")
-    monkeypatch.delenv("PYJVM_POSIX_FDS", raising=False)
     r = _run_pyjvm(jvm_kit, main, {})
     assert r.returncode == 0, r.stderr
     assert r.stdout == "before\nhi\n0\n", (r.stdout, r.stderr)

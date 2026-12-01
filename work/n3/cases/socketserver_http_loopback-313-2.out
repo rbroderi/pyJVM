@@ -1,0 +1,19 @@
+posix
+socket 127.0.0.1 True True
+b'REQUEST 0\nSECOND\n'
+b'REQUEST 1\nSECOND\n'
+b'REQUEST 2\nSECOND\n'
+stopped True
+b'margatad'
+stopped True
+b'OVER UNIX\n'
+stopped True
+['BaseServer', 'TCPServer', 'ThreadingTCPServer', 'ThreadingUDPServer', 'ThreadingUnixDatagramServer', 'ThreadingUnixStreamServer', 'UDPServer', 'UnixDatagramServer', 'UnixStreamServer']
+200 OK 11 text/plain 16 b'hello over http\n'
+404 File not found True
+200 10000 b'9876543210'
+200 b'' 16
+200 True
+stopped True
+ConnectionRefusedError
+done

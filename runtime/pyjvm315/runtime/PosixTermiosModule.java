@@ -22,9 +22,8 @@ import java.util.function.IntSupplier;
 /**
  * The {@code termios} module on kernel descriptors (n2_plan 1.8, 1.3, 3.6, 3.8): {@code tcgetattr}, {@code tcsetattr},
  * {@code tcsendbreak}, {@code tcdrain}, {@code tcflush}, {@code tcflow}, {@code tcgetwinsize}, {@code tcsetwinsize}, the
- * 234 integer constants, and {@code termios.error}. POSIX with {@code IoFd.KERNEL} only: under
- * {@code PYJVM_POSIX_FDS=nio} and on Windows the module does not exist ({@code ModuleNotFoundError}); never loaded on
- * Windows.
+ * 234 integer constants, and {@code termios.error}. POSIX only: on Windows the module does not exist
+ * ({@code ModuleNotFoundError}) and this class is never loaded.
  * <p>
  * {@code termios.error} is one class per module object, base {@code Exception} (not an {@code OSError}: no
  * {@code errno} attribute), raised with {@code args == (errno, strerror)}. The 60-byte glibc {@code struct termios} is

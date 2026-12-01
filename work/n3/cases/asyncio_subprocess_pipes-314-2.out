@@ -1,0 +1,12 @@
+posix
+_UnixSelectorEventLoop True
+b'hi\n' b'' 0 int
+b'2000 line 1999\n' None 0
+b'' b'e1\n' 3
+0 0
+[b'one\n', b'two\n'] 0
+[b'first\n', b'second\n']
+b'shell\n' 0
+b'from env\n' 0
+True
+FileNotFoundError 2 True

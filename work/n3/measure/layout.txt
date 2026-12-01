@@ -1,0 +1,190 @@
+SIZE struct sockaddr 16
+  OFF struct sockaddr.sa_family 0 size 2
+  OFF struct sockaddr.sa_data 2 size 14
+SIZE struct sockaddr_in 16
+  OFF struct sockaddr_in.sin_family 0 size 2
+  OFF struct sockaddr_in.sin_port 2 size 2
+  OFF struct sockaddr_in.sin_addr 4 size 4
+SIZE struct sockaddr_in6 28
+  OFF struct sockaddr_in6.sin6_family 0 size 2
+  OFF struct sockaddr_in6.sin6_port 2 size 2
+  OFF struct sockaddr_in6.sin6_flowinfo 4 size 4
+  OFF struct sockaddr_in6.sin6_addr 8 size 16
+  OFF struct sockaddr_in6.sin6_scope_id 24 size 4
+SIZE struct sockaddr_un 110
+  OFF struct sockaddr_un.sun_family 0 size 2
+  OFF struct sockaddr_un.sun_path 2 size 108
+SIZE struct sockaddr_storage 128
+SIZE struct addrinfo 48
+  OFF struct addrinfo.ai_flags 0 size 4
+  OFF struct addrinfo.ai_family 4 size 4
+  OFF struct addrinfo.ai_socktype 8 size 4
+  OFF struct addrinfo.ai_protocol 12 size 4
+  OFF struct addrinfo.ai_addrlen 16 size 4
+  OFF struct addrinfo.ai_addr 24 size 8
+  OFF struct addrinfo.ai_canonname 32 size 8
+  OFF struct addrinfo.ai_next 40 size 8
+SIZE struct msghdr 56
+  OFF struct msghdr.msg_name 0 size 8
+  OFF struct msghdr.msg_namelen 8 size 4
+  OFF struct msghdr.msg_iov 16 size 8
+  OFF struct msghdr.msg_iovlen 24 size 8
+  OFF struct msghdr.msg_control 32 size 8
+  OFF struct msghdr.msg_controllen 40 size 8
+  OFF struct msghdr.msg_flags 48 size 4
+SIZE struct iovec 16
+  OFF struct iovec.iov_base 0 size 8
+  OFF struct iovec.iov_len 8 size 8
+SIZE struct cmsghdr 16
+  OFF struct cmsghdr.cmsg_len 0 size 8
+  OFF struct cmsghdr.cmsg_level 8 size 4
+  OFF struct cmsghdr.cmsg_type 12 size 4
+CMSG_LEN(0) 16 CMSG_LEN(4) 20 CMSG_SPACE(4) 24 CMSG_SPACE(1) 24 CMSG_SPACE(8) 24 CMSG_SPACE(12) 32
+SIZE struct linger 8
+  OFF struct linger.l_onoff 0 size 4
+  OFF struct linger.l_linger 4 size 4
+SIZE struct timeval 16
+  OFF struct timeval.tv_sec 0 size 8
+  OFF struct timeval.tv_usec 8 size 8
+SIZE struct ucred 12
+  OFF struct ucred.pid 0 size 4
+  OFF struct ucred.uid 4 size 4
+  OFF struct ucred.gid 8 size 4
+SIZE struct ip_mreq 8
+SIZE struct ip_mreqn 12
+SIZE struct ipv6_mreq 20
+SIZE struct if_nameindex 16
+  OFF struct if_nameindex.if_index 0 size 4
+  OFF struct if_nameindex.if_name 8 size 8
+SIZE struct hostent 32
+SIZE struct servent 32
+  OFF struct servent.s_name 0 size 8
+  OFF struct servent.s_port 16 size 4
+  OFF struct servent.s_proto 24 size 8
+SIZE struct protoent 24
+  OFF struct protoent.p_proto 16 size 4
+SIZE struct pollfd 8
+SIZE socklen_t 4
+SIZE sa_family_t 2
+SIZE in_port_t 2
+CONST AF_UNSPEC 0
+CONST AF_UNIX 1
+CONST AF_INET 2
+CONST AF_INET6 10
+CONST SOCK_STREAM 1
+CONST SOCK_DGRAM 2
+CONST SOCK_RAW 3
+CONST SOCK_SEQPACKET 5
+CONST SOCK_NONBLOCK 2048
+CONST SOCK_CLOEXEC 524288
+CONST SOL_SOCKET 1
+CONST SO_REUSEADDR 2
+CONST SO_TYPE 3
+CONST SO_ERROR 4
+CONST SO_DOMAIN 39
+CONST SO_PROTOCOL 38
+CONST SO_ACCEPTCONN 30
+CONST SO_PEERCRED 17
+CONST SO_PASSCRED 16
+CONST SO_RCVBUF 8
+CONST SO_SNDBUF 7
+CONST SO_LINGER 13
+CONST SO_KEEPALIVE 9
+CONST SO_REUSEPORT 15
+CONST SO_BROADCAST 6
+CONST SO_RCVTIMEO 20
+CONST SO_SNDTIMEO 21
+CONST SCM_RIGHTS 1
+CONST SCM_CREDENTIALS 2
+CONST MSG_NOSIGNAL 16384
+CONST MSG_DONTWAIT 64
+CONST MSG_PEEK 2
+CONST MSG_TRUNC 32
+CONST MSG_CTRUNC 8
+CONST MSG_CMSG_CLOEXEC 1073741824
+CONST MSG_WAITALL 256
+CONST MSG_OOB 1
+CONST IPPROTO_TCP 6
+CONST IPPROTO_UDP 17
+CONST IPPROTO_IPV6 41
+CONST TCP_NODELAY 1
+CONST IPV6_V6ONLY 26
+CONST SOMAXCONN 4096
+CONST SHUT_RD 0
+CONST SHUT_WR 1
+CONST SHUT_RDWR 2
+CONST AI_PASSIVE 1
+CONST AI_CANONNAME 2
+CONST AI_NUMERICHOST 4
+CONST AI_NUMERICSERV 1024
+CONST AI_ADDRCONFIG 32
+CONST AI_V4MAPPED 8
+CONST AI_ALL 16
+CONST NI_NUMERICHOST 1
+CONST NI_NUMERICSERV 2
+CONST NI_NAMEREQD 8
+CONST NI_DGRAM 16
+CONST NI_NOFQDN 4
+CONST NI_MAXHOST 1025
+CONST NI_MAXSERV 32
+CONST EAI_BADFLAGS -1
+CONST EAI_NONAME -2
+CONST EAI_AGAIN -3
+CONST EAI_FAIL -4
+CONST EAI_FAMILY -6
+CONST EAI_SOCKTYPE -7
+CONST EAI_SERVICE -8
+CONST EAI_MEMORY -10
+CONST EAI_SYSTEM -11
+CONST EAI_OVERFLOW -12
+CONST EAI_NODATA -5
+CONST EAI_ADDRFAMILY -9
+CONST EINTR 4
+CONST EAGAIN 11
+CONST EINPROGRESS 115
+CONST EALREADY 114
+CONST EISCONN 106
+CONST ENOTCONN 107
+CONST ECONNREFUSED 111
+CONST ECONNRESET 104
+CONST EPIPE 32
+CONST EADDRINUSE 98
+CONST EADDRNOTAVAIL 99
+CONST EAFNOSUPPORT 97
+CONST EPROTONOSUPPORT 93
+CONST ENOTSOCK 88
+CONST EDESTADDRREQ 89
+CONST EMSGSIZE 90
+CONST EOPNOTSUPP 95
+CONST ETIMEDOUT 110
+CONST ENOBUFS 105
+CONST EBADF 9
+CONST EINVAL 22
+CONST ENOENT 2
+CONST EACCES 13
+CONST ECONNABORTED 103
+CONST EPROTOTYPE 91
+CONST ENOPROTOOPT 92
+CONST ESOCKTNOSUPPORT 94
+CONST POLLIN 1
+CONST POLLOUT 4
+CONST POLLERR 8
+CONST POLLHUP 16
+CONST POLLNVAL 32
+CONST POLLPRI 2
+CONST IF_NAMESIZE 16
+CONST INET_ADDRSTRLEN 16
+CONST INET6_ADDRSTRLEN 46
+GAI -1 Bad value for ai_flags
+GAI -2 Name or service not known
+GAI -3 Temporary failure in name resolution
+GAI -4 Non-recoverable failure in name resolution
+GAI -5 No address associated with hostname
+GAI -6 ai_family not supported
+GAI -7 ai_socktype not supported
+GAI -8 Servname not supported for ai_socktype
+GAI -9 Address family for hostname not supported
+GAI -10 Memory allocation failure
+GAI -11 System error
+GAI -12 Result too large for supplied buffer
+GAI -101 Request canceled

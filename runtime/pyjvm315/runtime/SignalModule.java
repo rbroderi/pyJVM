@@ -229,7 +229,7 @@ final class SignalModule {
         }
         synchronized (LOCK) { pending[sig] = true; anyPending = true; LOCK.notifyAll(); }
         if (WIN) writeWakeup(sig);   // after the flags are set, as trip_signal does (bpo-30038)
-        else if (IoFd.KERNEL) writeWakeupPosix(sig);
+        else writeWakeupPosix(sig);
     }
 
     private static void defaultAction(int sig) {
@@ -374,14 +374,10 @@ final class SignalModule {
             synchronized (LOCK) { old = wakeupFd; wakeupFd = fd; wakeupWarn = warn; }
             return old;
         }
-        if (IoFd.KERNEL) {
-            if (fd != -1) PosixFds.checkWakeupFd(fd);
-            long old;
-            synchronized (LOCK) { old = wakeupFd; wakeupFd = fd; wakeupWarn = warn; }
-            return old;
-        }
-        if (fd != -1) throw new PyException("NotImplementedError", "set_wakeup_fd needs a pipe or socket descriptor, which this runtime does not provide");
-        return -1L;
+        if (fd != -1) PosixFds.checkWakeupFd(fd);
+        long old;
+        synchronized (LOCK) { old = wakeupFd; wakeupFd = fd; wakeupWarn = warn; }
+        return old;
     }
 
     /**
@@ -501,9 +497,9 @@ final class SignalModule {
     /**
      * {@code os.kill(pid, sig)}: this process is signalled in-process; other processes through the system {@code kill}.
      * That second path (a {@code ProcessBuilder("kill")}) is what {@code PosixModule}'s {@code os.kill} still uses on
-     * Windows and under {@code PYJVM_POSIX_FDS=nio}. With kernel descriptors on POSIX, {@code PosixOsProc} registers its own {@code os.kill}
-     * (libc {@code kill(2)}) and calls this method only when the target is the process's own pid, so the handler has run
-     * when {@code os.kill} returns; {@code killpg} and every other pid never reach it.
+     * Windows. On POSIX, {@code PosixOsProc} registers its own {@code os.kill} (libc {@code kill(2)}) and calls this
+     * method only when the target is the process's own pid, so the handler has run when {@code os.kill} returns;
+     * {@code killpg} and every other pid never reach it.
      */
     static void kill(long pid, long sig) {
         if (WIN && pid == ProcessHandle.current().pid()) {

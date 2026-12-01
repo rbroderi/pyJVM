@@ -19,8 +19,7 @@ import java.util.function.IntSupplier;
 
 /**
  * The {@code fcntl} module on kernel descriptors (n2_plan 1.4, 1.5): {@code fcntl}, {@code flock}, {@code lockf} and the
- * 79 integer constants. POSIX with {@code IoFd.KERNEL} only (under {@code PYJVM_POSIX_FDS=nio} the module is the
- * {@code StubModules} shell); never loaded on Windows.
+ * 79 integer constants. POSIX only; never loaded on Windows (where the module does not exist).
  * <p>
  * Buffer arguments are copied into a zero-filled native buffer of {@code max(len, 1024)} bytes plus 8 slack bytes (the
  * kernel never sees heap memory and may write a whole struct), and exactly {@code len} bytes are read back. Descriptors

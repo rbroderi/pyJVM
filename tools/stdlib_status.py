@@ -263,7 +263,8 @@ def render_report(manifest: dict, top: int = 25) -> str:
     L += ["## Windows host", "",
           "The manifest below was measured on a POSIX host (Linux, Ubuntu 24.04 in WSL, glibc 2.39), where descriptors, pipes, `select`/`poll`/`epoll` and "
           "signals during blocking I/O are real kernel facilities (N0) and processes are created with `posix_spawn` (N1: `_posixsubprocess`, `os.posix_spawn`, "
-          "the wait family, `os.kill`, `os.system`), but `_socket` is still an importable shell without sockets. On Windows the runtime has "
+          "the wait family, `os.kill`, `os.system`) and `_socket` is a real socket module (N3: AF_INET, AF_INET6 and AF_UNIX, names resolved through libc; "
+          "no `ssl`, no `os.fork`). On Windows the runtime has "
           "a real Winsock `_socket` (stream sockets, IPv4/IPv6; no datagram calls and no name resolution, so `getaddrinfo`-based calls such as "
           "`create_connection` and `asyncio.create_server` raise AttributeError), `_overlapped` (completion ports, events, waits, named pipes, "
           "`WSARecv`/`WSARecvInto`/`WSASend`; the `AcceptEx`/`ConnectEx`/`DisconnectEx`/`TransmitFile`/`WSAConnect`/`BindLocal`/`WSARecvFrom*`/`WSASendTo` "

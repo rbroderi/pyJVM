@@ -1,0 +1,154 @@
+VERSION (3, 14)
+== A argument texts
+bind() !! TypeError errno=None args=('socket.bind() takes exactly one argument (0 given)',)
+bind(1, 2) !! TypeError errno=None args=('socket.bind() takes exactly one argument (2 given)',)
+bind('x',) {'x': 1} !! TypeError errno=None args=('socket.bind() takes no keyword arguments',)
+listen(1, 2) !! TypeError errno=None args=('listen() takes at most 1 argument (2 given)',)
+listen() {'backlog': 1} !! TypeError errno=None args=('listen() takes no keyword arguments',)
+listen(9223372036854775808,) !! OverflowError errno=None args=('Python int too large to convert to C long',)
+listen(-1099511627776,) !! OverflowError errno=None args=('signed integer is less than minimum',)
+_accept(1,) !! TypeError errno=None args=('socket._accept() takes no arguments (1 given)',)
+_accept() {'x': 1} !! TypeError errno=None args=('socket._accept() takes no keyword arguments',)
+connect() !! TypeError errno=None args=('socket.connect() takes exactly one argument (0 given)',)
+connect(1, 2) !! TypeError errno=None args=('socket.connect() takes exactly one argument (2 given)',)
+connect_ex() !! TypeError errno=None args=('socket.connect_ex() takes exactly one argument (0 given)',)
+connect_ex(1, 2) !! TypeError errno=None args=('socket.connect_ex() takes exactly one argument (2 given)',)
+getsockname(1,) !! TypeError errno=None args=('socket.getsockname() takes no arguments (1 given)',)
+getpeername(1,) !! TypeError errno=None args=('socket.getpeername() takes no arguments (1 given)',)
+getsockname() {'x': 1} !! TypeError errno=None args=('socket.getsockname() takes no keyword arguments',)
+send() !! TypeError errno=None args=('send() takes at least 1 argument (0 given)',)
+send(b'x', 0, 1) !! TypeError errno=None args=('send() takes at most 2 arguments (3 given)',)
+send(b'x',) {'flags': 0} !! TypeError errno=None args=('send() takes no keyword arguments',)
+send(b'x', 'f') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+send(b'x', 1099511627776) !! OverflowError errno=None args=('signed integer is greater than maximum',)
+send(b'x', 1.5) !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+send(None,) !! TypeError errno=None args=("a bytes-like object is required, not 'NoneType'",)
+sendall() !! TypeError errno=None args=('sendall() takes at least 1 argument (0 given)',)
+sendall(b'x', 0, 1) !! TypeError errno=None args=('sendall() takes at most 2 arguments (3 given)',)
+sendall(b'x', 'f') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+sendall('x',) !! TypeError errno=None args=("a bytes-like object is required, not 'str'",)
+sendto() !! TypeError errno=None args=('sendto() takes 2 or 3 arguments (0 given)',)
+sendto(b'x', 0, 'ADDR', 1, 2) !! TypeError errno=None args=('sendto() takes 2 or 3 arguments (5 given)',)
+sendto(b'x',) {'flags': 0} !! TypeError errno=None args=('sendto() takes no keyword arguments',)
+recv(1, 0, 1) !! TypeError errno=None args=('recv() takes at most 2 arguments (3 given)',)
+recv(9223372036854775808,) !! OverflowError errno=None args=('Python int too large to convert to C ssize_t',)
+recv(1, 1099511627776) !! OverflowError errno=None args=('signed integer is greater than maximum',)
+recv(1, 'f') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+recv(None,) !! TypeError errno=None args=("'NoneType' object cannot be interpreted as an integer",)
+recv_into() !! TypeError errno=None args=("recv_into() missing required argument 'buffer' (pos 1)",)
+recv_into(bytearray(b'\x00'), 1, 0, 1) !! TypeError errno=None args=('recv_into() takes at most 3 arguments (4 given)',)
+recv_into(bytearray(b'\x00'),) {'foo': 1} !! TypeError errno=None args=("recv_into() got an unexpected keyword argument 'foo'",)
+recv_into('memoryview',) !! TypeError errno=None args=('recv_into() argument 1 must be read-write bytes-like object, not memoryview',)
+recv_into('str',) !! TypeError errno=None args=('recv_into() argument 1 must be read-write bytes-like object, not str',)
+recv_into(bytearray(b'\x00'), 'n') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+recv_into(bytearray(b'\x00'), 1, 'f') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+recv_into(bytearray(b'\x00\x00'),) {'nbytes': 3} !! ValueError errno=None args=('buffer too small for requested bytes',)
+recv_into(bytearray(b'\x00'),) {'buffer': bytearray(b'\x00')} !! TypeError errno=None args=("argument for recv_into() given by name ('buffer') and position (1)",)
+recvfrom() !! TypeError errno=None args=('recvfrom() takes at least 1 argument (0 given)',)
+recvfrom(1, 0, 1) !! TypeError errno=None args=('recvfrom() takes at most 2 arguments (3 given)',)
+recvfrom(1,) {'flags': 0} !! TypeError errno=None args=('recvfrom() takes no keyword arguments',)
+recvfrom('n',) !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+recvfrom_into() !! TypeError errno=None args=("recvfrom_into() missing required argument 'buffer' (pos 1)",)
+recvfrom_into(b'ro',) !! TypeError errno=None args=('recvfrom_into() argument 1 must be read-write bytes-like object, not bytes',)
+recvfrom_into(bytearray(b'\x00'), 1, 0, 1) !! TypeError errno=None args=('recvfrom_into() takes at most 3 arguments (4 given)',)
+recvfrom_into(bytearray(b'\x00'),) {'foo': 1} !! TypeError errno=None args=("recvfrom_into() got an unexpected keyword argument 'foo'",)
+shutdown() !! TypeError errno=None args=('socket.shutdown() takes exactly one argument (0 given)',)
+shutdown(1, 2) !! TypeError errno=None args=('socket.shutdown() takes exactly one argument (2 given)',)
+shutdown(1099511627776,) !! OverflowError errno=None args=('Python int too large to convert to C int',)
+shutdown() {'how': 1} !! TypeError errno=None args=('socket.shutdown() takes no keyword arguments',)
+shutdown(1.5,) !! TypeError errno=None args=("'float' object cannot be interpreted as an integer",)
+== B sendto argument order
+sendto(data, addr, flags) !! TypeError errno=None args=("'tuple' object cannot be interpreted as an integer",)
+sendto(data, 0) !! TypeError errno=None args=('sendto(): AF_INET address must be tuple, not int',)
+sendto(addr, data) !! TypeError errno=None args=("a bytes-like object is required, not 'tuple'",)
+sendto(data, None, addr) !! TypeError errno=None args=("'NoneType' object cannot be interpreted as an integer",)
+sendto(str, 'f', 'bad') !! TypeError errno=None args=("a bytes-like object is required, not 'str'",)
+sendto(data, 'f', 'bad') !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+sendto(data, 2**40, addr) !! OverflowError errno=None args=('signed integer is greater than maximum',)
+sendto(data, 0, 5) !! TypeError errno=None args=('sendto(): AF_INET address must be tuple, not int',)
+sendto(data, 0, (host, 2**70)) !! OverflowError errno=None args=('sendto(): port must be 0-65535.',)
+datagrams arrived []
+== C audit positions
+connect_ex bad !! OverflowError errno=None args=('connect_ex(): port must be 0-65535.',)
+connect bad !! gaierror errno=-9 args=(-9, 'Address family for hostname not supported')
+bind ok -> None
+sendto bad data !! TypeError errno=None args=("a bytes-like object is required, not 'str'",)
+sendto bad flags !! TypeError errno=None args=("'str' object cannot be interpreted as an integer",)
+sendto bad addr !! TypeError errno=None args=('AF_INET address must be a pair (host, port)',)
+sendto ok -> 1
+AUDIT socket.__new__ (-1, -1, -1)
+AUDIT socket.__new__ (-1, -1, -1)
+AUDIT socket.__new__ (-1, -1, -1)
+AUDIT socket.bind (('127.0.0.1', 0),)
+AUDIT socket.sendto (('127.0.0.1', PORT),)
+== D connect and connect_ex on a timeout
+fill 0 -> True
+fill 1 -> False
+connect_ex timeout -> 11
+   waited True
+   connect_ex again -> 114
+connect timeout !! TimeoutError errno=None args=('timed out',)
+   connect again !! BlockingIOError errno=114 args=(114, 'Operation already in progress')
+nonblocking connect_ex full -> 115
+== E connect interrupted
+connect None returning handler -> None
+   handler ran 1 elapsed<5 True
+connect 3.0 returning handler -> None
+   handler ran 1 elapsed<5 True
+connect None raising handler !! RuntimeError errno=None args=('from handler',)
+   early True
+connect_ex None raising handler !! RuntimeError errno=None args=('from handler',)
+   early True
+connect 3.0 raising handler !! RuntimeError errno=None args=('from handler',)
+   early True
+connect_ex 3.0 raising handler !! RuntimeError errno=None args=('from handler',)
+   early True
+== F sendall interrupted
+sendall raising handler: raised RuntimeError ('from handler',) early True
+sendall returning handler -> None
+   handler ran 1 received 8388608
+sendall timeout !! TimeoutError errno=None args=('timed out',)
+== G MSG_WAITALL
+recv WAITALL blocking -> b'abcdefghij'
+recv WAITALL timeout -> b'abc'
+   rest -> b'defghij'
+recv WAITALL then EOF -> b'xyz'
+recv_into WAITALL -> 6
+   b'123456'
+== H MSG_DONTWAIT and blocking sockets
+blocking recv DONTWAIT !! BlockingIOError errno=11 args=(11, 'Resource temporarily unavailable')
+   at once True
+blocking recvfrom DONTWAIT !! BlockingIOError errno=11 args=(11, 'Resource temporarily unavailable')
+blocking recv_into DONTWAIT !! BlockingIOError errno=11 args=(11, 'Resource temporarily unavailable')
+blocking recv DONTWAIT data -> b'ok'
+nonblocking send big -> True
+nonblocking send full !! BlockingIOError errno=11 args=(11, 'Resource temporarily unavailable')
+nonblocking sendall full !! BlockingIOError errno=11 args=(11, 'Resource temporarily unavailable')
+== I accept woken by shutdown, close
+accept woken by shutdown !! OSError errno=22 args=(22, 'Invalid argument')
+   early True
+accept closed !! OSError errno=9 args=(9, 'Bad file descriptor')
+== J AF_UNIX stream to closed peer
+unix send to closed 1 !! BrokenPipeError errno=32 args=(32, 'Broken pipe')
+unix send to closed 2 !! BrokenPipeError errno=32 args=(32, 'Broken pipe')
+unix recv closed -> b''
+unix sendall to closed !! BrokenPipeError errno=32 args=(32, 'Broken pipe')
+== K zero-length receives
+recv(0) timeout socket, no data -> b''
+   at once True
+recv_into(empty) timeout socket, no data -> 0
+   at once True
+recv_into(buf, 0) nbytes 0 timeout socket, no data -> 0
+   at once True
+recvfrom(0) timeout socket, no data !! TimeoutError errno=None args=('timed out',)
+   at once False
+recvfrom_into(empty) timeout socket, no data !! TimeoutError errno=None args=('timed out',)
+   at once False
+recv(0) nonblocking -> b''
+recv(0) closed -> b''
+recv_into(empty) closed -> 0
+udp send 0 bytes -> 0
+udp recv(0) of empty datagram -> b''
+   at once True
+udp recvfrom(5) after -> (b'', ('127.0.0.1', PORT))
+DONE

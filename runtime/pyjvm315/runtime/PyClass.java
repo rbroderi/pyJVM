@@ -90,7 +90,11 @@ final class PyClass {
     PyProperty lookupPropertyAfter(PyClass current,String name){for(int i=mroIndex(current)+1;i<mro.size();i++){PyProperty p=mro.get(i).properties.get(name);if(p!=null)return p;}return null;}
     Object lookupAttrAfter(PyClass current,String name){for(int i=mroIndex(current)+1;i<mro.size();i++){PyClass c=mro.get(i);if(c.attrs.containsKey(name))return c.attrs.get(name);}return MISSING;}
 
+    /** Cache of PyRuntime.builtinMroCut for a finalized class: -2 not computed yet; reset whenever mro is recomputed. */
+    int builtinCut = -2;
+
     void computeMro() {
+        builtinCut = -2;
         if (bases.isEmpty()) { mro = List.of(this); return; }
         ArrayList<List<PyClass>> seqs = new ArrayList<>();
         for (PyClass base : bases) seqs.add(new ArrayList<>(base.mro));

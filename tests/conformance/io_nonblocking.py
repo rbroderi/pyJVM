@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Non-blocking descriptors under _io: FileIO returns None when the call would block, the buffered layer tells "would
 # block" from end of file (read() -> None, read1/readline/peek -> b''), a BufferedWriter over a full pipe raises
-# BlockingIOError with characters_written and keeps the bytes it accepted, and TextIOWrapper reads ''. POSIX only
-# (kernel descriptors; PYJVM_POSIX_FDS=nio has no pipe).
+# BlockingIOError with characters_written and keeps the bytes it accepted, and TextIOWrapper reads ''. POSIX only.
 import io
 import os
 

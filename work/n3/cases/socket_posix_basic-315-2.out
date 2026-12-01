@@ -1,0 +1,102 @@
+posix
+1 2 10 1 2 2048 524288 1 2 4 3 128 6 1 2 64 16384 1 2 True
+True True True True socket herror None
+<AddressFamily.AF_UNIX: 1> <SocketKind.SOCK_DGRAM: 2> True True
+2 1 0 None True True False ('0.0.0.0', 0)
+<socket.socket fd=3, family=2, type=1, proto=0, laddr=('0.0.0.0', 0)>
+<socket object, fd=4, family=10, type=2, proto=0> ('::', 0, 0, 0)
+<socket object, fd=-1, family=10, type=2, proto=0> -1
+<socket.socket [closed] fd=-1, family=2, type=1, proto=0> -1 True
+recv closed OSError 9 [Errno 9] Bad file descriptor
+True 0.0 False False
+family 999 OSError 97 [Errno 97] Address family not supported by protocol
+type 999 OSError 22 [Errno 22] Invalid argument
+fileno -1 ValueError None negative file descriptor
+fileno closed OSError 9 [Errno 9] Bad file descriptor
+fileno pipe OSError 88 [Errno 88] Socket operation on non-socket
+socket 1 1 0 '' '' False
+5 b'hello'
+9 b'abcabcabc'
+recv negative ValueError None negative buffersize in recv
+send str TypeError None a bytes-like object is required, not 'str'
+recv_into bytes TypeError None recv_into() argument 1 must be read-write bytes-like object, not bytes
+4 b'pe' b'peek'
+MSG_DONTWAIT TimeoutError None timed out
+True
+0.0 False False
+recv would block BlockingIOError 11 [Errno 11] Resource temporarily unavailable
+0.05 True False
+recv timeout TimeoutError None timed out
+True
+None True True
+settimeout -1 ValueError None Timeout value out of range
+settimeout nan ValueError None Invalid value NaN (not a number)
+2.5 2.5
+setdefaulttimeout -1 ValueError None Timeout value out of range
+True
+True b'!'
+b'' b''
+send after SHUT_WR BrokenPipeError 32 [Errno 32] Broken pipe
+4 b'back'
+shutdown bad OSError 22 [Errno 22] Invalid argument
+socket True True 10.0 False
+-1 True
+1 1 0
+True 3 b'dup'
+dup bad OSError 9 [Errno 9] Bad file descriptor
+close bad OSError 9 [Errno 9] Bad file descriptor
+True True 1
+bind in use OSError 98 [Errno 98] Address already in use
+'' '' True 10.0 4 b'unix'
+connect missing FileNotFoundError 2 [Errno 2] No such file or directory
+connect not listening ConnectionRefusedError 111 [Errno 111] Connection refused
+path too long OSError None AF_UNIX path too long
+bind tuple TypeError None a bytes-like object is required, not 'tuple'
+True bytes
+5 (b'dgram', None)
+5 True
+2 3 3 b'one' b'two'
+socketpair inet OSError 95 [Errno 95] Operation not supported
+1
+127.0.0.1 True
+accept before listen OSError 22 [Errno 22] Invalid argument
+accept timeout TimeoutError None timed out
+socket True True True 10.0 2 1 0 False
+<socket.socket fd=5, family=2, type=1, proto=0, laddr=('127.0.0.1', P), raddr=('127.0.0.1', Q)>
+200000
+1 1 0 8
+getsockopt bad OSError 92 [Errno 92] Protocol not available
+getsockopt buflen OSError None getsockopt buflen out of range
+connect again 0
+b'line one\n' b'line two\n'
+b''
+True
+True 0
+True
+True None
+accept would block BlockingIOError 11 [Errno 11] Resource temporarily unavailable
+connect refused ConnectionRefusedError 111 [Errno 111] Connection refused
+False
+b'created' 10.0
+-1 -1
+bind bad tuple TypeError None AF_INET address must be a pair (host, port)
+bind bad port OverflowError None bind(): port must be 0-65535.
+bind str TypeError None bind(): AF_INET address must be tuple, not str
+bind v6 on v4 gaierror -9 [Errno -9] Address family for hostname not supported
+send unconnected BrokenPipeError 32 [Errno 32] Broken pipe
+recv unconnected OSError 107 [Errno 107] Transport endpoint is not connected
+4 True
+5 b'fl'
+4 b'into' True
+4 b'conn' True
+sendto 1 arg TypeError None sendto() takes 2 or 3 arguments (1 given)
+sendto bad addr TypeError None sendto(): AF_INET address must be tuple, not str
+send unconnected udp OSError 89 [Errno 89] Destination address required
+sendto too big OSError 90 [Errno 90] Message too long
+recvfrom timeout TimeoutError None timed out
+4 ::1 (0, 0) 3 b'six'
+0
+flowinfo OverflowError None bind(): flowinfo must be 0-1048575.
+True 3 b'raw'
+os.read nonblocking BlockingIOError 11 [Errno 11] Resource temporarily unavailable
+done

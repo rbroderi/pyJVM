@@ -1,0 +1,122 @@
+posix
+gai v4 [(<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('127.0.0.1', 80)), (<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_DGRAM: 2>, 17, '', ('127.0.0.1', 80)), (<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_RAW: 3>, 0, '', ('127.0.0.1', 80))]
+gai v4 stream [(<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('127.0.0.1', 80))]
+gai kw [(<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_DGRAM: 2>, 17, '', ('127.0.0.1', 80))]
+gai v6 [(<AddressFamily.AF_INET6: 10>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('::1', 80, 0, 0))]
+gai scope [(<AddressFamily.AF_INET6: 10>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('fe80::1', 80, 0, 1))]
+gai passive [(<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('0.0.0.0', 80)), (<AddressFamily.AF_INET6: 10>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('::', 80, 0, 0))]
+gai None [(<AddressFamily.AF_INET6: 10>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('::1', 80, 0, 0)), (<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('127.0.0.1', 80))]
+gai localhost v4 [(<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('127.0.0.1', 80))]
+gai port str [(<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('127.0.0.1', 80))]
+gai port name [(<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('127.0.0.1', 80))]
+gai port bytes [(<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('127.0.0.1', 80))]
+gai port None [(<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('127.0.0.1', 0))]
+gai host bytes [(<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_STREAM: 1>, 6, '', ('127.0.0.1', 80))]
+gai canonname [(<AddressFamily.AF_INET: 2>, <SocketKind.SOCK_STREAM: 1>, 6, '127.0.0.1', ('127.0.0.1', 80))]
+gai bad service gaierror -8 (-8, 'Servname not supported for ai_socktype')
+gai port float OSError None ('Int or String expected',)
+gai host int TypeError None ('getaddrinfo() argument 1 must be string or None',)
+gai both None gaierror -2 (-2, 'Name or service not known')
+gai numeric fail gaierror -2 (-2, 'Name or service not known')
+gai family mismatch gaierror -9 (-9, 'Address family for hostname not supported')
+gai bad family gaierror -6 (-6, 'ai_family not supported')
+gai bad socktype gaierror -7 (-7, 'ai_socktype not supported')
+gai bad flags gaierror -1 (-1, 'Bad value for ai_flags')
+gai idna gaierror -2 (-2, 'Name or service not known')
+gai 1 arg TypeError None ("getaddrinfo() missing required argument 'port' (pos 2)",)
+['AddressFamily', 'SocketKind', 'int', 'str', 'tuple'] ['int', 'int', 'int', 'str', 'tuple']
+OSError True Name or service not known None [Errno -2] Name or service not known
+gni numeric ('127.0.0.1', '80')
+gni v6 ('::1', '80')
+gni service ('127.0.0.1', 'http')
+gni host ('localhost', '80')
+gni scope ('fe80::1%lo', '80')
+gni bad tuple TypeError None ('getnameinfo(): illegal sockaddr argument',)
+gni not tuple TypeError None ('getnameinfo() argument 1 must be a tuple',)
+gni bad host gaierror -2 (-2, 'Name or service not known')
+gni flowinfo OverflowError None ('getnameinfo(): flowinfo must be 0-1048575.',)
+gni v4 4-tuple OSError None ('IPv4 sockaddr must be 2 tuple',)
+gethostname ('str', True)
+gethostbyname ip '127.0.0.1'
+gethostbyname localhost '127.0.0.1'
+gethostbyname empty '0.0.0.0'
+gethostbyname broadcast '255.255.255.255'
+gethostbyname v6 gaierror -9 (-9, 'Address family for hostname not supported')
+gethostbyname int TypeError None ('gethostbyname() argument 1 must be str, bytes or bytearray, not int',)
+gethostbyname_ex ('localhost', [], ['127.0.0.1'])
+gethostbyaddr ('localhost', [], ['127.0.0.1'])
+getfqdn 'localhost'
+getservbyname 80
+getservbyname proto 53
+getservbyname bad OSError None ('service/proto not found',)
+getservbyport 'http'
+getservbyport proto 'http'
+getservbyport range OverflowError None ('getservbyport: port must be 0-65535.',)
+getservbyport none OSError None ('port/proto not found',)
+getprotobyname (6, 17, 1)
+getprotobyname bad OSError None ('protocol not found',)
+inet_aton '127.0.0.1' b'\x7f\x00\x00\x01'
+inet_aton '127.1' b'\x7f\x00\x00\x01'
+inet_aton '1' b'\x00\x00\x00\x01'
+inet_aton '0x7f.1' b'\x7f\x00\x00\x01'
+inet_aton '0177.0.0.1' b'\x7f\x00\x00\x01'
+inet_aton '1.2.3.4.5' OSError None ('illegal IP address string passed to inet_aton',)
+inet_aton '256.1.1.1' OSError None ('illegal IP address string passed to inet_aton',)
+inet_aton '' OSError None ('illegal IP address string passed to inet_aton',)
+inet_aton ' 1.2.3.4' OSError None ('illegal IP address string passed to inet_aton',)
+inet_aton '1.2.3.4 x' b'\x01\x02\x03\x04'
+inet_aton '1.2.3' b'\x01\x02\x00\x03'
+inet_aton '4294967295' b'\xff\xff\xff\xff'
+inet_aton '4294967296' OSError None ('illegal IP address string passed to inet_aton',)
+inet_aton b'1.2.3.4' TypeError None ('inet_aton() argument must be str, not bytes',)
+inet_aton '1.2.3.4\x00' ValueError None ('embedded null character',)
+inet_ntoa b'\x7f\x00\x00\x01' '127.0.0.1'
+inet_ntoa b'\x00\x00\x00' OSError None ('packed IP wrong length for inet_ntoa',)
+inet_ntoa '1234' TypeError None ("a bytes-like object is required, not 'str'",)
+inet_ntoa bytearray(b'\x01\x02\x03\x04') '1.2.3.4'
+inet_pton 2 '127.0.0.1' b'\x7f\x00\x00\x01'
+inet_pton 2 '127.1' OSError None ('illegal IP address string passed to inet_pton',)
+inet_pton 2 '0177.0.0.1' OSError None ('illegal IP address string passed to inet_pton',)
+inet_pton 2 '' OSError None ('illegal IP address string passed to inet_pton',)
+inet_pton 10 '::1' b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01'
+inet_pton 10 '::' b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+inet_pton 10 '1:2:3:4:5:6:7:8' b'\x00\x01\x00\x02\x00\x03\x00\x04\x00\x05\x00\x06\x00\x07\x00\x08'
+inet_pton 10 '::ffff:1.2.3.4' b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\x01\x02\x03\x04'
+inet_pton 10 '1::2::3' OSError None ('illegal IP address string passed to inet_pton',)
+inet_pton 10 'fe80::1%lo' OSError None ('illegal IP address string passed to inet_pton',)
+inet_pton 10 '12345::' OSError None ('illegal IP address string passed to inet_pton',)
+inet_pton 1 'x' OSError 97 (97, 'Address family not supported by protocol')
+inet_pton 999 'x' OSError 97 (97, 'Address family not supported by protocol')
+inet_pton 2 b'1.2.3.4' TypeError None ('inet_pton() argument 2 must be str, not bytes',)
+inet_pton 2 '1.2.3.4\x00' ValueError None ('embedded null character',)
+inet_ntop 2 b'\x7f\x00\x00\x01' '127.0.0.1'
+inet_ntop 2 b'\x00\x00\x00\x00\x00' ValueError None ('invalid length of packed IP address string',)
+inet_ntop 10 b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01' '::1'
+inet_ntop 10 b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' '::'
+inet_ntop 10 b'\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f' '1:203:405:607:809:a0b:c0d:e0f'
+inet_ntop 10 b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\x01\x02\x03\x04' '::ffff:1.2.3.4'
+inet_ntop 10 b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x02\x03\x04' '::1.2.3.4'
+inet_ntop 10 b' \x01\r\xb8\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01' '2001:db8::1'
+inet_ntop 10 b'\x00\x01\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01' '1:0:0:1::1'
+inet_ntop 10 b'\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x01' '1::1:0:0:1'
+inet_ntop 10 b'\x00\x00\x00\x00' ValueError None ('invalid length of packed IP address string',)
+inet_ntop 1 b'x' ValueError None ('unknown address family 1',)
+inet_ntop 2 'abcd' TypeError None ("a bytes-like object is required, not 'str'",)
+inet_ntop 2 bytearray(b'\x00\x00\x00\x00') '0.0.0.0'
+if_nameindex True
+if_nametoindex 1
+if_nametoindex bad OSError 19 (19, 'No such device')
+if_indextoname 'lo'
+if_indextoname bad OSError 6 (6, 'No such device or address')
+CMSG [(16, 16), (17, 24), (20, 24), (28, 32)]
+CMSG_LEN -1 OverflowError None ('CMSG_LEN() argument out of range',)
+byte order (256, 1, 16777216, 1, 65535, 4294967295)
+htons -1 OverflowError None ("htons: can't convert negative Python int to C 16-bit unsigned integer",)
+htons 65536 OverflowError None ('htons: Python int too large to convert to C 16-bit unsigned integer',)
+htons 4294967296 OverflowError None ('Python int too large to convert to C int',)
+htons 'x' TypeError None ("'str' object cannot be interpreted as an integer",)
+htonl -1 OverflowError None ("can't convert negative value to unsigned int",)
+htonl 65536 256
+htonl 4294967296 OverflowError None ('int larger than 32 bits',)
+htonl 'x' TypeError None ('expected int, str found',)
+done

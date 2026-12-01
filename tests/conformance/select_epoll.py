@@ -3,7 +3,7 @@
 # level-triggered readiness, EPOLLONESHOT, EPOLLHUP, several descriptors in one poll (the packed 12-byte event), maxevents,
 # the closed-object errors and the order in which arguments are checked, the context manager, fromfd, selectors, timeouts
 # (sleeping, returning early, not shortened by a handler that returns, interrupted by one that raises) and the collection
-# of an epoll object that was never closed. POSIX only (kernel descriptors; PYJVM_POSIX_FDS=nio has no pipe).
+# of an epoll object that was never closed. POSIX only.
 import gc
 import os
 import select

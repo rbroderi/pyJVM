@@ -516,3 +516,382 @@ WarningsModule follow-up (separate commit): explicit() now carries the original 
 - `tests/test_class_cache.py` on Windows with the fix: 15 passed (one run had `test_api_fingerprint_ignores_body_edits_only` fail only because `ClassCache.java` was edited mid-run and its overlay is built from the source on disk; alone afterwards it passed).
 - W-full at `2fe47eb` (exclusive, logs `E:\pyjvm-work\n2\logs\t9\`): methodsize 0 of 5186 over 8000; pytest 136 passed, 55 skipped in 16 min (baseline 134/34; the extra skips are N2's Linux-only tests); conformance 3.15 415 passed / 0 failed / 3 skipped (22 min), 3.14 400/0/18 (14.5 min), 3.13 391/0/27 (14 min). Skip lists identical by name to the N1 ticket 12 baseline on all three lanes; passed counts are the baseline plus the six N2 cases (which print `nt`). N2 is complete on Windows and Linux.
 - Linux at `2fe47eb` (one lock slot): `tests/test_class_cache.py` 15 passed in 3.6 min (the only Linux-visible change since the L-full at `8460bab` is `ClassCache.createTemp`, and docs).
+- 2026-11-26: owner said "push n2": `n2` pushed to origin and `main` fast-forwarded 7c9010f..a739467 (106 files, no jars or class files). Next: N0 ticket 14 (remove `nio`, released for after N2), then N3 from `E:\pyjvm-work\n3\n3_plan.md`.
+- 2026-11-26: N0 ticket 14 (remove the nio switch) done, not committed (branch `n0-t14` off `n2` at edd8c60). `IoFd.KERNEL = !ImportSupport.WINDOWS`; `PYJVM_POSIX_FDS` appears only in history text (this file, `JVM_BACKEND.md`, `work/*plan*.md`). Deleted (each checked for a Windows caller): `IoFd` `/proc/self/status` parsing in `umask()` (now a constant 022: that is what Windows always got, the file is absent there), the `/proc/self/fd` and `/dev/pts`/`/dev/tty` heuristics in `IoFd.isatty` (Windows non-native descriptors answered false either way; only `nativeIo` handles are tested), `Fd.dir` and its branches (Windows `open` throws EACCES for a directory before it could be set), `Fd.key`/`IoFd.fileKey` (only the POSIX `PosixFiles.fchmod` read them); `PosixFiles` `fchmod` lambda+method (nt and `PosixOsFds` both register their own), `get_terminal_size` placeholder (both override), `unixId` and the `getuid` family (`NOT_IN_NT` removed them; `PosixOsFds` has the real ones), `wait`, `W*` macros, `waitstatus_to_exitcode`, `WNOHANG` (`PosixOsProc` registers them; nt removed or overrode them), the `/proc/self/fd` branch of `fstat`; the matching `NOT_IN_NT` names; `PosixModule.stat` java.nio body and its `ns` helper; the old `SelectModule` `poll`/`select`/readiness emulation (Windows keeps `select` over Winsock, `fdOf`, `seq`, `timeoutType`); `StubModules` shells `_posixsubprocess`, `fcntl`, `resource`, `pwd`, `grp`; the `termios` not-found guard and the `KERNEL ?` ternaries in `ImportSupport` (Windows never reaches them: `POSIX_ONLY` throws first); the `set_wakeup_fd` POSIX `NotImplementedError` (POSIX now always checks the descriptor). Kept on purpose: the `KERNEL` constant and every `if (KERNEL)` dispatch in `IoFd`/`IoFile`/`IoBuffered`/`SignalModule` (it is the POSIX/Windows split); `waitpid` ChildProcessError placeholder, `get/set_inheritable`, `get/set_blocking`, `umask`, `getppid`, `isatty`, `chmod` registrations in `PosixFiles` (Windows uses them or POSIX uses chmod); `SignalModule.kill`'s `ProcessBuilder("kill")` path (Windows reaches it for other pids); `StubModules.socket()` (N3). Tests: nio-mode tests and `PYJVM_POSIX_FDS` handling removed from `test_posix_fds.py`, `test_posix_libc.py`, `test_posix_process.py`, `test_import_runtime.py`; every kernel-mode assertion kept. Results: Windows `test_import_runtime.py` 7 passed (includes the Posix* class-load check), methodsize 5144 methods 0 over 8000, conformance 3.15 `os_platform os_pipe io_files select_files signal_basic subprocess_windows` 6/6 PASS. Linux (WSL, 3.13 venv): `test_posix_fds.py test_posix_process.py test_posix_libc.py test_import_runtime.py` 45 passed, 1 skipped (375 s); conformance `os_fd_flags os_stat_agree os_pipe signal_blocking_io io_nonblocking select_pipes select_epoll fcntl_basic resource_basic pwd_grp_basic termios_pty subprocess_posix os_platform` on 315/314/313: 39/39 PASS (`subprocess_basic` does not exist). Full gates (L-full, W-full) are for the lead.
+- N0 ticket 14 review (fresh Opus): nothing must change. Correction to the entry above: one Windows difference exists. A non-native descriptor opened on a path starting `/dev/pts/` or `/dev/tty`, or equal to `/dev/console` (on Windows that means `<drive>:\dev\...`, which has to exist), used to report `isatty()` True and so got line buffering from `open()`; it now reports False, as CPython on Windows does. Accepted by the lead as a bug fix; Windows std descriptors 0-2 answer False as before. Only other change visible on Windows: `fchmod`, `get_terminal_size` and `waitstatus_to_exitcode` move position in `vars(nt)` (nt registers them first now); `dir()` is sorted, so `os` exports are unchanged.
+- N0 ticket 14 gates at `7128aa1`. W-full (exclusive): identical by name to the N2 W-full at `2fe47eb` (methodsize 0 of 5144 over 8000; pytest and the three conformance lanes same pass/skip/fail sets). L-full (WSL, exclusive, logs `~/pyjvm-work/logs/pyjvm-n0-7128aa1/`): pytest 175 passed, 3 skipped; methodsize 0 of 5144; conformance 3.15 413 passed / 2 failed / 3 skipped, 3.14 398/2/18, 3.13 390/1/27; strict 808 PASS. Same FAIL/SKIP names as the N2 L-full except one extra on 3.14: `threading_imports`, the baseline's known flake with the same signature (`["KeyError('')"] 7` where CPython prints `[] 8`). Rerun alone on 3.14 five times at `7128aa1`: 5/5 PASS. Ticket 14 accepted; committed locally on `n0-t14`, not pushed.
+- 2026-11-26 N3 ticket 1 (spike S3, scratch only): FFM probes of libc sockets on JDK 25.0.5.1 / glibc 2.39 / WSL; no stop condition fired. (b) `send` after peer close: EPIPE on the 2nd TCP send (1st on AF_UNIX), JVM alive with and without `MSG_NOSIGNAL`. (c) `getaddrinfo` for `localhost`/AF_INET, `127.0.0.1`, `.invalid`+`AI_NUMERICHOST` (EAI_NONAME -2), `getnameinfo`, `gethostbyname_r`, `getservbyname_r`, `if_nameindex` fine; 8x200 `getaddrinfo` threads 1600 ok. (d) `close(fd)` does not wake a blocked `accept4`/`recv`; `shutdown(SHUT_RDWR)` does (accept EINVAL, recv 0); `System.exit(0)` with a daemon blocked in `accept` exits at once. (e) SCM_RIGHTS cmsg_len 20, space 24, received fd close-on-exec clear. (f) round trip 2.2-3.0 us, 2.9-3.9 us with `poll` (limit 20). (g) abstract names keep embedded NULs, autobind addrlen 8, 108 bytes OK, 109 EINVAL. Fresh Opus review: accept, two wording fixes made; its notes for tickets 3, 6, 7, 9, 12, 14 are in `work/n3/spike.md`.
+- Correction to the N0 ticket 14 gate entry: Windows pytest at `7128aa1` was 136 passed, 45 skipped (N2's 55 minus the ten deleted nio-mode tests that skipped on Windows); the conformance lanes are identical by name to N2.
+- 2026-11-26: N3 ticket 0 (slot A). Evidence copied unedited to `work/n3/measure/` and `work/n3/cases/`; `tools/posix_measure_n3.py` (m1+m2, one part per process, SAFETY header, root guard, `signal.alarm(120)`, the port-`True` line gone). Three-lane rerun differs only in the capsule address, the autobind name and the warning path (3.14 and 3.15); `runcases.sh 3` stable on all lanes. `os_platform` passes from the slot tree on WSL (caches `bc-/c-pyjvm-n3-A-conf-315`) and Windows (`n0\bc-/c-wt-n3-A-315`). Host checks: layout equal, `::1` bindable, `http` is 80/tcp; `getent hosts localhost` prints `::1` first (`ahostsv4` gives 127.0.0.1, which is all the AF_INET cases need). `work/n3/baseline.md`: the N0 ticket 14 gates at `7128aa1` by case name (runtime identical to `n3`); 418 cases per lane. Fresh Opus review: accept; the lead then fixed two 2.3 points in the tool (not in the unedited evidence): descriptor 9999 is used only after checking this process does not hold it (D3), and the audit section's accepted socket has a 5 s timeout (B1); section L's deliberately blocking `recv` keeps a commented waiver (timer threads send the data, `alarm` bounds the script). Rerun after the fix: same allowed differences only.
+- 2026-11-26: N3 ticket 2 (slot C): skeleton POSIX `_socket`. `gen_posix_tables.py --consts _socket` and `--consts-merge`; `PosixSocketConsts` (353/364/394 names, sums of plan 3.3, lane-gated by `SINCE`, nested holders); `SocketCommon` (timeout parsing, texts equal to m2 section B on three lanes); `PosixSocketModule` with the exception classes, `has_ipv6` and an interim `__init__` that raises; empty `install` in the other eight classes; `ImportSupport` arm `WINDOWS ? WindowsSocketModule : PosixSocketModule`; `StubModules.java` deleted (only `socket()`/`sockInit` were left; nothing references it); ten classes added to `POSIX_FFM_CLASSES`. Results: skeleton pytest 4/4 on three lanes (run once per lane, not three times under `timeout 300`: one lane takes about 280 s cold); L-min and S-min cases pass on three lanes; S-min pytests 41/41 per lane; W-min passes (`os_pipe` was missed by the implementer's script and run by the lead: PASS); methodsize 0 over 8000 (5163); `socket`/`selectors`/`asyncio` stdlib rows unchanged (the 3.15 `asyncio` probe needed a longer import timeout on a cold cache: 81 s). Fresh Opus review: approve, nothing must change; the lead added one header sentence (the arrays are the indented merge output, diffable on rerun). For ticket 15: `JVM_BACKEND.md` (about line 578) still describes the `StubModules` `_socket` shell; plan 3.3's `SOMAXCONN 4096` anchor is wrong, CPython's table (and the generated file) says 128.
+- 2026-11-26: N3 ticket 4 (slot B): `PosixSockAddr` (`inet_aton/ntoa/pton/ntop`, `htons/ntohs/htonl/ntohl`, `setipaddr`, `encode`/`decode`, gaierror texts) and `tests/test_posix_socket_addr.py` (3 tests, green on three lanes; three runs per lane, about 10-22 s each). L-min green on three lanes (io_memory version-gated on 3.13); W-min green (javac, `test_import_runtime` 7 passed, 13 Windows cases PASS); methodsize 0 of 5198. `encode`/`decode` take a family and a native buffer (no socket class yet) and are tested by ticket 6. **U10:** pyJVM has no `unicodedata`, so `encodings.idna` and `stringprep` do not import and the `idna` codec is unknown. Lead decision: follow CPython's `idna_converter` exactly (ASCII `str` hosts skip the codec; a non-ASCII host goes through the `idna` codec and any failure becomes `TypeError('encoding of hostname failed')`), so non-ASCII host names are a known gap until `unicodedata` exists; the pytest asserts only that error for them. **Question for the owner (queued, nothing waits on it):** add `unicodedata` as its own phase? It blocks `idna` (sockets, `getaddrinfo` with non-ASCII names), `stringprep` and parts of `_pyrepl`; it is in no phase of the queue. **Probe incident (rule 2.3 A2):** the implementer's first CPython probe (`work/n3/measure/addr-probe.py`, kept as the record of its outputs and marked do-not-rerun) passed six malformed ASCII names ("a"*70, "a..b", ".", ...) to `bind`, so they reached `getaddrinfo`; five gave EAI_NONAME (glibc rejects over-long and empty labels locally), "." gave EAI_AGAIN (perhaps one query for the root to the configured resolver); nothing was bound or sent. The same probe also bound abstract names without the pid and `<broadcast>` (A1). Later probes and every test use numeric hosts only. Fresh Opus review: approve after extending the do-not-rerun note; the lead also dropped an unreachable invented error text ("wrong sockaddr length"), commented the AF_UNIX `2 + len` length (CPython counts the NUL; Linux ignores it) and made the `getaddrinfo`/`freeaddrinfo` handles package-private for ticket 7 (javac clean). For ticket 6: check that the `TypeError` for a failed host encoding has no `__context__` under pyJVM. W-min note: `native_stdlib_modules` is a directory case and `run_cases_n0.ps1` reported "0 passed, 0 failed" for it in this run.
+- 2026-11-26: N3 ticket 5 (slot C): `PosixNetDb` (`gethostname`, `sethostname` (convert, audit with bytes, call; tests pass only wrong types or nothing, and a test checks that), `getservbyname`/`getservbyport`/`getprotobyname` through the `_r` calls judged by the result cell with the buffer doubled on ERANGE (test hook `pyjvm.test.netdbbuf`, as N2's `pwbuf`), `if_nameindex` (freed in `finally`), `if_nametoindex`, `if_indextoname` with the 3.13 vs 3.14+ argument rules). Measured on three lanes: `work/n3/measure/m5_netdb*`. `tests/test_posix_socket_netdb.py` 5 passed, three runs per lane (cold 113-117 s); L-min passes on three lanes; W-min 13 Windows cases and `test_import_runtime` 7 passed; methodsize 0 of 5194. Fresh Opus review: approve; the lead renamed one output label and commented the `lo` = index 1 assumption. Findings: (1) **pyJVM has no `os.uname`** (no `uname` anywhere in the runtime): the test reads `/proc/sys/kernel/hostname` instead; a core gap to schedule. (2) CPython's `getservbyname`/`getservbyport`/`getprotobyname` call the non-reentrant libc functions and give wrong answers under threads, so the 8x200-thread check runs on pyJVM only. (3) **Parallel-slot collision:** `tests/conformance/io_files.py` uses the fixed directory `/tmp/pyjvm_io_files_conf`, so two slots running it at once fail (FileNotFoundError); it passed alone. W-min note: `native_stdlib_modules` is a directory case that `run_cases_n0.ps1` does not run (0 passed, 0 failed), so W-min has really been 13 cases.
+
+
+### 2026-11-26 N3 ticket 3 merged (58c9864)
+
+POSIX socket object in `PosixSocketModule`/`PosixSockets`: SOCK_CLOEXEC creation and adoption, `fileno=` detection (plan 1.6), gen-guarded Cleaner, timeouts/blocking (stored and applied under the socket lock), socketpair/dup/close, default timeout, `waitFd` and `call`. **Plan 1.5 amendment:** after the wait `call` re-reads the fd and raises EBADF if it is -1 or changed, so a close during the wait never lets the operation run on a reused number. Attributes are class-dict properties. Re-init closes the old fd (CPython leaks it). fileno/dup/close truncate a C long, as measured (t3m.py). `ioBuf` refuses n > BUF_MAX. Fresh Opus review: accept after 8 fixes, all applied (two SAFETY 2.3 D3 items in the check/measure scripts: no closed-number adoption, fds 0/1 only in a child with pipes). Checks after fixes: t3_check = CPython on 3.13/3.14/3.15; test_posix_socket_core 6/6 on each lane; S-min pytest 51 passed (3.15); methodsize 0 over 8000; L-min and W-min passed before the fixes. Known gap: the no-`__dict__` setattr text (needs PyRuntime).
+
+Notes for ticket 6 (in the `Op`/`ioBuf` Javadoc): `awaitReady` shares `tl().buf` with `ioBuf`, so copy payload inside `op.run`; `dontwaitOk` must be false with MSG_DONTWAIT; skip the main-thread pre-wait for MSG_DONTWAIT (CPython raises BlockingIOError at once).
+
+**Owner item (Windows bug, found by the T3 review, not fixed in N3 per Q1):** `WindowsSocketModule.java:86-89` puts `family`/`type` in `sockClass.properties`, and `PyRuntime.java:4253` checks Java properties before class attributes, so on Windows `socket.socket().family`/`.type` are plain ints, not `AddressFamily`/`SocketKind` enums. Fix when Windows moves onto `SocketCommon`.
+
+For ticket 15: JVM_BACKEND.md near line 578 still describes StubModules; plan 3.3's SOMAXCONN anchor should be 128; document the T3 deviations above.
+
+
+### 2026-11-26 N3 ticket 7 merged (952300a)
+
+`PosixResolver.java`: getaddrinfo, getnameinfo, gethostbyname, gethostbyname_ex, gethostbyaddr over FFM (`_r` functions, freeaddrinfo in `finally` on every path, hostent offsets measured in `layout-t7.txt`, herror texts from `hstrerror`, measured in `hstrerror.txt`; a negative code gives "Resolver internal error"). Fresh Opus review: accept after fixes; applied: the RSS test now warms up 20 000 calls then compares two windows of 100 000 (second window < 10 MiB, -Xmx256m; shown to fail with freeaddrinfo removed, 25/23.7 MB versus 13.5/2.6 MB), the no-DNS test checks every host literal (single-label names too) and runs on Windows, a leaking create_server line replaced, the "unknown address family" text. Review item 3 corrected by measurement: CPython parses gethostby* with `"et"` + the **idna** encoding (not UTF-8), so `gethostbyname("\udc80")` raises UnicodeEncodeError from the idna codec; pyJVM passes the codec's exception through and gives LookupError (no idna codec, no unicodedata): pinned by a known-gap test, CPython output in `work/n3/measure/m7_surrogate.txt`. Checks (on base 561397c, before rebasing onto ticket 3; the rebase was clean): resolver pytest 6 passed 1 skipped (needs T3+T6) x3 per lane on 3.13/3.14/3.15; L-min pass (io_memory version-gated on 3.13); W-min: javac, 14 Windows cases, test_import_runtime pass; methodsize 0. `socket_posix_names` fails as expected until ticket 9 (`CMSG_LEN`) plus the known gaps (`gai idna` non-ASCII host, no `os.uname`): accepted at I-C. Known gaps: non-ASCII hosts; UnicodeError for over-long/empty ASCII labels is not raised; the herror path has no safe test (every failing lookup needs DNS), verified by reading.
+
+
+### 2026-11-26 N3 checkpoint I-B passed (on fc7e428, tickets 0-5 merged; ticket 7 merged after)
+
+Haiku checkpoint agent, slot C: t3_check = CPython on 3.15/3.14/3.13; the T3-T5 pytest files together 18 passed on each lane (393/263/255 s); L-min all pass (io_memory version-gated on 3.13); W-min: javac, methodsize 0 over 8000 (5298 methods), test_import_runtime 7 passed, 13 Windows cases pass (native_stdlib_modules is the skipped directory case). No failures, timeouts or hangs. Logs: `E:\pyjvm-work\n3\ib\`. Environment change: `pytest-timeout` was missing from the WSL venvs and was installed with uv pip into `~/pyjvm-n0/.venv31x` (the n3 clones link to them).
+
+
+### 2026-11-26 N3 ticket 8 merged (077ded2)
+
+`PosixSocketOpts.java`: getsockopt/setsockopt, registered through the existing `install(PyClass)` hook. Int form exactly 4 signed bytes (`buflen` 0 is the int form); bytes results have the kernel's length (buflen 1..1024, else `getsockopt buflen out of range`); the `None` form passes NULL with `optlen`; values over 1040 bytes use a confined Arena, the rest the per-thread 1040-byte scratch. Argument order and lane texts measured on CPython (probes in `E:\pyjvm-work\n3\t8\`); 3.15 warns `integer value out of range` for `optlen`. After the fresh Opus review (accept, should-changes applied): AF_VSOCK sockets use one uint64 (unsigned, refuse a buflen; `__index__` accepted from 3.14), CPython-compared on a fresh AF_VSOCK socket in WSL; the tests now read back values over 1040 bytes and a negative int (SO_PEEK_OFF = -1). Checks: test_posix_socket_opts 4 passed on 3.13/3.14/3.15 after the fixes; methodsize 0; L-min and W-min passed before the fixes (only this class and its test changed since). Not tested until ticket 6: option paths after bind/connect. For ticket 15: the wrong-self TypeError text comes from `PosixSocketModule.sock()` and differs from CPython; `cInt` duplicates `PosixSocketModule.parseTupleInt`.
+
+
+### 2026-11-27 N3 ticket 6 merged (d2c4890)
+
+`PosixSocketIo.java`: bind, listen, _accept, connect, connect_ex, getsockname, getpeername, send, sendall, sendto, recv, recv_into, recvfrom, recvfrom_into, shutdown on the plan 1.5 call rule (with ticket 3's fd re-check). Payloads over 1 MiB go through malloc (freed in `finally`); encoded addresses are kept on the heap and written into the scratch just before the syscall; a caller's MSG_DONTWAIT on a blocking socket is one direct try; `_accept` on a blocking socket that is not listening (SO_ACCEPTCONN 0) is called directly (a timeout socket waits first, as CPython: TimeoutError for a datagram socket); connect follows CPython's `internal_connect`. Fresh Opus review: accept after fixes, all applied (helper threads in the pytest got timeouts/watchdogs, accept shortcut limited to blocking sockets, limits documented, nits). **Lead decision:** `tests/conformance/socket_posix_basic.py` departs from the draft in three ways, listed in its header: the draft's fd regex had lost its backslash (`fd=\d+`; the committed draft outputs printed real descriptor numbers), descriptor 9999 goes through a `closed_fd` guard (2.3 D3), and the `hasattr(_socket, "CAPI")` column is dropped (plan 1.1: CAPI absent in N3). Checks after fixes: t6_check = CPython on 3.13/3.14/3.15; test_posix_socket_io (items a-i) 5/5 on each lane; socket_posix_basic passes 3x on 3.15 and once on 3.14/3.13; methodsize 0 (5387 methods). Before the fixes: L-min and S-min cases 47/47 on three lanes, S-min pytest 64 passed per lane, W-min 14 cases pass. Limits: a raising handler cannot end a blocking main-thread connect early (pyJVM runs it after connect returns; CPython ends it); a handler for a signal arriving during `Thread.join` runs only at the main thread's next check. For ticket 15: `_socket.CAPI` absent; ticket 4's missing `__context__` test (failed host encoding). WSL restarted by itself at about 23:26 on 2026-11-26 during the ticket 6 runs (not shut down by us); affected runs were repeated.
+
+
+### 2026-11-27 N3 checkpoint I-C (on 496fd98, tickets 0-8 merged)
+
+Haiku checkpoint agent, slot C, logs in `E:\pyjvm-work\n3\ic\`. socket_posix_basic: pass 5/5 (3.15 x3, 3.14, 3.13). socket_posix_names: fails 5/5 as expected, with exactly three differences: `gai idna` (non-ASCII host, known gap; the line uses AI_NUMERICHOST, so CPython makes no DNS query), `gethostname` (no `os.uname`, known gap), and the missing `socket.CMSG_LEN` (ticket 9), where the output stops. S-min: the other 8 cases pass on 3 lanes; pytest set 75 passed per lane (726/534/545 s). W-min: javac, methodsize 0 (5387 methods), test_import_runtime 7 passed, 13 Windows cases pass (native_stdlib_modules is the skipped directory case). No timeouts or hangs. Wave D (tickets 9, 10) was started before I-C finished; ticket 11 starts now. socket_posix_names is to pass at I-D, apart from the two known gaps.
+
+Ticket 10 found a core bug, approved by the lead as a narrow fix in `PyRuntime.hash(Object)`: pyJVM puts the builtin base at the end of the MRO, so `hash(IntEnum member)` used `Enum.__hash__` (hash of the name) instead of `int.__hash__`, and asyncio's `add_signal_handler` lookup missed (`{signal.SIGUSR1: h}.get(10)` is None). The fix changes only hash; the MRO itself is unchanged (owner item; other dunders the builtin should shadow are to be listed by ticket 10).
+
+
+### 2026-11-27 N3 ticket 9 merged (0bf8acb)
+
+`PosixSocketMsg.java`: sendmsg, recvmsg, recvmsg_into, CMSG_LEN, CMSG_SPACE (order and texts measured: `work/n3/measure/t9m.py`, `t9r.py`). SCM_RIGHTS descriptors are adopted inside `op.run`; they are closed if building the result or the control copy fails. Pinned deviation: the control walk is more lenient than glibc's CMSG_NXTHDR (bounds-checked heap copy), so with SO_PASSCRED and ancbufsize 52 pyJVM returns and adopts the descriptor CPython leaks (`test_lenient_walk_returns_the_descriptor`). Case `socket_posix_msg` = the draft plus `settimeout(10)` on two datagram senders (2.3 B1). Fresh Opus review: accept after fixes; applied. **Ticket 6 bug fixed here (lead-approved edit of PosixSocketIo):** with MSG_TRUNC a datagram recv returning r > n read stale bytes from the shared scratch (possibly another socket's data) or raised IndexOutOfBounds; now min(r, n) bytes are copied, `*_into` return r, recv/recvfrom raise `ValueError: size larger than allocated size` on 3.15 and return r bytes with a zeroed tail on 3.13/3.14 (CPython's tail is uninitialised: deviation). Native-memory test: warm-up 20 000 rounds, two windows of 50 000, fixed pre-touched heap; window-2 growth 0-512 kB, an injected 200 B/call leak gave 8.4-9.5 MiB; the lead lowered the limit from 8 to 4 MiB for margin. Checks after fixes: test_posix_socket_msg + test_posix_socket_io 15/15 on 3.13/3.14/3.15; socket_posix_basic and socket_posix_msg pass on 3.15; methodsize 0. Before the fixes: socket_posix_msg 3x on 3.15 and once on 3.14/3.13, L-min/S-min pass, S-min pytest 81 per lane, W-min 15 cases pass. L-min/S-min/W-min after the fixes: at I-D. socket_posix_names now differs only by the `gai idna` and `os.uname` gaps.
+
+
+### 2026-11-27 N3 ticket 10 merged (c1dda26)
+
+New cases selectors_basic and asyncio_tcp_echo. The latter departs from the draft only by bounded awaits (wait_for) and kill-and-reap after a failed communicate (lead-approved; output unchanged). POSIX branches were appended to asyncio_run_timers and asyncio_subprocess_pipes; their nt branches are byte-identical. New tests/test_posix_asyncio.py (signals only to own pid, handler first; the ticket's SIGINT/SIGTERM items override D2's list, as noted in the docstring). CPython: 5 stable runs per lane per case. **Core fix (lead-approved, 2.5):** `PyRuntime.hash` places the builtin base where C3 would, taking the max cut over every MRO class that lists a builtin kind. The cut is cached in the new `PyClass.builtinCut`, which is reset in `computeMro`. So IntEnum/Signals members hash as int, and asyncio signal handlers fire. The MRO itself is unchanged. Fresh Opus review: accept after fixes. It caught a regression in the first version (diamond `D(A, B2)` with B2(int) defining `__hash__` gave 3, CPython 42), now fixed, and the HASH test covers 10 more shapes, matched against CPython 3.13/3.14/3.15. Checks after fixes, on base 496fd98 (before ticket 9 was rebased in): test_posix_asyncio 5/5 per lane; the cases on 3 lanes; L-min/S-min (S-min pytest 75 per lane); W-min 15 cases; methodsize 0. WSL restarted on its own twice between runs. Gaps (owner items):
+- (a) `M3(Mx, int, Ex)` with a shared base hashes to 6, CPython 3 (also before the fix; a real C3 with the builtin as a token would fix it).
+- (b) In `B(int, E)` these dunders still resolve to E before int: `__eq__`..`__ge__`, `__repr__`, `__format__`/f-strings, `__add__`, `__radd__`, `__mul__`, `__and__`, `__bool__`, `__int__`, `__float__`, `__neg__`, `__abs__`, `__invert__`, `__round__`, `__trunc__`, `__getnewargs__`, `__sizeof__`, and `B.__eq__`/`B.__repr__` attribute identity. Already matching CPython: str, index, floor, reduce_ex, dir.
+
+
+### 2026-11-27 N3 ticket 11 merged (cd9d7fd, squashed)
+
+`os.sendfile` in `PosixOsFds` (Linux signature, EINTR retry through dispatchPending, measured on CPython 3.13-3.15; loaded only under IoFd.KERNEL). New case `socketserver_http_loopback` (departs from the draft only by `timeout = 10` on the Upper/Quiet handlers and an early exit as root). New portable case `io_text_rw` (regular-file w+/r+/a+, iteration, non-ASCII; CPython-compared on 3 lanes, passes on Windows). New tests/test_posix_socket_servers.py (a)-(i). **Lead-approved core fixes (2.5), outside the ticket's files:**
+- `PyRuntime.getattr`: bound methods for generator (`__iter__`, `__next__`, send, throw, close), coroutine and async generator. email.feedparser stores `gen.__next__`, so every http.server request failed. Static final name sets, also for the existing PySetIterator line.
+- `IoText.writeText`: the decoded read-ahead is discarded only when a snapshot exists, as in CPython's C write. Before, every write on a socket `makefile("rw")` threw away read-ahead text. The decoder is still always reset; a split-UTF-8 socket test pins this.
+
+Fresh Opus review: accept after fixes, all applied:
+- removed a sendfile call on fd 999 (D3);
+- closed leaked test descriptors;
+- join(10);
+- test (i) split; the logging test now prints lost errors and fails on "Traceback"/"Logging error" in stderr.
+
+Test (e) once lost the third SocketHandler record. Cause, traced at Python level (no strace in WSL): under heavy load (28 CPU burners) the first `logger.exception()` took 21 s loading traceback/linecache, past the server handler's idle timeout, so the record went to a closed connection. Right fd, no runtime bug. The test now formats one exception before connecting. **Performance note (owner item):** cold first exception formatting can take ~21 s under heavy load.
+
+Checks on the rebased tree (tickets 9, 10, 11 together):
+- test_posix_socket_servers passes on 3 lanes;
+- the two new cases pass on 3 lanes;
+- io_* cases on 3.15;
+- W-min: 14 cases plus io_memory, io_codecs_basic, io_nonblocking, encoding_defaults, audit_events, io_text_rw, socketserver_http_loopback; methodsize 0 (5434 methods); test_import_runtime 7.
+Full L-min/S-min: at I-D.
+
+Gaps (owner items): generator dunder bound methods report type `builtin_function_or_method` (CPython `method-wrapper`); `type(g).__next__` and other type-level generator methods are missing; a finished stored `__next__` re-raises `StopIteration(5)`; argument-count error texts differ.
+
+
+### 2026-11-27 N3 checkpoint I-D (on ac4e74d, tickets 0-11 merged)
+
+Haiku checkpoint agent, logs in `E:\pyjvm-work\n3\id\`. Nothing failed beyond the two known gaps. All runs were on 3 WSL lanes (3.15 on clone A, 3.14 on B, 3.13 on C). No hangs, no WSL restart.
+- **Socket cases:** socket_posix_basic, socket_posix_msg, selectors_basic, asyncio_tcp_echo, socketserver_http_loopback and io_text_rw pass on 3.15 (3 runs each) and once on 3.14 and 3.13. socket_posix_names differs from CPython only on the two allowed lines: `gai idna` (pyJVM TypeError "encoding of hostname failed" vs CPython gaierror -2) and `gethostname` (no `os.uname`).
+- **L-min, the S-min case set and the io extras (22 cases):** all pass on 3 lanes except the same socket_posix_names lines. On 3.13, io_memory and io_codecs_basic are version-gated skips.
+- **S-min pytest (tests/test_posix_*.py, 13 files):** 99 passed per lane (401/331/385 s).
+- **W-min:** javac exit 0; methodsize 0 (5434 methods); test_import_runtime 7 passed; 15 Windows cases pass, including io_text_rw and io_memory (native_stdlib_modules is the skipped directory case).
+
+Notes:
+- Every case run under `conf_cases.sh` exits with status 1 after its PASS line: the final `grep -q` returns 1 when nothing matches. This is a wrapper artifact; fix it at ticket 15.
+- `E:\pyjvm\.venv313` has no pytest-timeout, so test_import_runtime on Windows ran under the overall 1800 s cap only. It was not installed (owner item).
+
+This covers the L-min/S-min/W-min reruns owed by tickets 9, 10 and 11 after their review fixes. Next: wave E (tickets 12-14).
+
+
+### 2026-11-27 N3 ticket 14 merged (reports only, no runtime edits)
+
+Reports `work/n3/cpython_test_servers.md` and `work/n3/perf.md`; scripts in `work/n3/perf/`. Sonnet implementer, fresh Opus review: accept after fixes, all applied.
+
+**Server tests, 3.15 lane.** All 56 differences are labelled, and none is inside the ten N3 classes.
+
+| Module | pyJVM | CPython |
+| --- | --- | --- |
+| test_socketserver | 22/28 ok | 28 ok |
+| test_httpservers | 83/103 ok (2 hang, deselected on the pyJVM lane) | 103 ok |
+| test_httplib | 115/150 ok | 145 ok |
+
+Labels:
+- fork 6; ssl 15; `sys.executable` 1; idna 18.
+- The N1 `test_subprocess` test is no longer "blocked on N3": it passes with a CPython child and is now "blocked: sys.executable".
+- Core defects (owner items, not fixed):
+  - `Exception` subclass `__init__` lookup, 4 (breaks http.client LineTooLong);
+  - `bytes += array.array`, 1;
+  - enum name, 1;
+  - `dict` subclass `__missing__` skipped via a bound `__getitem__`, 6 (breaks `urllib.parse.quote`; NativeSubclass.java);
+  - os paths with surrogateescape, 2: `os.mkdir` raises Java "Malformed input", `listdir`/`scandir` decode with U+FFFD (PosixFiles.java/PosixModule.java likely).
+- GC-timing hangs, 2: a dropped HTTPResponse is not closed by refcount, so the server waits in recv.
+
+**SAFETY.** `tools/pyjvm_regrtest.py` never sets `test.support.use_resources`, so every resource counts as enabled, network included (found by ticket 13). Tickets 13 and 14 ran under wrappers that remove network/urlfetch/cpu. test_socketserver calls `requires("network")` once at import, so the wrapper lets exactly that call through (frame-checked to that module). The reviewer confirmed the module uses only `localhost` (`/etc/hosts`) on port 0 and AF_UNIX in a temp dir. **Owner items:** fix the tool's default. Earlier phases' CPython runs through this tool may have run network-marked tests (not checked).
+
+A stale run.lock slot 1 (dead Windows pid 25148, 2026-11-26) was moved to `E:\pyjvm-work\stale-locks\`.
+
+**Perf** (median of 3, load 2.3-2.9 with other slots running):
+- socketpair round trips 1.6x CPython; 64 MiB loopback 5.7x; connect/accept/close 2.9x; http.client GETs 8.8x.
+- **Asyncio echo 22-28x (flagged above 10x).** Flat after warm-up (~0.7 ms per round trip against 28 us), with `_UnixSelectorEventLoop`/EpollSelector on both lanes. The cost is in the epoll/run-once/callback path or in asyncio's Python code under pyJVM. No profile was taken.
+- **Numeric getaddrinfo 11x cold, 7.7x warm.** `_socket.getaddrinfo` is 1.7x; 85% of the cost is socket.py's enum conversion (core enum speed).
+- Idle blocking recv costs 0.2-0.3% of one CPU (limit 2%).
+
+
+### 2026-11-27 N3 ticket 13 merged (b75f2af fix, 22c60af report)
+
+Report `work/n3/cpython_test_asyncio.md`: test_selectors plus nine test_asyncio modules, 3.15 lane. Every run went through the guard wrapper `E:\pyjvm-work\n3\t13\t13_regrtest.py`, with network, urlfetch and cpu off; cpu was on only for the isolated fd_setsize run. 8 test_events names (22 tests) that bind a wildcard address were deselected. test_above_fd_setsize ran alone in a fresh JVM: 2 ok and 2 skip, no hang. test_sock_lowlevel does not import (see below).
+
+**Labels, 214 differing tests, none unclassified:**
+
+| Label | Tests |
+|---|---|
+| out of scope with reason | 105, 45 of them sock_lowlevel |
+| ssl | 46 |
+| sys.executable | 26 |
+| core `__call__` (ticket 12's fix pending; rerun these 21 after it merges) | 21 |
+| GC timing | 6 |
+| fork | 5 |
+| family | 4 |
+| multiprocessing | 1 |
+
+**Core fix (lead-approved, 2.5):** `PyFrameSupport.globalsOf` returns an empty dict for frames of runtime-built native classes (`<native>`, for example `Context.run`) instead of raising. The check is cached in a `ClassValue`, and globals() is unchanged. Before the fix, asyncio debug mode broke: `traceback.extract_stack` hit the native frame, test_server hung, and `test_blocking_socket` ran away to 8.7 GB. Test: the case `frame_globals_native`, CPython-compared on 3 lanes and Windows. Fresh Opus review: accept after fixes, all applied. The review found no N3 socket defect hidden in any label (21 traced).
+
+**Core defects, report only** (one-line repros in `E:\pyjvm-work\n3\t13\probe1.py`, `probe2.py`, `probe5.py`):
+- `co_flags` is always 0, so `iscoroutinefunction` is False and mock uses MagicMock (15 tests).
+- delattr ignores a class `__delattr__` (25).
+- `bytes()` ignores `__bytes__` (13, including `test_huge_content*`, which spins because wsgiref stops after the Server line).
+- `os.mkfifo` is absent (5).
+- The compiler rejects `yield`/`await` inside AugAssign at compiler.py:2022, so all 45 sock_lowlevel tests fail to import; with that one line rewritten, 39/39 match.
+- Smaller defects: pickle of builtin types at protocols 0-2, `repr(function)` without ` at 0x...`, object `__ne__`, coroutine `__name__`, partialmethod repr, mappingproxy pprint.
+
+**Follow-up:** `WarningsModule.java:81` still raises RuntimeError when the stacklevel lands on a native frame.
+
+**Checks:** L-min/S-min cases on 3 lanes (only the two known socket_posix_names lines differ); S-min pytest 99 per lane; W-min javac, methodsize 0 (5438), 16 Windows cases including the asyncio cases and frame_globals_native.
+
+
+### 2026-11-27 N3 ticket 12 merged (b84d6ac..0916dc6, 16 commits)
+
+Report `work/n3/cpython_test_socket.md`. test_socket, 3.15 lane, 751 tests, run through the guard wrapper `E:\pyjvm-work\n3\t12\t12_regrtest.py` (network/urlfetch/cpu off).
+- CPython: 678 passed, 0 failed, 0 errors, 71 skipped.
+- pyJVM: 663/5/10/71 (first pass 660/6/12/71).
+
+16 tests differ, all labelled:
+
+| Label | Tests |
+|---|---|
+| out of scope: family (CAN, ALG, VSOCK) | 10 |
+| core GC timing | 3 |
+| TestLazyImport (cpython_only) | 1 |
+| test_socket_type (no immutable-type flag) | 1 |
+| testUnencodableAddr (os.unlink surrogateescape) | 1 |
+
+The ThreadedVSOCK error comes from the missing POSIX `os.uname`.
+
+Before this ticket, all 52 ThreadableTest classes hung, because no builtin callable had `__call__`; their 532 tests now pass.
+
+**Lead-approved core fixes (2.5)**, each a separate commit with a case that fails before:
+- `__call__` on builtin callables. PyRuntime getattr/callMethod/callMethodDynamic: `hasNoOwnCall`, `builtinOwnsCall`/`inheritedCallBase`/`callSlot`. A class whose MRO reaches `type` or `staticmethod` gets the slot wrapper. User instances are unchanged; the miss path allocates nothing; the callMethod checks run after the fast paths. Case: `callable_dunder_call`.
+- `_thread.exit` raises SystemExit; `_thread.exit_thread` alias; CPython argument texts. Case: `thread_exit`.
+- A user exception class that reuses a builtin exception's name (multiprocessing.TimeoutError) no longer rewires the builtin's parent, in either EXCEPTION_PARENTS or EXTRA_EXCEPTION_PARENTS. Before: after `import multiprocessing`, a socket timeout escaped `except OSError`. Changes: `registerExceptionParent`, `BuiltinsExtra.exceptionMatchesValue` (identity match), compiler `_except_name_is_variable`. Case: `exception_builtin_name_shadow`.
+- Metaclass class creation in `instantiateDefault`:
+  - `MetaA('X', (), {})` and `type.__call__(MetaA, ...)` build a class through typeNew and run the metaclass `__init__`;
+  - a metaclass with both `__new__` and `__init__` now runs `__init__`;
+  - `isMetaclass` walks the MRO without allocating.
+
+**Socket fixes (N3 files):**
+- Timeouts accept `__index__`, and on 3.15 any real number, with per-version texts.
+- Socket pickling gives CPython's texts; a subclass with `__getstate__` reduces normally.
+- sendmsg/recvmsg_into accept PEP 688 `__buffer__` objects and call `__release_buffer__`.
+
+**Review.** A fresh Opus reviewer ran three rounds: accept after fixes, then accept after one fix, then accept. Everything was applied, including the hot-path allocation and the metaclass `__new__` plus `__init__` gap.
+
+**Core defects found, not fixed (planned for C1):**
+- A class with two builtin exception bases gets a misordered MRO (`issubclass(Foo, LookupError)` is False).
+- `type(int).__name__` is `'PyBuiltinType'`.
+- No immutable-type flag.
+- os.unlink surrogateescape.
+- No general `__buffer__` protocol.
+- `class S(staticmethod)` constructor.
+- Unconsumed class kwargs are not rejected.
+- Metaclass error texts.
+- `type(f.__call__)` is not method-wrapper.
+- A subclass overriding only `__reduce__` is ignored by the socket reduce_ex.
+- 3.13 timeout text names `'Decimal'` (CPython `'decimal.Decimal'`).
+
+**Checks on the final tree:**
+- the three cases on 3 lanes;
+- S-min pytest 97 per lane;
+- W-min: javac, methodsize 0 (5455), 16 Windows cases.
+
+The tree was rebased onto 91204e9 (tickets 13 and 14) at merge; W-min on the merged tree runs at ticket 15.
+
+**Next:**
+- rerun ticket 13's 21 `__call__` tests;
+- ticket 15;
+- phase C1 (core defects from N3) is being planned in `work/c1_plan.md`, on branch `c1` after N3.
+
+
+### 2026-11-27 N3 ticket 13 rerun after ticket 12 (report only)
+
+The 21 test_asyncio tests labelled "core `__call__`" were rerun on 3.15 (whole modules: test_selector_events, test_sendfile, test_base_events), under the guard wrapper.
+- 20 now pass, as on CPython.
+- `test_accept_connection_skip_connectionabortederror` still errors: create_task gets a MagicMock because `co_flags` is 0. It is relabelled "core `co_flags`", which now counts 16 tests.
+
+Differing tests: 194, down from 214. `work/n3/cpython_test_asyncio.md` rows marked r4. Next: ticket 15.
+
+
+### 2026-11-27 Status at pause (owner asked to pause at the next stopping point)
+
+**Where N3 stands.** Branch `n3` is at 382946f: tickets 0-14 are merged, plus the ticket 13 rerun. Nothing has been pushed since n2. Ticket 15 is the only open N3 ticket.
+
+**Ticket 15 (docs and final gates, Sonnet):**
+- Branch `n3-t15` in `E:\pyjvm-work\wt-n3-A`. Docs commit 35a773b: "Sockets (N3)" in JVM_BACKEND.md, the N3 status in work/native_modules_plan.md, and the `conf_cases.sh` exit-status fix.
+- L-full/W-full were cut off by a machine restart and started again. The agent is told to finish the run in progress, start nothing new, commit, release the run-lock and report which gate parts are done and how to resume the rest.
+- Still to do after the gates:
+  - a fresh Opus review;
+  - the lead appends HANDOFF from the agent's proposed text (the agent does not edit HANDOFF);
+  - merge into `n3`;
+  - sync the WSL clones.
+- Then N3 is ready for the owner to push.
+- Resume note: if the agent's report is missing, check `git -C E:/pyjvm-work/wt-n3-A log n3-t15` and its logs under `E:\pyjvm-work\n3\`. Rerun any gate part that has no clean finish under the exclusive lock (`PYJVM_LOCK_EXCLUSIVE=1`), and compare with `work/n3/baseline.md`.
+
+**After the restart (2026-11-27):** no committed work was lost. WSL came back with no java running and no run-lock files in `E:\pyjvm-work`. The WSL clones `~/pyjvm-n3-A/B/C` are at 382946f.
+
+**Next phase: C1, core defects found during N3.**
+- The plan is `work/c1_plan.md`, written by a Fable planner. It is not committed yet; commit it as the first commit on branch `c1`. Probe evidence is in `E:\pyjvm-work\c1\probe\`.
+- 21 tickets (0-20) in waves A-H; mostly Opus for compiler, MRO, attribute-hook and reduce work.
+- Main finding: most of the listed defects are symptoms of wider gaps:
+  - user `__setattr__`/`__delattr__`/`__getattribute__` are never called;
+  - plain instances can't be pickled or copied at any protocol (there is no `object.__reduce_ex__`);
+  - Raise/Assert/Delete/with fail with await, as AugAssign does;
+  - default reprs are Java toString;
+  - `co_flags` is always 0;
+  - surrogateescape paths fail;
+  - `os.uname` and `os.mkfifo` are missing;
+  - the exception MRO is wrong with two builtin bases;
+  - `type(int)` is not `type`.
+- Owner answers:
+  - all tickets in C1, no split;
+  - `__getattribute__` (T16) and method-wrapper types (T17) both run;
+  - writable `C.__name__` gets a new ticket 19, with exception tables keyed on a fixed creation-name copy;
+  - portable fixes also apply on Windows, with Windows gates compared against a new C1 baseline and every change explained;
+  - chmod, access, link, symlink, readlink and utime move to libc in a new ticket 20.
+- Lead decisions: keep both mid-phase full-gate checkpoints; T5 matches CPython per version for the `class E(ValueError, OSError)` constructor. Shapes with a Python `__init__`/`__new__` between the bases go back to the owner if they need a second primary base.
+- C1 starts on branch `c1` from `n3` after ticket 15 merges. C1 ticket 0 takes a full-gate baseline, so it cannot overlap ticket 15's gates.
+
+**Queue after C1:** N5 remainder (iso2022 codecs), then N6 (sqlite3, ctypes, curses).
+
+**Owner items still open:**
+- `tools/pyjvm_regrtest.py` never sets `test.support.use_resources`, so every resource counts as enabled; earlier phases may have run network tests.
+- `E:\pyjvm\.venv313` has no pytest-timeout.
+- asyncio echo is 22-28x slower than CPython.
+- Cold exception formatting can take ~21 s under load.
+
+
+### 2026-11-27 Paused: N3 ticket 15, L-full done, W-full not run
+
+Ticket 15 stopped cleanly at the owner's pause. No processes or run-lock files are left, and WSL clone A is back at `win/n3`.
+
+**Commits on `n3-t15`:**
+- 35a773b: docs plus the conf_cases.sh fix;
+- ff9a20a: STDLIB_STATUS.md and the manifest, regenerated on Linux.
+
+**L-full at ff9a20a (exclusive lock, after the restart):**
+- pytest 236 passed / 3 skipped (baseline 175/3).
+- methodsize 0 of 5459 over 8000 bytes.
+- conformance (429 cases per lane, 11 new):
+
+  | Lane | Passed | Failed | Skipped |
+  |---|---|---|---|
+  | 3.15 | 423 | 3 | 3 |
+  | 3.14 | 409 | 2 | 18 |
+  | 3.13 | 400 | 2 | 27 |
+
+- strict lane: 808 PASS, nothing else.
+- The failing set is the baseline's (time_struct_time_and_strftime on all lanes, zlib_streams on 3.15) plus socket_posix_names, which shows only the two known gap lines (gai idna, gethostname without os.uname), accepted at I-D.
+- Every baseline-passing case still passes, and the 10 other new cases pass on 3 lanes.
+
+**STDLIB regen:** smoke 433/448, unchanged.
+- The socket row's missing list is down to `CAPI`.
+- multiprocessing.popen_forkserver now stops at `_multiprocessing`, where it used to fail with "No support for sending fds": the real socket path replaces a fallback.
+
+**conf_cases.sh:** now exits with `$status` (1 only on FAIL/ERROR or a runner failure). The exit codes have not been confirmed by a run yet.
+
+**To resume:**
+1. Run W-full: `powershell -NoProfile -File E:\pyjvm-work\n3\t15\wfull.ps1` (about 1.5 h, exclusive lock, tree wt-n3-A, logs in `E:\pyjvm-work\n3\t15\wlogs\`). Expected: the baseline pass/fail sets identical by name, plus the 11 new cases. Check `E:\pyjvm-work` for leftover `run.lock*` files first.
+2. Then a fresh Opus review of ticket 15.
+3. HANDOFF entry: finalize from the agent's draft, filling in the W-full results.
+4. Merge into `n3`, then sync WSL.
+5. N3 is then ready for the owner to push; after that, C1.
+
+L-full logs: WSL `~/pyjvm-work/logs/pyjvm-n3-A-ff9a20a/`, and `E:\pyjvm-work\n3\t15\lfull.out`.
+
+
+### 2026-12-01 N3 ticket 15 merged (73fd018..1372975). Phase N3 done
+
+**Docs:**
+- JVM_BACKEND.md gets the "Sockets (N3: POSIX _socket)" subsection: classes, wait rule and limits, lifetime, names, families, test counts, and the 2.3 rules for test writers. It also records the SAFETY note that `tools/pyjvm_regrtest.py` leaves every resource enabled, network included.
+- work/native_modules_plan.md: N3 status, deviations, and obligations for Windows phase C and N6 (`_ssl`).
+- STDLIB_STATUS.md and the manifest are regenerated on Linux: smoke 433/448 unchanged, and the socket row is missing only `CAPI`.
+- `conf_cases.sh` now exits 0 on pass and 1 on FAIL/ERROR or a runner failure. Checked: frames_basic gives 0, time_struct_time_and_strftime gives 1.
+
+**L-full at ff9a20a** (the same tree as the merge, apart from the docs and the format_percent case):
+- pytest 236 passed / 3 skipped; methodsize 0 of 5459; strict 808 PASS.
+- Conformance:
+
+  | Lane | Passed | Failed | Skipped |
+  |---|---|---|---|
+  | 3.15 | 423 | 3 | 3 |
+  | 3.14 | 409 | 2 | 18 |
+  | 3.13 | 400 | 2 | 27 |
+
+- The failing set is the baseline's (time_struct_time_and_strftime on every lane, zlib_streams on 3.15) plus **socket_posix_names on all three lanes**. Its diff is only the two known lines: `gai idna` (no idna codec) and `gethostname`, where pyJVM raises AttributeError because there is no `os.uname`. So this departs from the plan's acceptance ("the six new cases pass"); it was accepted at I-D, and C1 adds `os.uname`.
+- Every baseline-passing case still passes. The other 10 new cases pass on 3 lanes, and the skip lists equal the baseline by name.
+
+**W-full:**
+- methodsize 0.
+- pytest 138 passed / 104 skipped (baseline 136/45). N3 added 61 pytest functions; 59 are Linux-only, and the 2 portable tests in test_posix_socket_resolver run. The reviewer checked this by name.
+- Conformance:
+
+  | Lane | Passed | Failed | Skipped |
+  |---|---|---|---|
+  | 3.15 | 425 | 1 | 3 |
+  | 3.14 | 411 | 0 | 18 |
+  | 3.13 | 402 | 0 | 27 |
+
+  Passes are the baseline plus the new cases; skips equal the baseline.
+- The one failure was **format_percent** (3.15), a reference flake not caused by N3:
+  - `'%99999999999d' % 1` makes the reference CPython build a ~93 GiB string.
+  - This host (63 GiB RAM, 105 GiB commit limit) now succeeds, then fails writing it (OSError EINVAL); at baseline it raised MemoryError, as pyJVM does.
+  - N3 touched neither the case nor PercentFormat.
+  - Fixed in c895f7a: a 20-digit width, which CPython rejects while parsing (`ValueError: width too big at position 0`). It passes on Windows 3.15 and Linux 3.15 (the case is gated to 3.15+). This also stops every gate from asking CPython for ~93 GiB.
+
+**multiprocessing.popen_forkserver** now stops at `_multiprocessing` instead of "No support for sending fds". The cause is `reduction.HAVE_SEND_HANDLE` becoming true (CMSG_LEN/sendmsg exist), not an `except OSError` fallback. The module still does not import, and `reduction.DupFd` now takes the `resource_sharer` path, which nothing tests.
+
+**Review.** A fresh Opus review checked every gate number against the logs and spot-checked 14 doc claims against the code. Verdict: accept after fixes, all applied:
+- limits: MSG_DONTWAIT on a timeout socket, packet loss, multi-homed selection, herror untested;
+- counts: test_socket 749 run plus 1 deselected; test_selectors +4 deselected;
+- the popen_forkserver cause;
+- the plan status line.
+
+**Note for C1:** on Windows, `PyRuntime.getattr` is 7,858 bytes, against the 8,000 methodsize limit.
+
+**Queue:** N3 is done; branch `n3` is ready for the owner to push. Next:
+1. Phase C1, core defects (`work/c1_plan.md`, not committed yet; it becomes the first commit on branch `c1` from `n3`).
+2. Windows phase C, moving onto SocketCommon.
+3. N5 remainder (iso2022).
+4. N6, where `_ssl` is the next blocker for HTTPS and asyncio TLS.
