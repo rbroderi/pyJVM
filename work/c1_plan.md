@@ -539,6 +539,27 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
       - **`__divmod__` returning NotImplemented (T20 review, optional).** An int subclass whose `__divmod__` returns NotImplemented, passed as a `utime` `ns` element, raises TypeError; CPython falls back to int's divmod. `dir_fd` other than None raises NotImplementedError for `chmod`, `access`, `link`, `symlink`, `readlink` and `utime`.
       - **Wrong TypeError text for a type operand (T7).** `int + 1` raises TypeError "numeric operand required: type"; CPython says "unsupported operand type(s) for +: 'type' and 'int'" (`add`'s fallback text for non-numeric operands).
       - **`getsizeof` error text.** `sys.getsizeof` with a non-int `__sizeof__` says "'str' object cannot be interpreted as an integer", not "an integer is required".
+      - **Reducing class-bound natives (T7 review; T10 or T17, whichever gives natives an owner).** `NativeFunction.__reduce__` returns the bare name, which is right only for module-level functions.
+        - `int.from_bytes.__reduce__()` gives `'from_bytes'`; CPython gives `(getattr, (int, 'from_bytes'))`. `itertools.chain.from_iterable` behaves the same way.
+        - So `pickle.dumps` of a class-bound native, or of a bound reduce hook such as `len.__reduce__`, raises PicklingError where CPython succeeds. It is never a broken pickle: `save_global` checks identity.
+        - `NativeFunction` has no `__module__`: `math.sqrt.__module__` raises AttributeError, where CPython gives `math`. `pickle.whichmodule` falls back to scanning `sys.modules`, so the result depends on the order modules were inserted.
+        - Nits:
+          - `len.__reduce__.__qualname__` is `'__reduce__'`, where CPython gives `'builtin_function_or_method.__reduce__'`.
+          - `len.__reduce__ == len.__reduce__` is False.
+          - `dir(len)` lacks `__reduce__`, `__reduce_ex__` and `__module__`.
+      - **Wrong error texts for builtin types used as operands (T7 review).** Each row gives CPython's text, then pyJVM's.
+        - `int.nope`: CPython `type object 'int' has no attribute 'nope'`; pyJVM `'type' object has no attribute 'nope'`.
+        - `len(int)`: CPython `object of type 'type' has no len()`; pyJVM `object has no len(): type`.
+        - `setattr(int,'x',1)`: CPython `cannot set 'x' attribute of immutable type 'int'`; pyJVM `attribute assignment on unsupported object: type`.
+        - `-int`, `abs(int)`, `next(int)`, `float(int)` and `bytes(int)` also give texts that differ from CPython's.
+      - **The `type` object is incomplete (T7 review; this was already so before T7).**
+        - `type.__bases__` raises AttributeError, where CPython gives `(object,)`. Because of this, `functools.singledispatch` fails when dispatching on a class.
+        - The unbound methods `type.mro`, `__instancecheck__`, `__subclasscheck__` and `__prepare__` are missing.
+        - `vars(type(int))` returns a plain `dict`.
+        - `issubclass(int, collections.abc.Hashable)` is False.
+        - `typing.get_origin(type[int]) is type` is False.
+        - `class D(MyInt, enum.Enum)` raises "no attribute '__reduce_ex__'" (T10).
+      - **A free variable in a nested genexpr is not found (T7 review, compiler).** `lambda: [n for n in names if not all(f(n, p) for p in range(6))]` raises `NameError: free variable 'n' is not defined`.
   - C1-F7 (gates): any `compiler.py` change invalidates the stdlib cache, and a cold 3.15 cache fills at about 15 modules a minute (3.14 about 35), so the first new case on 3.15 in K-min can exceed `timeout 300`. Seen twice in T1; the reruns passed in seconds. Lead fix: `work/c1/kmin.sh` gives the first new case 900 s on each lane (others keep 300 s).
 - Out of scope by instruction: GC/refcount close timing, performance (asyncio echo 22-28x), `tools/pyjvm_regrtest.py`'s network default (ticket 18 works around it with the guard).
 
