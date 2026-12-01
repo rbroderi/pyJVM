@@ -1004,3 +1004,33 @@ Branch `c1` was cut from `n3` (4d95ffb); the plan was committed as c627cd2. Tick
 - After rebasing onto `c1` (with T4), javac is clean.
 
 **Review:** a fresh Opus review checked the descriptor handling, buffer bounds and Windows reachability, and gave "accept after fixes". All fixes were applied: the nio regression mapping, `is_junction` on IOException, `scandir`'s name in the NUL message, the None-path message, "takes exactly", and a NUL test path inside the temp dir.
+
+
+### 2026-12-01 C1 ticket 1 merged (0cc3f40): suspension inside statements
+
+**What changed** (compiler, `_compile_generator_resume` only):
+- A `yield` or `await` now works inside AugAssign, Raise, Assert, Delete and `with` context expressions, in CPython's evaluation order (plan 3.3).
+- Values that must survive the suspension are kept in the generator env; the right side and the result are JVM locals only after the last suspension.
+- After a resume, statements inside a generator except-handler reload the handled exception from the env, with a `checkcast` to Throwable. Before, `except: yield; raise X` and `with`/`try` after a suspension failed to build ("Expected reference at N").
+- Statements without a yield compile exactly as before, apart from that reload inside such handlers.
+
+**New case:** `generator_suspend_statements`. Its CPython output is identical on 3.13-3.15. Some rows are narrowed for runtime defects, and each such row names its follow-up ID (C1-F1..F4, plan section 7).
+
+**Tests:**
+- Before the change: `UNSUPPORTED ... yield inside AugAssign is not implemented yet`.
+- After:
+  - the case passes on Linux and Windows, 3.13-3.15;
+  - W-min 15 of 15;
+  - K-min core 163 PASS / 2 SKIP, old lanes 12, L-min 26 PASS / 1 SKIP;
+  - selfhost plus exec_backend 11 passed; test_stackmap 14 passed;
+  - no regression against the base lists.
+- The case's first cold 3.15 run takes about 366 s, so `kmin.sh` now gives the first new case 900 s (C1-F7).
+
+**Review:** a fresh Opus review gave "accept after fix". It asked for:
+- the handled-exception reload for every statement in a handler, not only `raise`;
+- tagged workaround comments;
+- re-entry and `async with` rows.
+
+A re-review checked that the checkcast is sound: the env slot is written only at handler entry. It probed nested, re-entered and coroutine handlers against CPython.
+
+**Found here, not fixed:** C1-F6. A function called inside a generator handler, or an exception sent in by `throw()`, gets `__context__` None.
