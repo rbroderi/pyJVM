@@ -1089,3 +1089,32 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - S-min last ran at a6c2c1d, before the review round and the rebase onto T5: 88 PASS / 2 SKIP / 3 FAIL (the baseline's `socket_posix_names` on its `gai idna` line), and S-min pytest 97 passed. It was not rerun after the review fixes, which touch only `mkfifo` argument conversion. The C-C checkpoint's C-full covers it.
 
 **Review:** a fresh Opus review gave "accept after fixes": the NUL check comes first, `dir_fd` is converted as CPython does, rows were added for those cases, and the rebase onto T5's OSError layout was done. All fixes were applied; the lead checked the delta.
+
+
+### 2026-12-01 C1 ticket 8 merged (ccbec5e): inherited builtin slots on classes and instances
+
+**What changed** (`PyRuntime.java`, plus one call site in `SysExtras.java`):
+- **Slot lookup.** Classes and instances inherit builtin slots through `classMiss` and `instanceMiss`. These run after the class's own attributes and native members, and before the metaclass and `__getattr__`.
+- **Interned slots.** Builtin slots are interned per (type, name) by `builtinSlot`, so `P.__ne__ is object.__ne__` and `str.upper is str.upper` hold. A hit allocates nothing.
+- **object methods.** `object` has its own `__eq__`/`__ne__`/`__lt__`/`__le__`/`__gt__`/`__ge__`, `__sizeof__` and `__subclasshook__` (`objectCompare`).
+- **Exception `__str__`/`__repr__`.** Called through the type, they use the builtin that owns them, with CPython's descriptor errors. The owners are BaseException, KeyError, OSError, BaseExceptionGroup, the three Unicode errors, SyntaxError and ImportError. Errors from the `__init__` descriptor follow each lane.
+- **Unhashable subclasses.** Subclasses of `list`, `dict`, `set` and `bytearray` have `__hash__` None.
+- **Class `__dict__`.** It has `__doc__`, no `__qualname__`, and keeps a `__name__` defined in the class body.
+- **`sys.getsizeof`.** For a class it uses the metaclass `__sizeof__` plus 16 for the GC header, as CPython does.
+- **Left for T10.** `__reduce__`, `__reduce_ex__` and `__getstate__` are excluded.
+
+**Lines the lead granted outside the Owns line:**
+- the getattr head returns `builtinSlot(type,name)`;
+- the `exceptionSlotCall` line in `callBuiltinTypeMethod`;
+- the `exceptionInitError` throw;
+- the `getsizeof` call site in `SysExtras`.
+
+**Tests:**
+- Before the change (`E:\pyjvm-work\c1\t8\before-win315.log`), all three new cases failed: `P().__ne__` raised AttributeError, `HE.__init__` was missing, `'__name__' in C.__dict__` was True, and `_test_simple_enum` reported a mismatch on `__name__`.
+- After:
+  - cases `object_slots_inherited`, `exception_class_slots` and `class_dict_view` pass on Linux 3.13-3.15 and on Windows 3.15;
+  - K-min: core 168 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0 over (getattr 7243 bytes);
+  - W-min 17 of 17;
+  - nothing lost against the base lists.
+
+**Review:** a fresh Opus review gave "accept after fixes": the `getsizeof` regression, invented `__str__` text for exception groups, Unicode errors, SyntaxError and ImportError, unhashable subclasses, and a body `__name__`. A delta re-review accepted the fixes, with probes on three lanes. Gaps it found are listed as C1-F10 in plan section 7.

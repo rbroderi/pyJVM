@@ -530,6 +530,12 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
     - **No identity for exception dunders.** Exception dunders from the getattr head are not interned, so `ValueError.__str__ is ValueError.__str__` and `Exception.__str__ is BaseException.__str__` are False (T17 area).
     - **Other gaps:** `inspect.signature(P)` on a builtin slot raises (T17), and a `typing.NamedTuple` class body fails on 3.15 with "function has no attribute '__builtins__'".
     - **Body `__qualname__` ignored.** A `__qualname__` set in the class body is ignored (T19 area).
+    - **After T8's fixes:**
+      - **Name assigned after creation.** `C.__name__ = x` assigned after class creation still shows in `C.__dict__` (T19 area).
+      - **Subclass `str()` falls back to args.** `str(Sub(...))` of a UnicodeError or SyntaxError subclass without its own `__str__` gives the args-tuple text (`pyStr`/`exceptionStr`).
+      - **Location never parsed.** `SyntaxError('msg', ('f.py', 3, ...))` built in Python never parses its location, so its `__str__` is the args tuple.
+      - **`lineno = 0` dropped.** `SyntaxInfo.describe` drops `line 0`.
+      - **`getsizeof` error text.** `sys.getsizeof` with a non-int `__sizeof__` says "'str' object cannot be interpreted as an integer", not "an integer is required".
   - C1-F7 (gates): any `compiler.py` change invalidates the stdlib cache, and a cold 3.15 cache fills at about 15 modules a minute (3.14 about 35), so the first new case on 3.15 in K-min can exceed `timeout 300`. Seen twice in T1; the reruns passed in seconds. Lead fix: `work/c1/kmin.sh` gives the first new case 900 s on each lane (others keep 300 s).
 - Out of scope by instruction: GC/refcount close timing, performance (asyncio echo 22-28x), `tools/pyjvm_regrtest.py`'s network default (ticket 18 works around it with the guard).
 
