@@ -104,6 +104,7 @@ final class PosixSocketModule {
         NativeTypes.method(sock, PosixSocketModule.class, "__reduce__", "reduce", "self");
         finish(sock);
         sock.instanceDictAllowed = false;      // as CPython's type: no __dict__ (subclasses without __slots__ get one)
+        NativeTypes.immutable(sock);           // C1 ticket 15: _socket.socket.foo = 1 raises; socket.socket (a subclass) stays mutable
         sockClass = sock;
         m.attrs.put("socket", sock);
         m.attrs.put("SocketType", sock);

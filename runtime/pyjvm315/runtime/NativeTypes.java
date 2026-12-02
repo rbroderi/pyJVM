@@ -77,6 +77,13 @@ final class NativeTypes {
         cls.instanceDictAllowed = false;
     }
 
+    /**
+     * C1 ticket 15: makes {@code cls}'s own class attributes immutable (set and delete raise "cannot set '...' attribute of
+     * immutable type"), like a CPython static type, but leaves it subclassable and its instances alone. Python subclasses stay
+     * mutable (the flag is not inherited). Call last, after {@link #finish} and every method is installed.
+     */
+    static void immutable(PyClass cls) { cls.immutable = true; }
+
     /** {@code module.Name} as CPython's tp_name prints it in these messages. */
     static String qualName(PyClass cls) { return cls.moduleName + "." + cls.name; }
 

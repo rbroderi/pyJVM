@@ -4932,11 +4932,12 @@ public final class PyRuntime {
             instance.fields.put(name, value); return;
         }
         if(obj instanceof PyClass cls){
-            if(cls.sealed) throw new PyException("TypeError","cannot set '"+name+"' attribute of immutable type '"+cls.displayModule()+"."+cls.name+"'");
+            if(cls.sealed || cls.immutable) throw new PyException("TypeError","cannot set '"+name+"' attribute of immutable type '"+cls.displayModule()+"."+cls.name+"'");   // C1 ticket 15
             if(cls.metaclass==null && AnnotationSupport.deferred() && AnnotationSupport.isAnnotationName(name))AnnotationSupport.classSet(cls,name,value);
             else classAddAttr(cls,name,value);
             return;
         }
+        if(obj instanceof PyBuiltinType bt) throw new PyException("TypeError","cannot set '"+name+"' attribute of immutable type '"+bt.name+"'");   // C1 ticket 15
         if(obj instanceof PyModule module){moduleSetattr(module,name,value);return;}
         throw typeError("attribute assignment on unsupported object", obj);
     }
@@ -4988,11 +4989,12 @@ public final class PyRuntime {
             instance.fields.remove(name); return;
         }
         if(obj instanceof PyClass cls){String name=(String)nameObj;
-            if(cls.sealed) throw new PyException("TypeError","cannot set '"+name+"' attribute of immutable type '"+cls.displayModule()+"."+cls.name+"'");
+            if(cls.sealed || cls.immutable) throw new PyException("TypeError","cannot set '"+name+"' attribute of immutable type '"+cls.displayModule()+"."+cls.name+"'");   // C1 ticket 15
             if(cls.metaclass==null && AnnotationSupport.deferred() && AnnotationSupport.isAnnotationName(name)){AnnotationSupport.classDelete(cls,name);return;}
             if(!cls.attrs.containsKey(name))throw new PyException("AttributeError","attribute not found");cls.attrs.remove(name);cls.methods.remove(name);cls.properties.remove(name);
             PyClass.hookWritten(cls,name);   // C1 ticket 13
             if(name.equals("__buffer__"))BufferProtocol.classChanged();return;}   // C1 ticket 9
+        if(obj instanceof PyBuiltinType bt) throw new PyException("TypeError","cannot set '"+nameObj+"' attribute of immutable type '"+bt.name+"'");   // C1 ticket 15
         throw typeError("attribute deletion on unsupported object",obj);
     }
 
