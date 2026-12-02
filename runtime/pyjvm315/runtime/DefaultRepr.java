@@ -32,7 +32,8 @@ final class DefaultRepr {
             if (TYPE_BOUND.contains(b.name)) return "<built-in method " + b.name + " of type object at " + address(b) + ">";
             return "<built-in function " + b.name + ">";
         }
-        if (value instanceof NativeFunction n && TYPE_BOUND.contains(n.name)) return "<built-in method " + n.name + " of type object at " + address(n) + ">";   // int.from_bytes reached through a class
+        if (value instanceof NativeFunction n && (TYPE_BOUND.contains(n.name) || n.name.equals("__init_subclass__")))   // int.from_bytes reached through a class; object.__init_subclass__ bound to its class
+            return "<built-in method " + n.name + " of type object at " + address(n.attrs.getOrDefault("__self__", n)) + ">";
         if (value instanceof BuiltinBoundMethod m) return builtinMethod(m);
         if (value instanceof PyObject) return "<object object at " + address(value) + ">";
         if (value instanceof PyInstance i) return instance(i);
