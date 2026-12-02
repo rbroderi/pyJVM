@@ -664,6 +664,17 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
         - **A non-str attribute name.** `setattr(int, 1, 1)` and str-subclass names leak a Java `ClassCastException` message. `delattr(int, 1)` gives the immutable text, where CPython says "attribute name must be string, not 'int'".
         - **The name is not formatted with repr.** CPython formats the name in the immutable text with `%R`; T15 uses `'name'`. So `type.__delattr__(int, 1)` prints `'1'` where CPython prints `1`.
         - **Not flagged yet:** `_hashlib`/`Hash3` types and `PosixStructSeq` (both sealed) are candidates for the flag.
+      - **Gaps found in ticket 17 (method-wrapper types).**
+        - **`isinstance(x, types.MethodWrapperType)` is False**, and the same holds for `WrapperDescriptorType` and `MethodDescriptorType`. `isInstance`'s builtin-type switch ends in `default -> false`. So `inspect.isbuiltin`, `isroutine`, `ismethoddescriptor` and `ismethodwrapper` stay False, and `inspect.signature` raises ValueError.
+        - **Subclass dunders are bound to the payload, not the instance** (`NativeSubclassMethods.instanceAttribute`:92).
+          - `L().append.__self__` (`class L(list)`) gives the plain list; CPython gives the `L` instance. `__reduce__` loses the subclass in the same way.
+          - `S("ab").__len__ == S("ab").__len__` is True on the JVM and False on CPython. Likewise `str` subclass `.upper` and `int` subclass `__add__`.
+          - Fixing this needs an owner field on BuiltinBoundMethod.
+        - **Missing methods.** `getattr(1, '__add__')` fails at run time. `[].__len__()`, `object().__init__`, `ValueError().__str__`, `None.__repr__` and `bytes.maketrans` are missing.
+        - **Unstable hash.** The hash of `g.__next__` is not stable between lookups.
+        - **Owners on 3.14+.** `ValueError.__init__` should be owned by BaseException, and inherited slots on user instances report "method".
+        - **Generators cannot be reduced.** `deepcopy(g.__next__)` raises `copy.Error`; CPython raises `TypeError: cannot pickle 'generator' object`.
+        - **`"".maketrans.__self__`** is `''`; CPython gives None. Seen in the code, not run.
       - **Windows default-repr address (T11 review).** Windows CPython prints `0x0000023D9714F5E0` (upper case, 16 digits); pyjvm prints the short `id()` such as `0x2`. Cases compare with `hex(id(x))[2:].lower() in repr(x).lower()`.
   - C1-F7 (gates): any `compiler.py` change invalidates the stdlib cache, and a cold 3.15 cache fills at about 15 modules a minute (3.14 about 35), so the first new case on 3.15 in K-min can exceed `timeout 300`. Seen twice in T1; the reruns passed in seconds. Lead fix: `work/c1/kmin.sh` gives the first new case 900 s on each lane (others keep 300 s).
   - C1-F8 (gates, found at C-E): `work/n0/linux_gates.sh` keeps the strict lane's resumable units in `~/pyjvm-work/strict-units-<clone>`, named by clone, not by commit. A second strict run on the same clone therefore reports "32 of 32 units already done" and reuses the old results. At C-E it first reused C-C's results (4dab6ad). The lead moved the units and build folders aside (`*.cc-4dab6ad`) and the stale `strict.log` aside, then reran: 808 PASS. Every later checkpoint must do the same, or the script must include the commit in the folder name.

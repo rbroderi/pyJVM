@@ -1612,3 +1612,43 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - non-str names leak a ClassCastException;
 - the name is not formatted with repr;
 - more native types could take the flag.
+
+### 2026-12-02 C1 ticket 17: method-wrapper, wrapper-descriptor and method-descriptor types (e755446)
+
+**What changed:**
+- `tools/gen_slot_names.py` asks CPython which names of 48 builtin types are slot-backed and writes `SlotNames.java` (1634 names).
+  - It checks that 3.13.18, 3.14.10 and 3.15.2 agree.
+  - It is reproducible: `--check`, and the same sha256 on Linux and Windows.
+- `typeName` of a bound builtin method is now CPython's type:
+  - bound to a value: `method-wrapper`, or `builtin_function_or_method` for other methods;
+  - bound to a type: `wrapper_descriptor`, or `method_descriptor` for other methods (`builtin_function_or_method` for `__new__` and class methods).
+  - Table lookups happen only for BuiltinBoundMethod values.
+- `x.__call__` of a function, method, builtin or class is a BuiltinBoundMethod.
+- Bound builtin methods have `__self__`, `__name__`, `__qualname__`, `__objclass__` and `__reduce__`. So pickle of `[1].append`, `list.append`, `int.__add__` and `f.__call__` works, and so does `functools.wraps` of them.
+- `type(g).__next__`, `send`, `throw` and `close` exist for generators, coroutines and async generators.
+- Reprs follow CPython: `<method-wrapper ...>`, `<slot wrapper ...>`, `<method ... objects>` and `<built-in method ...>`.
+- `BuiltinBoundMethod` eq is now `self` identity plus the name, and the hash matches. Before, `f.__call__` was equal to itself but hashed differently, and methods of two equal lists compared equal.
+- `str.maketrans.__self__` is None. `type(g).send(g, value=None)` gives `generator.send() takes no keyword arguments`.
+- Lines outside the listed ones, which the review accepted:
+  - `DefaultRepr.builtinMethod`;
+  - the first line of callFunction's BuiltinBoundMethod branch;
+  - callFunction's keyword-error line;
+  - the last line of `callBuiltinTypeMethod`;
+  - one `callMethod` dispatch line.
+
+**Case:** `method_wrapper_types`. Before the fix: `type(g).__next__` raised AttributeError, and `g.__next__` was `builtin_function_or_method`.
+
+**Review:**
+- First review: merge, with a nit that hash and eq disagreed. The lead had it fixed before merging.
+- Delta re-review: merge.
+
+**Gates:**
+- K-min: core 170 PASS, 0 FAIL; methodsize 0 over 8000 (getattrRaw 7430).
+- W-min: 15/15.
+- `default_reprs`, `pickle_*`, `unittest_mock_basic` and `callable_dunder_call` pass.
+
+**Open:** plan section 7 now lists the gaps found:
+- `isinstance(x, types.MethodWrapperType)` is False, so `inspect.is*` stays False;
+- subclass dunders are bound to the payload (`L().append.__self__`);
+- `getattr(1,'__add__')`, `[].__len__()` and `None.__repr__` are missing;
+- generators cannot be reduced.
