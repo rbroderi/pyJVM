@@ -637,6 +637,17 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
           - the namedtuple setattr text;
           - deleting a missing class attribute or an unset slot ("attribute not found").
         - **`isinstance` ignores `__class__`.** So `isinstance(MagicMock(spec=Thing), Thing)` is False.
+      - **Gaps found in the T10 round-3 review and round 4.** Each one is outside T10's files.
+        - **Hooks called on a builtin value are missing.** `(5).__reduce_ex__`, `ValueError().__reduce__` and `FileNotFoundError().__reduce__` all fail. This is the known getattr gap on the hot path.
+        - **A plain property, staticmethod or classmethod has no `__reduce_ex__`** (PyManagedProperty getattr). So subclasses MP/SM/CM pickled at protocols 0 and 1 give "PicklingError: Can't pickle type object" instead of `cannot pickle 'property' object`. Protocols 2-5 match.
+        - **epoll's refusal text** says `select.epoll` where CPython says `epoll` (`NativeTypes.noPickle`).
+      - **Gaps found in T14 (warnings on a native frame).** The fix and its case cover 3.13 only.
+        - **On 3.14 and 3.15 `warnings.warn` is the pure-Python `_py_warnings.warn`.** `warnings.py` takes `_warnings.warn` only if `from _warnings import _warnings_context` succeeds, and WarningsModule lacks `_warnings_context`.
+          - The Python warn walks `sys._getframe`/`f_back`, which include `<native>` frames. So a stack level through `Context.run`, `map`, `sorted(key=)` or a thread target lands on `<native>`.
+          - The real fix is either `sys._getframe`/`f_back` skipping native frames (PyFrameSupport), or a full 3.14 `_warnings` in Java.
+        - **The Java warn is thinner than 3.14/3.15's.** It ignores `source` and `skip_file_prefixes`, has no `_is_internal_frame` handling, has no registry `version`/`_filters_version` invalidation, and `warn_explicit` ignores `module_globals`.
+        - **`functools.partial` is a Python class**, so a stack level through it reports `functools.py`; CPython's C partial has no frame.
+        - **test_warnings does not import on the 3.15 JVM lane:** `module '_imp' has no attribute '_override_frozen_modules_for_tests'`.
       - **Windows default-repr address (T11 review).** Windows CPython prints `0x0000023D9714F5E0` (upper case, 16 digits); pyjvm prints the short `id()` such as `0x2`. Cases compare with `hex(id(x))[2:].lower() in repr(x).lower()`.
   - C1-F7 (gates): any `compiler.py` change invalidates the stdlib cache, and a cold 3.15 cache fills at about 15 modules a minute (3.14 about 35), so the first new case on 3.15 in K-min can exceed `timeout 300`. Seen twice in T1; the reruns passed in seconds. Lead fix: `work/c1/kmin.sh` gives the first new case 900 s on each lane (others keep 300 s).
 - Out of scope by instruction: GC/refcount close timing, performance (asyncio echo 22-28x), `tools/pyjvm_regrtest.py`'s network default (ticket 18 works around it with the guard).
