@@ -1518,3 +1518,34 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - BoundCallable's hash, name and repr.
 - pyjvm's zlib Compress/Decompress pickle at protocols 0 and 1.
 - range, slice, enumerate and the other builtins that define their own `__reduce__` still reduce through object.
+
+### 2026-12-02 C1 ticket 13b: dir() of the code type (found at checkpoint C-E)
+
+**Why:** C-E's Linux run found that `code_object_flags`, which passed at C-C, now failed on all three lanes.
+- Ticket 13 made user `__setattr__` hooks run, so mock's `NonCallableMock.__setattr__` now runs.
+- With `spec_set=types.CodeType` that hook rejects names missing from `dir(CodeType)`. `AsyncMock.__init__` sets `code_mock.co_flags`, so `mock.patch.object(obj, "async_method")` failed.
+- pyjvm's `dir()` of the code type listed no `co_*` names. Ticket 13's behaviour is correct; it exposed this older gap.
+
+**What changed**
+- The new `CodeTypeNames` holds CPython's `dir()` names for the code type, per lane (`co_branches` 3.14+, `co_lnotab` 3.13 and 3.14).
+  - `co_code` is left out: it raises NotImplementedError, which `dis` relies on.
+- `nativeDirNames` lists them for the type and for instances.
+- `codeAttr`:
+  - `co_lines`, `co_positions`, `co_branches`, `_varname_from_oparg`, `replace` and `__replace__` read as callables.
+  - The bytecode-data names raise AttributeError, so `hasattr` is False and `inspect.getmembers(code)` and `mock.create_autospec(code)` work.
+- `types.CodeType.replace` and `__replace__` take keywords (`builtinHasMethod`, plus one line in `builtinTypeKeywordCall`), so `copy.replace(code, co_flags=...)` works.
+
+**Case:** `code_type_dir` is new.
+
+**Review:** one review, then fixes for:
+- hasattr raising NotImplementedError;
+- `__replace__` that could not be read;
+- generic type-level slots.
+
+**Gates:**
+- `code_type_dir`, `code_object_flags`, `unittest_mock_basic`, `traceback_basic` and `traceback_lines` pass on three Linux lanes.
+- K-min: 0 FAIL.
+- W-min: 16/16.
+- Method sizes: nativeDirNames 1085, builtinHasMethod 920, codeAttr 659 and builtinTypeKeywordCall 399 bytes.
+
+**Open (plan section 7):** `dir()` of FunctionType, MethodType and builtin functions lacks CPython's dunders. Type-level member descriptors of CodeType are also missing.
