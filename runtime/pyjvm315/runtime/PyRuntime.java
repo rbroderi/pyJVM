@@ -4093,7 +4093,7 @@ public final class PyRuntime {
         @SuppressWarnings("unchecked") List<Object> args=(List<Object>)argsObj;
         @SuppressWarnings("unchecked") Map<Object,Object> kwargs=(Map<Object,Object>)kwargsObj;
         String name=(String)nameObj;
-        if(kwargs.isEmpty()) return callMethod(obj,name,args.toArray());
+        if(kwargs.isEmpty()) return callMethodExplicit(obj,name,args.toArray());
         if(obj instanceof String fmt && name.equals("format")) return FormatTemplate.format(fmt,args,kwargs);
         if(obj instanceof List<?> && name.equals("sort") && args.isEmpty()) { ListMethods.sortInPlace((List<Object>)obj,kwargs); return null; }
         if(obj instanceof Map<?,?> && name.equals("update")) {
@@ -4120,11 +4120,11 @@ public final class PyRuntime {
         throw new PyException("TypeError",name+"() does not accept keyword arguments");
     }
 
-    public static Object callMethod0(Object obj, Object name) { return callMethod(obj, (String)name, new Object[0]); }
-    public static Object callMethod1(Object obj, Object name, Object a) { return callMethod(obj, (String)name, new Object[]{a}); }
-    public static Object callMethod2(Object obj, Object name, Object a, Object b) { return callMethod(obj, (String)name, new Object[]{a,b}); }
-    public static Object callMethod3(Object obj, Object name, Object a, Object b, Object c) { return callMethod(obj, (String)name, new Object[]{a,b,c}); }
-    public static Object callMethod4(Object obj, Object name, Object a, Object b, Object c, Object d) { return callMethod(obj, (String)name, new Object[]{a,b,c,d}); }
+    public static Object callMethod0(Object obj, Object name) { return callMethodExplicit(obj, (String)name, new Object[0]); }
+    public static Object callMethod1(Object obj, Object name, Object a) { return callMethodExplicit(obj, (String)name, new Object[]{a}); }
+    public static Object callMethod2(Object obj, Object name, Object a, Object b) { return callMethodExplicit(obj, (String)name, new Object[]{a,b}); }
+    public static Object callMethod3(Object obj, Object name, Object a, Object b, Object c) { return callMethodExplicit(obj, (String)name, new Object[]{a,b,c}); }
+    public static Object callMethod4(Object obj, Object name, Object a, Object b, Object c, Object d) { return callMethodExplicit(obj, (String)name, new Object[]{a,b,c,d}); }
 
     static Object typeNew(PyClass meta,Object nameObj,Object basesObj,Object namespaceObj,Map<Object,Object> kwargs) {
         if(!(nameObj instanceof String name))throw new PyException("TypeError","type.__new__() argument 1 must be str, not "+typeName(nameObj));
@@ -4161,7 +4161,7 @@ public final class PyRuntime {
             if(builtin.name.equals("float")?!(args[0] instanceof Double):!isIntLike(args[0]))throw new PyException("TypeError","__round__ descriptor requires a "+builtin.name+" object");
             return roundNative(args[0],args.length==1?null:args[1]);
         }
-        if(name.equals("__getattribute__") && builtin.name.equals("object")){requireArgs(name,args,2);return getattr(args[0],args[1]);}
+        if(name.equals("__getattribute__")){requireArgs(name,args,2);return builtinGetattribute(builtin,args[0],args[1]);}
         if(name.equals("__dir__")){requireArgs(name,args,1);return defaultDir(args[0]);}
         if(name.equals("__format__")){
             requireArgs(name,args,2);
@@ -4635,6 +4635,109 @@ public final class PyRuntime {
         return MISSING;
     }
     public static Object getattr(Object obj, Object nameObj) {
+        // C1 ticket 16: the class's __getattribute__ (a metaclass's for a class) runs for every explicit read; object.__getattribute__ is the raw path
+        if(obj instanceof PyInstance instance){Object hook=instance.cls.getattributeHook();if(hook!=null)return getattrHooked(hook,obj,instance.cls,nameObj);}
+        else if(obj instanceof PyClass cls && cls.metaclass!=null){Object hook=cls.metaclass.getattributeHook();if(hook!=null)return getattrHooked(hook,obj,cls.metaclass,nameObj);}
+        return getattrRaw(obj,nameObj);
+    }
+    /**
+     * CPython's slot_tp_getattr_hook: {@code type(obj).__getattribute__(obj, name)}; on an AttributeError, the type's
+     * {@code __getattr__} when it has one. Implicit special-method lookups never come here (they read the class directly).
+     */
+    private static Object getattrHooked(Object hook,Object obj,PyClass type,Object nameObj){
+        if(!(nameObj instanceof String))throw new PyException("TypeError","attribute name must be string, not '"+typeName(nameObj)+"'");
+        try{
+            return callTypeHook(hook,obj,type,nameObj);
+        }catch(PyException error){
+            if(!exceptionMatches(error,"AttributeError"))throw error;
+            Object fallback=type.lookupMethod("__getattr__");
+            if(fallback==null){fallback=type.lookupAttr("__getattr__");if(fallback==MISSING)throw error;if(fallback==null)fallback=PyClass.NONE_HOOK;}
+            return callTypeHook(fallback,obj,type,nameObj);
+        }
+    }
+    /** Calls a class-level hook (a {@link PyClass.HookSet} value, or a PyMethod/attribute found on {@code type}) as {@code hook(obj, name)}. */
+    private static Object callTypeHook(Object hook,Object obj,PyClass type,Object nameObj){
+        if(hook==PyClass.NONE_HOOK)throw new PyException("TypeError","'NoneType' object is not callable");
+        ArrayList<Object> args=new ArrayList<>(2);
+        if(hook instanceof PyMethod method){
+            if(method.function==null){   // a Java-only method: only on runtime-built classes, so the receiver is an instance
+                if(!(obj instanceof PyInstance self))throw new PyException("TypeError","'"+typeName(obj)+"' attribute hook is not callable on a class");
+                return invoke(self,method,new Object[]{nameObj});
+            }
+            if(method.kind.equals("class"))args.add(type);
+            else if(!method.kind.equals("static"))args.add(obj);
+            hook=method.function;
+        } else if(hook instanceof PyFunction)args.add(obj);
+        else hook=descriptorGet(hook,obj,type);
+        args.add(nameObj);
+        return callFunction(hook,args,new LinkedHashMap<>());
+    }
+    /**
+     * {@code obj.name(*args)} from compiled code (callMethod0..4, callMethodDynamic): through the {@code __getattribute__} hook when
+     * the instance's class has one, else {@link #callMethod}. Runtime code that calls callMethod directly is an implicit lookup.
+     */
+    static Object callMethodExplicit(Object obj,String name,Object[] args){
+        if(obj instanceof PyInstance instance && instance.cls.getattributeHook()!=null)
+            return callFunction(getattr(obj,name),new ArrayList<Object>(Arrays.asList(args)),new LinkedHashMap<Object,Object>());
+        return callMethod(obj,name,args);
+    }
+    /**
+     * An implicit special-method call the compiler synthesizes ({@code async with}'s {@code __aenter__}/{@code __aexit__} in a
+     * coroutine): {@link #callMethod}, which does not consult the {@code __getattribute__} hook, as CPython's special lookup does not. Unlike CPython it still
+     * finds a method stored in the instance {@code __dict__} (a gap that predates ticket 16; plan section 7).
+     */
+    public static Object callSpecial0(Object obj, Object name) { return callMethod(obj, (String)name, new Object[0]); }
+    public static Object callSpecial3(Object obj, Object name, Object a, Object b, Object c) { return callMethod(obj, (String)name, new Object[]{a,b,c}); }
+    /**
+     * {@code object.__getattribute__(obj, name)},{@code type.__getattribute__(cls, name)} and {@code T.__getattribute__} of any other
+     * builtin T (tuple, int, Exception ...: all inherit object's slot): the generic lookup, without the
+     * {@code __getattribute__} hook and without {@code __getattr__} (CPython's PyObject_GenericGetAttr).
+     */
+    static Object objectGetattribute(Object obj,Object nameObj){
+        if(!(nameObj instanceof String name))throw new PyException("TypeError","attribute name must be string, not '"+typeName(nameObj)+"'");
+        if(obj instanceof PyInstance instance)return instanceGetattr(instance,name,false);
+        return getattrRaw(obj,nameObj);
+    }
+    /**
+     * {@code T.__getattribute__(obj, name)} for a builtin type T (tuple, int, Exception ...): object's generic slot. 3.13 checks that
+     * {@code obj} is a T; 3.14+ does not ({@code tuple.__getattribute__(1, 'x')} is an AttributeError there; measured on three lanes).
+     */
+    static Object builtinGetattribute(PyBuiltinType builtin,Object obj,Object nameObj){
+        if(!LangVersion.atLeast(3,14) && !builtin.name.equals("object") && !truth(isInstance(obj,builtin)))
+            throw new PyException("TypeError","descriptor '__getattribute__' requires a '"+builtin.name+"' object but received a '"+typeName(obj)+"'");
+        return objectGetattribute(obj,nameObj);
+    }
+    /**
+     * The attribute lookup of a PyInstance without its class's {@code __getattribute__} hook: getattrRaw's PyInstance branch, with the
+     * class's {@code __getattr__} as the last step when {@code fallback} (object.__getattribute__ passes false, as PyObject_GenericGetAttr).
+     */
+    static Object instanceGetattr(PyInstance instance,String name,boolean fallback){
+        if(instance.cls.weakProxy) return WeakrefProxy.getattr(instance,name);
+        if(name.equals("__class__")) return instance.cls;
+        if(name.equals("__dict__")) {
+            if(!instance.cls.instanceDictAllowed)
+                throw new PyException("AttributeError","'"+instance.cls.name+"' object has no attribute '__dict__'");
+            return instance.fields;
+        }
+        PyProperty prop=instance.cls.lookupProperty(name);
+        if(prop!=null) return invoke(instance,prop.getterMethod(),new Object[0]);
+        Object classAttr=instance.cls.lookupAttr(name);
+        if(classAttr!=MISSING && isDataDescriptor(classAttr)) return descriptorGet(classAttr, instance, instance.cls);
+        if (instance.fields.containsKey(name)) return instance.fields.get(name);
+        if(classAttr!=MISSING) return descriptorGet(classAttr, instance, instance.cls);
+        PyMethod method=instance.cls.lookupMethod(name);
+        if (method != null) return new BoundMethod(instance, name);
+        if(instance.payload!=null){Object nativeValue=NativeSubclassMethods.instanceAttribute(instance,name);if(nativeValue!=MISSING)return nativeValue;}
+        if(instance.cls.exceptionBase!=null){Object special=ExceptionGroupSupport.getattr(instance,name);if(special!=MISSING)return special;}
+        {Object slot=instanceMiss(instance,name);if(slot!=MISSING)return slot;}   // inherited builtin slots, before __getattr__ (C1 ticket 8)
+        if(fallback){
+            PyMethod getattrMethod=instance.cls.lookupMethod("__getattr__");
+            if(getattrMethod!=null) return invoke(instance,getattrMethod,new Object[]{name});
+        }
+        if(name.equals("__doc__")) return null;
+        throw new PyException("AttributeError", "'" + instance.cls.name + "' object has no attribute '" + name + "'");
+    }
+    static Object getattrRaw(Object obj, Object nameObj) {
         if(obj instanceof PyBuiltinType bt && bt.name.equals("int") && "from_bytes".equals(nameObj))
             return new NativeFunction("from_bytes",(a,k)->callMethodDynamic(obj,"from_bytes",a,k));
         if(!(nameObj instanceof String))throw new PyException("TypeError","attribute name must be string");
@@ -4895,30 +4998,7 @@ public final class PyRuntime {
             if(name.equals("__doc__"))return null;
             throw new PyException("AttributeError", "type object '"+cls.name+"' has no attribute '"+name+"'");
         }
-        if (obj instanceof PyInstance instance) {
-            if(instance.cls.weakProxy) return WeakrefProxy.getattr(instance,name);
-            if(name.equals("__class__")) return instance.cls;
-            if(name.equals("__dict__")) {
-                if(!instance.cls.instanceDictAllowed)
-                    throw new PyException("AttributeError","'"+instance.cls.name+"' object has no attribute '__dict__'");
-                return instance.fields;
-            }
-            PyProperty prop=instance.cls.lookupProperty(name);
-            if(prop!=null) return invoke(instance,prop.getterMethod(),new Object[0]);
-            Object classAttr=instance.cls.lookupAttr(name);
-            if(classAttr!=MISSING && isDataDescriptor(classAttr)) return descriptorGet(classAttr, instance, instance.cls);
-            if (instance.fields.containsKey(name)) return instance.fields.get(name);
-            if(classAttr!=MISSING) return descriptorGet(classAttr, instance, instance.cls);
-            PyMethod method=instance.cls.lookupMethod(name);
-            if (method != null) return new BoundMethod(instance, name);
-            if(instance.payload!=null){Object nativeValue=NativeSubclassMethods.instanceAttribute(instance,name);if(nativeValue!=MISSING)return nativeValue;}
-            if(instance.cls.exceptionBase!=null){Object special=ExceptionGroupSupport.getattr(instance,name);if(special!=MISSING)return special;}
-            {Object slot=instanceMiss(instance,name);if(slot!=MISSING)return slot;}   // inherited builtin slots, before __getattr__ (C1 ticket 8)
-            PyMethod getattrMethod=instance.cls.lookupMethod("__getattr__");
-            if(getattrMethod!=null) return invoke(instance,getattrMethod,new Object[]{name});
-            if(name.equals("__doc__")) return null;
-            throw new PyException("AttributeError", "'" + instance.cls.name + "' object has no attribute '" + name + "'");
-        }
+        if (obj instanceof PyInstance instance) return instanceGetattr(instance,name,true);
         {Object nativeValue=NativeSubclassMethods.plainAttribute(obj,name);if(nativeValue!=MISSING)return nativeValue;}
         if(obj instanceof PyBuiltinType bt0 && name.equals("__str__") && (bt0.name.equals("object") || STR_FROM_OBJECT.contains(bt0.name)))return objectStrSlot();
         if(obj instanceof PyBuiltinType && (name.equals("__repr__") || name.equals("__str__")))return new BuiltinBoundMethod(obj,name);   // pprint keys its dispatch table on T.__repr__

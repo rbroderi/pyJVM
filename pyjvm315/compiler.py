@@ -1340,9 +1340,11 @@ class Compiler:
 
                     setup_mgr=ast.Assign(targets=[mgr_store],value=self.visit(item.context_expr))
                     setup_exc=ast.Assign(targets=[exc_store],value=ast.Constant(None))
+                    # __aenter__/__aexit__ are implicit special-method calls: __py_special_internal skips a
+                    # __getattribute__ hook (C1 ticket 16), as CPython's type lookup does
                     enter_call=ast.Call(
-                        func=ast.Attribute(value=mgr_load,attr="__aenter__",ctx=ast.Load()),
-                        args=[],keywords=[],
+                        func=ast.Name(id="__py_special_internal",ctx=ast.Load()),
+                        args=[mgr_load,ast.Constant("__aenter__")],keywords=[],
                     )
                     enter_value=self.awaited(enter_call,n)
 
@@ -1355,8 +1357,10 @@ class Compiler:
                     protected.extend(inner)
 
                     exit_exc_call=ast.Call(
-                        func=ast.Attribute(value=ast.Name(id=mgr,ctx=ast.Load()),attr="__aexit__",ctx=ast.Load()),
+                        func=ast.Name(id="__py_special_internal",ctx=ast.Load()),
                         args=[
+                            ast.Name(id=mgr,ctx=ast.Load()),
+                            ast.Constant("__aexit__"),
                             ast.Call(func=ast.Name(id="type",ctx=ast.Load()),args=[caught_load],keywords=[]),
                             caught_load,
                             ast.Constant(None),
@@ -1381,8 +1385,8 @@ class Compiler:
                     )
 
                     exit_normal_call=ast.Call(
-                        func=ast.Attribute(value=ast.Name(id=mgr,ctx=ast.Load()),attr="__aexit__",ctx=ast.Load()),
-                        args=[ast.Constant(None),ast.Constant(None),ast.Constant(None)],
+                        func=ast.Name(id="__py_special_internal",ctx=ast.Load()),
+                        args=[ast.Name(id=mgr,ctx=ast.Load()),ast.Constant("__aexit__"),ast.Constant(None),ast.Constant(None),ast.Constant(None)],
                         keywords=[],
                     )
                     normal_exit=ast.Expr(value=self.awaited(exit_normal_call,n))
@@ -3500,6 +3504,12 @@ class Compiler:
                     return True
                 case ast.Call(func=ast.Name(id="__py_await_iter_internal"), args=[arg], keywords=[]):
                     self._expr(arg, b, scope); b.invokestatic(RUNTIME, "awaitIterator", f"({OBJ}){OBJ}")
+                    return True
+                case ast.Call(func=ast.Name(id="__py_special_internal"), args=[obj, ast.Constant(value=str() as special), *special_args], keywords=[]) if len(special_args) in (0, 3):
+                    # an implicit special-method call (async with): no __getattribute__ hook (C1 ticket 16)
+                    self._expr(obj, b, scope); b.ldc_string(special)
+                    for arg in special_args: self._expr(arg, b, scope)
+                    b.invokestatic(RUNTIME, f"callSpecial{len(special_args)}", f"({OBJ * (2 + len(special_args))}){OBJ}")
                     return True
                 case ast.Call(func=ast.Name(id="__py_async_comp_internal"), args=[ast.Constant(value=int() as token)], keywords=[]):
                     self._emit_async_comprehension_coroutine(token, b, scope)
