@@ -96,6 +96,11 @@ final class PyClass {
     /** BufferProtocol's cache of "__buffer__ is written in Python": (epoch << 1) | answer; 0 not computed yet (C1 ticket 9). */
     int bufferKey;
 
+    /** "staticmethod", "classmethod" or "property" when a builtin of that name is in the MRO, else null; set when the class is finalized (C1 ticket 12). */
+    String descriptorKind = null;
+    /** The class derives from {@code type} (a metaclass); set when the class is finalized (C1 ticket 12). */
+    boolean metaKind = false;
+
     /** Every declared base in written order (PyClass or PyBuiltinType), as classAddBase accepted it: __bases__ of an exception class. */
     final ArrayList<Object> declBases = new ArrayList<>(2);
     /**

@@ -440,7 +440,7 @@ public final class PyRuntime {
         if(value instanceof PyClass cls) return cls.metaclass != null ? cls.metaclass : builtinType("type");
         return builtinType(typeName(value));
     }
-    public static Object callable_(Object value){return value instanceof NativeFunction || value instanceof PyFunction || value instanceof BoundCallable || value instanceof PyMethodDescriptor d && d.kind.equals("static") || value instanceof PyBuiltinFunction || value instanceof BuiltinBoundMethod || value instanceof BoundMethod || value instanceof BoundSuperMethod || value instanceof BoundClassMethod || value instanceof BoundStaticMethod || value instanceof UnboundMethod || value instanceof PyClass || value instanceof PyBuiltinType || value instanceof TypeParamsGeneric || value instanceof PyInstance instance && instance.cls.lookupAttr("__call__")!=MISSING;}
+    public static Object callable_(Object value){return value instanceof NativeFunction || value instanceof PyFunction || value instanceof BoundCallable || value instanceof PyMethodDescriptor d && d.kind.equals("static") || value instanceof PyBuiltinFunction || value instanceof BuiltinBoundMethod || value instanceof BoundMethod || value instanceof BoundSuperMethod || value instanceof BoundClassMethod || value instanceof BoundStaticMethod || value instanceof UnboundMethod || value instanceof PyClass || value instanceof PyBuiltinType || value instanceof TypeParamsGeneric || value instanceof PyInstance instance && (instance.cls.lookupAttr("__call__")!=MISSING || instance.cls.descriptorKind=="staticmethod");}
 
     static final Object NOT_IMPLEMENTED=Singleton.NOT_IMPLEMENTED, ELLIPSIS=Singleton.ELLIPSIS;
     public static Object notImplemented() { return NOT_IMPLEMENTED; }
@@ -2816,6 +2816,7 @@ public final class PyRuntime {
             if(args.isEmpty() && method.self instanceof PyBuiltinType objType && objType.name.equals("object") && OBJECT_INSTANCE_METHODS.contains(method.name))
                 throw new PyException("TypeError","descriptor '"+method.name+"' of 'object' object needs an argument");
             if(!kwargs.isEmpty()) {
+                if(method.self instanceof PyBuiltinType kwType){Object r=builtinTypeKeywordCall(kwType.name,method.name,args,kwargs);if(r!=MISSING)return r;}
                 if(method.self instanceof PyBuiltinType nativeType && NativeSubclass.isKind(nativeType.name) && (method.name.equals("__init__") || method.name.equals("__new__")))
                     return NativeSubclassMethods.callInitNew(nativeType.name,method.name,args,kwargs);
                 if(method.self instanceof Map<?,?> && method.name.equals("update")) return callMethodDynamic(method.self,method.name,args,kwargs);
@@ -2846,18 +2847,10 @@ public final class PyRuntime {
                 return new PyObject();
             }
             if(type.name.equals("super"))return superConstructor(args,kwargs);
-            if(type.name.equals("classmethod") || type.name.equals("staticmethod")){
-                if(!kwargs.isEmpty() || args.size()!=1)throw new PyException("TypeError",type.name+"() requires one positional argument");
-                return methodDescriptor(args.get(0),type.name.equals("classmethod")?"class":"static");
-            }
+            if(type.name.equals("classmethod") || type.name.equals("staticmethod"))
+                return methodDescriptor(descriptorArg(type.name,args.toArray(),kwargs),type.name.equals("classmethod")?"class":"static");
             if(type.name.equals("property")){
-                if(args.size()>4)throw new PyException("TypeError","property() takes at most 4 arguments");
-                Object[] values=new Object[4];for(int i=0;i<args.size();i++)values[i]=args.get(i);
-                List<String> names=List.of("fget","fset","fdel","doc");
-                for(var entry:kwargs.entrySet()){
-                    int index=names.indexOf(entry.getKey());
-                    if(index<0 || index<args.size())throw new PyException("TypeError","invalid property() argument");values[index]=entry.getValue();
-                }
+                Object[] values=propertyArgs(args.toArray(),kwargs);
                 return new PyManagedProperty(values[0],values[1],values[2],values[3]);
             }
             if(type.name.equals("range")){
@@ -2929,6 +2922,7 @@ public final class PyRuntime {
         if(callable instanceof PyInstance instance){
             PyMethod method=instance.cls.lookupMethod("__call__");
             if(method!=null)return invokeKw(instance,method,args,kwargs);
+            if(instance.cls.descriptorKind=="staticmethod")return callFunction(descriptorFunc(instance),args,kwargs);   // staticmethod.__call__ (C1 ticket 12; interned literal)
         }
         throw new PyException("TypeError", "'"+typeName(callable)+"' object is not callable");
     }
@@ -3244,23 +3238,115 @@ public final class PyRuntime {
         throw new PyException("TypeError","class base must be a class (got "+(base instanceof PyBuiltinType bt?"builtin type "+bt.name:typeName(base))+")");
     }
     static final Set<String> DESCRIPTOR_TYPES=Set.of("classmethod","staticmethod","property");
-    /** classmethod/staticmethod/property.__init__ on an instance of a user subclass: the state is kept in the instance until the class attribute is installed. */
-    static void descriptorInit(String type,Object[] args){
-        if(args.length<1 || !(args[0] instanceof PyInstance self))throw new PyException("TypeError",type+".__init__ requires a "+type+" subclass instance");
+    /**
+     * {@code type.__init__(self, *args, **kwargs)} for staticmethod, classmethod and property (C1 ticket 12), with CPython's texts.
+     * An instance of a user subclass keeps its state in its fields; a builtin descriptor has its fields replaced.
+     */
+    static void descriptorInit(String type,Object[] args,Map<Object,Object> kwargs){
+        if(args.length<1)throw new PyException("TypeError","descriptor '__init__' of '"+type+"' object needs an argument");
+        Object self=args[0];
+        boolean builtin=type.equals("property")?self instanceof PyManagedProperty:self instanceof PyMethodDescriptor d && d.kind.equals(type.equals("classmethod")?"class":"static");
+        if(!builtin && !(self instanceof PyInstance inst && inst.payload==null && type.equals(inst.cls.descriptorKind)))
+            throw new PyException("TypeError","descriptor '__init__' requires a '"+type+"' object but received a '"+typeName(self)+"'");
+        descriptorInitOf(type,self,Arrays.copyOfRange(args,1,args.length),kwargs);
+    }
+    /** The body of {@code type.__init__} on {@code self} with the arguments after self (also the init step of a subclass without a Python __init__). */
+    static void descriptorInitOf(String type,Object self,Object[] args,Map<Object,Object> kwargs){
         if(type.equals("property")){
-            String[] names={"fget","fset","fdel","doc"};
-            if(args.length>5)throw new PyException("TypeError","property() takes at most 4 arguments");
-            for(int i=0;i<4;i++)self.fields.put(names[i],i+1<args.length?args[i+1]:null);
+            Object[] values=propertyArgs(args,kwargs);
+            if(self instanceof PyInstance inst){
+                inst.fields.put("fget",values[0]); inst.fields.put("fset",values[1]); inst.fields.put("fdel",values[2]); inst.fields.put("doc",values[3]);
+                // CPython: a property subclass instance keeps its __doc__ (doc, else fget.__doc__) in its own __dict__
+                Object doc=values[3];
+                if(doc==null && values[0]!=null){
+                    try{doc=getattr(values[0],"__doc__");}catch(PyException e){if(!e.typeName.equals("AttributeError"))throw e;}
+                }
+                inst.fields.put("__doc__",doc);
+            }else if(self instanceof PyManagedProperty prop){   // CPython's property_init replaces the fields of an existing property
+                Object doc=values[3];
+                if(doc==null && values[0]!=null){
+                    try{doc=getattr(values[0],"__doc__");}catch(PyException e){if(!e.typeName.equals("AttributeError"))throw e;}
+                }
+                prop.getter=values[0]; prop.setter=values[1]; prop.deleter=values[2]; prop.doc=doc; prop.getterDoc=values[3]==null; prop.name=null;   // property_init drops the cached name
+            }
             return;
         }
-        if(args.length!=2)throw new PyException("TypeError",type+"() requires one positional argument");
-        self.fields.put("__func__",args[1]);
+        Object fn=descriptorArg(type,args,kwargs);
+        if(self instanceof PyInstance inst){inst.fields.put("__func__",fn);inst.fields.put("__wrapped__",fn);}
+        else if(self instanceof PyMethodDescriptor d){   // sm_init/cm_init: replace the callable and copy its __module__/__name__/__qualname__/__doc__ again
+            d.function=fn;
+            for(String name:List.of("__module__","__name__","__qualname__","__doc__")){
+                try{d.attrs.put(name,getattr(fn,name));}catch(PyException e){if(!e.typeName.equals("AttributeError"))throw e;}
+            }
+            descriptorRefresh(d);
+        }
+    }
+    /** The one callable of {@code staticmethod(fn)}/{@code classmethod(fn)}, with CPython's texts (keywords first, then the count). */
+    static Object descriptorArg(String type,Object[] args,Map<Object,Object> kwargs){
+        if(kwargs!=null && !kwargs.isEmpty())throw new PyException("TypeError",type+"() takes no keyword arguments");
+        if(args.length!=1)throw new PyException("TypeError",type+" expected 1 argument, got "+args.length);
+        return args[0];
+    }
+    /** property(fget=None, fset=None, fdel=None, doc=None)'s arguments, with CPython's texts. */
+    static Object[] propertyArgs(Object[] args,Map<Object,Object> kwargs){
+        if(args.length>4)throw new PyException("TypeError","property() takes at most 4 arguments ("+(args.length+(kwargs==null?0:kwargs.size()))+" given)");
+        Object[] values=new Object[4];
+        System.arraycopy(args,0,values,0,args.length);
+        if(kwargs!=null)for(var entry:kwargs.entrySet()){
+            Object key=entry.getKey();
+            int index=key.equals("fget")?0:key.equals("fset")?1:key.equals("fdel")?2:key.equals("doc")?3:-1;
+            if(index<0)throw new PyException("TypeError","property() got an unexpected keyword argument '"+key+"'");
+            if(index<args.length)throw new PyException("TypeError","argument for property() given by name ('"+key+"') and position ("+(index+1)+")");
+            values[index]=entry.getValue();
+        }
+        return values;
+    }
+    /**
+     * {@code type.__new__(cls, *args, **kwargs)} for staticmethod, classmethod and property (C1 ticket 12). 3.15 validates and stores
+     * the callable of staticmethod/classmethod here; 3.13 and 3.14 leave the object uninitialized (their __init__ checks).
+     */
+    static Object descriptorNew(String type,Object[] args,Map<Object,Object> kwargs){
+        if(args.length<1)throw new PyException("TypeError",type+".__new__(): not enough arguments");
+        Object target=args[0];
+        if(!(target instanceof PyClass) && !(target instanceof PyBuiltinType))throw new PyException("TypeError",type+".__new__(X): X is not a type object ("+typeName(target)+")");
+        boolean exact=target instanceof PyBuiltinType bt && bt.name.equals(type);
+        if(!exact && !(target instanceof PyClass sub && type.equals(sub.descriptorKind))){
+            String n=target instanceof PyClass c?c.name:((PyBuiltinType)target).name;
+            throw new PyException("TypeError",type+".__new__("+n+"): "+n+" is not a subtype of "+type);
+        }
+        boolean property=type.equals("property");
+        Object fn=null;
+        if(!property && LangVersion.atLeast(3,15))fn=descriptorArg(type,Arrays.copyOfRange(args,1,args.length),kwargs);
+        if(exact)return property?new PyManagedProperty(null,null,null,null):methodDescriptor(fn,type.equals("classmethod")?"class":"static");
+        PyInstance made=PyInstance.create((PyClass)target);
+        if(!property){made.fields.put("__func__",fn);if(fn!=null)made.fields.put("__wrapped__",fn);}
+        else{made.fields.put("fget",null);made.fields.put("fset",null);made.fields.put("fdel",null);made.fields.put("doc",null);}
+        return made;
+    }
+    /** An instance of a staticmethod/classmethod/property subclass without a Python __new__: the builtin __new__ (C1 ticket 12). */
+    private static Object descriptorCreate(PyClass cls,Object[] args,Map<Object,Object> kwargs){
+        Object[] full=new Object[args.length+1]; full[0]=cls; System.arraycopy(args,0,full,1,args.length);
+        return descriptorNew(cls.descriptorKind,full,kwargs);
+    }
+    /** {@code staticmethod/classmethod/property.__new__ or __init__} called through the type (C1 ticket 12). */
+    static Object descriptorMethod(String type,String name,Object[] args,Map<Object,Object> kwargs){
+        if(name.equals("__new__"))return descriptorNew(type,args,kwargs);
+        descriptorInit(type,args,kwargs);
+        return null;
+    }
+    /** The callable stored in an instance of a staticmethod subclass (called as the instance is called). */
+    static Object descriptorFunc(PyInstance inst){
+        Object func=inst.fields.get("__func__");
+        if(func==null){   // 3.13/3.14: staticmethod.__new__ leaves the callable unset and calling it calls None
+            if(!LangVersion.atLeast(3,15))throw new PyException("TypeError","'NoneType' object is not callable");
+            throw new PyException("RuntimeError","uninitialized staticmethod object");
+        }
+        return func;
     }
     /** The builtin descriptor behind an instance of a classmethod/staticmethod/property subclass, else the value unchanged. */
     static Object descriptorOf(Object value){
         if(!(value instanceof PyInstance inst) || inst.payload!=null)return value;
-        String kind=null;
-        for(PyClass c:inst.cls.mro)if(c.builtinBaseName!=null && DESCRIPTOR_TYPES.contains(c.builtinBaseName)){kind=c.builtinBaseName;break;}
+        String kind=inst.cls.descriptorKind;
         if(kind==null)return value;
         if(kind.equals("property"))return new PyManagedProperty(inst.fields.get("fget"),inst.fields.get("fset"),inst.fields.get("fdel"),inst.fields.get("doc"));
         Object func=inst.fields.get("__func__");
@@ -3277,6 +3363,7 @@ public final class PyRuntime {
         target.methods.remove(name);target.properties.remove(name);
         PyMethod method=methodFromDescriptor(value);
         if(method!=null)target.methods.put(name,method);
+        if(method!=null && value instanceof PyMethodDescriptor installed)descriptorInstalled(installed,target,name);
         if(name.equals("__buffer__"))BufferProtocol.classChanged();   // after the change, so no stale answer is cached (C1 ticket 9)
     }
     static PyMethod methodFromDescriptor(Object value){
@@ -3284,6 +3371,30 @@ public final class PyRuntime {
         if(value instanceof PyMethodDescriptor descriptor){kind=descriptor.kind;value=descriptor.function;}
         if(value instanceof PyFunction function)return new PyMethod(function.owner,function.method,kind,function);
         return null;
+    }
+    /**
+     * The classes whose {@code methods} cache holds a PyMethod built from a staticmethod/classmethod (C1 ticket 12), so that
+     * {@code __init__} on that descriptor can rebuild it. Written only when classAddAttr caches such a method; weak on both
+     * sides (the class holds the descriptor in attrs, so a strong class reference here would keep the key alive).
+     */
+    private static final Map<PyMethodDescriptor,List<Object[]>> DESCRIPTOR_USERS=Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static void descriptorInstalled(PyMethodDescriptor descriptor,PyClass cls,String name){
+        List<Object[]> users=DESCRIPTOR_USERS.computeIfAbsent(descriptor,k->new ArrayList<>(1));
+        synchronized(users){users.add(new Object[]{new java.lang.ref.WeakReference<>(cls),name});}
+    }
+    /** After {@code __init__} replaced a descriptor's callable: rebuild the cached method of every class that still holds it. */
+    private static void descriptorRefresh(PyMethodDescriptor descriptor){
+        List<Object[]> users=DESCRIPTOR_USERS.get(descriptor);
+        if(users==null)return;
+        synchronized(users){
+            for(Object[] user:users){
+                @SuppressWarnings("unchecked") PyClass cls=((java.lang.ref.WeakReference<PyClass>)user[0]).get();
+                String name=(String)user[1];
+                if(cls==null || cls.attrs.get(name)!=descriptor)continue;
+                PyMethod method=methodFromDescriptor(descriptor);
+                if(method!=null)cls.methods.put(name,method);else cls.methods.remove(name);
+            }
+        }
     }
 
     static PyTuple explicitBasesTuple(PyClass cls) {
@@ -3545,6 +3656,7 @@ public final class PyRuntime {
     static void classFinalizeWithKeywords(PyClass cls,Map<Object,Object> kwargs) {
         if(cls.finalized) return;
         cls.computeMro();
+        classKinds(cls);
         cls.nativeKind=NativeSubclass.resolveKind(cls);
         configureSlots(cls);
         for(PyClass c:cls.mro)if(c.methods.containsKey("__del__")||c.attrs.get("__del__")!=null){cls.hasDel=true;break;}
@@ -3560,11 +3672,22 @@ public final class PyRuntime {
         }
 
         // Class declaration keywords that were not consumed by the metaclass are
-        // forwarded to the inherited __init_subclass__ hook.
+        // forwarded to the inherited __init_subclass__ hook; object.__init_subclass__ takes none,
+        // with or without a metaclass (a metaclass that consumes them does not pass them to type.__new__).
         PyMethod hook=cls.bases.isEmpty()?null:cls.lookupMethodAfter(cls,"__init_subclass__");
         if(hook!=null) invokeOnClassKw(cls,hook,new ArrayList<>(),kwargs);
-        else if(!kwargs.isEmpty() && cls.metaclass==null) throw new PyException("TypeError",cls.name+".__init_subclass__() takes no keyword arguments");
+        else if(!kwargs.isEmpty()) throw new PyException("TypeError",cls.qualname+".__init_subclass__() takes no keyword arguments");
         cls.finalized=true;
+    }
+    /** C1 ticket 12: the cached descriptorKind and metaKind of a class, from its MRO (once, when it is finalized). */
+    private static void classKinds(PyClass cls){
+        cls.descriptorKind=null; cls.metaKind=false;
+        for(PyClass k:cls.mro){
+            String b=k.builtinBaseName;
+            if(b==null)continue;
+            if(b.equals("type"))cls.metaKind=true;
+            else if(cls.descriptorKind==null && DESCRIPTOR_TYPES.contains(b))cls.descriptorKind=b.equals("staticmethod")?"staticmethod":b.equals("classmethod")?"classmethod":"property";
+        }
     }
 
     public static void classFinalize(Object clsObj) {
@@ -3652,7 +3775,7 @@ public final class PyRuntime {
             case "object" -> OBJECT_SLOT_NAMES.contains(name);
             case "type" -> TYPE_SLOT_NAMES.contains(name);
             case "super" -> name.equals("__new__") || name.equals("__init__") || name.equals("__get__");
-            case "classmethod","staticmethod","property" -> name.equals("__init__");
+            case "classmethod","staticmethod","property" -> name.equals("__init__") || name.equals("__new__");
             case "GenericAlias" -> name.equals("__new__") || name.equals("__init__");
             case "memoryview" -> name.equals("__buffer__") || name.equals("__release_buffer__");   // PEP 688 (C1 ticket 9)
             default -> false;
@@ -3675,6 +3798,7 @@ public final class PyRuntime {
      */
     static Object classMiss(PyClass cls,String name){
         if(!name.startsWith("__") || name.equals("__reduce__") || name.equals("__reduce_ex__") || name.equals("__getstate__"))return MISSING;
+        if(name.equals("__init_subclass__"))return objectInitSubclass(cls);   // object's, bound to cls: its texts name cls (C1 ticket 12)
         boolean hash=name.equals("__hash__");
         List<Object> full=cls.fullMro;
         if(full!=null){
@@ -3799,6 +3923,15 @@ public final class PyRuntime {
         return CodecErrors.describe(m);
     }
 
+    /** {@code object.__init_subclass__} bound to {@code owner} through super(): it takes nothing, and its texts name the class (C1 ticket 12). */
+    private static NativeFunction objectInitSubclass(Object owner){
+        String who=owner instanceof PyClass c?c.qualname:owner instanceof PyBuiltinType bt?bt.name:typeName(owner);
+        return new NativeFunction("__init_subclass__",(a,k)->{
+            if(!k.isEmpty())throw new PyException("TypeError",who+".__init_subclass__() takes no keyword arguments");
+            if(!a.isEmpty())throw new PyException("TypeError",who+".__init_subclass__() takes no arguments ("+a.size()+" given)");
+            return null;
+        });
+    }
     static Object superAttribute(PySuper sup,String name) {
         if(sup.owner==null)return MISSING;
         List<Object> mro=typeMro(sup.owner);int start=mro.indexOf(sup.currentClass);
@@ -3813,6 +3946,7 @@ public final class PyRuntime {
             }
             if(base instanceof PyBuiltinType builtin && builtinHasMethod(builtin.name,name)
                     && !(name.equals("__init__") && exceptionIsSubclass(builtin.name,"BaseException") && !PyClass.excOwnsInit(builtin.name))) {
+                if(name.equals("__init_subclass__") && builtin.name.equals("object"))return objectInitSubclass(sup.owner);
                 Object callable=new BuiltinBoundMethod(base,name);
                 return name.equals("__new__") || name.equals("__init_subclass__") || sup.self==sup.owner?callable:new BoundCallable(callable,sup.self);
             }
@@ -3836,11 +3970,8 @@ public final class PyRuntime {
         return instantiateDefault(cls,args,kwargs);
     }
 
-    /** {@code cls} derives from {@code type} (a metaclass); walks the MRO without allocating. */
-    private static boolean isMetaclass(PyClass cls){
-        for(PyClass k:cls.mro)if("type".equals(k.builtinBaseName))return true;
-        return false;
-    }
+    /** {@code cls} derives from {@code type} (a metaclass): the flag cached when the class was finalized (C1 ticket 12). */
+    private static boolean isMetaclass(PyClass cls){ return cls.metaKind; }
     /** Runs the metaclass {@code cls.__init__(made, *args, **kwargs)} when one is defined, as CPython's type_call. */
     private static void metaclassInit(PyClass cls,PyClass made,Object[] args,Map<Object,Object> kwargs){
         PyMethod init=cls.lookupMethod("__init__");
@@ -3858,13 +3989,14 @@ public final class PyRuntime {
             created=invokeOnClassKw(cls,newMethod,newArgs,kwargs);
             // a metaclass's __new__ made a class that is an instance of cls: cls.__init__ runs too (CPython's type_call)
             if(created instanceof PyClass made && made.metaclass!=null && made.metaclass.mro.contains(cls)) { metaclassInit(cls,made,args,kwargs); return created; }
-        } else if(args.length==3 && isMetaclass(cls)) {
+        } else if(isMetaclass(cls)) {
             // a metaclass without __new__ of its own: type.__new__(cls, name, bases, ns), then cls.__init__ (MetaA('X', (), {}))
+            if(args.length!=3) throw new PyException("TypeError","type.__new__() takes exactly 3 arguments ("+args.length+" given)");
             created=typeNew(cls,args[0],args[1],args[2],kwargs);
             metaclassInit(cls,(PyClass)created,args,kwargs);
             return created;
         } else {
-            created=cls.nativeKind!=null?NativeSubclass.allocate(cls,cls.nativeKind,args,kwargs):typeMro(cls).contains(builtinType("super"))?new PySuper(cls):PyInstance.create(cls);
+            created=cls.nativeKind!=null?NativeSubclass.allocate(cls,cls.nativeKind,args,kwargs):cls.descriptorKind!=null?descriptorCreate(cls,args,kwargs):typeMro(cls).contains(builtinType("super"))?new PySuper(cls):PyInstance.create(cls);
             if(created instanceof PyInstance li && li.fields instanceof ThreadModule.LocalFields lf) lf.recordInit(args,kwargs);
             if(cls.exceptionBase!=null && created instanceof PyInstance exc) exceptionInitDefault(cls,exc,args);
         }
@@ -3877,6 +4009,8 @@ public final class PyRuntime {
             if(init!=null) {
                 Object initResult=invokeKw(instance,init,new ArrayList<Object>(Arrays.asList(args)),kwargs);
                 if(initResult!=null) throw new PyException("TypeError","__init__() should return None, not '"+typeName(initResult)+"'");
+            } else if(cls.descriptorKind!=null) {
+                descriptorInitOf(cls.descriptorKind,instance,args,kwargs);   // staticmethod/classmethod/property.__init__ (C1 ticket 12)
             } else if(instance.payload!=null) {
                 NativeSubclass.defaultInit(instance,args,kwargs);
             } else if(instance instanceof PySuper sup) {
@@ -3955,10 +4089,10 @@ public final class PyRuntime {
     public static Object callMethod4(Object obj, Object name, Object a, Object b, Object c, Object d) { return callMethod(obj, (String)name, new Object[]{a,b,c,d}); }
 
     static Object typeNew(PyClass meta,Object nameObj,Object basesObj,Object namespaceObj,Map<Object,Object> kwargs) {
-        if(!(nameObj instanceof String name))throw new PyException("TypeError","type.__new__() name must be str");
-        if(!(basesObj instanceof PyTuple bases))throw new PyException("TypeError","type.__new__() bases must be tuple");
+        if(!(nameObj instanceof String name))throw new PyException("TypeError","type.__new__() argument 1 must be str, not "+typeName(nameObj));
+        if(!(basesObj instanceof PyTuple bases))throw new PyException("TypeError","type.__new__() argument 2 must be tuple, not "+typeName(basesObj));
         if(namespaceObj instanceof PyInstance wrapped && wrapped.payload instanceof Map<?,?>) namespaceObj=wrapped.payload;
-        if(!(namespaceObj instanceof Map<?,?> namespace))throw new PyException("TypeError","type.__new__() namespace must be mapping");
+        if(!(namespaceObj instanceof Map<?,?> namespace))throw new PyException("TypeError","type.__new__() argument 3 must be "+(LangVersion.atLeast(3,15)?"dict or frozendict":"dict")+", not "+typeName(namespaceObj));
         Object module=namespace.get("__module__");
         PyClass cls=new PyClass(module instanceof String m?m:"__main__",name);
         for(Object base:bases.items)classAddBase(cls,base);
@@ -4018,7 +4152,7 @@ public final class PyRuntime {
             if(args[0] instanceof PyClass cls && typeMro(cls).contains(builtinType("super")))return new PySuper(cls);
             throw new PyException("TypeError","super.__new__ requires a super subtype");
         }
-        if(DESCRIPTOR_TYPES.contains(builtin.name) && name.equals("__init__")){descriptorInit(builtin.name,args);return null;}
+        if(DESCRIPTOR_TYPES.contains(builtin.name) && (name.equals("__init__") || name.equals("__new__")))return descriptorMethod(builtin.name,name,args,null);
         if(builtin.name.equals("GenericAlias") && name.equals("__init__"))return null;
         if(builtin.name.equals("GenericAlias") && name.equals("__new__")){
             // user subclass of types.GenericAlias: an ordinary instance that carries the alias's origin and arguments
@@ -4050,7 +4184,7 @@ public final class PyRuntime {
         if((name.equals("__repr__") || name.equals("__str__")) && args.length==1 && NativeSubclass.isKind(builtin.name) && args[0] instanceof PyInstance pi && pi.payload!=null)
             return name.equals("__str__")?pyStr(pi.payload):pyRepr(pi.payload);
         if((name.equals("__repr__") || name.equals("__str__")) && !builtin.name.equals("object") && args.length==1 && !(args[0] instanceof PyInstance))return name.equals("__str__")?pyStr(args[0]):pyRepr(args[0]);
-        if(builtin.name.equals("object") && name.equals("__init_subclass__")){requireArgs(name,args,0);return null;}
+        if(builtin.name.equals("object") && name.equals("__init_subclass__")){if(args.length>0)throw new PyException("TypeError","object.__init_subclass__() takes no arguments ("+args.length+" given)");return null;}
         if(builtin.name.equals("object") && name.equals("__new__")) {
             requireArgs(name,args,1);
             if(!(args[0] instanceof PyClass cls)) throw new PyException("TypeError","object.__new__() argument must be a type");
@@ -4327,13 +4461,44 @@ public final class PyRuntime {
      */
     private static NativeFunction callSlot(String base){
         return new NativeFunction("__call__",(a,k)->{
+            if(base.equals("type"))return typeCall(a,k);
             if(a.isEmpty())throw new PyException("TypeError","descriptor '__call__' of '"+base+"' object needs an argument");
             Object self=a.get(0);
             List<Object> rest=new ArrayList<>(a.subList(1,a.size()));
-            if(base.equals("type") && self instanceof PyClass c)return instantiateDefault(c,rest.toArray(),k);
-            if(base.equals("type") ? self instanceof PyBuiltinType : truth(isInstance(self,builtinType("staticmethod"))))return callFunction(self,rest,k);
+            if(truth(isInstance(self,builtinType("staticmethod"))))return callFunction(self,rest,k);
             throw new PyException("TypeError","descriptor '__call__' requires a '"+base+"' object but received a '"+typeName(self)+"'");
         });
+    }
+    /**
+     * {@code type.__call__(cls, *args, **kwargs)}: creates the instance without the metaclass's own {@code __call__}
+     * (reached as {@code type.__call__}, {@code MetaA.__call__} and {@code super().__call__} in a metaclass; C1 ticket 12).
+     */
+    static Object typeCall(List<Object> a,Map<Object,Object> k){
+        if(a.isEmpty())throw new PyException("TypeError","descriptor '__call__' of 'type' object needs an argument");
+        Object self=a.get(0);
+        List<Object> rest=new ArrayList<>(a.subList(1,a.size()));
+        if(self instanceof PyClass c)return instantiateDefault(c,rest.toArray(),k);
+        if(self instanceof PyBuiltinType)return callFunction(self,rest,k);
+        throw new PyException("TypeError","descriptor '__call__' requires a 'type' object but received a '"+typeName(self)+"'");
+    }
+    /** A builtin type's method called with keywords whose CPython code takes them (C1 ticket 12), else MISSING. */
+    static Object builtinTypeKeywordCall(String type,String name,List<Object> args,Map<Object,Object> kwargs){
+        if(DESCRIPTOR_TYPES.contains(type) && (name.equals("__init__") || name.equals("__new__")))return descriptorMethod(type,name,args.toArray(),kwargs);
+        if(type.equals("type") && name.equals("__call__"))return typeCall(args,kwargs);
+        if(type.equals("type") && name.equals("__new__")){   // super().__new__(mcls, name, bases, ns, **kw) in a metaclass: the keywords reach __init_subclass__
+            // CPython's tp_new_wrapper checks first: an argument, a type, a subtype of type; then type_new counts the rest
+            if(args.isEmpty())throw new PyException("TypeError","type.__new__(): not enough arguments");
+            Object m=args.get(0);
+            if(!(m instanceof PyClass) && !(m instanceof PyBuiltinType))throw new PyException("TypeError","type.__new__(X): X is not a type object ("+typeName(m)+")");
+            if(!(m instanceof PyClass mc && mc.metaKind) && !(m instanceof PyBuiltinType mt && mt.name.equals("type"))){
+                String n=m instanceof PyClass c?c.name:((PyBuiltinType)m).name;
+                throw new PyException("TypeError","type.__new__("+n+"): "+n+" is not a subtype of type");
+            }
+            if(args.size()!=4)throw new PyException("TypeError","type.__new__() takes exactly 3 arguments ("+(args.size()-1)+" given)");
+            return typeNew(m instanceof PyClass metaCls?metaCls:null,args.get(1),args.get(2),args.get(3),kwargs);
+        }
+        if(type.equals("object") && name.equals("__init_subclass__"))throw new PyException("TypeError","object.__init_subclass__() takes no keyword arguments");
+        return MISSING;
     }
     public static Object getattr(Object obj, Object nameObj) {
         if(obj instanceof PyBuiltinType bt && bt.name.equals("int") && "from_bytes".equals(nameObj))
@@ -4370,6 +4535,7 @@ public final class PyRuntime {
             if(name.equals("__dict__"))return method.attrs;
             if(name.equals("__func__") || name.equals("__wrapped__"))return method.function;
             if(name.equals("__get__"))return new BuiltinBoundMethod(obj,name);
+            if(name.equals("__init__"))return new BoundCallable(new BuiltinBoundMethod(builtinType(typeName(obj)),name),obj);   // C1 ticket 12
             if(method.attrs.containsKey(name))return method.attrs.get(name);
             if(name.equals("__annotations__") || name.equals("__annotate__")){
                 Object value=getattr(method.function,name);method.attrs.put(name,value);return value;
@@ -4387,6 +4553,7 @@ public final class PyRuntime {
                 case "fset": return property.setter;
                 case "fdel": return property.deleter;
                 case "__doc__": return property.doc;
+                case "__init__": return new BoundCallable(new BuiltinBoundMethod(builtinType("property"),name),obj);   // C1 ticket 12
                 case "__name__": if(property.name!=null)return property.name;if(property.getter!=null)return getattr(property.getter,"__name__");break;
                 case "getter", "setter", "deleter", "__get__", "__set__", "__delete__", "__set_name__": return new BuiltinBoundMethod(obj,name);
             }
@@ -4778,9 +4945,9 @@ public final class PyRuntime {
                 case "bool" -> obj instanceof Boolean;
                 case "float" -> obj instanceof Double;
                 case "complex" -> obj instanceof PyComplex;
-                case "classmethod" -> obj instanceof PyMethodDescriptor descriptor && descriptor.kind.equals("class");
-                case "staticmethod" -> obj instanceof PyMethodDescriptor descriptor && descriptor.kind.equals("static");
-                case "property" -> obj instanceof PyManagedProperty;
+                case "classmethod" -> obj instanceof PyMethodDescriptor descriptor && descriptor.kind.equals("class") || obj instanceof PyInstance di && di.cls.descriptorKind=="classmethod";
+                case "staticmethod" -> obj instanceof PyMethodDescriptor descriptor && descriptor.kind.equals("static") || obj instanceof PyInstance di && di.cls.descriptorKind=="staticmethod";
+                case "property" -> obj instanceof PyManagedProperty || obj instanceof PyInstance di && di.cls.descriptorKind=="property";
                 case "str" -> obj instanceof String;
                 case "bytes" -> obj instanceof PyBytes;
                 case "bytearray" -> obj instanceof PyByteArray;
