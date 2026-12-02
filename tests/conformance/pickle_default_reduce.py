@@ -537,6 +537,37 @@ show('kw ba rx', lambda: bytearray.__reduce_ex__(bytearray(), proto=2))
 show('ba rx 2args', lambda: bytearray.__reduce_ex__(bytearray(b'a'), 2, 3))
 show('ba rx 0args', lambda: bytearray.__reduce_ex__())
 
+# --- the owner is the first class of the MRO whose __dict__ has the hook (ObjectReduce.OWNERS): builtins with a
+# __reduce__ of their own, AttributeError's __reduce__ and __getstate__, ImportError's __reduce__
+show('kw range r', lambda: range.__reduce__(range(1), k=1))
+show('kw slice r', lambda: slice.__reduce__(slice(1), k=1))
+show('kw zip r', lambda: zip.__reduce__(zip(), k=1))
+show('kw AE r', lambda: AttributeError.__reduce__(AttributeError(), k=1))
+show('kw AE gs', lambda: AttributeError.__getstate__(AttributeError(), k=1))
+show('kw MNF r', lambda: ModuleNotFoundError.__reduce__(ModuleNotFoundError(), k=1))
+show('kw NE r', lambda: NameError.__reduce__(NameError(), k=1))
+show('range r 1arg', lambda: range.__reduce__(range(1), 1))
+show('AE r 1arg', lambda: AttributeError.__reduce__(AttributeError(), 1))
+show('AE gs 1arg', lambda: AttributeError.__getstate__(AttributeError(), 1))
+show('MNF r 1arg', lambda: ModuleNotFoundError.__reduce__(ModuleNotFoundError(), 1))
+show('AE r 0args', lambda: AttributeError.__reduce__())
+show('range r wrong', lambda: range.__reduce__(5))
+show('AE r wrong', lambda: AttributeError.__reduce__(ValueError()))
+
+
+class MyAE(AttributeError):
+    pass
+
+
+class MyMNF(ModuleNotFoundError):
+    pass
+
+
+show('kw MyAE r', lambda: MyAE.__reduce__(MyAE(), k=1))
+show('kw MyAE gs', lambda: MyAE.__getstate__(MyAE(), k=1))
+show('kw MyMNF r', lambda: MyMNF.__reduce__(MyMNF(), k=1))
+show('MyAE r is', lambda: MyAE.__reduce__ is AttributeError.__reduce__)
+
 
 # --- staticmethod / classmethod / property subclasses: refused by size at 2+, by copyreg's base(self) state below 2
 class MP(property):

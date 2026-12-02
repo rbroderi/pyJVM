@@ -32,15 +32,12 @@ final class ObjectReduce {
 
     /** The builtin whose hook {@code name} a class inherits: interned, so {@code P.__getstate__ is object.__getstate__}. */
     static Object classSlot(PyClass cls, String name) {
-        String owner = "object";
-        String kind = cls.nativeKind;
-        if (name.equals("__reduce__")) {
-            if (cls.exceptionBase != null) owner = cls.excOsBase != null ? "OSError" : "BaseException";
-            else if ("set".equals(kind) || "frozenset".equals(kind) || "bytearray".equals(kind)) owner = kind;
-        } else if (name.equals("__reduce_ex__") && "bytearray".equals(kind)) {
-            owner = kind;
-        }
-        return builtinSlot(type(owner), name);
+        return builtinSlot(type(owner(builtinBase(cls), name)), name);
+    }
+
+    /** The builtin a class derives from: its builtin exception base, else its native kind (set, bytearray, ...), else null. */
+    private static String builtinBase(PyClass cls) {
+        return cls.exceptionBase != null ? cls.exceptionBase : cls.nativeKind;
     }
 
     /**
@@ -53,22 +50,90 @@ final class ObjectReduce {
     }
 
     /**
-     * The builtin that defines hook {@code name} as reached through builtin type {@code type}: object, except
-     * bytearray's {@code __reduce_ex__}, and the {@code __reduce__} of the exceptions (BaseException or OSError), set,
-     * frozenset and bytearray. Its name is the one CPython's texts give.
+     * The builtin that defines hook {@code name} as reached through builtin type {@code type} (null for none): the
+     * first class of CPython's {@code type.__mro__} whose {@code __dict__} holds the name, from {@link #OWNERS}, else
+     * object. Its name is the one CPython's texts give.
      */
     static String owner(String type, String name) {
-        if (name.equals("__reduce_ex__")) return type.equals("bytearray") ? type : "object";
-        if (name.equals("__reduce__")) {
-            if (exceptionIsSubclass(type, "BaseException")) return exceptionIsSubclass(type, "OSError") ? "OSError" : "BaseException";
-            if (type.equals("set") || type.equals("frozenset") || type.equals("bytearray")) return type;
-        }
+        if (type == null) return "object";
+        Map<String, String> byType = OWNERS.get(name);
+        String owner = byType == null ? null : byType.get(type);
+        if (owner != null) return owner;
+        // an exception class outside builtins (a module's native one, or a user's): the owner its builtin bases give
+        if (byType != null && exceptionIsSubclass(type, "BaseException"))
+            for (String base : EXCEPTION_OWNER_ORDER) if (byType.containsKey(base) && exceptionIsSubclass(type, base)) return byType.get(base);
         return "object";
+    }
+
+    /** The builtin exceptions with a hook of their own, most derived first (AttributeError, ImportError, OSError before BaseException). */
+    private static final String[] EXCEPTION_OWNER_ORDER = {"AttributeError", "ImportError", "OSError", "BaseException"};
+
+    /**
+     * Hook owners other than object: for each hook name, builtin type name to the class that defines the hook.
+     * Measured with {@code work/c1/t10} measure_owner.py on CPython 3.13, 3.14 and 3.15, Linux and Windows, over every
+     * type in {@code vars(builtins)} (the builtin types and the whole builtin exception hierarchy); the put lines are
+     * gen_owner_table.py's output. No lane disagrees on a type it has; ImportCycleError and sentinel exist on 3.15 only
+     * (83 entries). An exception class not listed (a module's or a user's) resolves through its builtin bases in owner().
+     */
+    private static final Map<String, Map<String, String>> OWNERS = new java.util.HashMap<>();
+
+    private static void own(String hook, String owner, String... types) {
+        Map<String, String> byType = OWNERS.computeIfAbsent(hook, k -> new java.util.HashMap<>());
+        for (String t : types) byType.put(t, owner);
+    }
+
+    static {
+        own("__getstate__", "AttributeError",
+            "AttributeError");
+        own("__reduce__", "AttributeError",
+            "AttributeError");
+        own("__reduce__", "BaseException",
+            "ArithmeticError", "AssertionError", "BaseException", "BaseExceptionGroup", "BufferError",
+            "BytesWarning", "DeprecationWarning", "EOFError", "EncodingWarning", "Exception",
+            "ExceptionGroup", "FloatingPointError", "FutureWarning", "GeneratorExit", "ImportWarning",
+            "IndentationError", "IndexError", "KeyError", "KeyboardInterrupt", "LookupError", "MemoryError",
+            "NameError", "NotImplementedError", "OverflowError", "PendingDeprecationWarning",
+            "PythonFinalizationError", "RecursionError", "ReferenceError", "ResourceWarning", "RuntimeError",
+            "RuntimeWarning", "StopAsyncIteration", "StopIteration", "SyntaxError", "SyntaxWarning",
+            "SystemError", "SystemExit", "TabError", "TypeError", "UnboundLocalError", "UnicodeDecodeError",
+            "UnicodeEncodeError", "UnicodeError", "UnicodeTranslateError", "UnicodeWarning", "UserWarning",
+            "ValueError", "Warning", "ZeroDivisionError", "_IncompleteInputError");
+        own("__reduce__", "ImportError",
+            "ImportCycleError", "ImportError", "ModuleNotFoundError");
+        own("__reduce__", "OSError",
+            "BlockingIOError", "BrokenPipeError", "ChildProcessError", "ConnectionAbortedError",
+            "ConnectionError", "ConnectionRefusedError", "ConnectionResetError", "FileExistsError",
+            "FileNotFoundError", "InterruptedError", "IsADirectoryError", "NotADirectoryError", "OSError",
+            "PermissionError", "ProcessLookupError", "TimeoutError");
+        own("__reduce__", "bytearray",
+            "bytearray");
+        own("__reduce__", "enumerate",
+            "enumerate");
+        own("__reduce__", "filter",
+            "filter");
+        own("__reduce__", "frozenset",
+            "frozenset");
+        own("__reduce__", "map",
+            "map");
+        own("__reduce__", "range",
+            "range");
+        own("__reduce__", "reversed",
+            "reversed");
+        own("__reduce__", "sentinel",
+            "sentinel");
+        own("__reduce__", "set",
+            "set");
+        own("__reduce__", "slice",
+            "slice");
+        own("__reduce__", "zip",
+            "zip");
+        own("__reduce_ex__", "bytearray",
+            "bytearray");
     }
 
     /** {@code T.__reduce_ex__(obj, protocol=2)} or {@code x.__reduce__(k=1)}: the hooks take no keywords. */
     static PyException keywordError(Object self, String name) {
-        String type = self instanceof PyBuiltinType t ? t.name : typeName(self);
+        String type = self instanceof PyBuiltinType t ? t.name : self instanceof PyInstance i ? builtinBase(i.cls) : typeName(self);
         return new PyException("TypeError", owner(type, name) + "." + name + "() takes no keyword arguments");
     }
 
@@ -77,6 +142,7 @@ final class ObjectReduce {
         String owner = owner(builtin.name, name);
         if (name.equals("__getstate__")) {
             noArgs(owner, name, args);
+            if (!owner.equals("object")) requireInstance(owner, name, args[0]);
             return getstate(args[0], false);
         }
         if (name.equals("__reduce_ex__")) {
@@ -94,9 +160,11 @@ final class ObjectReduce {
         noArgs(owner, name, args);
         if (owner.equals("object")) return copyregReduceEx(args[0], 0);
         requireInstance(owner, name, args[0]);
-        if (owner.equals("OSError") || owner.equals("BaseException")) return exceptionReduce(args[0], owner.equals("OSError"));
+        // AttributeError and ImportError reduce as BaseException here (their extra state is not modelled)
+        if (exceptionIsSubclass(owner, "BaseException")) return exceptionReduce(args[0], owner.equals("OSError"));
         if (owner.equals("bytearray")) return bytearrayReduce(args[0], 2);
-        return setReduce(args[0]);
+        if (owner.equals("set") || owner.equals("frozenset")) return setReduce(args[0]);
+        return copyregReduceEx(args[0], 0);   // range, slice, enumerate, ...: their own reduce is not modelled yet
     }
 
     private static void noArgs(String owner, String name, Object[] args) {
