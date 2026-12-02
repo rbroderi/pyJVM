@@ -1742,3 +1742,31 @@ The last two are labelled "C1 ticket 11 incomplete: instance `__qualname__`". De
 **Review:** one round sent back (the docs relabelled the four shortfalls instead of naming them); fixed with the "U3 expectations vs result" section, checked by the lead.
 
 **Next:** the final C-full (Linux running, then Windows) and the C1 closing report.
+
+### 2026-12-02 C1 final C-full (d45f12d): passes with one open item
+
+Report: `work/c1/checkpoint_final.md`.
+
+**Linux:**
+- pytest: 244 passed, 3 skipped.
+- methodsize: 5718 methods, 0 over 8000.
+- Conformance 3.15 / 3.14 / 3.13: 450 / 436 / 426 passed.
+- Strict lane: ran fresh, 808 PASS.
+
+**Windows:**
+- pytest: 138 passed, 112 skipped.
+- methodsize: 5718 methods, 0 over 8000.
+- Conformance 3.15 / 3.14 / 3.13: 453 / 438 / 428 passed.
+
+All 27 new C1 cases pass on every lane on both systems. No `Windows*` file changed in C1.
+
+**Open:** `threading_imports` failed on 3.13 on both systems, with `KeyError('')` in one of 8 threads that import at once.
+- It is an older race: the committed `work/n0/logs/linux/conf313.log` has the same failure, as do N0 runs `7128aa1` and `f9f2de8`.
+- It passed 10 of 10 reruns alone, and at the baseline, C-C and C-E.
+- C1 may have made it more likely. It needs its own ticket (plan section 7).
+
+Apart from that case, the failing sets equal the baseline's.
+
+**C1 status:** tickets 1-20 (with 13b) merged on `c1`. Nothing is pushed. The local `main` was not updated after PR 43.
+
+**Next:** the owner decides on pushing `c1` and on the race ticket. Then the N5 remainder (iso2022), then N6 (sqlite3, ctypes, curses).

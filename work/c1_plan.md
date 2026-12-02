@@ -709,6 +709,10 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
           - A str-subclass name is stored as its str value.
           - On 3.13 the pickle text differs: pickle.py vs C `_pickle`.
           - `functools.wraps` with the default `updated` cannot update a class `__dict__`, which is a snapshot.
+      - **`threading_imports` race on 3.13 (final C-full).** In the final C-full, `threading_imports` failed on the 3.13 lane on both Linux and Windows. One of 8 threads importing `collections, heapq, bisect, functools, itertools, queue` at once got `KeyError('')`.
+        - The race predates C1: N0 logs, including the committed `work/n0/logs/linux/conf313.log`, show the same text.
+        - Rerun alone 10 times on Linux 3.13 at `d45f12d`, it passed every time.
+        - It passed at the baseline, C-C and C-E, so C1 may have made it more likely. The cause is not found; it needs its own ticket. Details: `work/c1/checkpoint_final.md`.
       - **Windows default-repr address (T11 review).** Windows CPython prints `0x0000023D9714F5E0` (upper case, 16 digits); pyjvm prints the short `id()` such as `0x2`. Cases compare with `hex(id(x))[2:].lower() in repr(x).lower()`.
   - C1-F7 (gates): any `compiler.py` change invalidates the stdlib cache, and a cold 3.15 cache fills at about 15 modules a minute (3.14 about 35), so the first new case on 3.15 in K-min can exceed `timeout 300`. Seen twice in T1; the reruns passed in seconds. Lead fix: `work/c1/kmin.sh` gives the first new case 900 s on each lane (others keep 300 s).
   - C1-F8 (gates, found at C-E): `work/n0/linux_gates.sh` keeps the strict lane's resumable units in `~/pyjvm-work/strict-units-<clone>`, named by clone, not by commit. A second strict run on the same clone therefore reports "32 of 32 units already done" and reuses the old results. At C-E it first reused C-C's results (4dab6ad). The lead moved the units and build folders aside (`*.cc-4dab6ad`) and the stale `strict.log` aside, then reran: 808 PASS. Every later checkpoint must do the same, or the script must include the commit in the folder name.
