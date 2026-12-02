@@ -1652,3 +1652,38 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - subclass dunders are bound to the payload (`L().append.__self__`);
 - `getattr(1,'__add__')`, `[].__len__()` and `None.__repr__` are missing;
 - generators cannot be reduced.
+
+### 2026-12-02 C1 ticket 16: user `__getattribute__` hooks (22f1a76)
+
+**What changed:**
+- A user `__getattribute__`, on a class or on a metaclass, now runs for every explicit attribute read and method call (`obj.x`, `obj.m(...)`, `getattr`, `hasattr`).
+  - The check reuses ticket 13's `HookSet`. A class without the hook pays a field read, the volatile `HOOK_EPOCH` and a compare.
+  - `__getattr__` follows an AttributeError from the hook. Other errors propagate, including through `hasattr`.
+- `object`/`type`/`T.__getattribute__` give the generic lookup without `__getattr__`; 3.13 checks the type of self.
+  - The builtin `T.__getattribute__` was needed because mock's `_Call` calls `tuple.__getattribute__`. Without it, the hook sent `unittest_mock_basic` into a RecursionError on every lane.
+- `getattr` is now a 92-byte wrapper over `getattrRaw`, the old body, now 7089 bytes.
+  - The PyInstance branch became `instanceGetattr(.., fallback)`, shared with `object.__getattribute__`.
+  - The hook check sits in `callMethod0..4` and `callMethodDynamic`, the compiler's explicit entry points.
+- Implicit special-method lookups bypass the hook, as in CPython: `len`, operators, `repr`, `round`, `format`, `dir`, `with`, `for`, `async for`, `await`, descriptors and instantiation.
+  - `async with` used to call the hook, because it was lowered to synthetic attribute calls.
+  - `compiler.py` now emits `__py_special_internal`, compiled to `callSpecial0`/`callSpecial3`.
+
+**Case:** `attr_hook_getattribute`. Before the fix: `AttributeError: 'D' object has no attribute 'magic'`.
+
+**Review:**
+- First review: fix first, for `async with` (and the copied branch).
+- Delta re-review: merge. It probed about 30 implicit operations, recursion and hook semantics against CPython 3.13/3.15.
+
+**Gates:**
+- K-min with the compiler pytests: core 170 PASS, 0 FAIL.
+- Full 3.15 suite: the failing set equals the baseline.
+- `async*` cases and the new cases pass on three lanes.
+- W-min: 17/17.
+- methodsize: 0 over 8000.
+
+**Open:** plan section 7 now lists the gaps found:
+- special lookups read the instance `__dict__`;
+- `async with` error texts and `tb=None`;
+- reduce/getstate, `dir()` and `isinstance` do not read through the hook;
+- `tuple.__dict__` lacks the methods;
+- `[0,1][x]` with `__index__` fails.

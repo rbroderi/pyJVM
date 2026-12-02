@@ -675,6 +675,19 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
         - **Owners on 3.14+.** `ValueError.__init__` should be owned by BaseException, and inherited slots on user instances report "method".
         - **Generators cannot be reduced.** `deepcopy(g.__next__)` raises `copy.Error`; CPython raises `TypeError: cannot pickle 'generator' object`.
         - **`"".maketrans.__self__`** is `''`; CPython gives None. Seen in the code, not run.
+      - **Gaps found in ticket 16 (`__getattribute__`).** All were present before T16 or are hook reads it does not make.
+        - **Special lookups read the instance `__dict__`.** `async with` and `with` call a `__aenter__`/`__enter__` stored on the instance; CPython looks on the type only. `callMethod` is the shared implicit path.
+        - **`async with` errors.**
+          - A non-coroutine `__aenter__` gives "object can't be used in 'await' expression"; CPython gives "'async with' received an object from __aenter__ that does not implement __await__: int".
+          - A missing `__aenter__`/`__aexit__` raises a bare AttributeError instead of CPython's TypeError, whose text differs between 3.13 and 3.15.
+          - `__aexit__` receives `tb=None`.
+        - **Reads that skip the hook.**
+          - `object.__reduce_ex__` reads `__reduce__` and `__getstate__` without the hook, which affects copy, deepcopy and pickle (ticket 10 code).
+          - `dir(x)` does not read `__class__` through the hook.
+          - `isinstance` ignores a `__class__` returned by the hook.
+        - **`tuple.__dict__`** lacks the methods: `'count' in tuple.__dict__` is False.
+        - **`[0, 1][x]` with `__index__`** raises "TypeError: integer operand required". This already failed at c2eeaa5.
+        - **The `__py_special_internal` name.** A module that defines it breaks `async with` in that module with a NameError, the same as the `__py_await_iter_internal` precedent.
       - **Windows default-repr address (T11 review).** Windows CPython prints `0x0000023D9714F5E0` (upper case, 16 digits); pyjvm prints the short `id()` such as `0x2`. Cases compare with `hex(id(x))[2:].lower() in repr(x).lower()`.
   - C1-F7 (gates): any `compiler.py` change invalidates the stdlib cache, and a cold 3.15 cache fills at about 15 modules a minute (3.14 about 35), so the first new case on 3.15 in K-min can exceed `timeout 300`. Seen twice in T1; the reruns passed in seconds. Lead fix: `work/c1/kmin.sh` gives the first new case 900 s on each lane (others keep 300 s).
   - C1-F8 (gates, found at C-E): `work/n0/linux_gates.sh` keeps the strict lane's resumable units in `~/pyjvm-work/strict-units-<clone>`, named by clone, not by commit. A second strict run on the same clone therefore reports "32 of 32 units already done" and reuses the old results. At C-E it first reused C-C's results (4dab6ad). The lead moved the units and build folders aside (`*.cc-4dab6ad`) and the stale `strict.log` aside, then reran: 808 PASS. Every later checkpoint must do the same, or the script must include the commit in the folder name.
