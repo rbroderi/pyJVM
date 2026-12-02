@@ -1549,3 +1549,34 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - Method sizes: nativeDirNames 1085, builtinHasMethod 920, codeAttr 659 and builtinTypeKeywordCall 399 bytes.
 
 **Open (plan section 7):** `dir()` of FunctionType, MethodType and builtin functions lacks CPython's dunders. Type-level member descriptors of CodeType are also missing.
+
+### 2026-12-02 C1 checkpoint C-E passed (c1 at 22c9653)
+
+**What ran:** a full gate run (C-full) on Linux and Windows after waves D-E (tickets 10, 11, 12, 13, 13b and 14). Every step took the exclusive run lock and ran under its own timeout; nothing hung. The cases were compared one by one, by name, with the C1 baseline.
+
+**First run:** the first Linux run, on b07e940, found one regression. `code_object_flags` failed on all three lanes.
+- Ticket 13's (correct) `__setattr__` hooks made mock's `spec_set=types.CodeType` reject `co_flags`, because `dir(CodeType)` listed no `co_*` names.
+- Ticket 13b fixed that gap, and the whole checkpoint was rerun on 22c9653.
+- The first run's strict lane had silently reused cached results (C1-F8). For the rerun the cache was moved aside, so the strict lane ran fresh.
+
+**Results on 22c9653:**
+- **Linux:**
+  - pytest: 243 passed, 3 skipped.
+  - methodsize: 5691 methods, 0 over 8000 bytes.
+  - Conformance: 446 / 432 / 423 passed on 3.15 / 3.14 / 3.13.
+  - Strict lane: 808 PASS.
+- **Windows:**
+  - pytest: 138 passed, 111 skipped.
+  - methodsize: 0 over 8000 bytes.
+  - Conformance: 449 / 434 / 425 passed, 0 failed.
+
+**Against the baseline:**
+- No case that passed at the baseline fails or is missing; `compare.py` reports `problems: 0` on all six lane runs.
+- The failing sets are exactly the baseline's.
+- All 23 new C1 cases pass on three lanes on both systems.
+- **Windows:** no baseline case changed result, and no `Windows*` file changed.
+
+**Report:** `work/c1/checkpoint_ce.md`.
+**Logs:** `E:\pyjvm-work\c1\ce\` (`linux2\`, `wlogs\`, and `linux\` for the first run).
+
+**Next:** wave F (T15, T16, T17).
