@@ -1,0 +1,7 @@
+These five files are CPython's C sources for the CJK codecs, unedited, taken with
+  git show HEAD:Modules/cjkcodecs/<file>
+from the CPython checkout at commit 5b28ebd (v3.15.0rc2-150). Files: _codecs_iso2022.c, multibytecodec.c,
+multibytecodec.h, cjkcodecs.h, emu_jisx0213_2000.h. Tags v3.13.18, v3.14.10 and v3.15.2 hold the per-lane versions.
+They are reference material for N5 (see work/n5_plan.md) and are not compiled or shipped.
+Copyright (c) Python Software Foundation (and Hye-Shik Chang for the CJK codecs); licensed under the PSF License
+Agreement (https://docs.python.org/3/license.html), the same licence as CPython.
