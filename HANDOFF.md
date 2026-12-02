@@ -1723,3 +1723,22 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - small display differences (builtins module, `__module__=None`, surrogates, `object.__setattr__`).
 
 **Next:** wave H, ticket 18 alone (CPython reruns, docs, final C-full).
+
+### 2026-12-02 C1 ticket 18: reruns and docs
+
+Reran N3's network modules on Linux 3.15 at d45f12d. Match counts rose in 12 of 16 rows, and the 138 tests that still differ are all labelled.
+
+Four U3 shortfalls:
+- `co_flags` 15 to 14 (`test_default_exc_handler_coro`; needs `Future.__del__` on GC);
+- `__bytes__` 7 to 6 (`test_unclosed_resource_warnings`; GC timing);
+- coroutine names 2 to 1 (`test_coroutine_like_object_debug_formatting`);
+- function repr 1 to 0 (`test_handle_repr`).
+
+The last two are labelled "C1 ticket 11 incomplete: instance `__qualname__`". Details: `work/c1/cpython_reruns.md`.
+
+`JVM_BACKEND.md` has a new "Core semantics (C1)" section and an updated Known gaps list (probe of 106 rows on 3.15).
+`STDLIB_STATUS.md` and the manifest were regenerated; only `urllib.parse` changed (to smoke).
+
+**Review:** one round sent back (the docs relabelled the four shortfalls instead of naming them); fixed with the "U3 expectations vs result" section, checked by the lead.
+
+**Next:** the final C-full (Linux running, then Windows) and the C1 closing report.
