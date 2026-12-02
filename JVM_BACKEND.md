@@ -800,6 +800,103 @@ handlers (a safe point) before returning. `select.select` on Windows runs in 50 
 POSIX `_socket` is the richer one (see "Sockets (N3)"); Windows still lacks datagrams and `getaddrinfo` until it moves onto
 `SocketCommon` (phase C).
 
+## Core semantics (C1)
+
+Phase C1 (branch `c1`, `work/c1_plan.md`) closed gaps in the runtime core that the N3 CPython test runs had shown to be
+symptoms of wider defects. Each item below names the ticket, the conformance case that pins it (`tests/conformance/<case>.py`,
+compared with the lane's own CPython on 3.13, 3.14 and 3.15 unless stated), and what is not covered. The full per-ticket
+record, with gates and review findings, is in `HANDOFF.md` ("C1 ticket N"); every limit listed here is also a "Known gaps"
+entry below or in plan section 7. Portable fixes change Windows behaviour too; the Windows gates compared the cases one by one
+with the C1 baseline (`work/c1/checkpoint_cc.md`, `checkpoint_ce.md`).
+
+**Attribute hooks (tickets 13, 16; cases `attr_hooks_setattr_delattr`, `attr_hook_getattribute`).**
+- A user `__setattr__`, `__delattr__` or `__getattribute__`, defined on an instance's class or on a metaclass, now runs for
+  explicit stores, deletes and reads (`obj.x`, `obj.m(...)`, `getattr`, `hasattr`). `object`, `type` and `T.__getattribute__`,
+  `object.__setattr__`, `type.__setattr__` and `super().__setattr__` (and the delete forms) give the generic operation without the
+  hook, so a hook can call them. `__getattr__` follows an `AttributeError` from the hook.
+- The hooks are read through an immutable per-class `PyClass.HookSet`, validated against a global `HOOK_EPOCH` that every
+  write of a hook name to any class bumps. A class without hooks pays a field read, a volatile read and a compare.
+- Implicit special lookups bypass `__getattribute__`, as in CPython (`len`, operators, `repr`, `format`, `dir`, `with`, `for`,
+  `async with`, `await`, descriptors, instantiation). The compiler emits `__py_special_internal` for `async with`, so a module
+  that defines that name breaks `async with` in that module.
+- `getattr` is a thin wrapper over `getattrRaw`, which keeps the method under the 8000-byte methodsize limit.
+- Limits: special lookups still read the instance `__dict__` (`with` finds an `__enter__` stored on the instance);
+  `object.__reduce_ex__`, `dir()` and `isinstance` do not read `__class__`, `__reduce__` or `__getstate__` through the hook;
+  `object.__setattr__` on a class whose metaclass has a hook is accepted; `__class__` assignment is unsupported.
+
+**Default reduce protocol (ticket 10; case `pickle_default_reduce`).** `ObjectReduce` implements `object.__reduce_ex__`,
+`__reduce__` and `__getstate__` as `typeobject.c` and `copyreg` do, protocols 0-5: `copyreg._reconstructor`,
+`__newobj__`/`__newobj_ex__`, `__getnewargs__(_ex__)` looked up on the type, `__dict__` and `__slots__` state and the
+"cannot pickle 'X' object" refusals. The static types for which copyreg stops at protocols 0 and 1, and the class that owns each
+hook for error texts (83 entries), are tables measured from CPython on all three lanes (`E:\pyjvm-work\c1\t10\`, not in the
+repository). `copy.copy`/`deepcopy` and `pickle` of plain instances therefore work. Builtin types and functions pickle
+(ticket 7, `pickle_builtin_types`; `type(int) is type`, `type_of_builtin_type`). Limits: builtin values have no reduce hooks
+(`(5).__reduce_ex__`, `ValueError(1).__reduce__`), so builtin exception instances cannot be pickled or copied; class-bound natives such
+as `int.from_bytes` reduce to a bare name and `NativeFunction` has no `__module__`; `range`, `slice` and `enumerate` reduce through
+`object`; `pyRepr` has no cycle guard, so a self-referencing list given to an exception or unpickled from a cyclic structure
+recurses.
+
+**Exception classes with several builtin bases (ticket 5; case `exception_multi_base_mro`).** Such classes get CPython's C3
+`__mro__`, `mro()` and `__bases__` (built once at class creation: `PyClass.fullMro`, `declBases`); `issubclass`, `isinstance`,
+`except`, `super()` and `str()` follow it, and instances get an OSError layout wherever OSError stands among the bases. For
+`E(ValueError, OSError)` the constructor follows each lane (3.13 and 3.14+ differ). Limits (plan section 7, C1-F8, C1-F9): on 3.13 a
+class like `S2(PO, ValueError, OSError)` whose earlier builtin hides a class `__init__` is not matched; an explicit `E(None, None)`
+with OSError as a later base prints `(None, None)`; `ValueError.__new__(KeyError)` is not rejected. A builtin type's slots are inherited through
+`classMiss`/`instanceMiss` and interned per (type, name) (ticket 8; `object_slots_inherited`, `exception_class_slots`, `class_dict_view`);
+non-dunder builtin methods on classes (`hasattr(MyEG, 'derive')`) are not found.
+
+**Code objects (tickets 6, 13b; cases `code_object_flags`, `code_type_dir`).** `co_flags`, `co_argcount`, `co_posonlyargcount`,
+`co_kwonlyargcount`, `co_varnames`, `co_nlocals`, `co_freevars` and `co_qualname` come from the function plus scope facts the
+compiler emits at definition time. `f.__code__` is cached, `gi_code`/`cr_code` follow the function's current code, every `co_*`
+attribute is read-only, and `types.coroutine` works. `dir(types.CodeType)` lists CPython's names per lane (`CodeTypeNames`). Limits:
+`code.replace` supports `co_flags=` and no argument at all (every other keyword raises `NotImplementedError`); `co_code`, `co_lines`, `co_positions`
+raise `NotImplementedError`; `co_freevars` leaves out a variable that only passes through an inner function; `del code.co_flags`
+raises `TypeError`; `types.CodeType.co_name` is not a member descriptor; `dir()` of `FunctionType`, `MethodType` and builtin functions lacks
+CPython's dunders; a genexpr's `co_qualname` is `<genexpr>`.
+
+**Buffer protocol (ticket 9; case `buffer_protocol_pep688`).** `BufferProtocol` implements PEP 688 acquire, release, copy and
+memoryview for `__buffer__`/`__release_buffer__` written in Python, including subclasses of `bytes`, `bytearray` and `array`, with each
+lane's error texts and the per-consumer flags measured from CPython (`work/c1/measure/t9_buffer_flags.py`). `memoryview(m)`, slices
+and `cast` share one managed record; the last release runs `__release_buffer__`. `bytes(obj)` calls `__bytes__` first (ticket 4,
+`bytes_dunder_bytes`) and `bytes`/`bytearray` + buffer objects concatenate (`bytes_concat_buffer`). Limits: writable targets of
+`readinto`, `recv_into` and `struct.pack_into` do not go through `__buffer__`; a view dropped without `release()` never calls
+`__release_buffer__` (no refcount timing); a class that defines only `__release_buffer__` is never called; `releaseSelf` does not check its
+source; `BytesIO.write` passes flags 0; `join` releases item by item; `codecs.decode` of a buffer and `class X(memoryview)` are not supported;
+fetching a bound method from a memoryview (`m.release`) fails.
+
+**POSIX paths, `os.uname`, `os.mkfifo` (tickets 2, 3, 20; cases `os_surrogate_paths`, `os_uname_mkfifo`; they print `nt` on
+Windows).** On POSIX, `mkdir`, `rmdir`, `unlink`, `remove`, `rename`, `replace`, `listdir`, `scandir` (`PosixOsPaths`, libc plus
+`getdents64`), and `chmod`, `access`, `link`, `symlink`, `readlink`, `utime` (libc `fchmodat`, `faccessat`, `linkat`, `symlink`, `readlink`,
+`utimensat`) take bytes and `str` paths with surrogateescape, keep `filename`/`filename2` in their original type, and raise
+CPython's errors; `os.uname` (libc `uname`, so `platform.uname()` and `sysconfig.get_platform()` take the real path) and `os.mkfifo` (`mkfifoat`) exist.
+Still on `java.nio`: `os.chdir` and `getcwdb` (lossy for non-UTF-8 names), and the Windows implementations of every function
+above. Limits: a `dir_fd` other than `None` raises `NotImplementedError` for all of these functions; `os.mknod` is absent; `os.supports_dir_fd`,
+`supports_follow_symlinks`, `supports_effective_ids` and `supports_fd` are empty; an int path given to `chmod` or `utime` keeps the old
+`TypeError`; the `filename` of an `OSError` raised for a bytes path by a function still on `java.nio` is a `str` (plan section 7). Windows gains
+`DirEntry.is_junction()` (not tested on a real junction).
+
+**Names, reprs, descriptors, types (tickets 11, 12, 15, 17, 19; cases `generator_names`, `default_reprs`, `descriptor_subclass_init`,
+`class_keywords_rejected`, `type_call_keywords`, `immutable_type_flag`, `method_wrapper_types`, `class_rename`).**
+- Generators, coroutines and async generators take their names from the function and accept `__name__`/`__qualname__`
+  assignment; default reprs (`DefaultRepr`) follow CPython for functions, generators, builtin functions and methods, `object()` and
+  instances (`<module.Qual object at 0x...>`; on Windows CPython's 16-digit upper-case address differs from pyJVM's short `id()`).
+- Subclasses of `staticmethod`, `classmethod` and `property` run `__new__`/`__init__`; class keywords that nothing consumes reach
+  `object.__init_subclass__` and raise; `type.__call__`, `super().__call__` and `type.__new__` take keywords.
+- `PyClass.immutable` makes `setattr`/`delattr` on `_socket.socket` and builtin types raise CPython's "cannot set 'N' attribute of immutable
+  type". Only `_socket.socket` and the builtin types carry it; other Java-defined classes (`deque`, `OrderedDict`, `array`, `_thread.lock`)
+  accept a rename.
+- Bound builtin methods have CPython's types (`method-wrapper`, `wrapper_descriptor`, `method_descriptor`,
+  `builtin_function_or_method`; `SlotNames` is generated by `tools/gen_slot_names.py`, which checks 3.13.18, 3.14.10 and 3.15.2), with
+  `__self__`, `__name__`, `__qualname__`, `__objclass__`, `__reduce__`; `isinstance(x, types.MethodWrapperType)` is still False.
+- `C.__name__` and `C.__qualname__` are writable. `PyClass.name` is the display name; the final `excKey` (the creation name) keys the
+  exception tables, copyreg, weakref and AST dispatch, so a rename never changes what `except` catches. A user class created under the
+  name `StopIteration`, `GeneratorExit` or `SystemExit` is still treated as the builtin by the exact-name checks.
+
+**Other C1 changes.** `yield` and `await` work inside AugAssign, Raise, Assert, Delete and `with` context expressions (ticket 1,
+`generator_suspend_statements`). A dict subclass's bound `__getitem__` runs
+`__missing__` (ticket 4, `dict_missing_bound_getitem`). `warnings.warn` stack levels skip native frames, on 3.13 only: on 3.14 and 3.15 `warnings.py`
+uses the pure-Python warn, which still sees `<native>` frames (ticket 14, `warnings_native_frame`).
+
 ## unittest and CPython's test modules
 
 `import unittest` works under pyJVM and a `TestCase` suite runs end to end: `unittest.main()`, `python -m unittest`,
@@ -832,13 +929,50 @@ runs it under CPython and under pyJVM (self-hosted build, `RunTest` main class) 
 differs plus `N tests match, M differ`. The corpus defaults to `$PYJVM_CPYTHON_LIB`.
 
 Current state (3.15 lane): across `test_bool`, `test_tuple`, `test_sort`, `test_copy` and `test_struct` 141 of 220 tests have the same status as under CPython. Starting a test module costs minutes the first
-time (stdlib modules are compiled at run time by the self-hosted compiler); later runs reuse `PYJVM_CACHE`.
+time (stdlib modules are compiled at run time by the self-hosted compiler); later runs reuse `PYJVM_CACHE`. (That count was measured before C1 and was not repeated.)
+
+Network-facing modules run behind a guard. `tools/pyjvm_regrtest.py` itself sets no `use_resources`, so every resource counts as enabled; the
+guard `work/c1/regrtest_guard.py` (a wrapper around it) sets regrtest's list without `network`, `urlfetch` and `cpu` before the test module is
+imported, deselects the tests that bind a wildcard address, and refuses `-u network`. `test_socketserver` calls `requires("network")` at import;
+for that module only, a call made from the module itself is let through (it binds `localhost` port 0). `test_above_fd_setsize` runs alone and
+last, with `cpu` on. The two `test_httpservers` `test_get` tests that hang on pyJVM (an unreferenced `HTTPResponse` is not closed) are
+deselected on the pyJVM lane only.
+
+The C1 rerun of the N3 network modules on Linux, 3.15 lane (`work/c1/cpython_reruns.md`: per-module before and after counts, and one
+labelled line for each test that still differs):
+
+| module | tests that match CPython, N3 | tests that match CPython, C1 |
+|---|---|---|
+| `test_asyncio.test_selector_events` | 127 of 131 | 131 of 131 |
+| `test_asyncio.test_sock_lowlevel` | 0 of 45 (import failed) | 45 of 45 |
+| `test_asyncio.test_server` | 3 of 13 | 13 of 13 |
+| `test_asyncio.test_streams` | 60 of 75 | 68 of 75 |
+| `test_asyncio.test_base_events` | 88 of 118 | 113 of 118 |
+| `test_asyncio.test_unix_events` | 82 of 90 | 84 of 90 |
+| `test_asyncio.test_sendfile` | 54 of 66 | 54 of 66 |
+| `test_asyncio.test_events` | 224 of 294 | 230 of 294 |
+| `test_socketserver` | 22 of 28 | 22 of 28 |
+| `test_httpservers` | 83 of 103 | 92 of 103 |
+| `test_httplib` | 120 of 150 | 125 of 150 |
+
+The "N3" column is derived from N3's pass/fail/error/skip counts (`work/n3/cpython_test_*.md`); a test that is skipped or deselected on both
+lanes counts as a match, and the 22 `test_events` tests deselected on both lanes are in the 294.
+
+The `test_socket` classes `GeneralModuleTests` (76 of 79 before, 77 now), `TestUnixDomain`, `ThreadedVSOCKSocketStreamTest` and `TestExceptions`
+now match except `test_dealloc_warn` and `test_weakref`, and `test_above_fd_setsize` matches (4 of 4). Match counts rose in 12 of the 16 rows
+of `work/c1/cpython_reruns.md` (the VSOCK class included). Across all the modules above, what still differs is: `ssl` (61 tests), `fork` (11),
+`sys.executable` (27), the `idna` codec (19), GC timing (no `ResourceWarning`, no refcount-driven close; 12), `gc.get_referrers` (1), the C `_asyncio`
+family and multiprocessing (5), and two tests that fail because an instance answers `__qualname__` with its class's qualname
+(`test_coroutine_like_object_debug_formatting`, `test_handle_repr`; inferred from code, see Known gaps). Four U3 expectations fell short
+(`co_flags` 15 to 14, `__bytes__` 7 to 6, coroutine names 2 to 1, function repr 1 to 0); `work/c1/cpython_reruns.md` names the tests. The `os` row of
+`STDLIB_STATUS.md` did not change after the regeneration: it still lacks the `CLONE_*` constants.
 
 ### Known gaps
 
 - `unittest.mock` imports and the basics work (`Mock`/`MagicMock`, `call` assertions, `side_effect`, `patch`, `patch.object`,
-  `patch.dict`, `Mock(spec=...)`; `tests/conformance/unittest_mock_basic.py`). Not working: `create_autospec`
-  (`delattr` of a magic method on the mock type) and configuring a magic method through `mm.__getitem__.return_value`.
+  `patch.dict`, `Mock(spec=...)`; `tests/conformance/unittest_mock_basic.py`). Since C1 `create_autospec` of a function and of a
+  code object, `mm.__getitem__.return_value` and a `__repr__` assigned on a mock work (probe at c1 d45f12d, 3.15, and the
+  cases `unittest_mock_basic`, `code_type_dir`). `isinstance(MagicMock(spec=Thing), Thing)` is still False (`isinstance` ignores `__class__`).
 - `_typing` is built from embedded Python source (`TypingSource.java`) and shares the runtime's own `Generic` (the
   implicit base of PEP 695 classes), so the pure-Python `typing` imports on the 3.13 and 3.15 lanes. On Linux no
   import-only shell is left: `_socket` is real since N3, and `fcntl`, `pwd`, `grp`, `resource` and `_posixsubprocess` since N1 and N2
@@ -851,3 +985,53 @@ time (stdlib modules are compiled at run time by the self-hosted compiler); late
   code objects) report those tests as errors or skips; the differing ones are listed by `run_cpython_test.py`.
 - `f_globals` of a live frame is the live module dict (`f.f_globals is globals()`). Traceback entries are separate frame
   objects, so `tb.tb_frame is sys._getframe()` is still False, and frames have no `f_builtins`.
+
+**Gaps found during C1** (full list with IDs C1-F1..F10 and the reviewers' details: `work/c1_plan.md` section 7). Items not marked (r) were
+measured at the end of C1 on the 3.15 lane against CPython 3.15 with a probe script (`E:\pyjvm-work\c1\t18\probe_gaps.py`,
+not in the repository; 106 rows; 89 differed and 17 matched, and the matching rows are not listed); (r) items are as the ticket reviews recorded them (plan section 7) and were not
+re-measured. The probe showed these earlier entries fixed: `delattr` hooks and mock's `_mock_set_magics`, metaclass `__setattr__`,
+`del d['nope']`, `VO.__new__`, `class D(MyInt, Enum)`, `functools.singledispatch(method)`, `bytes.maketrans`, `C.__name__` shown in
+`C.__dict__`, `(1).__ne__`/`b'x'.__add__`/`bytearray().__iadd__` as `hasattr` names; a `staticmethod` subclass keeps its type (`sm subclass type kept` matches).
+- **Builtin values and types.** `getattr(1, '__add__')`, `[].__len__()`, `None.__repr__()`, `(5).__reduce_ex__`, `[1].__reduce_ex__`,
+  `ValueError(1).__reduce__` raise `AttributeError`; `ValueError.__str__ is ValueError.__str__` and `Exception.__str__ is BaseException.__str__`
+  are False; `'count' in tuple.__dict__` and `'bit_length' in dir(int)` are False; `vars(dict)['fromkeys']` prints as a built-in method of a type object;
+  `list.__class_getitem__` is missing. `type.__bases__`, `type.mro` and the unbound `type` methods are missing, so
+  `issubclass(int, collections.abc.Hashable)` and `typing.get_origin(type[int]) is type` are False. Error texts for type operands
+  (`int.nope`, `len(int)`, `int + 1`, `-int`) and for `int += None` differ; an unhashable dict key gives the 3.13 text on every lane;
+  `sys.getsizeof` with a non-int `__sizeof__` has another text; `os.supports_dir_fd`, `supports_follow_symlinks`, `supports_effective_ids` are
+  empty and `os.mknod` is absent.
+- **Class objects.** An instance answers `__qualname__` with its class's qualname (CPython: `hasattr(C(), '__qualname__')` is False), so asyncio's
+  `_format_coroutine` and `_format_callback` print `CoroLike()` and `partialmethod()`; this fails `test_coroutine_like_object_debug_formatting` and
+  `test_handle_repr` (C1 ticket 11 incomplete; the cause is inferred from `PyRuntime.java`, where the class namespace keeps `__qualname__` and only
+  `classDictView` hides it, and was not run on pyJVM). A class `__dict__` and `vars(type(int))` are a plain `dict`, not a `mappingproxy`, and lack `__dict__`, `__weakref__`,
+  `__firstlineno__` and `__static_attributes__`; `pprint` of a nested `mappingproxy` recurses; a `__qualname__` set in a class body is ignored;
+  `repr(Color)` of an `enum.Enum` ignores the metaclass `__repr__` (the same for `str`, `hash`, `==` of a class (r)); `hasattr(MyEG, 'derive')` is False;
+  `'__init__' in OSError.__dict__` is False; `ValueError.__init__` prints with the wrong owner; `ValueError.__new__(KeyError)` is not rejected;
+  an ABC with abstract methods can be instantiated; a `property` subclass has no `setter`; a `classmethod` subclass has no `__get__`; native classes
+  (`deque`, `OrderedDict`, `array`, `_thread.lock`) accept `__name__` assignment; user classes named `StopIteration`, `GeneratorExit` or
+  `SystemExit` are treated as the builtins by exact-name checks (r); `__class__` assignment is unsupported; `object.__setattr__(cls, ...)`
+  with a hook on the metaclass is accepted; a `typing.NamedTuple` or `TypedDict` class body fails on 3.14 and 3.15 with
+  "function has no attribute '__builtins__'".
+- **Exceptions.** `copy` and `pickle` of a builtin exception instance fail; `str()` of a `SyntaxError` built with a location tuple, and of a
+  subclass of a Unicode error without its own `__str__`, gives the args tuple; a self-referencing list in `repr`, in an exception argument or in
+  `pickle` recurses (no `Py_ReprEnter` guard). C1-F1..F4 (assert-failure traceback, `del (a[await x], b)`, `__context__` inside generator handlers),
+  C1-F8 and C1-F9 (r).
+- **Compiler.** A free variable of a nested lambda or nested genexpr is not found or resolves to a global
+  (`lambda o: (lambda s: (s, o))(1)` with a module-level `o` returns the global; a `:=` target read by a nested lambda raises `NameError`).
+- **Functions, code and generators.** `co_freevars` omits pass-through variables; `del code.co_flags` and `del gen.__name__` raise `TypeError`;
+  `code.replace` accepts `co_flags` only; a genexpr's `co_qualname` is `<genexpr>`; `dir(types.FunctionType)` and `dir(types.MethodType)` lack
+  `__code__` and `__func__`; `types.CodeType.co_name` is not a member descriptor; `isinstance(bound_method, types.MethodType)`,
+  `isinstance(x, types.MethodWrapperType)` and `WrapperDescriptorType` are False; `math.sqrt.__module__` raises; `len.__reduce__ == len.__reduce__` is
+  False; `int.from_bytes.__reduce__()` is the bare name; builtin methods of a subclass instance are bound to the payload (`L().append.__self__` is a `list`);
+  argument-binding errors of Python functions name the Java method (`__py_nested_0___init__() missing required positional argument`); `compile()` of a
+  `yield from` inside a conditional comprehension crashes (r); `co_lines`/`co_positions` raise (r).
+- **Hooks and special lookups.** `with` and `async with` find `__enter__`/`__aenter__` on the instance `__dict__`; `[0, 1][x]` with only
+  `__index__` raises; reduce, `dir()` and `isinstance` do not read through a `__getattribute__` hook; `async with` error texts and `tb=None` (r).
+- **Buffers.** `memoryview` methods cannot be fetched as bound methods (`m.release`, `hasattr(m, 'hex')`); `memoryview.__doc__` is None;
+  `b'x' + memoryview(b'abcd')[::2]` concatenates (CPython refuses a non-contiguous view); `bytes.hex(sep)` is unsupported; `b''.join([array])` raises;
+  `class X(memoryview)` has another error text; `bytearray().__iadd__` is not callable; `SubBytes in bytes` and `float(b'1.5')` raise; plus the
+  T9 list (r): `__release_buffer__` timing, `join`, `codecs.decode`, `bytearray +=` on its own buffer.
+- **Warnings.** On 3.14 and 3.15 `warnings.warn` is the pure-Python one, which sees `<native>` frames; the Java warn ignores `source` and
+  `skip_file_prefixes` (r, ticket 14).
+- **Not changed by C1 (plan section 7).** `os.chdir` and `getcwdb` go through `java.nio`; a `dir_fd` other than `None` is unsupported for the
+  C1 path functions; `idna` codec, `gc.get_referrers`, late-close and `ResourceWarning` timing (GC) remain, as does the `sys.executable` limit.

@@ -24,8 +24,8 @@ The manifest below was measured on a POSIX host (Linux, Ubuntu 24.04 in WSL, gli
 
 | Status | 3.13 | 3.15 |
 |---|---|---|
-| smoke | 433 | 448 |
-| imports | 30 | 34 |
+| smoke | 434 | 449 |
+| imports | 29 | 33 |
 | compiles | 85 | 127 |
 | unsupported | 0 | 0 |
 | **total** | **548** | **609** |
@@ -36,7 +36,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 
 | Modules | Blocker | Examples |
 |---|---|---|
-| 30 | smoke-mismatch | `_colorize`, `_pyrepl._threading_handler`, `_pyrepl.commands`, `_pyrepl.console`, `_pyrepl.pager`, ... |
+| 29 | smoke-mismatch | `_colorize`, `_pyrepl._threading_handler`, `_pyrepl.commands`, `_pyrepl.console`, `_pyrepl.pager`, ... |
 | 14 | missing-native: _ctypes | `_pyrepl._minimal_curses`, `_pyrepl.curses`, `_pyrepl.unix_console`, `_pyrepl.unix_eventqueue`, `ctypes`, ... |
 | 14 | missing-native: _tkinter | `tkinter`, `tkinter.__main__`, `tkinter.colorchooser`, `tkinter.commondialog`, `tkinter.constants`, ... |
 | 9 | missing-native: unicodedata | `_pyrepl.completing_reader`, `_pyrepl.historical_reader`, `_pyrepl.input`, `_pyrepl.reader`, `_pyrepl.readline`, ... |
@@ -67,7 +67,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 
 | Modules | Blocker | Examples |
 |---|---|---|
-| 34 | smoke-mismatch | `_ast_unparse`, `_pyrepl._module_completer`, `_pyrepl._threading_handler`, `_pyrepl.fancycompleter`, `_pyrepl.pager`, ... |
+| 33 | smoke-mismatch | `_ast_unparse`, `_pyrepl._module_completer`, `_pyrepl._threading_handler`, `_pyrepl.fancycompleter`, `_pyrepl.pager`, ... |
 | 18 | missing-native: unicodedata | `_pyrepl.base_eventqueue`, `_pyrepl.commands`, `_pyrepl.completing_reader`, `_pyrepl.console`, `_pyrepl.content`, ... |
 | 14 | missing-native: _tkinter | `tkinter`, `tkinter.__main__`, `tkinter.colorchooser`, `tkinter.commondialog`, `tkinter.constants`, ... |
 | 12 | missing-native: _ctypes | `_pyrepl.windows_console`, `ctypes`, `ctypes._aix`, `ctypes._endian`, `ctypes._layout`, ... |
@@ -96,7 +96,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 
 ## Modules that are not at `smoke`
 
-<details><summary>Lane 3.13: 115 modules</summary>
+<details><summary>Lane 3.13: 114 modules</summary>
 
 | Module | Status | Reason |
 |---|---|---|
@@ -207,7 +207,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `turtle` | compiles | missing-native: _tkinter |
 | `types` | imports | smoke-mismatch: check differs: jvm "(namespace(a=1), 'function', 'dict')" vs reference "(namespace(a=1), 'function', 'mappingproxy')" |
 | `unittest.__main__` | compiles | runtime-error: SystemExit: 5 |
-| `urllib.parse` | imports | smoke-mismatch: check differs: jvm '!KeyError: 97' vs reference "(ParseResult(scheme='http', netloc='u:p@h:80', path='/a/b', params=''," |
 | `urllib.request` | imports | smoke-mismatch: names differ: missing HTTPSHandler; extra none |
 | `venv.__main__` | compiles | runtime-error: SystemExit: 2 |
 | `xml.dom.expatbuilder` | compiles | missing-native: pyexpat |
@@ -218,7 +217,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 
 </details>
 
-<details><summary>Lane 3.15: 161 modules</summary>
+<details><summary>Lane 3.15: 160 modules</summary>
 
 | Module | Status | Reason |
 |---|---|---|
@@ -375,7 +374,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `turtle` | compiles | missing-native: _tkinter |
 | `types` | imports | smoke-mismatch: names differ: missing CapsuleType,LazyImportType; extra none; check differs: jvm "(namespace(a=1), 'function', 'dict')" vs reference "(namespace(a=1), 'function', 'mappingproxy')" |
 | `unittest.__main__` | compiles | runtime-error: SystemExit: 5 |
-| `urllib.parse` | imports | smoke-mismatch: check differs: jvm '!KeyError: 97' vs reference "(ParseResult(scheme='http', netloc='u:p@h:80', path='/a/b', params=''," |
 | `urllib.request` | imports | smoke-mismatch: names differ: missing HTTPSHandler; extra none |
 | `venv.__main__` | compiles | runtime-error: SystemExit: 2 |
 | `xml.dom.expatbuilder` | compiles | missing-native: pyexpat |

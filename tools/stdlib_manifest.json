@@ -564,7 +564,7 @@
     "unittest.util": {"3.13": "smoke", "3.15": "smoke"},
     "urllib": {"3.13": "smoke", "3.15": "smoke"},
     "urllib.error": {"3.13": "smoke", "3.15": "smoke"},
-    "urllib.parse": {"3.13": ["imports", "smoke-mismatch: check differs: jvm '!KeyError: 97' vs reference \"(ParseResult(scheme='http', netloc='u:p@h:80', path='/a/b', params='',\""], "3.15": ["imports", "smoke-mismatch: check differs: jvm '!KeyError: 97' vs reference \"(ParseResult(scheme='http', netloc='u:p@h:80', path='/a/b', params='',\""]},
+    "urllib.parse": {"3.13": "smoke", "3.15": "smoke"},
     "urllib.request": {"3.13": ["imports", "smoke-mismatch: names differ: missing HTTPSHandler; extra none"], "3.15": ["imports", "smoke-mismatch: names differ: missing HTTPSHandler; extra none"]},
     "urllib.response": {"3.13": "smoke", "3.15": "smoke"},
     "urllib.robotparser": {"3.13": "smoke", "3.15": "smoke"},
