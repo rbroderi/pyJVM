@@ -1406,3 +1406,37 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - The five T11 and T12 cases pass on three lanes.
 
 **Open:** the T11 gaps in plan section 7: subclass method repr, `co_qualname` of a genexpr, `del gen.__name__`, the `ag_code` qualname, and comprehension frames.
+
+### 2026-12-02 C1 ticket 13: user `__setattr__` and `__delattr__` hooks (c1 407e14f)
+
+**What changed**
+- **User hooks now run.** A user `__setattr__` or `__delattr__`, on an instance's class or on a metaclass, runs for every store and delete.
+  - The hooks are read through an immutable `PyClass.HookSet`. It is checked against a global `HOOK_EPOCH`, so an ordinary store adds a field read, a volatile read and a compare.
+  - Every write of a hook name to any class bumps the epoch, so the cache is rebuilt after it.
+- **`object.__setattr__`, `type.__setattr__` and `super().__setattr__`** (and their delete forms) store directly through `setattrRaw` and the new `delattrRaw`, so a hook can call them without recursing.
+- **pyRepr calls a callable `__repr__` that is not a function**, before DefaultRepr (`mock`'s `m.__repr__ = Mock(...)`). `__repr__ = None` raises `TypeError: 'NoneType' object is not callable`.
+  - Texts for a non-string result: on 3.13 and 3.14, `__repr__ returned non-string (type X)`; on 3.15, `Q.__repr__() must return a str, not X`.
+
+**Cases:** `attr_hooks_setattr_delattr` is new, and `unittest_mock_basic` is extended.
+
+**Method sizes in bytes:**
+- setattr: 96 → 92
+- delattr: 937 → 88; `delattrRaw` (859) is new
+- pyRepr: 284 → 345
+- getattr: 7398, unchanged
+
+**Review:** one review, verdict "merge as is". Two follow-ups were done:
+- the `__repr__ = None` row;
+- a comment in callAttrHook on Java-only methods.
+
+**Gates at c036f4f, before the plan-only rebase:**
+- K-min: core 170 PASS and lmin 26 PASS, with no method over 8000 bytes.
+- W-min: 18/18 cases, and pytest passes 7/7.
+- unittest_mock_basic plus 9 threading cases: 30/30 on three lanes.
+
+**Open:** the gaps listed in plan section 7 from the T13 review:
+- `object.__setattr__` on a class whose metaclass has a hook;
+- `__class__` assignment;
+- setattr on struct_time and stat_result;
+- some texts;
+- isinstance ignoring `__class__`.
