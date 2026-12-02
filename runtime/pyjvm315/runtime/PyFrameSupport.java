@@ -327,6 +327,10 @@ final class PyFrameSupport {
             if (own != null) return own;
         }
         if (name.equals("replace")) return codeReplace(code);
+        if (CodeTypeNames.isMember(name)) {   // names dir(code) lists (C1 ticket 13b): methods answer a bound callable, bytecode data the documented error
+            if (CodeTypeNames.isMethod(name)) return new NativeFunction(name, (args, kwargs) -> codeNamedMethod(code, name, args));
+            if (CodeTypeNames.isBytecodeData(name)) throw noBytecode();
+        }
         return switch (name) {
             case "co_name", "co_qualname" -> code.coName;
             case "co_filename" -> code.coFilename;
@@ -336,6 +340,12 @@ final class PyFrameSupport {
             case "co_code" -> throw noBytecode();
             default -> throw new PyException("AttributeError", "code has no attribute '" + name + "'");
         };
+    }
+
+    /** code.co_lines(), co_positions(), co_branches() read as attributes and then called: co_positions of a traceback code works, the rest need bytecode. */
+    private static Object codeNamedMethod(PyCode code, String name, java.util.List<Object> args) {
+        if (name.equals("co_positions") && args.isEmpty() && code.shown != null) return TracebackFormat.codePositions(code.shown);
+        throw noBytecode();
     }
 
     /** The one documented error for everything that needs CPython bytecode: dis of functions and code objects. */

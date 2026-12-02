@@ -1193,6 +1193,7 @@ public final class PyRuntime {
             case "int", "bool", "float" -> names.add("__round__");
             case "complex" -> names.addAll(List.of("real","imag","conjugate"));
             case "object" -> names.addAll(List.of("__new__","__init__","__init_subclass__","__setattr__","__delattr__"));
+            case "code" -> CodeTypeNames.addDir(names);   // C1 ticket 13b
             case "bytes" -> names.add("__buffer__");   // PEP 688 (C1 ticket 9): collections.abc.Buffer reads type.__dict__
             case "bytearray", "memoryview" -> names.addAll(List.of("__buffer__","__release_buffer__"));
         }
@@ -3788,6 +3789,7 @@ public final class PyRuntime {
         if(type.equals("set") || type.equals("frozenset"))return setMethodKnown(name,type.equals("frozenset"));
         if(name.equals("__round__") && (type.equals("int") || type.equals("bool") || type.equals("float")))return true;
         if(name.equals("__init__") && type.equals("code"))return true;
+        if(type.equals("code") && CodeTypeNames.isMember(name))return true;   // C1 ticket 13b: the co_* names, replace, co_lines, ... of types.CodeType
         if(name.equals("__get__") && type.equals("function"))return true;
         if((name.equals("__init__") || name.equals("__new__")) && exceptionIsSubclass(type,"BaseException"))return true;
         // the exception types that define their own __str__/__repr__ (CPython: BaseException, KeyError, OSError); HE.__str__ is BaseException.__str__
