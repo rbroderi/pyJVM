@@ -1770,3 +1770,35 @@ Apart from that case, the failing sets equal the baseline's.
 **C1 status:** tickets 1-20 (with 13b) merged on `c1`. Nothing is pushed. The local `main` was not updated after PR 43.
 
 **Next:** the owner decides on pushing `c1` and on the race ticket. Then the N5 remainder (iso2022), then N6 (sqlite3, ctypes, curses).
+
+### 2026-12-02 c1 pushed; N5 started (plan, tickets 0 and 1)
+
+- Owner: "Push c1 and then do n5". `c1` is pushed to origin at `20abda7`, as a new branch. No PR was opened and `main` was not updated.
+- N5 branch `n5` was cut from `c1`. The plan is `work/n5_plan.md` (Fable; tickets 0-8; waves A-E).
+- The owner questions (plan section 8) are answered with the planner's assumptions and queued for the owner:
+  - Q1: shipped-codec fixes are in scope.
+  - Q2: one generated `iso2022.bin`.
+  - Q3: sweep pytest split.
+  - Q4: CPython tests on 3.15 only.
+- Slots: worktrees `E:\pyjvm-work\wt-n5-A/B` and WSL clones `~/pyjvm-n5-A/B`. Scripts: `E:\pyjvm-work\n5\mkslots.sh` and `refresh_one.sh`.
+
+**Ticket 0** (evidence and baseline, no runtime change):
+- Added `work/n5/measure/`: probes, outputs, and CPython's cjkcodecs C sources from `5b28ebd`, with a PSF README.
+- Added `work/n5/baseline.md` and `work/n5/baseline/`.
+- Today all 7 iso2022 names raise `LookupError` at every step: 28 of 28 rows, on both OSes and all three lanes.
+- CPython tests on Linux 3.15, through the guard, pyJVM match counts:
+  - iso2022: 1 of 95.
+  - multibytecodec: 23 of 36.
+  - jp 126/133, cn 72/76, kr 54/57, hk 18/19, tw 18/19.
+  - codecs: 212 of 288.
+- `codecs_cjk_basic` passes from the slot trees on 3 lanes on both OSes.
+- Lead check only; no Opus review, since there is no code.
+
+**Ticket 1** (spike, scratch only; report `work/n5/spike.md`):
+- Linux equals Windows on CPython.
+- A second 3.13-only lane difference: `big5hkscs` truncates the pair follower like the four JIS X 0213 codecs. Lead decision: it is added to ticket 5.
+- pyJVM differs from CPython on 19 of 94 existing-codec rows on 3.14 and 3.15, and on 39 on 3.13. This confirms F2-F6, with F4 on the decoder only.
+- The CPython half of the sweep takes about 7 s per codec domain.
+- Findings are in plan section 7. They include the corrected `test_multibytecodec` target (34 ok, 2 skipped) and the `del e.errors` gap, which is added to ticket 6.
+
+**Next:** ticket 2 (generator and `iso2022.bin`) in slot A, then ticket 3 (engine, opus).
