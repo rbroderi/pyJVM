@@ -656,6 +656,14 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
           - builtin functions: `__self__`, `__text_signature__`.
           - With T13's working hooks, `mock.NonCallableMock(spec_set=FunctionType)` rejects assignments to these names. The function and bound-method paths of `defaultDir` don't go through `nativeDirNames`.
         - **Type-level reads on `types.CodeType`.** `types.CodeType.co_name` is a member_descriptor in CPython; pyjvm has no member descriptors for the code type.
+      - **Gaps found in ticket 15 (immutable type flag).** Each one is outside T15's lines and was present before.
+        - **`dir(int)` lacks `bit_length`** and other int methods.
+        - **Deleting a missing class attribute** says "attribute not found". CPython says `type object 'I' has no attribute 'foo'`.
+        - **`super(type, obj)` error text** differs from CPython's.
+        - **`object.__setattr__(int, ...)`.** CPython says "can't apply this __setattr__ to type object". pyjvm gives the immutable text; before T15 it gave "unsupported object".
+        - **A non-str attribute name.** `setattr(int, 1, 1)` and str-subclass names leak a Java `ClassCastException` message. `delattr(int, 1)` gives the immutable text, where CPython says "attribute name must be string, not 'int'".
+        - **The name is not formatted with repr.** CPython formats the name in the immutable text with `%R`; T15 uses `'name'`. So `type.__delattr__(int, 1)` prints `'1'` where CPython prints `1`.
+        - **Not flagged yet:** `_hashlib`/`Hash3` types and `PosixStructSeq` (both sealed) are candidates for the flag.
       - **Windows default-repr address (T11 review).** Windows CPython prints `0x0000023D9714F5E0` (upper case, 16 digits); pyjvm prints the short `id()` such as `0x2`. Cases compare with `hex(id(x))[2:].lower() in repr(x).lower()`.
   - C1-F7 (gates): any `compiler.py` change invalidates the stdlib cache, and a cold 3.15 cache fills at about 15 modules a minute (3.14 about 35), so the first new case on 3.15 in K-min can exceed `timeout 300`. Seen twice in T1; the reruns passed in seconds. Lead fix: `work/c1/kmin.sh` gives the first new case 900 s on each lane (others keep 300 s).
   - C1-F8 (gates, found at C-E): `work/n0/linux_gates.sh` keeps the strict lane's resumable units in `~/pyjvm-work/strict-units-<clone>`, named by clone, not by commit. A second strict run on the same clone therefore reports "32 of 32 units already done" and reuses the old results. At C-E it first reused C-C's results (4dab6ad). The lead moved the units and build folders aside (`*.cc-4dab6ad`) and the stale `strict.log` aside, then reran: 808 PASS. Every later checkpoint must do the same, or the script must include the commit in the folder name.

@@ -1580,3 +1580,35 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 **Logs:** `E:\pyjvm-work\c1\ce\` (`linux2\`, `wlogs\`, and `linux\` for the first run).
 
 **Next:** wave F (T15, T16, T17).
+
+### 2026-12-02 C1 ticket 15: the immutable type flag (072e77d)
+
+**What changed:**
+- `PyClass.immutable` is a new flag, not inherited. `NativeTypes.immutable(cls)` sets it as the last step of building a type.
+- It is applied to `_socket.socket` in `PosixSocketModule`. `socket.socket` and Python subclasses stay mutable.
+- For a `sealed` or `immutable` class, `setattrRaw` and `delattr` raise CPython's `TypeError: cannot set 'N' attribute of immutable type 'M'` (`'_socket.socket'` for the socket type).
+- A builtin type (`PyBuiltinType`) raises the same text with its bare name, instead of "attribute assignment on unsupported object".
+- Delete uses the same "cannot set" text, as measured on 3.13-3.15.
+- Ticket 13's metaclass hook still runs first.
+
+**Tests:**
+- New case `immutable_type_flag`. Its socket part prints `nt` on Windows.
+- New pytest `test_socket_type_immutable`.
+- Before the fix, the case failed on 3.15 with "attribute assignment on unsupported object: type".
+
+**Review:** one fresh review found nothing blocking. The reviewer measured CPython independently and confirmed the gates.
+
+**Gates:**
+- K-min: core set 170 PASS, 0 FAIL; methodsize 0 over.
+- S-min: only the baseline `socket_posix_names` failure.
+- Socket pytests: 98 passed.
+- W-min: 15/15.
+- No `Windows*` file changed.
+
+**Open:** plan section 7 now lists the gaps found:
+- `dir(int)` lacks `bit_length`;
+- the missing-attribute delete text on a class;
+- `object.__setattr__(int, ...)` text;
+- non-str names leak a ClassCastException;
+- the name is not formatted with repr;
+- more native types could take the flag.
