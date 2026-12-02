@@ -599,6 +599,17 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
         - **`functools.singledispatchmethod` fails** with `'type' object has no attribute '__bases__'`. See the `type` object gaps above.
         - **Instantiating an ABC with abstract methods is not blocked.**
         - **NamedTuple and TypedDict class bodies fail on 3.14/3.15** with `function has no attribute '__builtins__'` (C1-F10).
+      - **Gaps found in the T10 review.** Each one is the same at base 63c622b.
+        - **Builtin values have no reduce hooks:** `ValueError(1)`, `[1]`, `object()`, generators and modules.
+        - **Builtin exception instances cannot be pickled or copied.** This breaks pickling a user `ExceptionGroup` subclass.
+        - **`float(b'1.5')` is unsupported.** Float and complex subclasses fail at protocol 0 on load.
+        - **`vars()` exposes the internals of the pure-Python OrderedDict and defaultdict.**
+        - **Deque and partial subclasses lose their `__dict__` on copy.**
+        - **An exception's `vars()` shows `args`.**
+        - **Pickle refusal texts differ for lambda, module and generator.** pyjvm raises `PicklingError`; CPython raises `TypeError: cannot pickle ...`.
+        - **Every PyClass reports `Py_TPFLAGS_HEAPTYPE` in `__flags__`.** T10 works around this for runtime-native objects at protocol < 2.
+        - **`dir(object)`, `object.__dict__` and `hasattr(int, '__getstate__')` differ from CPython**, the same way on all three lanes.
+      - **Windows default-repr address (T11 review).** Windows CPython prints `0x0000023D9714F5E0` (upper case, 16 digits); pyjvm prints the short `id()` such as `0x2`. Cases compare with `hex(id(x))[2:].lower() in repr(x).lower()`.
   - C1-F7 (gates): any `compiler.py` change invalidates the stdlib cache, and a cold 3.15 cache fills at about 15 modules a minute (3.14 about 35), so the first new case on 3.15 in K-min can exceed `timeout 300`. Seen twice in T1; the reruns passed in seconds. Lead fix: `work/c1/kmin.sh` gives the first new case 900 s on each lane (others keep 300 s).
 - Out of scope by instruction: GC/refcount close timing, performance (asyncio echo 22-28x), `tools/pyjvm_regrtest.py`'s network default (ticket 18 works around it with the guard).
 
