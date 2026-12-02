@@ -279,6 +279,14 @@ Ticket 0 (`work/n5/baseline.md`, `work/n5/baseline/cpython_tests_t0.tsv`):
 - **Added to ticket 6:** `test_incrementalencoder_del_segfault` fails for 16 shipped test classes: `del e.errors` on an incremental encoder must raise `AttributeError` (CPython's `errors` is a getset without delete). Every iso2022 test class has the same test.
 - The iso2022 test file has no classes for `iso2022_jp_1` and `iso2022_jp_ext`; the sweep and the cases are their only checks.
 
+Ticket 2 (review: merge):
+- Each designation record has a fifth field, `pair_only`. `$(Q` and `$(O` appear twice in jp_2004 and jp_3; single-map indexes point at the non-pair-only entry, pair-map indexes at the pair-only one (index 0). Ticket 3 reads records as (mark, plane, width, grid, pair_only).
+- The G2 ISO 8859 designations (`.A`, `.F`) reference the empty grid; the two formulas stay code (ticket 4).
+- A width-1 grid is 96 cells from 0x20 (CPython sends 0x20-0x7F through the charset; Katakana 0x20, 0x60, 0x7E and 0x7F are illegal). A width-2 grid is 94 x 94 from 0x21.
+- CPython quirk, kept in the table: jp_3 encodes U+9B1D as plane 2 `7d3b`, which decodes to U+9B1C.
+- **For ticket 5:** on 3.13, a body followed by a follower that truncates to 0 (U+10000) encodes as the body alone through the pairs-only designation (C `find_pairencmap(body, 0)`). `iso2022.bin` has no `(body, 0)` entries, so the engine derives the body's code from the pair-only grid's inverse (か is `242b` there; the single map gives `$B`).
+- Nit, not fixed: the generator's OUTDIR guard and its config checks are `assert`s, so `python -O` skips them; it is always run without `-O`.
+
 ## 8. Questions for the owner
 - Q1. Tickets 3, 5 and 6 change behaviour of the 17 shipped codecs where they differ from CPython today (F2-F6). Assumed **yes**, in scope; say so if they should be left for a separate phase (the iso2022 codecs would then be exact only on paths that do not cross those rules).
 - Q2. Tables: one new generated `iso2022.bin` (about 150-250 KB) instead of deriving the charsets from the existing `.bin` files at load time (no new data, but rules that only the sweep can check). Assumed **generated**.

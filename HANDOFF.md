@@ -1802,3 +1802,30 @@ Apart from that case, the failing sets equal the baseline's.
 - Findings are in plan section 7. They include the corrected `test_multibytecodec` target (34 ok, 2 skipped) and the `del e.errors` gap, which is added to ticket 6.
 
 **Next:** ticket 2 (generator and `iso2022.bin`) in slot A, then ticket 3 (engine, opus).
+
+### 2026-12-02 N5 ticket 2: iso2022 table generator
+
+**What changed:**
+- `tools/cjk_gen.py --iso2022 OUTDIR` probes CPython's iso2022 codecs. It checks the typed plan 3.2 configuration against them with assertions, and refuses to write into the shipped `cjk` dir.
+- `cjk_tables.parse_iso2022` reads the new table.
+- New `cjk/iso2022.bin`, 270018 bytes, contains:
+  - 10 grids;
+  - 25 pairs;
+  - encode maps: jp 6881, jp_1 12947, jp_2 18600, jp_2004 11207, jp_3 11197, jp_ext 13010, kr 8226.
+- Designation records carry a fifth field, `pair_only`.
+- No existing `.bin` changed.
+
+**Checks:**
+- The decompressed stream is identical on Windows and WSL on 3.13, 3.14 and 3.15 (SHA-256 063347bd...521b).
+- The generator's existing mode is unchanged (euc_jp, gb2312 and euc_kr regenerate equal).
+
+**Review:** fresh Opus, verdict merge. The reviewer:
+- regenerated on 3.13 and 3.15;
+- spot-checked 11,467 cells and entries against CPython, with 0 mismatches;
+- broke four more configurations and saw each assert fire;
+- confirmed the jp_3 U+9B1D quirk (it encodes to plane 2 `7d3b`, which decodes to U+9B1C);
+- confirmed the width-1 domain from 0x20.
+
+**Open:**
+- Ticket 5 must derive a pair body's code from the pair-only grid for the 3.13 `(body, 0)` case (plan section 7).
+- Nit: the generator's guard uses `assert`.
