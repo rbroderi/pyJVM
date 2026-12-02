@@ -151,6 +151,8 @@ class DictSub(dict):
 print(R(int.from_bytes), R(IntSub.from_bytes), R(DictSub.fromkeys))
 print(R(object.__new__), R(int.__new__), R(dict.__new__), R(C.__new__), R(IntSub.__new__))
 print(R(object.__subclasshook__), R(C.__subclasshook__), R(object.__init_subclass__), R(C.__init_subclass__))
+print(C.__init_subclass__.__self__ is C, C.__init_subclass__ == C.__init_subclass__, C.__init_subclass__ == IntSub.__init_subclass__)
+print(hex(id(C))[2:].lower() in repr(C.__init_subclass__).lower())
 print(R(IntSub.from_bytes(b'\x01', 'big')), R(DictSub.fromkeys('ab')))
 
 print('plain objects')
