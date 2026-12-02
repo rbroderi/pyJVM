@@ -628,6 +628,15 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
           - An async genexpr shows an extra `<asynccomp>` frame at line 1.
           - `compile()` of `(… if (yield from []))` crashes with "max() iterable argument is empty".
           - `co_lines`/`co_positions` raise NotImplementedError.
+      - **Gaps found in the T13 review.** Each one is the same at base d3e8d3e.
+        - **`object.__setattr__(K, 'b', 2)` is accepted when K's metaclass has a hook.** CPython raises `can't apply this __setattr__ to M object`.
+        - **`__class__` assignment is unsupported** (`PyInstance.cls` is final).
+        - **struct_time and stat_result accept setattr.**
+        - **Texts that differ from CPython:**
+          - the SimpleNamespace-subclass repr;
+          - the namedtuple setattr text;
+          - deleting a missing class attribute or an unset slot ("attribute not found").
+        - **`isinstance` ignores `__class__`.** So `isinstance(MagicMock(spec=Thing), Thing)` is False.
       - **Windows default-repr address (T11 review).** Windows CPython prints `0x0000023D9714F5E0` (upper case, 16 digits); pyjvm prints the short `id()` such as `0x2`. Cases compare with `hex(id(x))[2:].lower() in repr(x).lower()`.
   - C1-F7 (gates): any `compiler.py` change invalidates the stdlib cache, and a cold 3.15 cache fills at about 15 modules a minute (3.14 about 35), so the first new case on 3.15 in K-min can exceed `timeout 300`. Seen twice in T1; the reruns passed in seconds. Lead fix: `work/c1/kmin.sh` gives the first new case 900 s on each lane (others keep 300 s).
 - Out of scope by instruction: GC/refcount close timing, performance (asyncio echo 22-28x), `tools/pyjvm_regrtest.py`'s network default (ticket 18 works around it with the guard).
