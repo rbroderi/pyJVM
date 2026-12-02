@@ -3789,7 +3789,7 @@ public final class PyRuntime {
         if(type.equals("set") || type.equals("frozenset"))return setMethodKnown(name,type.equals("frozenset"));
         if(name.equals("__round__") && (type.equals("int") || type.equals("bool") || type.equals("float")))return true;
         if(name.equals("__init__") && type.equals("code"))return true;
-        if(type.equals("code") && CodeTypeNames.isMember(name))return true;   // C1 ticket 13b: the co_* names, replace, co_lines, ... of types.CodeType
+        if(type.equals("code") && (name.equals("replace") || name.equals("__replace__")))return true;   // C1 ticket 13b: copy.replace(code, ...) reads type(code).__replace__
         if(name.equals("__get__") && type.equals("function"))return true;
         if((name.equals("__init__") || name.equals("__new__")) && exceptionIsSubclass(type,"BaseException"))return true;
         // the exception types that define their own __str__/__repr__ (CPython: BaseException, KeyError, OSError); HE.__str__ is BaseException.__str__
@@ -4520,6 +4520,7 @@ public final class PyRuntime {
     static Object builtinTypeKeywordCall(String type,String name,List<Object> args,Map<Object,Object> kwargs){
         if(DESCRIPTOR_TYPES.contains(type) && (name.equals("__init__") || name.equals("__new__")))return descriptorMethod(type,name,args.toArray(),kwargs);
         if(type.equals("type") && name.equals("__call__"))return typeCall(args,kwargs);
+        if(type.equals("code"))return PyFrameSupport.codeTypeKeywordCall(name,args,kwargs);   // C1 ticket 13b
         if(type.equals("type") && name.equals("__new__")){   // super().__new__(mcls, name, bases, ns, **kw) in a metaclass: the keywords reach __init_subclass__
             // CPython's tp_new_wrapper checks first: an argument, a type, a subtype of type; then type_new counts the rest
             if(args.isEmpty())throw new PyException("TypeError","type.__new__(): not enough arguments");

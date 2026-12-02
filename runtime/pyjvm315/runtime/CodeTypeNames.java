@@ -13,12 +13,14 @@ final class CodeTypeNames {
     private CodeTypeNames() {}
 
     private static final String[] COMMON = {
-        "_co_code_adaptive", "_varname_from_oparg", "co_argcount", "co_cellvars", "co_code", "co_consts", "co_exceptiontable",
+        "_co_code_adaptive", "_varname_from_oparg", "co_argcount", "co_cellvars", "co_consts", "co_exceptiontable",
         "co_filename", "co_firstlineno", "co_flags", "co_freevars", "co_kwonlyargcount", "co_lines", "co_linetable", "co_name",
         "co_names", "co_nlocals", "co_positions", "co_posonlyargcount", "co_qualname", "co_stacksize", "co_varnames", "replace",
         "__replace__", "__delattr__", "__eq__", "__ge__", "__getattribute__", "__getstate__", "__gt__", "__hash__", "__init__",
         "__init_subclass__", "__le__", "__lt__", "__ne__", "__new__", "__reduce__", "__reduce_ex__", "__repr__", "__setattr__",
         "__sizeof__", "__str__", "__subclasshook__"};
+    // co_code is left out of dir() on purpose: reading it raises NotImplementedError, which dis.dis() relies on to report that pyJVM
+    // has no CPython bytecode, and inspect.getmembers() or mock.create_autospec() would crash on a name that dir() lists and getattr raises for.
     private static final Set<String> NAMES = Set.of(COMMON);
 
     /** co_branches exists from 3.14, co_lnotab on 3.13 and 3.14 (removed in 3.15). */

@@ -326,10 +326,10 @@ final class PyFrameSupport {
             Object own = functionCodeAttr(code.function, name);
             if (own != null) return own;
         }
-        if (name.equals("replace")) return codeReplace(code);
-        if (CodeTypeNames.isMember(name)) {   // names dir(code) lists (C1 ticket 13b): methods answer a bound callable, bytecode data the documented error
+        if (name.equals("replace") || name.equals("__replace__")) return codeReplace(code);
+        if (CodeTypeNames.isMember(name)) {   // names dir(code) lists (C1 ticket 13b): methods answer a callable; bytecode data is an AttributeError (hasattr False, getmembers skips it)
             if (CodeTypeNames.isMethod(name)) return new NativeFunction(name, (args, kwargs) -> codeNamedMethod(code, name, args));
-            if (CodeTypeNames.isBytecodeData(name)) throw noBytecode();
+            if (CodeTypeNames.isBytecodeData(name)) throw new PyException("AttributeError", NO_BYTECODE);
         }
         return switch (name) {
             case "co_name", "co_qualname" -> code.coName;
@@ -350,8 +350,17 @@ final class PyFrameSupport {
 
     /** The one documented error for everything that needs CPython bytecode: dis of functions and code objects. */
     static PyException noBytecode() {
-        return new PyException("NotImplementedError",
-            "pyJVM compiles Python to JVM bytecode and has no CPython bytecode: dis.dis(), dis.get_instructions(), dis.Bytecode and code_info() of functions and code objects are unsupported");
+        return new PyException("NotImplementedError", NO_BYTECODE);
+    }
+
+    private static final String NO_BYTECODE =
+        "pyJVM compiles Python to JVM bytecode and has no CPython bytecode: dis.dis(), dis.get_instructions(), dis.Bytecode and code_info() of functions and code objects are unsupported";
+
+    /** types.CodeType.replace(code, **kw) and CodeType.__replace__(code, **kw) (copy.replace calls the latter on the type); MISSING for the rest. */
+    static Object codeTypeKeywordCall(String name, java.util.List<Object> args, java.util.Map<Object, Object> kwargs) {
+        if ((name.equals("replace") || name.equals("__replace__")) && !args.isEmpty() && args.get(0) instanceof PyCode code)
+            return replaceCode(code, args.subList(1, args.size()), kwargs);
+        return PyRuntime.MISSING;
     }
 
     /** A method call on a code object: the bytecode-dependent ones (co_lines, co_positions, replace...) are unsupported. */
