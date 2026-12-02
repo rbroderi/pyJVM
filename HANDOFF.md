@@ -1440,3 +1440,25 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - setattr on struct_time and stat_result;
 - some texts;
 - isinstance ignoring `__class__`.
+
+### 2026-12-02 C1 ticket 14: `warnings.warn` stack levels skip native frames (c1 f014658)
+
+**What changed**
+- `WarningsModule.frameAt` skips frames owned by native code, through the new `PyFrameSupport.nativeOwner`. `globalsOf` now uses the same predicate. CPython has no frame for C code, so a stack level through `Context.run` or a thread target now lands on the same Python frame as in CPython, and `__warningregistry__` is created in that frame's module.
+- **This takes effect on 3.13 only.** On 3.14 and 3.15, `warnings.py` uses the pure-Python `_py_warnings.warn`, because our `_warnings` has no `_warnings_context`. The Python warn walks `sys._getframe`, which still shows `<native>` frames.
+  - The new case `warnings_native_frame` tests 3.13 and prints a fixed skip line on 3.14 and later.
+
+**Review:** merge. The reviewer's nit, sharing the predicate with `globalsOf`, is applied.
+
+**Gates, run on 22f5637 before the rebase onto 05ac4b7:**
+- The case passes on three lanes, and `frame_globals_native` is unchanged.
+- K-min matches the base.
+- W-min: 15/15.
+- Method sizes: frameAt is about 70 bytes and nativeOwner about 25.
+
+**Open (plan section 7):**
+- The 3.14/3.15 Python warn sees native frames.
+- The Java warn ignores `source` and `skip_file_prefixes` and has no registry version.
+- pyjvm's `partial` is a Python class, so it shows a frame that CPython's C `partial` does not.
+- test_warnings fails at import (`_imp._override_frozen_modules_for_tests`).
+- A stack level past the top of the stack uses module `"<string>"` with no registry; CPython uses `sys` and `sys.__warningregistry__`.
