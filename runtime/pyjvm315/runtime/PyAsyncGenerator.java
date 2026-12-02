@@ -23,7 +23,8 @@ import java.util.Set;
 
 final class PyAsyncGenerator {
     final PyGenerator frame; final String displayName;
-    PyAsyncGenerator(PyGenerator frame,String displayName){this.frame=frame;this.displayName=displayName;}
+    String pyName, pyQualname;
+    PyAsyncGenerator(PyGenerator frame,String displayName){this.frame=frame;this.displayName=displayName;this.pyName=displayName;this.pyQualname=displayName;}
     Object anext(){return new PyAsyncGenAwaitable(this,"next",null);}
     Object asend(Object value){return new PyAsyncGenAwaitable(this,"send",value);}
     Object athrow(Object value){return new PyAsyncGenAwaitable(this,"throw",value);}

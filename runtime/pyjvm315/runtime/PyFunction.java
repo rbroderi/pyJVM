@@ -135,7 +135,7 @@ final class PyFunction {
                 System.arraycopy(bound, 0, actual, 1, bound.length);
             } else actual = bound;
             Object produced=reflected.invoke(null, actual);
-            if(isGenerator && produced instanceof PyGenerator made) made.function=this;
+            if(isGenerator && produced instanceof PyGenerator made){made.function=this;PyFrameSupport.adoptFunctionNames(made,this);}else if(asyncGeneratorMode && produced instanceof PyAsyncGenerator){PyFrameSupport.adoptFunctionNames(produced,this);}
             return produced;
         } catch (java.lang.reflect.InvocationTargetException exc) {
             Throwable cause=exc.getCause();
@@ -177,7 +177,7 @@ final class PyFunction {
                 System.arraycopy(bound, 0, actual, 1, bound.length);
             } else actual = bound;
             Object produced=reflected.invoke(null, actual);
-            if(isGenerator && produced instanceof PyGenerator made) made.function=this;
+            if(isGenerator && produced instanceof PyGenerator made){made.function=this;PyFrameSupport.adoptFunctionNames(made,this);}else if(asyncGeneratorMode && produced instanceof PyAsyncGenerator){PyFrameSupport.adoptFunctionNames(produced,this);}
             if(traced) Tracing.ret(logical,produced,false);
             return produced;
         } catch (java.lang.reflect.InvocationTargetException exc) {

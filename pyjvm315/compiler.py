@@ -867,6 +867,7 @@ class Compiler:
         elif isinstance(node, (ast.GeneratorExp, ast.ListComp, ast.SetComp, ast.DictComp)):
             # a generator expression has its own qualified-name scope (`<genexpr>`); the other comprehensions are inlined
             inner = prefix + "<genexpr>." if isinstance(node, ast.GeneratorExp) else prefix
+            if isinstance(node, ast.GeneratorExp): self.lambda_qualnames[id(node)] = prefix + "<genexpr>"
             for index, generator in enumerate(node.generators):
                 if index == 0: self._lambda_qualname_visit(generator.iter, prefix, nested, in_class)
                 else: self._lambda_qualname_visit(generator.iter, inner, True, False)
@@ -1462,8 +1463,9 @@ class Compiler:
         resume_name=info.java_name+"$resume"
         self._emit_owner(b); b.ldc_string(resume_name); b.aload(env_slot)
         b.ldc_string(info.name); b.ldc_string(self.filename); self._emit_int(node.lineno,b)
-        maker = "makeAsyncGeneratorEx" if as_async_generator else ("makeSuspendableCoroutineEx" if as_coroutine else "makeGeneratorEx")
-        b.invokestatic(RUNTIME,maker,f"({OBJ*6}){OBJ}"); b.areturn()
+        maker = "makeAsyncGeneratorQ" if as_async_generator else ("makeSuspendableCoroutineQ" if as_coroutine else "makeGeneratorQ")
+        b.ldc_string(info.qualname or info.name)   # the __qualname__ of the generator (T6's walker computed it when the def was registered)
+        b.invokestatic(RUNTIME,maker,f"({OBJ*7}){OBJ}"); b.areturn()
         code=b.finish()
         self.cf.add_method(Method(info.java_name,info.descriptor,code,max_locals=max(8,scope.next_slot+2),exception_table=b.exception_table))
         self._compile_generator_resume(node, info, resume_name, async_generator_mode=as_async_generator)
@@ -2422,17 +2424,16 @@ class Compiler:
         refs={n.id for n in ast.walk(node) if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Load)}
         free_names={name for name in refs if name not in target_names and scope.has(name) and name not in scope.global_decl}
 
-        body: list[ast.stmt]=[ast.Expr(value=ast.Yield(value=node.elt))]
+        yield_node=ast.copy_location(ast.Yield(value=node.elt),node.elt)
+        body: list[ast.stmt]=[ast.copy_location(ast.Expr(value=yield_node),node.elt)]
         generators=list(node.generators)
         for index in range(len(generators)-1,-1,-1):
             gen=generators[index]
             inner=body
-            for cond in reversed(gen.ifs): inner=[ast.If(test=cond,body=inner,orelse=[])]
-            iterable=ast.Name(id=outer_name,ctx=ast.Load()) if index==0 else gen.iter
-            if gen.is_async:
-                body=[ast.AsyncFor(target=gen.target,iter=iterable,body=inner,orelse=[])]
-            else:
-                body=[ast.For(target=gen.target,iter=iterable,body=inner,orelse=[])]
+            for cond in reversed(gen.ifs): inner=[ast.copy_location(ast.If(test=cond,body=inner,orelse=[]),cond)]
+            iterable=ast.copy_location(ast.Name(id=outer_name,ctx=ast.Load()),gen.iter) if index==0 else gen.iter
+            loop_cls=ast.AsyncFor if gen.is_async else ast.For
+            body=[ast.copy_location(loop_cls(target=gen.target,iter=iterable,body=inner,orelse=[]),gen.iter)]
 
         if is_async:
             synthetic_async=ast.AsyncFunctionDef(
@@ -2440,7 +2441,7 @@ class Compiler:
                 args=ast.arguments(posonlyargs=[],args=[],kwonlyargs=[],kw_defaults=[],defaults=[]),
                 body=body,decorator_list=[],
             )
-            synthetic_async=ast.fix_missing_locations(synthetic_async)
+            synthetic_async=ast.fix_missing_locations(ast.copy_location(synthetic_async,node))
             lowered=self._lower_async_function(synthetic_async)
             local_names,_,_=self._function_locals(lowered)
             local_names.update(target_names)
@@ -2457,7 +2458,7 @@ class Compiler:
                 args=ast.arguments(posonlyargs=[],args=[],kwonlyargs=[],kw_defaults=[],defaults=[]),
                 body=body,decorator_list=[],
             )
-            synthetic=ast.fix_missing_locations(synthetic)
+            synthetic=ast.fix_missing_locations(ast.copy_location(synthetic,node))
             self.function_infos[id(synthetic)]=info
             resume_name=java_name+"$resume"
             self._compile_generator_resume(synthetic,info,resume_name)
@@ -2471,11 +2472,9 @@ class Compiler:
         b.aload(env_slot); b.ldc_string(outer_name); b.aload(value_slot)
         b.invokestatic(RUNTIME,"envSetLocal",f"({OBJ}{OBJ}{OBJ})V")
         self._emit_owner(b); b.ldc_string(resume_name); b.aload(env_slot)
-        if is_async:
-            b.ldc_string("<asyncgenexpr>"); b.ldc_string(self.filename); self._emit_int(getattr(node,"lineno",1),b)
-            b.invokestatic(RUNTIME,"makeAsyncGeneratorEx",f"({OBJ*6}){OBJ}")
-        else:
-            b.invokestatic(RUNTIME,"makeGenerator",f"({OBJ}{OBJ}{OBJ}){OBJ}")
+        b.ldc_string("<genexpr>"); b.ldc_string(self.filename); self._emit_int(getattr(node,"lineno",1),b)
+        b.ldc_string(self.lambda_qualnames.get(id(node), "<genexpr>"))   # `outer.<locals>.<genexpr>` from the qualname walker
+        b.invokestatic(RUNTIME,"makeAsyncGeneratorQ" if is_async else "makeGeneratorQ",f"({OBJ*7}){OBJ}")
         b.dup(); b.ldc_string(outer_name)
         b.invokestatic(RUNTIME, "setGeneratorFirstArgument", f"({OBJ * 2})V")
 

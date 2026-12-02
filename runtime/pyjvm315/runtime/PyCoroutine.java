@@ -25,12 +25,17 @@ final class PyCoroutine {
     final PyFunction function; final Object[] bound; final String displayName;
     PyGenerator frame=null; PyCoroutine adopted=null;
     boolean started=false, finished=false, closed=false; Object result=null;
+    String pyName, pyQualname;
 
     PyCoroutine(PyFunction function,Object[] bound){
         this.function=function;this.bound=bound;this.displayName=function.displayName;
+        // as CPython's PyCoro_New, the names are those of the function when the coroutine is created
+        this.pyName=function.metadata.get("__name__") instanceof String n?n:function.displayName;
+        this.pyQualname=function.metadata.get("__qualname__") instanceof String q?q:this.pyName;
     }
     PyCoroutine(PyGenerator frame,String displayName){
         this.function=null;this.bound=null;this.frame=frame;this.displayName=displayName;
+        this.pyName=displayName;this.pyQualname=displayName;
     }
 
     Object resume(Object value,Object thrown,boolean closing){

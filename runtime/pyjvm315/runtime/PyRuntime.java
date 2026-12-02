@@ -669,7 +669,9 @@ public final class PyRuntime {
             }
             return out.append(frozenDict ? "})" : "}").toString();
         }
-        return String.valueOf(value);
+        if (value instanceof Long || value instanceof BigInteger) return String.valueOf(value);
+        String defaultRepr=DefaultRepr.of(value);
+        return defaultRepr!=null?defaultRepr:String.valueOf(value);
     }
 
     static String stringRepr(String text) {
@@ -704,6 +706,7 @@ public final class PyRuntime {
             return exc.cls.name+"("+(a.items.size()==1?items:items)+")";
         }
         if(value instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__repr__");if(m!=null){Object out=invoke(instance,m,new Object[0]);if(!(out instanceof String))throw new PyException("TypeError","__repr__ returned non-string");return (String)out;}if(instance.payload!=null)return NativeSubclass.repr(instance);}
+        if(value instanceof PyInstance plain && DefaultRepr.usesObjectRepr(plain))return DefaultRepr.instance(plain);   // a __str__ alone does not change repr
         return pyStr(value);
     }
 
@@ -2630,6 +2633,19 @@ public final class PyRuntime {
     public static Object makeSuspendableCoroutineEx(Object ownerObj,Object methodObj,Object envObj,Object nameObj,Object filenameObj,Object firstlineObj) {
         PyGenerator frame=new PyGenerator(ownerObj,(String)methodObj,(PyEnv)envObj,(String)nameObj,(String)filenameObj,bigInt(firstlineObj).longValue());
         return new PyCoroutine(frame,(String)nameObj);
+    }
+    // Entry points of the current compiler: the seventh argument is the qualified name. The six-argument ones above and below stay for old class files.
+    public static Object makeGeneratorQ(Object ownerObj,Object methodObj,Object envObj,Object nameObj,Object filenameObj,Object firstlineObj,Object qualnameObj) {
+        PyGenerator generator=(PyGenerator)makeGeneratorEx(ownerObj,methodObj,envObj,nameObj,filenameObj,firstlineObj);
+        generator.pyQualname=(String)qualnameObj; return generator;
+    }
+    public static Object makeSuspendableCoroutineQ(Object ownerObj,Object methodObj,Object envObj,Object nameObj,Object filenameObj,Object firstlineObj,Object qualnameObj) {
+        PyCoroutine coroutine=(PyCoroutine)makeSuspendableCoroutineEx(ownerObj,methodObj,envObj,nameObj,filenameObj,firstlineObj);
+        coroutine.pyQualname=(String)qualnameObj; return coroutine;
+    }
+    public static Object makeAsyncGeneratorQ(Object ownerObj,Object methodObj,Object envObj,Object nameObj,Object filenameObj,Object firstlineObj,Object qualnameObj) {
+        PyAsyncGenerator generator=(PyAsyncGenerator)makeAsyncGeneratorEx(ownerObj,methodObj,envObj,nameObj,filenameObj,firstlineObj);
+        generator.pyQualname=(String)qualnameObj; return generator;
     }
     public static Object asyncGeneratorYield(Object value){return new PyAsyncGeneratorYield(value);}
 
@@ -4693,9 +4709,9 @@ public final class PyRuntime {
         }
         if(obj instanceof PyFrame frame) return PyFrameSupport.frameAttr(frame,name);
         if(obj instanceof PyCode code) return PyFrameSupport.codeAttr(code,name);
-        if(obj instanceof PyGenerator gen && (name.equals("gi_frame") || name.equals("gi_running") || name.equals("gi_code"))) return PyFrameSupport.generatorAttr(gen,name);
-        if(obj instanceof PyCoroutine co && (name.equals("cr_frame") || name.equals("cr_running") || name.equals("cr_code"))) return PyFrameSupport.coroutineAttr(co,name);
-        if(obj instanceof PyAsyncGenerator ag && (name.equals("ag_frame") || name.equals("ag_running") || name.equals("ag_code"))) return PyFrameSupport.generatorAttr(ag.frame,name.replace("ag_","gi_"));
+        if(obj instanceof PyGenerator gen && (name.equals("gi_frame") || name.equals("gi_running") || name.equals("gi_code") || name.equals("__name__") || name.equals("__qualname__"))) return PyFrameSupport.generatorAttr(gen,name);
+        if(obj instanceof PyCoroutine co && (name.equals("cr_frame") || name.equals("cr_running") || name.equals("cr_code") || name.equals("__name__") || name.equals("__qualname__"))) return PyFrameSupport.coroutineAttr(co,name);
+        if(obj instanceof PyAsyncGenerator ag && (name.equals("ag_frame") || name.equals("ag_running") || name.equals("ag_code") || name.equals("__name__") || name.equals("__qualname__"))) return PyFrameSupport.asyncGeneratorAttr(ag,name);
         if (obj instanceof PySuper sup) {
             switch(name){
                 case "__class__": return typeOf(sup);
@@ -4811,6 +4827,7 @@ public final class PyRuntime {
             throw new PyException("AttributeError","readonly attribute");
         String name=(String)nameObj;
         if(obj instanceof PyFrame frame){PyFrameSupport.setFrameAttr(frame,name,value);return;}
+        if((obj instanceof PyGenerator || obj instanceof PyCoroutine || obj instanceof PyAsyncGenerator) && PyFrameSupport.setSuspendableAttr(obj,name,value))return;
         if(obj instanceof PyCode code){PyFrameSupport.setCodeAttr(code,name);return;}
         if(obj instanceof TypeParamsObject tp){tp.setattr(name,value);return;}
         if(obj instanceof PyCell cell && name.equals("cell_contents")){cell.set(value);return;}

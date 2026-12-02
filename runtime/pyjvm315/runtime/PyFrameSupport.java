@@ -84,6 +84,8 @@ final class PyFrameSupport {
         return switch (name) {
             case "gi_frame" -> generatorFrame(g);
             case "gi_running" -> g.running;
+            case "__name__" -> g.pyName;
+            case "__qualname__" -> g.pyQualname;
             default -> g.function != null ? currentCode(g.function) : codeOf(g.logicalFrame());
         };
     }
@@ -92,8 +94,52 @@ final class PyFrameSupport {
         return switch (name) {
             case "cr_frame" -> coroutineFrame(c);
             case "cr_running" -> false;
+            case "__name__" -> c.pyName;
+            case "__qualname__" -> c.pyQualname;
             default -> c.function != null ? currentCode(c.function) : new PyCode(c.displayName, "", 0);
         };
+    }
+
+    static Object asyncGeneratorAttr(PyAsyncGenerator a, String name) {
+        return switch (name) {
+            case "__name__" -> a.pyName;
+            case "__qualname__" -> a.pyQualname;
+            default -> generatorAttr(a.frame, name.replace("ag_", "gi_"));
+        };
+    }
+
+    private static final java.util.Set<String> SUSPENDABLE_READONLY = java.util.Set.of(
+        "gi_code", "gi_frame", "gi_running", "gi_suspended", "gi_yieldfrom",
+        "cr_code", "cr_frame", "cr_running", "cr_suspended", "cr_await", "cr_origin",
+        "ag_code", "ag_frame", "ag_running", "ag_suspended", "ag_await");
+
+    /** Assignment to an attribute of a generator, coroutine or async generator: __name__ and __qualname__ take a str, the
+     *  gi_/cr_/ag_ attributes are read-only (CPython's texts). Returns false for any other name. */
+    static boolean setSuspendableAttr(Object obj, String name, Object value) {
+        if (name.equals("__name__") || name.equals("__qualname__")) {
+            String text = value instanceof String s ? s : value instanceof PyInstance pi && pi.payload instanceof String s ? s : null;
+            if (text == null) throw new PyException("TypeError", name + " must be set to a string object");
+            boolean qual = name.equals("__qualname__");
+            if (obj instanceof PyGenerator g) { if (qual) g.pyQualname = text; else g.pyName = text; }
+            else if (obj instanceof PyCoroutine c) { if (qual) c.pyQualname = text; else c.pyName = text; }
+            else { PyAsyncGenerator a = (PyAsyncGenerator) obj; if (qual) a.pyQualname = text; else a.pyName = text; }
+            return true;
+        }
+        if (!SUSPENDABLE_READONLY.contains(name)) return false;
+        String kind = obj instanceof PyGenerator ? "generator" : obj instanceof PyCoroutine ? "coroutine" : "async_generator";
+        String prefix = obj instanceof PyGenerator ? "gi_" : obj instanceof PyCoroutine ? "cr_" : "ag_";
+        if (!name.startsWith(prefix)) return false;
+        if (name.equals("cr_origin") || name.equals("ag_running")) throw new PyException("AttributeError", "readonly attribute");   // plain READONLY members in CPython
+        throw new PyException("AttributeError", "attribute '" + name + "' of '" + kind + "' objects is not writable");
+    }
+
+    /** A generator or async generator made by calling {@code function} starts with the function's current __name__/__qualname__
+     *  (as CPython copies them at creation), so a reassigned name shows on the new object. */
+    static void adoptFunctionNames(Object produced, PyFunction function) {
+        String name = function.metadata.get("__name__") instanceof String s ? s : null;
+        String qual = function.metadata.get("__qualname__") instanceof String s ? s : null;
+        if (produced instanceof PyGenerator g) { if (name != null) g.pyName = name; if (qual != null) g.pyQualname = qual; }
+        else if (produced instanceof PyAsyncGenerator a) { if (name != null) a.pyName = name; if (qual != null) a.pyQualname = qual; }
     }
 
     static Object coroutineFrame(PyCoroutine c) {
