@@ -613,6 +613,21 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
           - Check `repr(l)` itself as well.
         - **Every PyClass reports `Py_TPFLAGS_HEAPTYPE` in `__flags__`.** T10 works around this for runtime-native objects at protocol < 2.
         - **`dir(object)`, `object.__dict__` and `hasattr(int, '__getstate__')` differ from CPython**, the same way on all three lanes.
+      - **Gaps found in the T11 reviews.** Each one is the same as at base, or new and smaller.
+        - **Builtin methods on subclass instances name the base type and the payload's id.** `L().append` prints `of list object`; CPython prints `of L object`.
+        - **A genexpr's `gi_code.co_qualname` is `<genexpr>`**, because `PyCode` has no qualname field. CPython gives `outer.<locals>.<genexpr>`.
+        - **A str-subclass `__name__` on a function is dropped by `PyFrameSupport.adoptFunctionNames`**, and generators fall back to the def name.
+        - **Class `__dict__` entries print as `<built-in method … of type object>`.** For example `vars(dict)['fromkeys']` and `int.__dict__['from_bytes']`, through the class-dict view. CPython prints `<method 'fromkeys' of 'dict' objects>`. `vars(str)['maketrans']` lacks the `staticmethod(...)` wrapper. At base these printed a raw Java `toString`.
+        - **`bytes.maketrans` and `list.__class_getitem__` raise AttributeError.**
+        - **`method-wrapper` and `slot wrapper` reprs** belong to T17.
+        - **`del gen.__name__` is not implemented.** CPython raises TypeError.
+        - **Async generators get a bare name for `ag_code.co_qualname`.**
+        - **Other names on generators:** setting or deleting them raises `TypeError attribute assignment on unsupported object`, where CPython raises `AttributeError`.
+        - **Comprehension frames (also at base):**
+          - A genexpr inside a listcomp or setcomp shows two `<genexpr>` frames.
+          - An async genexpr shows an extra `<asynccomp>` frame at line 1.
+          - `compile()` of `(… if (yield from []))` crashes with "max() iterable argument is empty".
+          - `co_lines`/`co_positions` raise NotImplementedError.
       - **Windows default-repr address (T11 review).** Windows CPython prints `0x0000023D9714F5E0` (upper case, 16 digits); pyjvm prints the short `id()` such as `0x2`. Cases compare with `hex(id(x))[2:].lower() in repr(x).lower()`.
   - C1-F7 (gates): any `compiler.py` change invalidates the stdlib cache, and a cold 3.15 cache fills at about 15 modules a minute (3.14 about 35), so the first new case on 3.15 in K-min can exceed `timeout 300`. Seen twice in T1; the reruns passed in seconds. Lead fix: `work/c1/kmin.sh` gives the first new case 900 s on each lane (others keep 300 s).
 - Out of scope by instruction: GC/refcount close timing, performance (asyncio echo 22-28x), `tools/pyjvm_regrtest.py`'s network default (ticket 18 works around it with the guard).
