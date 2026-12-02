@@ -1329,3 +1329,43 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 **Scripts:** `E:\pyjvm-work\c1\cc\` (`lfull.sh`, `gate_step.sh`, `wfull.ps1`, and `compare.py`, which compares with the baseline by name and counts the directory cases separately).
 
 **Next:** wave D (T10, T11, T12).
+
+### 2026-12-01 C1 ticket 12: descriptor subclasses, class keywords, type.__call__ (c1 7d6fbba)
+
+**What changed**
+- **Descriptor subclasses.** Subclasses of staticmethod, classmethod and property now run `__new__` and `__init__`, and an instance of a staticmethod subclass can be called.
+  - The kind is cached in `PyClass.descriptorKind`. `isMetaclass` now reads `PyClass.metaKind`.
+  - Both fields are set once, in `classKinds()` after `computeMro`, so an ordinary `C()` adds only field reads.
+- **Re-initialising a builtin descriptor** (`property().__init__(f)`, `staticmethod(f).__init__(g)`) replaces its callable, as CPython does.
+  - `final` was dropped from four fields in `PyManagedProperty` and `PyMethodDescriptor`.
+  - Classes that cached a PyMethod from that descriptor are refreshed. A weak map is written only when `classAddAttr` caches such a method; nothing is added to the method-call path.
+- **Class keywords.** Keywords that nothing consumes now reach `object.__init_subclass__` and raise, with or without a metaclass.
+- **`type.__call__`, `super().__call__` and `type.__new__`** now take keywords.
+- **CPython error texts** for `typeNew` and `__init_subclass__`, using `__qualname__`.
+- **3.15 descriptor argument validation** is gated by `LangVersion`. `Init(len,'t')` keeps the 3.13/3.14 behaviour on those lanes.
+
+**Lines outside the owned methods (lead-approved)**
+- `builtinHasMethod` and `callBuiltinTypeMethod`: one line each, the descriptor `__init__`/`__new__`.
+- `callFunction`: the staticmethod-instance call.
+- getattr: `__init__` on the two descriptor branches.
+- `classMiss`: `__init_subclass__`.
+- `classAddAttr`: one `descriptorInstalled` line.
+
+**Method sizes:** getattr is 7350 bytes (was 7270).
+
+**Cases:** `descriptor_subclass_init`, `class_keywords_rejected` and `type_call_keywords` are new.
+
+**Review:** one review and two delta reviews.
+- Fixed: silent re-init, the stale cached method, the property name reset, and the texts.
+
+**Gates:**
+- K-min and W-min match the base.
+- The new cases pass on three lanes on both OSes.
+- 75/75 in the metaclass and typing set; 66/66 in the related set.
+
+**Open:**
+- `__isabstractmethod__` on sm/property.
+- Property subclasses lack getter/setter/deleter.
+- `C.__init_subclass__` equality, repr and `__self__`.
+- Subclass descriptors become builtins in the class `__dict__`.
+- Further gaps are listed in plan section 7.
