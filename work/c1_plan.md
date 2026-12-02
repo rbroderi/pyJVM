@@ -607,6 +607,10 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
         - **Deque and partial subclasses lose their `__dict__` on copy.**
         - **An exception's `vars()` shows `args`.**
         - **Pickle refusal texts differ for lambda, module and generator.** pyjvm raises `PicklingError`; CPython raises `TypeError: cannot pickle ...`.
+        - **`pyRepr`/`seqRepr` have no `Py_ReprEnter` cycle guard (PyRuntime, near `seqRepr`).** Consequences:
+          - Constructing an exception whose argument is a self-referencing list (`raise E(l)` with `l.append(l)`) hits RecursionError, through `PyException` → `messageOf` → `pyStr`.
+          - `pickle` unpickling of a cyclic list or dict, including subclasses, fails at `load_stop` (`_Stop(value)`).
+          - Check `repr(l)` itself as well.
         - **Every PyClass reports `Py_TPFLAGS_HEAPTYPE` in `__flags__`.** T10 works around this for runtime-native objects at protocol < 2.
         - **`dir(object)`, `object.__dict__` and `hasattr(int, '__getstate__')` differ from CPython**, the same way on all three lanes.
       - **Windows default-repr address (T11 review).** Windows CPython prints `0x0000023D9714F5E0` (upper case, 16 digits); pyjvm prints the short `id()` such as `0x2`. Cases compare with `hex(id(x))[2:].lower() in repr(x).lower()`.
