@@ -57,11 +57,21 @@ final class DefaultRepr {
 
     private static String builtinMethod(BuiltinBoundMethod m) {
         Object self = m.self;
+        String kind = PyRuntime.builtinMethodTypeName(m);   // C1 ticket 17: method-wrapper and slot wrapper forms
+        if (kind.equals("method-wrapper"))
+            return "<method-wrapper '" + m.name + "' of " + (self instanceof PyClass c && c.metaclass != null ? c.metaclass.name : PyRuntime.typeName(self)) + " object at " + address(self) + ">";
+        if (kind.equals("wrapper_descriptor")) return "<slot wrapper '" + m.name + "'" + ofObjects(((PyBuiltinType) self).name) + ">";
+        if (kind.equals("method_descriptor")) return "<method '" + m.name + "'" + ofObjects(((PyBuiltinType) self).name) + ">";
         if (self instanceof PyBuiltinType || self instanceof PyClass) {
             String type = self instanceof PyBuiltinType t ? t.name : ((PyClass) self).name;
             if (TYPE_BOUND.contains(m.name) || TYPE_BOUND_SLOTS.contains(m.name)) return "<built-in method " + m.name + " of type object at " + address(self) + ">";
             return "<method '" + m.name + "' of '" + type + "' objects>";
         }
         return "<built-in method " + m.name + " of " + PyRuntime.typeName(self) + " object at " + address(self) + ">";
+    }
+
+    /** {@code " of 'T' objects"} of a descriptor's repr; CPython 3.15 leaves it out for object's own descriptors. */
+    private static String ofObjects(String type) {
+        return type.equals("object") && LangVersion.atLeast(3, 15) ? "" : " of '" + type + "' objects";
     }
 }

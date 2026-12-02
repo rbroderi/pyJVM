@@ -121,7 +121,7 @@ public final class PyRuntime {
         if (value instanceof PyManagedProperty) return "property";
         if (value instanceof BoundCallable) return "method";
         if (value instanceof PyBuiltinFunction) return "builtin_function_or_method";
-        if (value instanceof BuiltinBoundMethod) return "builtin_function_or_method";
+        if (value instanceof BuiltinBoundMethod m) return builtinMethodTypeName(m);   // method-wrapper, wrapper_descriptor, method_descriptor (C1 ticket 17)
         if (value instanceof PyCode) return "code";
         if (value instanceof PyFrame) return "frame";
         if (value instanceof NativeFunction) return "builtin_function_or_method";
@@ -548,7 +548,7 @@ public final class PyRuntime {
             }
             if(instance.payload!=null)return NativeSubclass.hash(instance);
         }
-        if(value instanceof BuiltinBoundMethod bound && bound.self instanceof PyBuiltinType)return normalizeHash((long)bound.hashCode());   // dict.__repr__ is a dict key in pprint
+        if(value instanceof BuiltinBoundMethod bound)return normalizeHash((long)bound.hashCode());   // dict.__repr__ is a dict key in pprint; f.__call__ in a set (C1 ticket 17)
         if(value instanceof PyCode code)return normalizeHash((long)code.hashCode());   // equal code objects hash alike
         return id(value);
     }
@@ -2830,6 +2830,7 @@ public final class PyRuntime {
         if (callable instanceof TypeParamsGeneric generic) return generic.call(args,kwargs);
         if (callable instanceof PyBuiltinFunction f) return callBuiltin(f.name,args,kwargs);
         if (callable instanceof BuiltinBoundMethod method) {
+            if(method.name.equals("__call__")){Object r=callWrapperCall(method,args,kwargs);if(r!=MISSING)return r;}   // f.__call__ is a method-wrapper (C1 ticket 17)
             // object.__init__() and the like, reached through the type (or super(C, C)), are unbound descriptors
             if(args.isEmpty() && method.self instanceof PyBuiltinType objType && objType.name.equals("object") && OBJECT_INSTANCE_METHODS.contains(method.name))
                 throw new PyException("TypeError","descriptor '"+method.name+"' of 'object' object needs an argument");
@@ -2845,7 +2846,7 @@ public final class PyRuntime {
                 List<String> params=method.self instanceof String ? StringMethods.PARAMS.get(method.name) : isIntLike(method.self) ? IntMethods.PARAMS.get(method.name) : method.self instanceof PyByteSequence ? BinaryMethods.PARAMS.get(method.name) : null;
                 if(params==null){
                     if(ObjectReduce.isHook(method.name)) throw ObjectReduce.keywordError(method.self,method.name);   // C1 ticket 10
-                    throw new PyException("TypeError","method takes no keyword arguments");
+                    throw new PyException("TypeError",builtinKeywordErrorText(method));   // generator.send() takes no keyword arguments (C1 ticket 17)
                 }
                 Object[] positional=new Object[Math.max(args.size(),params.size())]; int highest=args.size();
                 for(int i=0;i<args.size();i++) positional[i]=args.get(i);
@@ -3791,6 +3792,7 @@ public final class PyRuntime {
         if(name.equals("__init__") && type.equals("code"))return true;
         if(type.equals("code") && (name.equals("replace") || name.equals("__replace__")))return true;   // C1 ticket 13b: copy.replace(code, ...) reads type(code).__replace__
         if(name.equals("__get__") && type.equals("function"))return true;
+        if(generatorTypeHas(type,name))return true;   // type(g).__next__, type(g).send (C1 ticket 17)
         if((name.equals("__init__") || name.equals("__new__")) && exceptionIsSubclass(type,"BaseException"))return true;
         // the exception types that define their own __str__/__repr__ (CPython: BaseException, KeyError, OSError); HE.__str__ is BaseException.__str__
         if(name.equals("__str__") && (type.equals("BaseException") || type.equals("KeyError") || type.equals("OSError") || type.equals("BaseExceptionGroup")
@@ -4286,6 +4288,7 @@ public final class PyRuntime {
         }
         if((name.equals("__repr__")||name.equals("__str__")) && args.length==1 && !(args[0] instanceof PyInstance))
             return name.equals("__repr__")?repr_(args[0]):str_(args[0]);
+        {Object r=generatorTypeCall(builtin,name,args);if(r!=MISSING)return r;}   // type(g).__next__(g) (C1 ticket 17)
         throw new PyException("AttributeError","type object '"+builtin.name+"' has no method '"+name+"'");
     }
 
@@ -4332,7 +4335,7 @@ public final class PyRuntime {
             if(name.equals("__set__")){requireArgs(name,args,2);if(property.setter==null)throw new PyException("AttributeError","property has no setter");return callFunction(property.setter,new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());}
             if(name.equals("__delete__")){requireArgs(name,args,1);if(property.deleter==null)throw new PyException("AttributeError","property has no deleter");return callFunction(property.deleter,new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());}
         }
-        if(obj instanceof PyMethodDescriptor || obj instanceof PyManagedProperty || obj instanceof PyFunction || obj instanceof BoundCallable || obj instanceof NativeFunction || obj instanceof PyBuiltinFunction)
+        if(obj instanceof PyMethodDescriptor || obj instanceof PyManagedProperty || obj instanceof PyFunction || obj instanceof BoundCallable || obj instanceof NativeFunction || obj instanceof PyBuiltinFunction || obj instanceof BuiltinBoundMethod)   // [].append.__reduce__() as getattr (C1 ticket 17)
             return callFunction(getattr(obj,name),new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());
         if(name.equals("__call__") && (hasNoOwnCall(obj) || inheritedCallBase(obj)!=null)) return callFunction(getattr(obj,name),new ArrayList<>(Arrays.asList(args)),new LinkedHashMap<>());   // f.__call__(...), as getattr
         TypeSlots.CallMethod slot = TypeSlots.callMethodSlot(obj);
@@ -4489,20 +4492,115 @@ public final class PyRuntime {
         return null;
     }
     /**
-     * CPython's unbound slot wrapper {@code T.__call__} of {@code type} or {@code staticmethod}, as reached through a
-     * subclass ({@code MetaA.__call__}, {@code abc.ABCMeta.__call__}, {@code S.__call__}): {@code type.__call__(cls, ...)}
-     * creates the instance without the metaclass's own {@code __call__} (so a metaclass {@code __call__} can delegate to
-     * it), {@code staticmethod.__call__(sm, ...)} calls the wrapped callable.
+     * A call of a builtin method named {@code __call__} (C1 ticket 17), else MISSING. {@code x.__call__} of a function,
+     * method, builtin or class with no {@code __call__} of its own is the method-wrapper {@code BuiltinBoundMethod(x,
+     * "__call__")}: calling it calls {@code x}. CPython's unbound slot wrapper {@code T.__call__} of {@code type} or
+     * {@code staticmethod}, also as reached through a subclass ({@code MetaA.__call__}, {@code abc.ABCMeta.__call__},
+     * {@code S.__call__}): {@code type.__call__(cls, ...)} creates the instance without the metaclass's own
+     * {@code __call__} (so a metaclass {@code __call__} can delegate to it), {@code staticmethod.__call__(sm, ...)} calls
+     * the wrapped callable.
      */
-    private static NativeFunction callSlot(String base){
-        return new NativeFunction("__call__",(a,k)->{
-            if(base.equals("type"))return typeCall(a,k);
-            if(a.isEmpty())throw new PyException("TypeError","descriptor '__call__' of '"+base+"' object needs an argument");
-            Object self=a.get(0);
-            List<Object> rest=new ArrayList<>(a.subList(1,a.size()));
-            if(truth(isInstance(self,builtinType("staticmethod"))))return callFunction(self,rest,k);
-            throw new PyException("TypeError","descriptor '__call__' requires a '"+base+"' object but received a '"+typeName(self)+"'");
+    static Object callWrapperCall(BuiltinBoundMethod method,List<Object> a,Map<Object,Object> k){
+        Object target=method.self;
+        if(hasNoOwnCall(target))return callFunction(target,a,k);
+        if(!(target instanceof PyBuiltinType bt) || !(bt.name.equals("type") || bt.name.equals("staticmethod")))return MISSING;
+        if(bt.name.equals("type"))return typeCall(a,k);
+        if(a.isEmpty())throw new PyException("TypeError","descriptor '__call__' of 'staticmethod' object needs an argument");
+        Object self=a.get(0);
+        List<Object> rest=new ArrayList<>(a.subList(1,a.size()));
+        if(truth(isInstance(self,builtinType("staticmethod"))))return callFunction(self,rest,k);
+        throw new PyException("TypeError","descriptor '__call__' requires a 'staticmethod' object but received a '"+typeName(self)+"'");
+    }
+
+    /**
+     * CPython's type of a builtin method (C1 ticket 17, from the generated {@link SlotNames}). Bound to a builtin type: a
+     * {@code wrapper_descriptor} for a slot, a {@code method_descriptor} for a method, {@code builtin_function_or_method}
+     * for {@code __new__} and class methods, and a {@code method-wrapper} for a slot of {@code type} that the type does
+     * not define itself ({@code int.__call__}). Bound to a value or a class: a {@code method-wrapper} for a slot, else
+     * {@code builtin_function_or_method}.
+     */
+    static String builtinMethodTypeName(BuiltinBoundMethod m){
+        Object self=m.self;
+        if(self instanceof PyBuiltinType t){
+            byte kind=SlotNames.kind(slotTableType(t.name),m.name);
+            if(kind==SlotNames.WRAPPER)return "wrapper_descriptor";
+            if(kind==SlotNames.METHOD)return "method_descriptor";
+            if(kind==SlotNames.NONE && SlotNames.kind("type",m.name)==SlotNames.WRAPPER)return "method-wrapper";
+            return "builtin_function_or_method";
+        }
+        if(self instanceof PyClass)return SlotNames.kind("object",m.name)!=SlotNames.BUILTIN && SlotNames.kind("type",m.name)==SlotNames.WRAPPER?"method-wrapper":"builtin_function_or_method";
+        return SlotNames.kind(slotTableType(self),m.name)==SlotNames.WRAPPER?"method-wrapper":"builtin_function_or_method";
+    }
+    /** The SlotNames row for builtin type {@code name}: itself when listed, BaseException for an exception type, else the name (the ANY row). */
+    private static String slotTableType(String name){
+        return SlotNames.listed(name) || !exceptionIsSubclass(name,"BaseException")?name:"BaseException";
+    }
+    /** The SlotNames row for the type of value {@code self}; an instance answers through its builtin base. */
+    private static String slotTableType(Object self){
+        if(self instanceof PyInstance i)return i.cls.exceptionBase!=null?"BaseException":i.cls.builtinBaseName!=null?slotTableType(i.cls.builtinBaseName):"object";
+        return slotTableType(typeName(self));
+    }
+    /** The type a builtin method's {@code __qualname__} and {@code __objclass__} name: the type it is bound to (as a descriptor) or the type of its {@code __self__}. */
+    private static Object builtinMethodOwner(BuiltinBoundMethod m,String kind){
+        if(kind.equals("wrapper_descriptor") || kind.equals("method_descriptor"))return m.self;
+        if(kind.equals("method-wrapper"))return m.self instanceof PyClass || m.self instanceof PyBuiltinType?builtinType("type"):typeOf(m.self);
+        return m.self instanceof PyClass || m.self instanceof PyBuiltinType?m.self:typeOf(m.self);
+    }
+    /**
+     * The attributes of a builtin method that CPython's three method types share (C1 ticket 17): {@code __name__},
+     * {@code __qualname__}, {@code __self__} (not on a descriptor), {@code __objclass__} (not on a
+     * builtin_function_or_method), and {@code __reduce__}/{@code __reduce_ex__}, which give {@code (getattr, (self, name))}
+     * as CPython does, so copy and pickle rebuild a method-wrapper. MISSING for any other name.
+     */
+    static Object builtinMethodAttr(BuiltinBoundMethod m,String name){
+        switch(name){
+            case "__name__": return m.name;
+            case "__qualname__": case "__self__": case "__objclass__": case "__reduce__": case "__reduce_ex__": break;
+            default: return MISSING;
+        }
+        String kind=builtinMethodTypeName(m);
+        boolean descriptor=kind.equals("wrapper_descriptor") || kind.equals("method_descriptor");
+        switch(name){
+            case "__qualname__": return getattr(builtinMethodOwner(m,kind),"__qualname__")+"."+m.name;
+            case "__self__": if(descriptor)throw new PyException("AttributeError","'"+kind+"' object has no attribute '__self__'");return m.name.equals("maketrans") && m.self instanceof PyBuiltinType?null:m.self;   // str.maketrans is a staticmethod
+            case "__objclass__": if(kind.equals("builtin_function_or_method"))throw new PyException("AttributeError","'"+kind+"' object has no attribute '__objclass__'");return builtinMethodOwner(m,kind);
+            default: break;
+        }
+        boolean ex=name.equals("__reduce_ex__");
+        return new NativeFunction(name,(a,k)->{
+            if(k!=null && !k.isEmpty())throw new PyException("TypeError",(ex?"object.__reduce_ex__()":kind+".__reduce__()")+" takes no keyword arguments");
+            if(!ex && !a.isEmpty())throw new PyException("TypeError",kind+".__reduce__() takes no arguments ("+a.size()+" given)");
+            if(ex && a.size()!=1)throw new PyException("TypeError","object.__reduce_ex__() takes exactly one argument ("+a.size()+" given)");
+            PyTuple args=new PyTuple();args.items.add(m.self);args.items.add(m.name);
+            PyTuple out=new PyTuple();out.items.add(builtinFunction("getattr"));out.items.add(args);
+            return out;
         });
+    }
+
+    /** The methods of the generator, coroutine and async-generator types that pyjvm binds ({@code g.send}), else null. */
+    private static Set<String> generatorTypeMethods(String type){
+        return switch(type){case "generator"->GENERATOR_METHODS;case "coroutine"->COROUTINE_METHODS;case "async_generator"->ASYNC_GENERATOR_METHODS;default->null;};
+    }
+    /** The TypeError text for keywords passed to a builtin method that takes none: CPython's {@code generator.send() takes no keyword arguments} for the generator types' methods (C1 ticket 17). */
+    static String builtinKeywordErrorText(BuiltinBoundMethod method){
+        String type=method.self instanceof PyBuiltinType bt?bt.name:typeName(method.self);
+        return !method.name.startsWith("__") && generatorTypeHas(type,method.name)?type+"."+method.name+"() takes no keyword arguments":"method takes no keyword arguments";
+    }
+    /** Whether {@code type(g).name} exists for a generator, coroutine or async-generator type (C1 ticket 17): {@code type(g).__next__}, {@code type(g).send}. */
+    static boolean generatorTypeHas(String type,String name){
+        Set<String> names=generatorTypeMethods(type);
+        return names!=null && names.contains(name);
+    }
+    /** {@code type(g).name(g, *args)} (C1 ticket 17): the method called on its first argument after CPython's descriptor checks; MISSING for another type or name. */
+    static Object generatorTypeCall(PyBuiltinType type,String name,Object[] args){
+        if(!generatorTypeHas(type.name,name))return MISSING;
+        boolean slot=SlotNames.kind(type.name,name)==SlotNames.WRAPPER;
+        if(args.length==0)throw new PyException("TypeError",slot?"descriptor '"+name+"' of '"+type.name+"' object needs an argument":"unbound method "+type.name+"."+name+"() needs an argument");
+        Object self=args[0];
+        boolean applies=switch(type.name){case "generator"->self instanceof PyGenerator;case "coroutine"->self instanceof PyCoroutine;default->self instanceof PyAsyncGenerator;};
+        if(!applies)throw new PyException("TypeError",slot?"descriptor '"+name+"' requires a '"+type.name+"' object but received a '"+typeName(self)+"'"
+            :"descriptor '"+name+"' for '"+type.name+"' objects doesn't apply to a '"+typeName(self)+"' object");
+        return callMethod(self,name,Arrays.copyOfRange(args,1,args.length));
     }
     /**
      * {@code type.__call__(cls, *args, **kwargs)}: creates the instance without the metaclass's own {@code __call__}
@@ -4542,9 +4640,9 @@ public final class PyRuntime {
         if(!(nameObj instanceof String))throw new PyException("TypeError","attribute name must be string");
         String name = (String)nameObj;
         if(name.equals("__call__")){
-            if(hasNoOwnCall(obj))return new NativeFunction("__call__",(a,k)->callFunction(obj,a,k));   // CPython's method-wrapper
+            if(hasNoOwnCall(obj))return new BuiltinBoundMethod(obj,name);   // CPython's method-wrapper: __self__ is obj (C1 ticket 17)
             String callBase=inheritedCallBase(obj);
-            if(callBase!=null)return callSlot(callBase);
+            if(callBase!=null)return builtinSlot((PyBuiltinType)builtinType(callBase),name);   // the slot wrapper type.__call__ / staticmethod.__call__
         }
         if(obj instanceof TypeParamsObject tp)return tp.getattr(name);
         if(obj==null && name.equals("__doc__"))return "The type of the None singleton.";
@@ -4605,6 +4703,7 @@ public final class PyRuntime {
         if(obj instanceof PyGenerator && GENERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);   // email.feedparser stores gen.__next__
         if(obj instanceof PyCoroutine && COROUTINE_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
         if(obj instanceof PyAsyncGenerator && ASYNC_GENERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
+        if(obj instanceof BuiltinBoundMethod bm){Object v=builtinMethodAttr(bm,name);if(v!=MISSING)return v;}   // __self__, __name__, __objclass__, __reduce__ (C1 ticket 17)
         if(obj instanceof PyBuiltinFunction bf){
             if(name.equals("__name__") || name.equals("__qualname__"))return bf.name;
             if(name.equals("__doc__"))return null;

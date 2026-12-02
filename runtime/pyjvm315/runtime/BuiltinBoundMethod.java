@@ -25,7 +25,8 @@ final class BuiltinBoundMethod {
     final Object self;
     final String name;
     BuiltinBoundMethod(Object self, String name){this.self=self;this.name=name;}
-    @Override public boolean equals(Object o){return o instanceof BuiltinBoundMethod r && java.util.Objects.equals(self,r.self) && java.util.Objects.equals(name,r.name);}
-    @Override public int hashCode(){return java.util.Objects.hash(self,name);}
+    // CPython compares a bound builtin's __self__ by identity: [].append != [].append for two equal lists (C1 ticket 17)
+    @Override public boolean equals(Object o){return o instanceof BuiltinBoundMethod r && self==r.self && java.util.Objects.equals(name,r.name);}
+    @Override public int hashCode(){return 31*System.identityHashCode(self)+name.hashCode();}
     @Override public String toString(){return "BuiltinBoundMethod["+"self="+self+", "+"name="+name+"]";}
 }
