@@ -2,6 +2,7 @@
 """Generate the CJK codec tables (runtime/pyjvm315/runtime/cjk/*.bin) by probing the running CPython.
 
 Usage: python tools/cjk_gen.py OUTDIR [codec ...]     (run once per lane; see tools/cjk_check.py for the comparison)
+       python tools/cjk_gen.py --iso2022 OUTDIR       (writes only OUTDIR/iso2022.bin; see the --iso2022 block below)
 
 The tables describe CPython's stateless multi-byte codecs exactly as observed through ``bytes.decode`` /
 ``str.encode``: for every first byte the result (character, illegal, or "needs more"), for every lead byte the
@@ -207,7 +208,270 @@ def gen(name: str) -> bytes:
     return zlib.compress(bytes(w.b), 9)
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# --iso2022 mode: the tables of the seven ISO-2022 codecs (iso2022.bin), probed through the running CPython's own
+# iso2022 codecs. The only hand-typed data is the configuration below (Modules/cjkcodecs/_codecs_iso2022.c:1088-1128:
+# flags, and each codec's designation list in the order the encoder tries them); every assertion in gen_iso2022
+# checks it against the interpreter. File layout (zlib stream of varints, signed values zigzag):
+#   version (1); pair count, (first, second) code points; grid count, per grid: width (1 or 2), cells delta-coded
+#   (width 1: 96 cells for 0x20..0x7F; width 2: 94 x 94 cells row by row for 0x21..0x7E; a cell is -1, a code
+#   point, or COMBO + pair index); codec count, per codec: name (length, UTF-8), flags, designation count, per
+#   designation: mark (final byte, | 0x80 for a double-byte set), plane (G0..G2), width, grid id, pair-only flag
+#   (the entry whose encoder only accepts a pair body + modifier); single encode map: count, (cp delta, designation
+#   index, code); pair encode map: count, (body, modifier, designation index, code).
+# ---------------------------------------------------------------------------------------------------------------------
+NO_SHIFT, USE_G2, USE_JISX0208_EXT = 1, 2, 4
+ESC = b"\x1b"
+RESET_JP = ESC + b"(B"
+# codec -> (flags, [(escape final byte, plane, width, pair-only)])
+ISO2022 = {
+    "iso2022_jp": (NO_SHIFT | USE_JISX0208_EXT, [("B", 0, 2, False), ("J", 0, 1, False), ("@", 0, 2, False)]),
+    "iso2022_jp_1": (NO_SHIFT | USE_JISX0208_EXT, [("B", 0, 2, False), ("D", 0, 2, False), ("J", 0, 1, False),
+                                                   ("@", 0, 2, False)]),
+    "iso2022_jp_2": (NO_SHIFT | USE_G2 | USE_JISX0208_EXT,
+                     [("B", 0, 2, False), ("D", 0, 2, False), ("C", 0, 2, False), ("A", 0, 2, False),
+                      ("J", 0, 1, False), ("@", 0, 2, False), ("A", 2, 1, False), ("F", 2, 1, False)]),
+    "iso2022_jp_2004": (NO_SHIFT | USE_JISX0208_EXT, [("Q", 0, 2, True), ("B", 0, 2, False), ("Q", 0, 2, False),
+                                                      ("P", 0, 2, False)]),
+    "iso2022_jp_3": (NO_SHIFT | USE_JISX0208_EXT, [("O", 0, 2, True), ("B", 0, 2, False), ("O", 0, 2, False),
+                                                   ("P", 0, 2, False)]),
+    "iso2022_jp_ext": (NO_SHIFT | USE_JISX0208_EXT, [("B", 0, 2, False), ("D", 0, 2, False), ("J", 0, 1, False),
+                                                     ("I", 0, 1, False), ("@", 0, 2, False)]),
+    "iso2022_kr": (0, [("C", 1, 2, False)]),
+}
+
+
+def _mark(final: str, width: int) -> int:
+    return ord(final) | (0x80 if width == 2 else 0)
+
+
+def _dec(name: str, data: bytes, start: int, width: int):
+    """Decode ``data`` (a designation prefix of ``start`` bytes + ``width`` data bytes): a tuple of code points, or None
+    when the sequence is illegal (asserted to be exactly the data bytes)."""
+    try:
+        return tuple(map(ord, data.decode(name)))
+    except UnicodeDecodeError as e:
+        assert (e.start, e.end, e.reason) == (start, start + width, ILLEGAL), (name, data, e)
+        return None
+
+
+def check_config(name: str, flags: int, des: list) -> None:
+    """Assert the typed flags and designation list against the interpreter (accepted escapes, SO/SI, ESC & @)."""
+    one = {f for f, _, w, _ in des if w == 1}
+    two = {f for f, _, w, _ in des if w == 2}
+    ends = [chr(c) for c in range(ord("A"), ord("Z") + 1)] + ["@"]
+    g2 = bool(flags & USE_G2)
+    forms = []
+    for x in ends:
+        forms += [("(" + x, x == "B" or x in one), (")" + x, x == "B" or x in one),
+                  ("." + x, g2 and (x == "B" or x in one)),
+                  ("$" + x, x in two), ("$(" + x, x in two), ("$)" + x, x in two)]
+    for seq, expect in forms:
+        data = ESC + seq.encode("ascii")
+        try:
+            got = data.decode(name)
+            assert got == "" and expect, (name, seq, "accepted by CPython, not by the configuration", got)
+        except UnicodeDecodeError as e:
+            assert not expect, (name, seq, "rejected by CPython, accepted by the configuration", e)
+            assert (e.start, e.end, e.reason) == (0, len(data), ILLEGAL), (name, seq, e)
+    ext = bool(flags & USE_JISX0208_EXT)
+    try:
+        got = (ESC + b"&@" + ESC + b"$B").decode(name)
+        assert got == "" and ext, (name, "ESC & @ ESC $ B accepted", got)
+    except UnicodeDecodeError:
+        assert not ext, (name, "ESC & @ ESC $ B rejected")
+    assert (b"\x0e".decode(name) == "\x0e") == bool(flags & NO_SHIFT), (name, "NO_SHIFT")
+
+
+def _header(b: bytes):
+    """Split the designation escape at the start of ``b``: (mark, plane, header length)."""
+    assert b[:1] == ESC, b
+    if b[1:2] == b"(":
+        return b[2], 0, 3
+    if b[1:2] == b")":
+        return b[2], 1, 3
+    assert b[1:2] == b"$", b
+    if b[2:3] == b"(":
+        return b[3] | 0x80, 0, 4
+    if b[2:3] == b")":
+        return b[3] | 0x80, 1, 4
+    return b[2] | 0x80, 0, 3
+
+
+def gen_iso2022(config: dict | None = None):
+    import codecs
+    config = config or ISO2022
+    pairs: list = []
+    grids: list = []        # (width, cells)
+    grid_ids: dict = {}
+    codec_recs = []
+    stats = {"grids": {}, "enc": {}, "pairs": {}}
+    for name, (flags, des) in config.items():
+        check_config(name, flags, des)
+        recs = []
+        for final, plane, width, paironly in des:
+            if name == "iso2022_kr":
+                prefix = ESC + b"$)C\x0e"
+            elif width == 1:
+                prefix = ESC + b"(" + final.encode()
+            else:
+                prefix = ESC + b"$(" + final.encode()
+            cells = []
+            if width == 1:
+                for a in range(0x20, 0x80):
+                    cells.append(_dec(name, prefix + bytes([a]), len(prefix), 1))
+            else:
+                for a in range(0x20, 0x80):
+                    for b in range(256):
+                        r = _dec(name, prefix + bytes([a, b]), len(prefix), 2)
+                        if r is not None:
+                            assert 0x21 <= a <= 0x7E and 0x21 <= b <= 0x7E, (name, final, a, b, r)
+                            if 0x21 <= a <= 0x7E and 0x21 <= b <= 0x7E:
+                                cells.append(r)
+                        elif 0x21 <= a <= 0x7E and 0x21 <= b <= 0x7E:
+                            cells.append(None)
+            assert len(cells) == (96 if width == 1 else 94 * 94), (name, final, len(cells))
+            vals = []
+            for c in cells:
+                if c is None:
+                    vals.append(-1)
+                elif len(c) == 1:
+                    vals.append(c[0])
+                else:
+                    assert len(c) == 2, (name, final, c)
+                    if c not in pairs:
+                        pairs.append(c)
+                    vals.append(COMBO + pairs.index(c))
+            key = (width, tuple(vals))
+            if key not in grid_ids:
+                grid_ids[key] = len(grids)
+                grids.append((width, vals))
+            gid = grid_ids[key]
+            if width == 1 and plane == 2:
+                assert all(v == -1 for v in vals), (name, final)       # G2 sets decode by formula, not by a grid
+            recs.append((_mark(final, width), plane, width, gid, 1 if paironly else 0))
+        codec_recs.append((name, flags, recs))
+    # encode maps
+    out_codecs = []
+    for name, flags, recs in codec_recs:
+        look = {}
+        for i, (mark, plane, width, gid, po) in enumerate(recs):
+            if not po and plane != 2:
+                assert (mark, plane) not in look, (name, mark)
+                look[(mark, plane)] = i
+        po_idx = [i for i, r in enumerate(recs) if r[4]]
+        assert len(po_idx) <= 1
+        kr = name == "iso2022_kr"
+        single = []
+        bad_inverse = 0
+        for cp in range(0x80, 0x110000):
+            try:
+                b = chr(cp).encode(name)
+            except UnicodeEncodeError as e:
+                assert (e.start, e.end, e.reason) == (0, 1, ILLEGAL), (name, cp, e)
+                continue
+            if kr:
+                assert b[:4] == ESC + b"$)C" and b[4] == 0x0E and b[-1] == 0x0F and len(b) == 8, (cp, b)
+                mark, plane, code = 0xC3, 1, int.from_bytes(b[5:7], "big")
+            else:
+                assert b[-3:] == RESET_JP, (name, cp, b)
+                body = b[:-3]
+                mark, plane, hl = _header(body)
+                assert len(body) - hl == (2 if mark & 0x80 else 1), (name, cp, b)
+                code = int.from_bytes(body[hl:], "big")
+            assert (mark, plane) in look, (name, cp, b, "escape names no listed designation")
+            idx = look[(mark, plane)]
+            width, gid = recs[idx][2], recs[idx][3]
+            cell = grids[gid][1][code - 0x20] if width == 1 else grids[gid][1][((code >> 8) - 0x21) * 94 + (code & 0xFF) - 0x21]
+            if cell != cp:
+                bad_inverse += 1
+            single.append((cp, idx, code))
+        stats["enc"][name] = (len(single), bad_inverse)
+        # bodies: characters the incremental encoder keeps pending
+        e = codecs.getincrementalencoder(name)()
+        bodies = []
+        for cp in range(0x80, 0x110000):
+            try:
+                o = e.encode(chr(cp))
+            except UnicodeEncodeError:
+                e.reset()
+                continue
+            if o == b"" and e.getstate() & 0xFF:
+                bodies.append(cp)
+            e.reset()
+        pairenc = []
+        grid_pairs = set()
+        if po_idx:
+            gp = grids[recs[po_idx[0]][3]][1]
+            for i, v in enumerate(gp):
+                if v >= COMBO:
+                    grid_pairs.add((pairs[v - COMBO], (i // 94 + 0x21) << 8 | (i % 94 + 0x21)))
+        mods = sorted({p[1] for p in pairs})
+        for bd in bodies:
+            for md in mods:
+                try:
+                    b = (chr(bd) + chr(md)).encode(name)
+                except UnicodeEncodeError:
+                    continue
+                assert b[-3:] == RESET_JP, (name, bd, md, b)
+                body = b[:-3]
+                mark, plane, hl = _header(body)
+                if len(body) - hl != (2 if mark & 0x80 else 1):
+                    continue                    # two codes: the modifier was encoded on its own
+                assert po_idx and (mark, plane) == (recs[po_idx[0]][0], recs[po_idx[0]][1]), (name, bd, md, b)
+                pairenc.append((bd, md, po_idx[0], int.from_bytes(body[hl:], "big")))
+        assert {((a, b), c) for a, b, _, c in pairenc} == grid_pairs, (name, "pair encode map != pair cells of the grid")
+        assert sorted(bodies) == sorted({p[0] for p, _ in grid_pairs}), (name, "bodies", bodies)
+        stats["pairs"][name] = (len(bodies), len(pairenc))
+        out_codecs.append((name, flags, recs, single, pairenc))
+    w = Writer()
+    w.u(1)
+    w.u(len(pairs))
+    for a, b in pairs:
+        w.u(a); w.u(b)
+    w.u(len(grids))
+    for width, vals in grids:
+        w.u(width)
+        w.row(vals)
+        stats["grids"][len(stats["grids"])] = (width, sum(v != -1 for v in vals), sum(v >= COMBO for v in vals))
+    w.u(len(out_codecs))
+    for name, flags, recs, single, pairenc in out_codecs:
+        nb = name.encode()
+        w.u(len(nb)); w.b += nb
+        w.u(flags)
+        w.u(len(recs))
+        for r in recs:
+            for v in r:
+                w.u(v)
+        w.u(len(single))
+        pc = 0
+        for cp, idx, code in single:
+            w.u(cp - pc); w.u(idx); w.u(code)
+            pc = cp
+        w.u(len(pairenc))
+        for bd, md, idx, code in pairenc:
+            w.u(bd); w.u(md); w.u(idx); w.u(code)
+    return zlib.compress(bytes(w.b), 9), stats
+
+
+def main_iso2022(outdir: str) -> None:
+    out = Path(outdir).resolve()
+    cjk = (Path(__file__).resolve().parent.parent / "runtime" / "pyjvm315" / "runtime" / "cjk").resolve()
+    assert out != cjk, "refusing to write into the shipped cjk directory: use a scratch OUTDIR and copy the file"
+    out.mkdir(parents=True, exist_ok=True)
+    blob, stats = gen_iso2022()
+    (out / "iso2022.bin").write_bytes(blob)
+    print("iso2022", len(blob), "bytes")
+    for k, v in stats["grids"].items():
+        print("grid", k, "width", v[0], "cells", v[1], "pairs", v[2])
+    for n in ISO2022:
+        print(n, "single", stats["enc"][n][0], "not-inverse", stats["enc"][n][1], "bodies/pairs", stats["pairs"][n])
+
+
 def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "--iso2022":
+        main_iso2022(sys.argv[2])
+        return
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     names = sys.argv[2:] or STATELESS
