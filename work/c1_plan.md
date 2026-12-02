@@ -592,6 +592,13 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
         - Called while a module-level `for o in ...` loop is running, it returns `(1, <global o>)`. CPython returns `(1, 5)`.
         - This may share a cause with the nested-genexpr entry below.
       - **A free variable in a nested genexpr is not found (T7 review, compiler).** `lambda: [n for n in names if not all(f(n, p) for p in range(6))]` raises `NameError: free variable 'n' is not defined`.
+      - **Gaps found in the T12 review.** Each one also fails at base 63c622b.
+        - **Property-subclass instances have no `getter`, `setter`, `deleter` or `__isabstractmethod__`.** So `@P def v ...` followed by `@v.setter` raises `'P' object has no attribute 'setter'`.
+        - **A classmethod-subclass instance has no `__get__`.**
+        - **A metaclass `__init__` that forwards `**kw` to `super().__init__` raises "method takes no keyword arguments".** CPython accepts it.
+        - **`functools.singledispatchmethod` fails** with `'type' object has no attribute '__bases__'`. See the `type` object gaps above.
+        - **Instantiating an ABC with abstract methods is not blocked.**
+        - **NamedTuple and TypedDict class bodies fail on 3.14/3.15** with `function has no attribute '__builtins__'` (C1-F10).
   - C1-F7 (gates): any `compiler.py` change invalidates the stdlib cache, and a cold 3.15 cache fills at about 15 modules a minute (3.14 about 35), so the first new case on 3.15 in K-min can exceed `timeout 300`. Seen twice in T1; the reruns passed in seconds. Lead fix: `work/c1/kmin.sh` gives the first new case 900 s on each lane (others keep 300 s).
 - Out of scope by instruction: GC/refcount close timing, performance (asyncio echo 22-28x), `tools/pyjvm_regrtest.py`'s network default (ticket 18 works around it with the guard).
 
