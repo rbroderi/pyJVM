@@ -1687,3 +1687,39 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - reduce/getstate, `dir()` and `isinstance` do not read through the hook;
 - `tuple.__dict__` lacks the methods;
 - `[0,1][x]` with `__index__` fails.
+
+### 2026-12-02 C1 ticket 19: writable class `__name__` and `__qualname__` (e54b09b)
+
+**What changed:**
+- `C.__name__ = ...` and `C.__qualname__ = ...` now take effect. Before, they were accepted and ignored, and an int was accepted.
+  - A str or str subclass is required, otherwise `TypeError: can only assign string to M.__name__, not 'int'`.
+  - A NUL in `__name__` raises ValueError.
+  - Deleting either name gives the lane's text: "immutable type" on 3.13 and 3.14, "type" on 3.15.
+  - Builtin, sealed and immutable types refuse with ticket 15's text. A metaclass `__setattr__` (ticket 13) runs first.
+- `PyClass.name` is now the mutable display name. The new `final excKey` holds the creation name and keys everything name-based:
+  - the exception tables (`classAddBase`);
+  - `exceptionMatchesValue`;
+  - `ExceptionGroupSupport`;
+  - copyreg stops;
+  - weakref;
+  - AST spec lookups and node dispatch.
+
+  So a rename never changes what an `except` catches. All 104 reads of `cls.name` were sorted: 35 key, 69 display (`E:\pyjvm-work\c1\t19\name_reads.md`).
+- `PyClass.toString`, the class repr and the default instance repr use `__module__` and `__qualname__`. The uncaught traceback header honours an assigned `__module__`.
+
+**Case:** `class_rename`.
+
+**Review:** one review, verdict merge. The reviewer re-audited key vs display and ran about 100 probe rows on three lanes against CPython, covering rename-away and rename-to for `StopIteration`, `SystemExit`, `GeneratorExit`, `KeyError` and `KeyboardInterrupt`, `except*`, AST and reprs. No key read is left on the mutable name.
+
+**Gates:**
+- `class_rename` passes on three lanes and on Windows.
+- K-min: core 170 PASS; methodsize 0 over 8000.
+- W-min: 15/15.
+- Full 3.15 suite: 453 of 456 pass; the failing set equals the baseline.
+
+**Open:** plan section 7 now lists the gaps found:
+- native classes (`deque`, `OrderedDict`, `array`, `_thread.lock`) accept a rename; they need ticket 15's flag;
+- exact-name checks keyed on the creation name (unchanged from before);
+- small display differences (builtins module, `__module__=None`, surrogates, `object.__setattr__`).
+
+**Next:** wave H, ticket 18 alone (CPython reruns, docs, final C-full).

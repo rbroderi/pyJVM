@@ -688,6 +688,27 @@ Review checklist: no doc claims what the tests do not show; the run scripts obey
         - **`tuple.__dict__`** lacks the methods: `'count' in tuple.__dict__` is False.
         - **`[0, 1][x]` with `__index__`** raises "TypeError: integer operand required". This already failed at c2eeaa5.
         - **The `__py_special_internal` name.** A module that defines it breaks `async with` in that module with a NameError, the same as the `__py_await_iter_internal` precedent.
+      - **Gaps found in ticket 19 (writable class names).**
+        - **Runtime-native classes accept a rename.**
+          - `collections.deque.__name__ = 'zz'` is accepted, and so is `__qualname__`. The same holds for `OrderedDict`, `_thread.lock` and `array.array`. `repr(deque([1]))` then shows `zz([1])`.
+          - CPython raises `TypeError: cannot set '__name__' attribute of immutable type 'collections.deque'`.
+          - These PyClasses are neither `sealed` nor `immutable`. The fix is ticket 15's flag on every Java-defined type.
+          - `OperatorModule.isSequence` compares `typeName(o)` with "array"/"deque", the mutable display name. It is reachable only through such a rename.
+        - **Exact-name checks** use the creation name (`excKey`), as `name` did before. The behaviour is unchanged by T19 but differs from CPython:
+          - a *user* class created as `StopIteration(Exception)` stops a for loop;
+          - one created as `GeneratorExit` is swallowed by `close()`;
+          - one created as `SystemExit` is silenced in threads;
+          - a builtin StopIteration *subclass* does not stop a for loop;
+          - a non-AST class named `Constant` is accepted by `literal_eval`.
+        - **Display details.**
+          - With `__module__='builtins'`, the default instance repr uses the qualname; CPython uses `__name__`.
+          - With `__module__=None`, `repr(cls)` gives `<class '__main__.Pq'>`; CPython gives `<class 'Pn'>`.
+          - A surrogate in `__name__` is accepted; CPython raises UnicodeEncodeError.
+          - `object.__setattr__(cls, '__name__', ..)` is accepted; CPython says "can't apply this __setattr__ to type object".
+        - **Limits of the case.**
+          - A str-subclass name is stored as its str value.
+          - On 3.13 the pickle text differs: pickle.py vs C `_pickle`.
+          - `functools.wraps` with the default `updated` cannot update a class `__dict__`, which is a snapshot.
       - **Windows default-repr address (T11 review).** Windows CPython prints `0x0000023D9714F5E0` (upper case, 16 digits); pyjvm prints the short `id()` such as `0x2`. Cases compare with `hex(id(x))[2:].lower() in repr(x).lower()`.
   - C1-F7 (gates): any `compiler.py` change invalidates the stdlib cache, and a cold 3.15 cache fills at about 15 modules a minute (3.14 about 35), so the first new case on 3.15 in K-min can exceed `timeout 300`. Seen twice in T1; the reruns passed in seconds. Lead fix: `work/c1/kmin.sh` gives the first new case 900 s on each lane (others keep 300 s).
   - C1-F8 (gates, found at C-E): `work/n0/linux_gates.sh` keeps the strict lane's resumable units in `~/pyjvm-work/strict-units-<clone>`, named by clone, not by commit. A second strict run on the same clone therefore reports "32 of 32 units already done" and reuses the old results. At C-E it first reused C-C's results (4dab6ad). The lead moved the units and build folders aside (`*.cc-4dab6ad`) and the stale `strict.log` aside, then reran: 808 PASS. Every later checkpoint must do the same, or the script must include the commit in the folder name.
