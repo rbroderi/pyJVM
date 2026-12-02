@@ -3940,10 +3940,9 @@ public final class PyRuntime {
     }
 
     /** {@code object.__init_subclass__} bound to {@code owner} through super(): it takes nothing, and its texts name the class (C1 ticket 12). */
-    private static final java.util.Map<Object,NativeFunction> INIT_SUBCLASS_BOUND=java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private static NativeFunction objectInitSubclass(Object owner){
-        NativeFunction cached=INIT_SUBCLASS_BOUND.get(owner);   // one object per class, so C.__init_subclass__ == C.__init_subclass__
-        if(cached!=null)return cached;
+        // cached on the class, so C.__init_subclass__ == C.__init_subclass__ (a race may build two; the last write wins)
+        if(owner instanceof PyClass cls && cls.initSubclassFn instanceof NativeFunction cached)return cached;
         String who=owner instanceof PyClass c?c.qualname:owner instanceof PyBuiltinType bt?bt.name:typeName(owner);
         NativeFunction made=new NativeFunction("__init_subclass__",(a,k)->{
             if(!k.isEmpty())throw new PyException("TypeError",who+".__init_subclass__() takes no keyword arguments");
@@ -3951,7 +3950,7 @@ public final class PyRuntime {
             return null;
         });
         made.attrs.put("__self__",owner);
-        INIT_SUBCLASS_BOUND.put(owner,made);
+        if(owner instanceof PyClass cls)cls.initSubclassFn=made;
         return made;
     }
     static Object superAttribute(PySuper sup,String name) {

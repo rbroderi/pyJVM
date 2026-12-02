@@ -100,6 +100,8 @@ final class PyClass {
     String descriptorKind = null;
     /** The class derives from {@code type} (a metaclass); set when the class is finalized (C1 ticket 12). */
     boolean metaKind = false;
+    /** object.__init_subclass__ bound to this class, built on first access so it compares equal to itself (C1 ticket 11). */
+    Object initSubclassFn;
 
     /** Every declared base in written order (PyClass or PyBuiltinType), as classAddBase accepted it: __bases__ of an exception class. */
     final ArrayList<Object> declBases = new ArrayList<>(2);
