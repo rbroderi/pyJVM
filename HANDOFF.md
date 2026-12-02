@@ -1462,3 +1462,59 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - pyjvm's `partial` is a Python class, so it shows a frame that CPython's C `partial` does not.
 - test_warnings fails at import (`_imp._override_frozen_modules_for_tests`).
 - A stack level past the top of the stack uses module `"<string>"` with no registry; CPython uses `sys` and `sys.__warningregistry__`.
+
+### 2026-12-02 C1 ticket 10: the default reduce protocol (c1 f5bdd18)
+
+**What changed**
+- **The new `ObjectReduce`** implements `object.__reduce_ex__`, `__reduce__` and `__getstate__` the way CPython's `typeobject.c` and `copyreg` do, for protocols 0-5. It covers:
+  - `copyreg._reconstructor` at protocols 0 and 1, and `__newobj__`/`__newobj_ex__` from 2 up;
+  - `__getnewargs__` and `__getnewargs_ex__`, looked up on the type only;
+  - `__getstate__` with `__dict__` and `__slots__`;
+  - the "cannot pickle 'X' object" refusals.
+- **Measured tables** (scripts and raw outputs in `E:\pyjvm-work\c1\t10\`):
+  - `COPYREG_BASES`, from `measure_static.py`: the static types where copyreg stops at protocols 0 and 1. It includes `builtins.lazy_import` on 3.15.
+  - `OWNERS`, from `measure_owner.py` and `gen_owner_table.py`: for each hook, the class that owns it, used in error texts. It has 83 entries, and Linux and Windows agree on every lane.
+- **Instances of staticmethod, classmethod and property subclasses** are refused at protocols 2-5, as in CPython.
+- `__reduce__`, `__reduce_ex__` and `__getstate__` are visible on builtin types (`builtinHasMethod`; lead-approved line), as in 3.11+.
+
+**Lines outside ObjectReduce (lead-approved):**
+- `callBuiltinTypeMethod`: the reduce dispatch.
+- `callFunction`: a keyword check inside `if(params==null)`.
+- `instanceMiss` and `classMiss`: the hook check after the `__` prefix test.
+- `OBJECT_SLOT_NAMES` gains `__getstate__`.
+- `builtinHasMethod`: one line.
+
+**Method sizes in bytes, base 05ac4b7 → patched:**
+- getattr: 7398, unchanged
+- callBuiltinTypeMethod: 3434 → 3374
+- callFunction: 3235 → 3259
+- builtinHasMethod: 900 → 888
+- classMiss: 411 → 396
+- instanceMiss: 62 → 89
+
+**Case:** `pickle_default_reduce` is new.
+
+**Review:** one review and four delta rounds. Fixed:
+- natives pickling silently;
+- refusals wrong in both directions, now from the measured set;
+- bound hooks;
+- an instance attribute shadowing `__getnewargs__`;
+- the owner names in error texts;
+- the bytearray argument text;
+- the hot-path ordering;
+- `lazy_import`;
+- descriptor-subclass refusal.
+
+**Gates at f5bdd18:**
+- The case passes on three lanes and on Windows 3.15.
+- K-min: core 170 PASS; against the base the only differences are added rows.
+- W-min: 15/15.
+- r2_c passes. r2_a shows only known gaps.
+
+**Open (plan section 7):**
+- The hook forms on builtin values, such as `(5).__reduce_ex__`.
+- Plain property, staticmethod and classmethod objects have no `__reduce_ex__`, so protocols 0 and 1 print a PicklingError text.
+- The epoll text.
+- BoundCallable's hash, name and repr.
+- pyjvm's zlib Compress/Decompress pickle at protocols 0 and 1.
+- range, slice, enumerate and the other builtins that define their own `__reduce__` still reduce through object.
