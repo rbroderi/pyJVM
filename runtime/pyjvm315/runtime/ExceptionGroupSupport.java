@@ -46,7 +46,7 @@ public final class ExceptionGroupSupport {
     }
 
     static String excTypeName(Object e) {
-        return e instanceof PyExceptionValue v ? v.typeName : e instanceof PyInstance i ? i.cls.name : typeName(e);
+        return e instanceof PyExceptionValue v ? v.typeName : e instanceof PyInstance i ? i.cls.excKey : typeName(e);   // a key (SystemExit checks): the creation name (C1 ticket 19)
     }
 
     static ExcState state(PyInstance i) {
@@ -97,7 +97,7 @@ public final class ExceptionGroupSupport {
         }
         PyInstance i = (PyInstance) e;
         ExcState s = i.exc;
-        PyException p = new PyException(i.cls.name, i);
+        PyException p = new PyException(i.cls.excKey, i);   // typeName is the exception tables' key (C1 ticket 19)
         if (s != null) { p.cause = s.cause; p.context = s.context; p.suppressContext = s.suppressContext; p.traceback = s.traceback; }
         p.instance = i;
         return p;
@@ -182,7 +182,7 @@ public final class ExceptionGroupSupport {
 
     // ---------- attribute protocol ----------
     private static PyException attributeError(Object e, String name) {
-        return new PyException("AttributeError", "'" + excTypeName(e) + "' object has no attribute '" + name + "'");
+        return new PyException("AttributeError", "'" + typeName(e) + "' object has no attribute '" + name + "'");   // display: the current __name__
     }
 
     /** Attribute read on an exception value for names this layer owns; MISSING for everything else. */

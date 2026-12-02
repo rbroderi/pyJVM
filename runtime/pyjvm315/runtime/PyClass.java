@@ -25,7 +25,15 @@ final class PyClass {
     final String moduleName;
     /** The module shown in error messages: a declared __module__ wins over the defining module (as in toString). */
     String displayModule() { return attrs.get("__module__") instanceof String declared ? declared : moduleName; }
-    final String name;
+    /** {@code __name__}: display only (messages, reprs, typeName); writable (C1 ticket 19). Never a key: see {@link #excKey}. */
+    String name;
+    /**
+     * The name the class was created with; never changes. Every use of the class name as a key reads this, not {@link #name}:
+     * the exception tables (registerExceptionParent, EXTRA_EXCEPTION_PARENTS, BUILTIN_EXCEPTION_NAMES, PyException.typeName of
+     * a raised instance) and the runtime's own lookups of its native classes by name (_thread.lock, the ast node classes,
+     * copyreg's bases, weakref's "object"). So renaming a class never changes what an except clause catches (C1 ticket 19).
+     */
+    final String excKey;
     String qualname;
     final ArrayList<PyClass> bases = new ArrayList<>();
     final LinkedHashMap<String,PyMethod> methods = new SyncMap<>();
@@ -70,7 +78,7 @@ final class PyClass {
     /** Instances are weakref.proxy objects: attribute access and isinstance forward to the referent. */
     boolean weakProxy = false;
     private static final java.util.concurrent.CopyOnWriteArrayList<WeakReference<PyClass>> ALL = new java.util.concurrent.CopyOnWriteArrayList<>();
-    PyClass(String moduleName, String name) { this.moduleName=moduleName; this.name = name; this.qualname=name; ALL.add(new WeakReference<>(this)); }
+    PyClass(String moduleName, String name) { this.moduleName=moduleName; this.name = name; this.excKey = name; this.qualname=name; ALL.add(new WeakReference<>(this)); }
 
     /** type.__subclasses__(): live classes that list {@code parent} among their direct bases, oldest first. */
     static ArrayList<Object> directSubclasses(PyClass parent) {
@@ -253,5 +261,6 @@ final class PyClass {
             for (List<Object> seq : seqs) if (!seq.isEmpty() && seq.get(0) == candidate) seq.remove(0);
         }
     }
-    @Override public String toString() { String m = attrs.get("__module__") instanceof String declared ? declared : moduleName; return "<class '" + (m.equals("builtins") ? "" : m + ".") + name + "'>"; }
+    /** CPython's type_repr: {@code <class 'module.QualName'>}; {@code <class 'Name'>} (tp_name) in builtins (C1 ticket 19: qualname). */
+    @Override public String toString() { String m = attrs.get("__module__") instanceof String declared ? declared : moduleName; return "<class '" + (m.equals("builtins") ? name : m + "." + qualname) + "'>"; }
 }

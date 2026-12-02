@@ -216,7 +216,8 @@ final class TracebackFormat {
         String name; String module = "builtins";
         if (exc instanceof PyInstance i) {
             name = i.cls.qualname != null ? i.cls.qualname : i.cls.name;
-            module = i.cls.moduleName == null ? "builtins" : i.cls.moduleName;
+            String declared = i.cls.displayModule();   // __module__ as assigned, as CPython's header (C1 ticket 19)
+            module = declared == null ? "builtins" : declared;
             if (i.cls.name.equals(name) && i.cls.exceptionBase != null && i.cls.moduleName == null) module = "builtins";
         } else {
             name = excTypeName(exc);

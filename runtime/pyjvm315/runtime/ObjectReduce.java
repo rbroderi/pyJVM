@@ -224,7 +224,7 @@ final class ObjectReduce {
     }
 
     /** Keyed by name only: {@code _thread._local} has no methods of its own, and a user module cannot be named like these. */
-    private static boolean copyregStops(PyClass c) { return COPYREG_BASES.contains(c.moduleName + "." + c.name); }
+    private static boolean copyregStops(PyClass c) { return COPYREG_BASES.contains(c.moduleName + "." + c.excKey); }   // a key: the creation name (C1 ticket 19)
 
     /**
      * Protocols 0 and 1: the stdlib's {@code copyreg._reduce_ex} (its {@code __slots__} and base-type rules included).

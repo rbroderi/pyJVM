@@ -118,7 +118,7 @@ public final class AstModule {
     }
 
     private static PyClass specClass(PyClass cls) {
-        for (PyClass c : cls.mro) if (AstNode.exists(c.name) && CLASSES.get(c.name) == c) return c;
+        for (PyClass c : cls.mro) if (AstNode.exists(c.excKey) && CLASSES.get(c.excKey) == c) return c;   // keys: the creation name (C1 ticket 19)
         return null;
     }
 
@@ -172,9 +172,9 @@ public final class AstModule {
                 throw new PyException("TypeError", self.cls.name + " got multiple values for argument '" + key + "'");
             self.fields.put(key, e.getValue());
         }
-        AstNode.Spec spec = AstNode.exists(self.cls.name) ? AstNode.spec(self.cls.name) : null;
+        AstNode.Spec spec = AstNode.exists(self.cls.excKey) ? AstNode.spec(self.cls.excKey) : null;
         PyClass sc = specClass(self.cls);
-        if (spec == null && sc != null) spec = AstNode.spec(sc.name);
+        if (spec == null && sc != null) spec = AstNode.spec(sc.excKey);
         if (spec != null) {
             for (int k = 0; k < spec.fields.length; k++) {
                 String f = spec.fields[k];
@@ -212,18 +212,18 @@ public final class AstModule {
         if (value instanceof PyInstance inst && isAst(inst)) {
             PyClass sc = specClass(inst.cls);
             if (sc == null) throw new PyException("TypeError", "expected some sort of AST node, but got " + inst.cls.name);
-            AstNode.Spec spec = AstNode.spec(sc.name);
+            AstNode.Spec spec = AstNode.spec(sc.excKey);
             Object[] vals = new Object[spec.fields.length];
             for (int k = 0; k < vals.length; k++) {
                 String f = spec.fields[k];
                 if (!inst.fields.containsKey(f)) {
                     if (spec.isList[k]) { vals[k] = new ArrayList<Object>(); continue; }
                     if (spec.isOptional[k]) { vals[k] = null; continue; }
-                    throw new PyException("TypeError", "required field \"" + f + "\" missing from " + sc.name);
+                    throw new PyException("TypeError", "required field \"" + f + "\" missing from " + sc.excKey);
                 }
                 vals[k] = fromPython(inst.fields.get(f));
             }
-            AstNode n = new AstNode(sc.name, vals);
+            AstNode n = new AstNode(sc.excKey, vals);
             if (spec.hasPositions) {
                 n.lineno = posOf(inst, "lineno", 1); n.colOffset = posOf(inst, "col_offset", 0);
                 n.endLineno = posOf(inst, "end_lineno", n.lineno); n.endColOffset = posOf(inst, "end_col_offset", n.colOffset);
@@ -284,7 +284,7 @@ public final class AstModule {
     /** compile() on an AST object: the root must fit the mode, required fields and positions must exist, constants must be constants. */
     static void validateForCompile(Object root, String mode) {
         String expected = mode.equals("eval") ? "Expression" : mode.equals("single") ? "Interactive" : "Module";
-        if (!(root instanceof PyInstance r) || specClass(r.cls) == null || !specClass(r.cls).name.equals(expected))
+        if (!(root instanceof PyInstance r) || specClass(r.cls) == null || !specClass(r.cls).excKey.equals(expected))
             throw new PyException("TypeError", "expected " + expected + " node, got " + (root instanceof PyInstance i ? i.cls.name : typeName(root)));
         validateNode(root);
     }
@@ -294,7 +294,7 @@ public final class AstModule {
         if (!(value instanceof PyInstance inst) || !isAst(inst)) return;
         PyClass sc = specClass(inst.cls);
         if (sc == null) throw new PyException("TypeError", "expected some sort of AST node, but got " + inst.cls.name);
-        AstNode.Spec spec = AstNode.spec(sc.name);
+        AstNode.Spec spec = AstNode.spec(sc.excKey);
         if (spec.hasPositions) {
             for (String position : new String[]{"lineno", "col_offset"})
                 if (!inst.fields.containsKey(position)) throw new PyException("TypeError", "required field \"" + position + "\" missing from " + spec.base);
@@ -303,10 +303,10 @@ public final class AstModule {
             String f = spec.fields[j];
             if (!inst.fields.containsKey(f)) {
                 if (spec.isList[j] || spec.isOptional[j] || f.equals("ctx")) continue;
-                throw new PyException("TypeError", "required field \"" + f + "\" missing from " + sc.name);
+                throw new PyException("TypeError", "required field \"" + f + "\" missing from " + sc.excKey);
             }
             Object child = inst.fields.get(f);
-            if (sc.name.equals("Constant") && f.equals("value")) { checkConstant(child); continue; }
+            if (sc.excKey.equals("Constant") && f.equals("value")) { checkConstant(child); continue; }
             validateNode(child);
         }
     }
@@ -467,23 +467,23 @@ public final class AstModule {
 
     private static Object getDocstring(Object node) {
         PyInstance n = (PyInstance) node;
-        String t = n.cls.name;
+        String t = n.cls.excKey;   // node kinds are keys: the creation name (C1 ticket 19)
         if (!List.of("AsyncFunctionDef", "FunctionDef", "ClassDef", "Module").contains(t)) throw new PyException("TypeError", "'" + t + "' can't have docstrings");
         List<?> body = (List<?>) n.fields.get("body");
-        if (body == null || body.isEmpty() || !(body.get(0) instanceof PyInstance first) || !first.cls.name.equals("Expr")) return null;
+        if (body == null || body.isEmpty() || !(body.get(0) instanceof PyInstance first) || !first.cls.excKey.equals("Expr")) return null;
         Object v = first.fields.get("value");
-        if (v instanceof PyInstance c && c.cls.name.equals("Constant") && c.fields.get("value") instanceof String s) return s;
+        if (v instanceof PyInstance c && c.cls.excKey.equals("Constant") && c.fields.get("value") instanceof String s) return s;
         return null;
     }
 
     private static Object literalEval(Object node) {
         if (node instanceof String s) node = compileToAst(s.strip(), "eval");
         PyInstance n = (PyInstance) node;
-        if (n.cls.name.equals("Expression")) n = (PyInstance) n.fields.get("body");
+        if (n.cls.excKey.equals("Expression")) n = (PyInstance) n.fields.get("body");
         return evalLiteral(n);
     }
     private static Object evalLiteral(PyInstance n) {
-        switch (n.cls.name) {
+        switch (n.cls.excKey) {
             case "Constant": return n.fields.get("value");
             case "Tuple": { PyTuple t = new PyTuple(); for (Object e : (List<?>) n.fields.get("elts")) t.items.add(evalLiteral((PyInstance) e)); return t; }
             case "List": { ArrayList<Object> l = new ArrayList<>(); for (Object e : (List<?>) n.fields.get("elts")) l.add(evalLiteral((PyInstance) e)); return l; }
@@ -498,14 +498,14 @@ public final class AstModule {
             }
             case "UnaryOp": {
                 Object operand = evalLiteral((PyInstance) n.fields.get("operand"));
-                String op = ((PyInstance) n.fields.get("op")).cls.name;
+                String op = ((PyInstance) n.fields.get("op")).cls.excKey;
                 if (op.equals("USub") && (operand instanceof Number || operand instanceof PyComplex)) return neg(operand);
                 if (op.equals("UAdd") && (operand instanceof Number || operand instanceof PyComplex)) return operand;
                 break;
             }
             case "BinOp": {
                 Object l = evalLiteral((PyInstance) n.fields.get("left")), r = evalLiteral((PyInstance) n.fields.get("right"));
-                String op = ((PyInstance) n.fields.get("op")).cls.name;
+                String op = ((PyInstance) n.fields.get("op")).cls.excKey;
                 if ((l instanceof Number || l instanceof PyComplex) && (r instanceof PyComplex || r instanceof Number)) {
                     if (op.equals("Add")) return add(l, r);
                     if (op.equals("Sub")) return sub(l, r);
@@ -551,9 +551,9 @@ public final class AstModule {
                     }
                     Object value = n.fields.get(name);
                     if (value == null && n.cls.lookupAttr(name) == null) { keywords = true; continue; }
-                    boolean special = n.cls.name.equals("Constant") || n.cls.name.equals("MatchSingleton");
+                    boolean special = n.cls.excKey.equals("Constant") || n.cls.excKey.equals("MatchSingleton");
                     // 3.15+: a default ctx=Load() is not shown
-                    if (!showEmpty && LangVersion.atLeast(3, 15) && name.equals("ctx") && value instanceof PyInstance cv && cv.cls.name.equals("Load")) continue;
+                    if (!showEmpty && LangVersion.atLeast(3, 15) && name.equals("ctx") && value instanceof PyInstance cv && cv.cls.excKey.equals("Load")) continue;
                     if (!showEmpty && (value == null || (value instanceof List<?> l && l.isEmpty())) && !special) { buffer.add(pyRepr(value)); continue; }
                     else if (!keywords) { args.addAll(buffer); buffer.clear(); }
                     Result r = format(value, level);

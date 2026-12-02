@@ -3224,20 +3224,20 @@ public final class PyRuntime {
     public static void classAddBase(Object cls, Object base) {
         PyClass target=(PyClass)cls;
         if(base instanceof PyClass pyBase){
-            if(pyBase.name.equals("lock") && "_thread".equals(pyBase.moduleName)) throw new PyException("TypeError","type '_thread.lock' is not an acceptable base type");
+            if(pyBase.excKey.equals("lock") && "_thread".equals(pyBase.moduleName)) throw new PyException("TypeError","type '_thread.lock' is not an acceptable base type");
             if(pyBase.sealed) throw new PyException("TypeError","type '"+pyBase.displayModule()+"."+pyBase.name+"' is not an acceptable base type");
             target.bases.add(pyBase); target.declBases.add(pyBase);
             if(target.origBases!=null) target.origBases.items.add(pyBase);
-            if(pyBase.exceptionBase!=null && target.exceptionBase==null){ target.exceptionBase=pyBase.exceptionBase; registerExceptionParent(target.name,pyBase.name); }
+            if(pyBase.exceptionBase!=null && target.exceptionBase==null){ target.exceptionBase=pyBase.exceptionBase; registerExceptionParent(target.excKey,pyBase.excKey); }
             return;
         }
         if(base instanceof TypeParamsGeneric generic && generic.origin instanceof PyClass origin){ classAddBase(cls,origin); return; }
         if(base instanceof PyBuiltinType sealed && sealed.name.equals("sentinel")) throw new PyException("TypeError","type 'sentinel' is not an acceptable base type");
         if(base instanceof PyBuiltinType exc && exceptionIsSubclass(exc.name,"BaseException")) {
             target.ownExcBases.add(exc.name); target.declBases.add(exc);
-            if(target.exceptionBase==null){ target.exceptionBase=exc.name; target.builtinBaseName=exc.name; registerExceptionParent(target.name,exc.name); }
-            else if(!target.exceptionBase.equals("BaseExceptionGroup") && !exceptionIsSubclass(target.exceptionBase,exc.name)){ if(!BUILTIN_EXCEPTION_NAMES.contains(target.name)) EXTRA_EXCEPTION_PARENTS.computeIfAbsent(target.name,k->new java.util.concurrent.CopyOnWriteArrayList<>()).add(exc.name); }   // a builtin's name: as registerExceptionParent
-            else if(target.exceptionBase.equals("BaseExceptionGroup") && exceptionIsSubclass(exc.name,"Exception")){ target.exceptionBase="ExceptionGroup"; target.builtinBaseName="ExceptionGroup"; target.ownExcBases.add("ExceptionGroup"); registerExceptionParent(target.name,"ExceptionGroup"); }
+            if(target.exceptionBase==null){ target.exceptionBase=exc.name; target.builtinBaseName=exc.name; registerExceptionParent(target.excKey,exc.name); }
+            else if(!target.exceptionBase.equals("BaseExceptionGroup") && !exceptionIsSubclass(target.exceptionBase,exc.name)){ if(!BUILTIN_EXCEPTION_NAMES.contains(target.excKey)) EXTRA_EXCEPTION_PARENTS.computeIfAbsent(target.excKey,k->new java.util.concurrent.CopyOnWriteArrayList<>()).add(exc.name); }   // a builtin's name: as registerExceptionParent
+            else if(target.exceptionBase.equals("BaseExceptionGroup") && exceptionIsSubclass(exc.name,"Exception")){ target.exceptionBase="ExceptionGroup"; target.builtinBaseName="ExceptionGroup"; target.ownExcBases.add("ExceptionGroup"); registerExceptionParent(target.excKey,"ExceptionGroup"); }
             return;
         }
         if(base instanceof PyBuiltinType builtin && (builtin.name.equals("object") || builtin.name.equals("type") || builtin.name.equals("super") || builtin.name.equals("module") || DESCRIPTOR_TYPES.contains(builtin.name) || builtin.name.equals("GenericAlias"))) {
@@ -5112,6 +5112,7 @@ public final class PyRuntime {
         }
         if(obj instanceof PyClass cls){
             if(cls.sealed || cls.immutable) throw new PyException("TypeError","cannot set '"+name+"' attribute of immutable type '"+cls.displayModule()+"."+cls.name+"'");   // C1 ticket 15
+            if(name.equals("__name__") || name.equals("__qualname__")){classSetName(cls,name,value);return;}   // C1 ticket 19
             if(cls.metaclass==null && AnnotationSupport.deferred() && AnnotationSupport.isAnnotationName(name))AnnotationSupport.classSet(cls,name,value);
             else classAddAttr(cls,name,value);
             return;
@@ -5169,12 +5170,29 @@ public final class PyRuntime {
         }
         if(obj instanceof PyClass cls){String name=(String)nameObj;
             if(cls.sealed || cls.immutable) throw new PyException("TypeError","cannot set '"+name+"' attribute of immutable type '"+cls.displayModule()+"."+cls.name+"'");   // C1 ticket 15
+            if(name.equals("__name__") || name.equals("__qualname__"))throw classDeleteName(cls,name);   // C1 ticket 19
             if(cls.metaclass==null && AnnotationSupport.deferred() && AnnotationSupport.isAnnotationName(name)){AnnotationSupport.classDelete(cls,name);return;}
             if(!cls.attrs.containsKey(name))throw new PyException("AttributeError","attribute not found");cls.attrs.remove(name);cls.methods.remove(name);cls.properties.remove(name);
             PyClass.hookWritten(cls,name);   // C1 ticket 13
             if(name.equals("__buffer__"))BufferProtocol.classChanged();return;}   // C1 ticket 9
         if(obj instanceof PyBuiltinType bt) throw new PyException("TypeError","cannot set '"+nameObj+"' attribute of immutable type '"+bt.name+"'");   // C1 ticket 15
         throw typeError("attribute deletion on unsupported object",obj);
+    }
+    /**
+     * C1 ticket 19: CPython's type_set_name / type_set_qualname on a (mutable) class. Only the display names change: nothing
+     * is stored in the class {@code __dict__}, {@code __name__} and {@code __qualname__} are independent, and {@link PyClass#excKey}
+     * (the exception tables' key) keeps the name the class was created with. A str subclass is accepted (its value is kept).
+     */
+    static void classSetName(PyClass cls,String name,Object value){
+        String s=value instanceof String v?v:value instanceof PyInstance i && "str".equals(i.cls.nativeKind) && i.payload instanceof String p?p:null;
+        if(s==null)throw new PyException("TypeError","can only assign string to "+cls.name+"."+name+", not '"+typeName(value)+"'");
+        if(name.equals("__qualname__")){cls.qualname=s;return;}
+        if(s.indexOf('\0')>=0)throw new PyException("ValueError","type name must not contain null characters");
+        cls.name=s;
+    }
+    /** C1 ticket 19: {@code del C.__name__} / {@code del C.__qualname__} (measured: 3.13 and 3.14 say "immutable type" for any class). */
+    static PyException classDeleteName(PyClass cls,String name){
+        return new PyException("TypeError","cannot delete '"+name+"' attribute of "+(LangVersion.atLeast(3,15)?"type '":"immutable type '")+cls.name+"'");
     }
 
     public static Object isInstance(Object obj, Object clsObj) {
