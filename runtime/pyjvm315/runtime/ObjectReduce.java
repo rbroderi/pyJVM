@@ -52,17 +52,37 @@ final class ObjectReduce {
         return new BoundCallable(classSlot(instance.cls, name), instance);
     }
 
+    /**
+     * The builtin that defines hook {@code name} as reached through builtin type {@code type}: object, except
+     * bytearray's {@code __reduce_ex__}, and the {@code __reduce__} of the exceptions (BaseException or OSError), set,
+     * frozenset and bytearray. Its name is the one CPython's texts give.
+     */
+    static String owner(String type, String name) {
+        if (name.equals("__reduce_ex__")) return type.equals("bytearray") ? type : "object";
+        if (name.equals("__reduce__")) {
+            if (exceptionIsSubclass(type, "BaseException")) return exceptionIsSubclass(type, "OSError") ? "OSError" : "BaseException";
+            if (type.equals("set") || type.equals("frozenset") || type.equals("bytearray")) return type;
+        }
+        return "object";
+    }
+
+    /** {@code T.__reduce_ex__(obj, protocol=2)} or {@code x.__reduce__(k=1)}: the hooks take no keywords. */
+    static PyException keywordError(Object self, String name) {
+        String type = self instanceof PyBuiltinType t ? t.name : typeName(self);
+        return new PyException("TypeError", owner(type, name) + "." + name + "() takes no keyword arguments");
+    }
+
     /** {@code T.__reduce_ex__(obj, protocol)}, {@code T.__reduce__(obj)}, {@code T.__getstate__(obj)} for a builtin T. */
     static Object call(PyBuiltinType builtin, String name, Object[] args) {
-        String owner = builtin.name;
+        String owner = owner(builtin.name, name);
         if (name.equals("__getstate__")) {
-            noArgs("object", name, args);
+            noArgs(owner, name, args);
             return getstate(args[0], false);
         }
         if (name.equals("__reduce_ex__")) {
             if (owner.equals("bytearray")) {
-                if (args.length < 1 || args.length > 2)
-                    throw new PyException("TypeError", "bytearray.__reduce_ex__() takes at most 1 argument (" + Math.max(0, args.length - 1) + " given)");
+                if (args.length < 1) throw new PyException("TypeError", "unbound method bytearray.__reduce_ex__() needs an argument");
+                if (args.length > 2) throw new PyException("TypeError", "__reduce_ex__ expected at most 1 argument, got " + (args.length - 1));
                 requireInstance(owner, name, args[0]);
                 return bytearrayReduce(args[0], args.length == 2 ? protocol(args[1]) : 0);
             }
@@ -71,24 +91,12 @@ final class ObjectReduce {
             return reduceEx(args[0], protocol(args[1]));
         }
         // __reduce__
-        if (exceptionIsSubclass(owner, "BaseException")) {
-            String ownerName = exceptionIsSubclass(owner, "OSError") ? "OSError" : "BaseException";
-            noArgs(ownerName, name, args);
-            requireInstance(ownerName, name, args[0]);
-            return exceptionReduce(args[0], ownerName.equals("OSError"));
-        }
-        if (owner.equals("set") || owner.equals("frozenset")) {
-            noArgs(owner, name, args);
-            requireInstance(owner, name, args[0]);
-            return setReduce(args[0]);
-        }
-        if (owner.equals("bytearray")) {
-            noArgs(owner, name, args);
-            requireInstance(owner, name, args[0]);
-            return bytearrayReduce(args[0], 2);
-        }
-        noArgs("object", name, args);
-        return copyregReduceEx(args[0], 0);
+        noArgs(owner, name, args);
+        if (owner.equals("object")) return copyregReduceEx(args[0], 0);
+        requireInstance(owner, name, args[0]);
+        if (owner.equals("OSError") || owner.equals("BaseException")) return exceptionReduce(args[0], owner.equals("OSError"));
+        if (owner.equals("bytearray")) return bytearrayReduce(args[0], 2);
+        return setReduce(args[0]);
     }
 
     private static void noArgs(String owner, String name, Object[] args) {
@@ -129,9 +137,10 @@ final class ObjectReduce {
      * templatelib, ExceptHookArgs, the operator getters), which never reach copyreg there; where pyJVM still lacks that
      * {@code __reduce__}, copyreg's own walk to object keeps them picklable as before this ticket. array stays: it has
      * only its own {@code __reduce_ex__}, so {@code array('i').__reduce__()} reaches copyreg and is refused.
+     * builtins.lazy_import (types.LazyImportType) exists on 3.15 only and is static there (t10 probe6.py).
      */
     private static final java.util.Set<String> COPYREG_BASES = java.util.Set.of(
-        "array.array", "_contextvars.Token", "_contextvars.ContextVar", "_contextvars.Context",
+        "array.array", "builtins.lazy_import", "_contextvars.Token", "_contextvars.ContextVar", "_contextvars.Context",
         "_io.BytesIO", "_io.FileIO", "_io.StringIO", "select.epoll",
         "_socket.socket", "_queue.SimpleQueue", "_random.Random", "_struct.Struct", "_thread.lock", "_thread.RLock",
         "_thread._ThreadHandle", "_thread._local", "_tokenize.TokenizerIter",
@@ -244,11 +253,23 @@ final class ObjectReduce {
         return result;
     }
 
-    /** A special method found on the type (not the instance), bound to {@code self}; MISSING when the type has none. */
+    /**
+     * A special method found on the type only ({@code _PyObject_LookupSpecial}), bound to {@code self}; MISSING when the
+     * type has none. An instance attribute of the same name is ignored, as in CPython.
+     */
     private static Object special(Object self, String name) {
         if (!(self instanceof PyInstance inst)) return MISSING;
-        if (inst.cls.lookupMethod(name) == null && inst.cls.lookupAttr(name) == MISSING) return MISSING;
-        return getattr(self, name);
+        PyClass cls = inst.cls;
+        for (PyClass c : cls.mro) {
+            PyMethod m = c.methods.get(name);
+            if (m != null) {
+                if (m.kind.equals("class")) return new BoundClassMethod(cls, name);
+                if (m.kind.equals("static")) return new BoundStaticMethod(cls, name);
+                return new BoundMethod(inst, name);
+            }
+            if (c.attrs.containsKey(name)) return descriptorGet(c.attrs.get(name), inst, cls);
+        }
+        return MISSING;
     }
 
     /** The builtin value kind behind {@code self} (a NativeSubclass payload or the value itself), else null. */
@@ -283,6 +304,12 @@ final class ObjectReduce {
         return getstate(self, required);
     }
 
+    /** CPython's tp_name: module.Name for a runtime-native class (the bare name in builtins), the bare name for a user class. */
+    private static String tpName(PyClass cls) {
+        if (!(nativeDefined(cls) || copyregStops(cls)) || "builtins".equals(cls.moduleName)) return cls.name;
+        return NativeTypes.qualName(cls);
+    }
+
     /** A runtime-defined class (CPython's static type, tp_name {@code module.Name}): its own methods are native. */
     private static boolean nativeDefined(PyClass cls) {
         if (cls.sealed) return true;
@@ -301,10 +328,10 @@ final class ObjectReduce {
             if (required && !(self instanceof PyObject)) throw new PyException("TypeError", "cannot pickle '" + typeName(self) + "' object");
             return null;
         }
-        // CPython refuses a basic size larger than object's: Java-held state, or _thread._local's per-thread dicts.
-        // tp_name is module.Name for a runtime-native class, the bare name for a user subclass.
-        if (required && (inst.slotValues.containsKey(NativeTypes.STATE) || inst.cls.threadLocalKind()))
-            throw new PyException("TypeError", "cannot pickle '" + (nativeDefined(inst.cls) || copyregStops(inst.cls) ? NativeTypes.qualName(inst.cls) : inst.cls.name) + "' object");
+        // CPython refuses a basic size larger than object's: Java-held state, _thread._local's per-thread dicts, or a
+        // staticmethod/classmethod/property subclass (C1 ticket 12's descriptorKind).
+        if (required && (inst.slotValues.containsKey(NativeTypes.STATE) || inst.cls.threadLocalKind() || inst.cls.descriptorKind != null))
+            throw new PyException("TypeError", "cannot pickle '" + tpName(inst.cls) + "' object");
         Object state = instanceDict(inst);
         LinkedHashMap<Object, Object> slots = null;
         for (PyClass c : inst.cls.mro) {

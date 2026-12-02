@@ -2842,8 +2842,10 @@ public final class PyRuntime {
                     return callMethodDynamic(args.get(0),method.name,new ArrayList<>(args.subList(1,args.size())),kwargs);
                 if(method.self instanceof String fmt && method.name.equals("format")) return FormatTemplate.format(fmt,args,kwargs);
                 List<String> params=method.self instanceof String ? StringMethods.PARAMS.get(method.name) : isIntLike(method.self) ? IntMethods.PARAMS.get(method.name) : method.self instanceof PyByteSequence ? BinaryMethods.PARAMS.get(method.name) : null;
-                if(method.self instanceof PyBuiltinType t && ObjectReduce.isHook(method.name)) throw new PyException("TypeError",t.name+"."+method.name+"() takes no keyword arguments");   // C1 ticket 10
-                if(params==null) throw new PyException("TypeError","method takes no keyword arguments");
+                if(params==null){
+                    if(ObjectReduce.isHook(method.name)) throw ObjectReduce.keywordError(method.self,method.name);   // C1 ticket 10
+                    throw new PyException("TypeError","method takes no keyword arguments");
+                }
                 Object[] positional=new Object[Math.max(args.size(),params.size())]; int highest=args.size();
                 for(int i=0;i<args.size();i++) positional[i]=args.get(i);
                 for(Map.Entry<Object,Object> e:kwargs.entrySet()) {
@@ -3782,9 +3784,9 @@ public final class PyRuntime {
         if(type.equals("frozendict") && (name.equals("__repr__")||name.equals("__eq__")||name.equals("__ne__")||name.equals("__len__")||name.equals("__iter__")||name.equals("__contains__")||name.equals("__getitem__")))type="dict";
         if(NativeSubclass.isKind(type) && NativeSubclassMethods.hasMember(type,name))return true;
         if(type.equals("float") && name.equals("__getformat__"))return true;
+        if(ObjectReduce.isHook(name))return true;   // __reduce_ex__, __reduce__, __getstate__ (C1 ticket 10)
         if(type.equals("set") || type.equals("frozenset"))return setMethodKnown(name,type.equals("frozenset"));
         if(name.equals("__round__") && (type.equals("int") || type.equals("bool") || type.equals("float")))return true;
-        if(name.equals("__reduce_ex__") || name.equals("__reduce__"))return true;
         if(name.equals("__init__") && type.equals("code"))return true;
         if(name.equals("__get__") && type.equals("function"))return true;
         if((name.equals("__init__") || name.equals("__new__")) && exceptionIsSubclass(type,"BaseException"))return true;
@@ -3855,6 +3857,7 @@ public final class PyRuntime {
      * instance; __new__ (static), __init_subclass__ and __subclasshook__ (class methods of object) stay unbound.
      */
     static Object instanceMiss(PyInstance instance,String name){
+        if(!name.startsWith("__"))return MISSING;
         if(ObjectReduce.isHook(name))return ObjectReduce.instanceSlot(instance,name);   // C1 ticket 10
         Object slot=classMiss(instance.cls,name);
         if(slot==MISSING || slot==null || name.equals("__new__") || name.equals("__init_subclass__") || name.equals("__subclasshook__"))return slot;

@@ -496,3 +496,78 @@ class D(MyInt, enum.Enum):
 
 
 show('enum D', lambda: (D.A.value, D(2).name, pickle.loads(pickle.dumps(D.B, 2)) is D.B))
+
+
+# --- __getnewargs__ / __getnewargs_ex__ are looked up on the type: an instance attribute does not shadow them
+class GA:
+    def __getnewargs__(self):
+        return (1,)
+
+
+class GX:
+    def __getnewargs_ex__(self):
+        return ((1,), {})
+
+
+class GC:
+    @classmethod
+    def __getnewargs__(cls):
+        return (cls.__name__,)
+
+
+ga, gx, gn = GA(), GX(), Empty()
+ga.__getnewargs__ = lambda: (2,)
+gx.__getnewargs_ex__ = lambda: ((2,), {})
+gn.__getnewargs__ = lambda: (3,)
+show('shadow gna', lambda: ga.__reduce_ex__(2)[1][1:])
+show('shadow gnx', lambda: gx.__reduce_ex__(2)[1][1:])
+show('inst-only gna', lambda: gn.__reduce_ex__(2)[1][1:])
+show('classmethod gna', lambda: GC().__reduce_ex__(2)[1][1:])
+
+# --- the keyword error names the builtin that defines the hook (the hooks of builtin values, (5).__reduce_ex__, are
+# not reachable in pyJVM yet, so only the type forms are here)
+show('kw int rx', lambda: int.__reduce_ex__(5, protocol=2))
+show('kw VE r', lambda: ValueError.__reduce__(ValueError(), x=1))
+show('kw FNF r', lambda: FileNotFoundError.__reduce__(FileNotFoundError(), x=1))
+show('kw list gs', lambda: list.__getstate__([], x=1))
+show('kw fs rx', lambda: frozenset.__reduce_ex__(frozenset(), protocol=1))
+show('kw set r', lambda: set.__reduce__(set(), x=1))
+show('kw ba r', lambda: bytearray.__reduce__(bytearray(), x=1))
+show('kw ba rx', lambda: bytearray.__reduce_ex__(bytearray(), proto=2))
+show('ba rx 2args', lambda: bytearray.__reduce_ex__(bytearray(b'a'), 2, 3))
+show('ba rx 0args', lambda: bytearray.__reduce_ex__())
+
+
+# --- staticmethod / classmethod / property subclasses: refused by size at 2+, by copyreg's base(self) state below 2
+class MP(property):
+    pass
+
+
+class SMs(staticmethod):
+    pass
+
+
+class CMs(classmethod):
+    pass
+
+
+for name, mk in (('MP', lambda: MP(len)), ('SMs', lambda: SMs(len)), ('CMs', lambda: CMs(len))):
+    # p0/p1 left out: they pickle the plain property/staticmethod/classmethod state, which pyJVM cannot refuse yet
+    for pr in range(2, 6):
+        show('%s p%d' % (name, pr), lambda: len(pickle.dumps(mk(), pr)) > 0)
+    show('%s rx0' % name, lambda: type(mk().__reduce_ex__(0)).__name__)
+    show('%s rx2' % name, lambda: type(mk().__reduce_ex__(2)).__name__)
+    show('%s r' % name, lambda: type(mk().__reduce__()).__name__)
+
+# --- builtins.lazy_import (3.15): a static type, refused at every protocol
+if sys.version_info >= (3, 15):
+    lazy_ns = {}
+    exec('lazy import colorsys', lazy_ns)
+    # a lazy object is resolved when loaded by name, so it stays in a list
+    lazy_box = [v for v in lazy_ns.values() if type(v).__name__ == 'lazy_import']
+    show('lazy found', lambda: len(lazy_box))
+    for pr in range(6):
+        show('lazy p%d' % pr, lambda: pickle.dumps(lazy_box[0], pr))
+    show('lazy rx0', lambda: lazy_box[0].__reduce_ex__(0))
+    show('lazy rx2', lambda: lazy_box[0].__reduce_ex__(2))
+    show('lazy r', lambda: lazy_box[0].__reduce__())
