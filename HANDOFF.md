@@ -1369,3 +1369,40 @@ A re-review checked that the checkcast is sound: the env slot is written only at
 - `C.__init_subclass__` equality, repr and `__self__`.
 - Subclass descriptors become builtins in the class `__dict__`.
 - Further gaps are listed in plan section 7.
+
+### 2026-12-01 C1 ticket 11: generator names and default reprs (c1 f1db626)
+
+**What changed**
+- **Generator, coroutine and async-generator names.** `__name__` and `__qualname__` can be assigned, and they are taken from the function's current names, so renaming a function before calling it carries through.
+  - The compiler passes the qualname through new `make*Q` entry points. The six-argument ones are kept.
+- **Default reprs** live in the new `DefaultRepr` class. It covers:
+  - functions, by qualname;
+  - generators and coroutines;
+  - staticmethod and classmethod;
+  - builtin functions and methods, including type-bound ones;
+  - `object()`;
+  - instances, as `<module.Qual object at 0xN>`.
+  - `id()` is taken only when a repr is produced.
+- **Genexpr frames** are named `<genexpr>` and carry the real file and line. The compiler uses `ast.copy_location` in `_emit_generator_expression`.
+- **`__str__` alone** no longer changes repr.
+- **Read-only texts** for the `gi_`, `cr_` and `ag_` attributes.
+- **`object.__init_subclass__` bound to a class** is one built-in method per class: `__self__` is the class, it is equal to itself, and its repr matches CPython. It is cached in a plain `PyClass.initSubclassFn` field.
+  - An earlier version used a weak map whose value held its key, so it kept every class alive. The lead rejected that.
+
+**Lines outside the owned methods (lead-approved):** `PyFunction.invokeStatic` and `invokeStaticTraced`; `PyFrameSupport` (`adoptFunctionNames`, `setSuspendableAttr`).
+
+**Cases:** `default_reprs` and `generator_names` are new.
+
+**Review:** one review and a delta review. Fixed:
+- the genexpr line-1 regression;
+- type-bound builtin reprs;
+- generators ignoring renamed functions;
+- the `__init_subclass__` repr after T12 merged;
+- the weak-map leak.
+
+**Gates:**
+- K-min with `KMIN_COMPILER=1`: 0 failures (core 170, lmin 26).
+- W-min: 19/19 cases pass, and `test_import_runtime` passes 7/7.
+- The five T11 and T12 cases pass on three lanes.
+
+**Open:** the T11 gaps in plan section 7: subclass method repr, `co_qualname` of a genexpr, `del gen.__name__`, the `ag_code` qualname, and comprehension frames.
