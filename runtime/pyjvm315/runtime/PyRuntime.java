@@ -706,6 +706,7 @@ public final class PyRuntime {
             return exc.cls.name+"("+(a.items.size()==1?items:items)+")";
         }
         if(value instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__repr__");if(m!=null){Object out=invoke(instance,m,new Object[0]);if(!(out instanceof String))throw new PyException("TypeError","__repr__ returned non-string");return (String)out;}if(instance.payload!=null)return NativeSubclass.repr(instance);}
+        if(value instanceof PyInstance instance){Object ra=instance.cls.lookupAttr("__repr__");if(ra==null)throw new PyException("TypeError","'NoneType' object is not callable");if(ra!=MISSING && !(ra instanceof BuiltinBoundMethod))return callableRepr(instance,ra);}   // a non-function __repr__ in a class (mock's m.__repr__ = Mock(...)), C1 ticket 13; before DefaultRepr, which would print <X object at ...>
         if(value instanceof PyInstance plain && DefaultRepr.usesObjectRepr(plain))return DefaultRepr.instance(plain);   // a __str__ alone does not change repr
         return pyStr(value);
     }
@@ -3381,6 +3382,7 @@ public final class PyRuntime {
         if(method!=null)target.methods.put(name,method);
         if(method!=null && value instanceof PyMethodDescriptor installed)descriptorInstalled(installed,target,name);
         if(name.equals("__buffer__"))BufferProtocol.classChanged();   // after the change, so no stale answer is cached (C1 ticket 9)
+        PyClass.hookWritten(target,name);   // likewise for __setattr__/__delattr__/__getattribute__ (C1 ticket 13)
     }
     static PyMethod methodFromDescriptor(Object value){
         String kind="instance";
@@ -3409,6 +3411,7 @@ public final class PyRuntime {
                 if(cls==null || cls.attrs.get(name)!=descriptor)continue;
                 PyMethod method=methodFromDescriptor(descriptor);
                 if(method!=null)cls.methods.put(name,method);else cls.methods.remove(name);
+                PyClass.hookWritten(cls,name);   // C1 ticket 13
             }
         }
     }
@@ -3503,6 +3506,7 @@ public final class PyRuntime {
             classAddAttr(cls,name,e.getValue());
         }
         if(cls.origBases!=null && !cls.attrs.containsKey("__orig_bases__")) cls.attrs.put("__orig_bases__",cls.origBases);
+        if(cls.finalized)PyClass.hooksChanged();   // the clear above may have removed a hook (C1 ticket 13); class creation does not bump
     }
 
     static Object invokeMetaclassInstance(PyMethod method,PyClass cls,List<Object> args,Map<Object,Object> kwargs) {
@@ -3553,6 +3557,7 @@ public final class PyRuntime {
     }
     public static void classAddMethodKind(Object cls, Object pyName, Object owner, Object javaName, Object kind) {
         ((PyClass)cls).methods.put((String)pyName, new PyMethod(owner, (String)javaName, (String)kind));
+        PyClass.hookWritten((PyClass)cls,(String)pyName);   // C1 ticket 13
     }
     public static void classAddMethodEx(Object cls, Object pyName, Object owner, Object javaName, Object kind,
                                         Object posonlyObj, Object poskwObj, Object kwonlyObj,
@@ -3565,6 +3570,7 @@ public final class PyRuntime {
             (String)varargObj,(String)kwargObj,defaults);
         function.displayName=(String)pyName; function.filename=(String)filenameObj; function.firstlineno=bigInt(firstlineObj).longValue();
         ((PyClass)cls).methods.put((String)pyName,new PyMethod(owner,(String)javaName,(String)kind,function));
+        PyClass.hookWritten((PyClass)cls,(String)pyName);   // C1 ticket 13
     }
     public static void classAddMethodClosure(Object cls, Object pyName, Object owner, Object javaName, Object kind,
                                              Object posonly, Object poskw, Object kwonly,
@@ -3576,6 +3582,7 @@ public final class PyRuntime {
         function.firstlineno=bigInt(firstline).longValue();
         ((PyClass)cls).methods.put((String)pyName,
             new PyMethod(owner,(String)javaName,(String)kind,function));
+        PyClass.hookWritten((PyClass)cls,(String)pyName);   // C1 ticket 13
     }
     public static void classSetQualname(Object cls,Object qualname) {
         ((PyClass)cls).qualname=(String)qualname;
@@ -4190,7 +4197,7 @@ public final class PyRuntime {
         if(builtin.name.equals("code") && name.equals("__init__")) throw new PyException("ValueError","no signature found for builtin type <class 'code'>");
         if(builtin.name.equals("object") && name.equals("__init__")){return null;}
         if((builtin.name.equals("object") || builtin.name.equals("type")) && name.equals("__setattr__")){requireArgs(name,args,3);setattrRaw(args[0],args[1],args[2]);return null;}
-        if((builtin.name.equals("object") || builtin.name.equals("type")) && name.equals("__delattr__")){requireArgs(name,args,2);delattr(args[0],args[1]);return null;}
+        if((builtin.name.equals("object") || builtin.name.equals("type")) && name.equals("__delattr__")){requireArgs(name,args,2);delattrRaw(args[0],args[1]);return null;}
         if(name.equals("__reduce_ex__") || name.equals("__reduce__")) throw new PyException("NotImplementedError",builtin.name+"."+name+" is not implemented");
         if((name.equals("__str__") || name.equals("__repr__")) && exceptionIsSubclass(builtin.name,"BaseException"))return exceptionSlotCall(builtin,name,args);
         if(builtin.name.equals("object") && (name.equals("__repr__") || name.equals("__str__") || name.equals("__hash__"))){
@@ -4821,11 +4828,43 @@ public final class PyRuntime {
     }
 
     public static void setattr(Object obj, Object nameObj, Object value) {
-        // sealed native-style classes (the _typing types) may define __setattr__ in Python; object.__setattr__ is the raw path
-        if(obj instanceof PyInstance sealedInst && sealedInst.cls.sealed && sealedInst.cls.lookupAttr("__setattr__") instanceof PyFunction hook){
-            callFunction(hook,new ArrayList<>(Arrays.asList(obj,nameObj,value)),new LinkedHashMap<>());return;
-        }
+        // C1 ticket 13: the class's __setattr__ (a metaclass's for a class) runs for every store; object.__setattr__ is the raw path
+        if(obj instanceof PyInstance instance){Object hook=instance.cls.setattrHook();if(hook!=null){callAttrHook(hook,obj,nameObj,value,true);return;}}
+        else if(obj instanceof PyClass cls && cls.metaclass!=null){Object hook=cls.metaclass.setattrHook();if(hook!=null){callAttrHook(hook,obj,nameObj,value,true);return;}}
         setattrRaw(obj,nameObj,value);
+    }
+    /** repr() through a class {@code __repr__} that is not a function (a callable instance or other descriptor); CPython's texts per lane. */
+    static String callableRepr(PyInstance instance,Object repr){
+        Object out=callFunction(descriptorGet(repr,instance,instance.cls),new ArrayList<>(),new LinkedHashMap<>());
+        if(out instanceof String s)return s;
+        if(!LangVersion.atLeast(3,15))throw new PyException("TypeError","__repr__ returned non-string (type "+typeName(out)+")");
+        String module=instance.cls.displayModule();
+        String who=module.equals("__main__") || module.equals("builtins")?instance.cls.qualname:module+"."+instance.cls.qualname;
+        throw new PyException("TypeError",who+".__repr__() must return a str, not "+typeName(out));
+    }
+    /**
+     * Calls a {@link PyClass.HookSet} hook as CPython's slot does ({@code type(obj).__setattr__(obj, name, value)}, or the
+     * {@code __delattr__} form without {@code value}); the result is ignored. Recursion through the hook is not guarded.
+     */
+    private static void callAttrHook(Object hook,Object obj,Object nameObj,Object value,boolean hasValue){
+        if(!(nameObj instanceof String))throw new PyException("TypeError","attribute name must be string, not '"+typeName(nameObj)+"'");   // checked before the hook, as CPython's setattr()/delattr()
+        if(hook==PyClass.NONE_HOOK)throw new PyException("TypeError","'NoneType' object is not callable");
+        ArrayList<Object> args=new ArrayList<>(3);
+        if(hook instanceof PyMethod method){
+            if(method.function==null){   // a Java-only method (no PyFunction metadata)
+                // Only reached for a PyInstance: Java-only PyMethods exist only on classes the runtime builds (PosixStructSeq
+                // and the like), never on a Python metaclass, so a class's metaclass hook always has a PyFunction. The throw
+                // below is a guard that cannot fire in practice; invokeOnClass would need a PyInstance receiver too.
+                if(!(obj instanceof PyInstance self))throw new PyException("TypeError","'"+typeName(obj)+"' attribute hook is not callable on a class");
+                invoke(self,method,hasValue?new Object[]{nameObj,value}:new Object[]{nameObj});return;
+            }
+            if(method.kind.equals("class"))args.add(typeOf(obj));
+            else if(!method.kind.equals("static"))args.add(obj);
+            hook=method.function;
+        } else if(hook instanceof PyFunction)args.add(obj);
+        else hook=descriptorGet(hook,obj,typeOf(obj));
+        args.add(nameObj);if(hasValue)args.add(value);
+        callFunction(hook,args,new LinkedHashMap<>());
     }
     static void setattrRaw(Object obj, Object nameObj, Object value) {
         if(obj instanceof PySuper && Set.of("__thisclass__","__self__","__self_class__").contains(nameObj))
@@ -4894,10 +4933,12 @@ public final class PyRuntime {
         throw typeError("attribute assignment on unsupported object", obj);
     }
     public static void delattr(Object obj,Object nameObj) {
-        // sealed native-style classes may define __delattr__ (as __setattr__ in setattr above); PosixStructSeq does
-        if(obj instanceof PyInstance sealedInst && sealedInst.cls.sealed && sealedInst.cls.lookupAttr("__delattr__") instanceof PyFunction hook){
-            callFunction(hook,new ArrayList<>(Arrays.asList(obj,nameObj)),new LinkedHashMap<>());return;
-        }
+        // C1 ticket 13: the class's __delattr__ (a metaclass's for a class) runs first, as setattr; object.__delattr__ is delattrRaw
+        if(obj instanceof PyInstance instance){Object hook=instance.cls.delattrHook();if(hook!=null){callAttrHook(hook,obj,nameObj,null,false);return;}}
+        else if(obj instanceof PyClass cls && cls.metaclass!=null){Object hook=cls.metaclass.delattrHook();if(hook!=null){callAttrHook(hook,obj,nameObj,null,false);return;}}
+        delattrRaw(obj,nameObj);
+    }
+    static void delattrRaw(Object obj,Object nameObj) {
         if(obj instanceof TypeParamsObject tp){tp.delattr((String)nameObj);return;}
         if(nameObj instanceof String excName && (obj instanceof PyExceptionValue || obj instanceof PyInstance excInst && excInst.cls.exceptionBase!=null && excName.startsWith("__"))
             && ExceptionGroupSupport.delattr(obj,excName)) return;
@@ -4942,6 +4983,7 @@ public final class PyRuntime {
             if(cls.sealed) throw new PyException("TypeError","cannot set '"+name+"' attribute of immutable type '"+cls.displayModule()+"."+cls.name+"'");
             if(cls.metaclass==null && AnnotationSupport.deferred() && AnnotationSupport.isAnnotationName(name)){AnnotationSupport.classDelete(cls,name);return;}
             if(!cls.attrs.containsKey(name))throw new PyException("AttributeError","attribute not found");cls.attrs.remove(name);cls.methods.remove(name);cls.properties.remove(name);
+            PyClass.hookWritten(cls,name);   // C1 ticket 13
             if(name.equals("__buffer__"))BufferProtocol.classChanged();return;}   // C1 ticket 9
         throw typeError("attribute deletion on unsupported object",obj);
     }

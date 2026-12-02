@@ -103,6 +103,53 @@ final class PyClass {
     /** object.__init_subclass__ bound to this class, built on first access so it compares equal to itself (C1 ticket 11). */
     Object initSubclassFn;
 
+    /**
+     * C1 ticket 13: the class's resolved {@code __setattr__}, {@code __delattr__} and {@code __getattribute__} hooks, valid while
+     * {@code epoch == HOOK_EPOCH}. Each hook is null (no hook: the name resolves to object's/type's own slot or is absent), a
+     * {@link PyMethod} found by {@link #lookupMethod}, {@link #NONE_HOOK} for a stored None, or the attribute value found by
+     * {@link #lookupAttr} (any other callable or descriptor). Immutable and published as one reference: replaced, never mutated.
+     */
+    static final class HookSet {
+        final int epoch;
+        final Object set, del, getattribute;
+        HookSet(int epoch, Object set, Object del, Object getattribute) { this.epoch = epoch; this.set = set; this.del = del; this.getattribute = getattribute; }
+    }
+    /** A hook name bound to None in a class: calling it raises CPython's "'NoneType' object is not callable". */
+    static final Object NONE_HOOK = new Object();
+    /** Bumped after one of the three hook names is written to or removed from a finalized class, and after computeMro of a finalized class. */
+    static volatile int HOOK_EPOCH = 0;
+    /** Never equal to HOOK_EPOCH (hooksChanged skips -1): a class starts stale. */
+    private static final HookSet STALE = new HookSet(-1, null, null, null);
+    HookSet hooks = STALE;
+
+    static synchronized void hooksChanged() { int e = HOOK_EPOCH + 1; HOOK_EPOCH = e == -1 ? 0 : e; }
+    static boolean isHookName(String name) { return name.equals("__setattr__") || name.equals("__delattr__") || name.equals("__getattribute__"); }
+    /** Call after {@code name} was written to or removed from {@code cls.attrs}/{@code cls.methods}; creating a class (not finalized yet) does not bump. */
+    static void hookWritten(PyClass cls, String name) { if (cls.finalized && isHookName(name)) hooksChanged(); }
+
+    /** The {@code __setattr__} hook (see {@link HookSet}) or null; without a hook: a field read, a volatile read and a compare. */
+    Object setattrHook() { HookSet h = hooks; return h.epoch == HOOK_EPOCH ? h.set : rebuildHooks().set; }
+    Object delattrHook() { HookSet h = hooks; return h.epoch == HOOK_EPOCH ? h.del : rebuildHooks().del; }
+    Object getattributeHook() { HookSet h = hooks; return h.epoch == HOOK_EPOCH ? h.getattribute : rebuildHooks().getattribute; }
+
+    private HookSet rebuildHooks() {
+        int e = HOOK_EPOCH;   // read before the lookups: a change made during them leaves this set stale
+        HookSet h = new HookSet(e, findHook("__setattr__"), findHook("__delattr__"), findHook("__getattribute__"));
+        if (finalized) hooks = h;
+        return h;
+    }
+
+    private Object findHook(String name) {
+        PyMethod m = lookupMethod(name);
+        if (m != null) return m;
+        Object a = lookupAttr(name);
+        if (a == MISSING) return null;
+        if (a == null) return NONE_HOOK;
+        if (a instanceof BuiltinBoundMethod bm && bm.name.equals(name) && bm.self instanceof PyBuiltinType bt
+            && (bt.name.equals("object") || bt.name.equals("type"))) return null;   // object.__setattr__ stored in a class: the raw path
+        return a;
+    }
+
     /** Every declared base in written order (PyClass or PyBuiltinType), as classAddBase accepted it: __bases__ of an exception class. */
     final ArrayList<Object> declBases = new ArrayList<>(2);
     /**
@@ -133,6 +180,7 @@ final class PyClass {
             computeMro0();
         } finally {
             BufferProtocol.classChanged();   // after the new mro is in place: subclasses may resolve __buffer__ differently (C1 ticket 9)
+            if (finalized) hooksChanged();   // likewise the attribute hooks (C1 ticket 13); a new class has no cached hooks yet
         }
     }
 

@@ -59,5 +59,38 @@ with mock.patch.dict(os.environ, {"PYJVM_MOCK_VAR": "yes"}):
     print(os.environ["PYJVM_MOCK_VAR"])
 print("PYJVM_MOCK_VAR" in os.environ)
 
+# NonCallableMock.__setattr__ / __delattr__ (C1 ticket 13)
+r = mock.Mock()
+r.__repr__ = mock.Mock(return_value="<R>")
+print(repr(r))
+d = mock.Mock()
+d.attr = 1
+del d.attr
+try:
+    d.attr
+except AttributeError:
+    print("deleted attribute raises")
+d2 = mock.Mock()
+del d2.child
+try:
+    d2.child
+except AttributeError:
+    print("deleted child raises")
+ms = mock.MagicMock(spec=Thing)
+ms.method.return_value = 11
+print(ms.method(1), hasattr(ms, "__len__"), hasattr(ms, "__repr__"))
+mall = mock.MagicMock()
+print(len(mall), list(iter(mall)), 3 in mall, mall.__len__.return_value)
+try:
+    ms.missing = 1
+    print("spec set allowed", ms.missing)
+except AttributeError as exc:
+    print("spec set refused", exc)
+strict = mock.Mock(spec_set=Thing)
+try:
+    strict.other = 1
+except AttributeError as exc:
+    print("spec_set refused", exc)
+
 pm = mock.PropertyMock(return_value=4)
 print(pm(), mock.sentinel.token is mock.sentinel.token, mock.ANY == 5, mock.call(1, b=2))
