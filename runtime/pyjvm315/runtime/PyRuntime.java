@@ -2842,6 +2842,7 @@ public final class PyRuntime {
                     return callMethodDynamic(args.get(0),method.name,new ArrayList<>(args.subList(1,args.size())),kwargs);
                 if(method.self instanceof String fmt && method.name.equals("format")) return FormatTemplate.format(fmt,args,kwargs);
                 List<String> params=method.self instanceof String ? StringMethods.PARAMS.get(method.name) : isIntLike(method.self) ? IntMethods.PARAMS.get(method.name) : method.self instanceof PyByteSequence ? BinaryMethods.PARAMS.get(method.name) : null;
+                if(method.self instanceof PyBuiltinType t && ObjectReduce.isHook(method.name)) throw new PyException("TypeError",t.name+"."+method.name+"() takes no keyword arguments");   // C1 ticket 10
                 if(params==null) throw new PyException("TypeError","method takes no keyword arguments");
                 Object[] positional=new Object[Math.max(args.size(),params.size())]; int highest=args.size();
                 for(int i=0;i<args.size();i++) positional[i]=args.get(i);
@@ -3808,19 +3809,20 @@ public final class PyRuntime {
     static final Set<String> OBJECT_INSTANCE_METHODS = Set.of("__init__", "__repr__", "__str__", "__hash__", "__reduce__", "__reduce_ex__",
         "__sizeof__", "__dir__", "__getattribute__", "__setattr__", "__delattr__", "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__",
         "__format__", "__getstate__");
-    /** The slots of {@code object} (CPython 3.6 of the C1 plan); __getstate__ comes with ticket 10. */
+    /** The slots of {@code object} (CPython 3.6 of the C1 plan). */
     private static final Set<String> OBJECT_SLOT_NAMES = Set.of("__new__", "__init__", "__init_subclass__", "__subclasshook__", "__setattr__",
         "__delattr__", "__getattribute__", "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__", "__repr__", "__str__", "__hash__",
-        "__sizeof__", "__dir__", "__format__", "__reduce_ex__", "__reduce__");
+        "__sizeof__", "__dir__", "__format__", "__reduce_ex__", "__reduce__", "__getstate__");
     private static final Set<String> TYPE_SLOT_NAMES = Set.of("__new__", "__init__", "__call__", "__setattr__", "__delattr__");
 
     /**
      * A class's inherited builtin slot (C1 ticket 8): the first builtin type in the class's MRO that has {@code name} answers with
      * {@code getattr(B, name)} (interned). Called only where an AttributeError or the metaclass came next; dunder names only; no allocation.
-     * __reduce__, __reduce_ex__ and __getstate__ are left to ticket 10.
+     * __reduce__, __reduce_ex__ and __getstate__ come from the builtin whose reduce rule applies (C1 ticket 10, ObjectReduce).
      */
     static Object classMiss(PyClass cls,String name){
-        if(!name.startsWith("__") || name.equals("__reduce__") || name.equals("__reduce_ex__") || name.equals("__getstate__"))return MISSING;
+        if(!name.startsWith("__"))return MISSING;
+        if(ObjectReduce.isHook(name))return ObjectReduce.classSlot(cls,name);
         if(name.equals("__init_subclass__"))return objectInitSubclass(cls);   // object's, bound to cls: its texts name cls (C1 ticket 12)
         boolean hash=name.equals("__hash__");
         List<Object> full=cls.fullMro;
@@ -3853,6 +3855,7 @@ public final class PyRuntime {
      * instance; __new__ (static), __init_subclass__ and __subclasshook__ (class methods of object) stay unbound.
      */
     static Object instanceMiss(PyInstance instance,String name){
+        if(ObjectReduce.isHook(name))return ObjectReduce.instanceSlot(instance,name);   // C1 ticket 10
         Object slot=classMiss(instance.cls,name);
         if(slot==MISSING || slot==null || name.equals("__new__") || name.equals("__init_subclass__") || name.equals("__subclasshook__"))return slot;
         return new BoundCallable(slot,instance);
@@ -4198,10 +4201,9 @@ public final class PyRuntime {
         if(builtin.name.equals("object") && name.equals("__init__")){return null;}
         if((builtin.name.equals("object") || builtin.name.equals("type")) && name.equals("__setattr__")){requireArgs(name,args,3);setattrRaw(args[0],args[1],args[2]);return null;}
         if((builtin.name.equals("object") || builtin.name.equals("type")) && name.equals("__delattr__")){requireArgs(name,args,2);delattrRaw(args[0],args[1]);return null;}
-        if(name.equals("__reduce_ex__") || name.equals("__reduce__")) throw new PyException("NotImplementedError",builtin.name+"."+name+" is not implemented");
+        if(ObjectReduce.isHook(name))return ObjectReduce.call(builtin,name,args);   // the default reduce protocol (C1 ticket 10)
         if((name.equals("__str__") || name.equals("__repr__")) && exceptionIsSubclass(builtin.name,"BaseException"))return exceptionSlotCall(builtin,name,args);
         if(builtin.name.equals("object") && (name.equals("__repr__") || name.equals("__str__") || name.equals("__hash__"))){
-            if(name.equals("__reduce_ex__") || name.equals("__reduce__")) throw new PyException("NotImplementedError","object."+name+" is not implemented");
             requireArgs(name,args,1);
             if(name.equals("__hash__")) return id(args[0]);   // the identity hash hash() gives an instance without __hash__
             if(name.equals("__str__")) return pyRepr(args[0]);
