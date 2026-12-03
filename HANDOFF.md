@@ -1914,3 +1914,32 @@ This affects every codec. pyJVM also has no `unicodedata` module.
 - A handler that rewinds on the final incomplete error: C stops and keeps the rest as pending (`decode(ESC $, True)` gives `'?'`, pending `24`), while pyJVM keeps decoding (`'?$'`). The same happens for euc_jp and StreamReader. The fix is a non-looping final pass in CjkModule (Java). It is in N5 scope, so it goes to a follow-up ticket before ticket 8.
 - Outside N5 (io): `TextIOWrapper` over iso2022_kr, `tell()`. CPython raises `OverflowError` (the decoder state is above 2**32); pyJVM returns a position.
 - Not tested: the `getcodec()` no-arguments message; `namereplace` rows (see ticket 4).
+
+### 2026-12-02 N5 ticket 5: iso2022_jp_2004, iso2022_jp_3, pair characters
+
+**What changed:**
+- `iso2022_jp_2004` and `iso2022_jp_3` are enabled; all seven iso2022 codecs now work.
+- Pair path in `CjkIso2022`:
+  - a body at the end of non-final input stays pending;
+  - the follower rule is applied after the NUL test: on 3.13 `pairTrunc16` truncates the follower to 16 bits; on 3.14+ a follower above U+FFFF never matches;
+  - on 3.13 a follower that truncates to 0 encodes the body alone through the pairs-only designation and consumes both characters, with the body's code taken from the pairs-only grid's inverse.
+- The same rule is in `Stateless.enc` for euc_jisx0213, euc_jis_2004, shift_jisx0213, shift_jis_2004 and big5hkscs. big5hkscs has no body-alone fallback, as in `_codecs_hk.c`.
+- `CjkCheck --trunc16` now reaches the stateless sweeps (it was ignored there). Followers above U+FFFF and the iso pair domain are added.
+
+**Checks:**
+- Sweeps are zero-diff for 12 codecs on 3 lanes on both OSes. CPython itself encodes 84 rows differently on 3.13 than on 3.15; pyJVM matches each lane.
+- The 20 F2 rows on 3.13 now equal CPython, so `existing_check` passes on 3.13 and 3.15.
+- N5-min and W-min green.
+
+**Review:** fresh Opus, verdict merge.
+- The pair path is traced against `_codecs_iso2022.c:805-818`, `_codecs_jp.c:183-198`/`604-619`, `_codecs_hk.c:65` and `cjkcodecs.h:413` on each lane.
+- On the tree rebased onto ticket 6, it reran the four CJK cases unfiltered (the jp_2004/jp_3 sections ran under pyJVM for the first time): PASS on Windows 3.15 and WSL 3.13 and 3.15. Windows 3.13 sweeps for jp_2004, euc_jis_2004 and big5hkscs OK.
+- Its 151 edge rows equal CPython on 3.13 and 3.15.
+- The "split body+bad" encoder-state row was the old object layer (F4) and is fixed by ticket 6: the state is 0x42c28b81e303, as in CPython.
+
+**Nits, not fixed:**
+- `CjkCodec.java:375` compares the codec name per character.
+- `bodyCode` would silently drop a body missing from the pairs-only grid; today every body is found.
+- The stateless pair sweep has no NUL/D800 followers and no f/q modes; `existing_check` and the edge rows cover them.
+
+**To check in N5-full:** the reviewer's WSL case runs took 1-2 s after the first build. It did not confirm that pyJVM itself ran there.
