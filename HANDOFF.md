@@ -1829,3 +1829,33 @@ Apart from that case, the failing sets equal the baseline's.
 **Open:**
 - Ticket 5 must derive a pair body's code from the pair-only grid for the 3.13 `(body, 0)` case (plan section 7).
 - Nit: the generator's guard uses `assert`.
+
+### 2026-12-02 N5 ticket 3: iso2022 engine, iso2022_kr and iso2022_jp
+
+**What changed:**
+- New `CjkIso2022.java`, a line-by-line port of `_codecs_iso2022.c` with tables from `iso2022.bin`. It enables `iso2022_kr` and `iso2022_jp`; the other five names still raise `LookupError`.
+- The plan 1.4 API in `CjkCodec`/`CjkModule`:
+  - init, decreset and encreset;
+  - FLUSH and RESET flags;
+  - INTERNAL becomes `RuntimeError` before any handler runs;
+  - a `[state, tail]` cell, written back in a `finally`.
+- F3 is fixed: a handler's `str` is encoded without a reset (hz now equals CPython).
+- `cjk_check` gained the inputs-file protocol (modes d/r/n/e/q/f).
+
+**Checks:**
+- Sweeps are zero-diff for kr and jp (about 9.1M lines each, 14-23 s) on 3.13/3.14/3.15 on Windows and WSL.
+- The 17 older codecs are zero-diff on Windows 3.15 and on WSL 3.13/3.14/3.15.
+- All 165 probe1 jp/kr rows equal CPython on WSL on the three lanes.
+- N5-min green (methodsize 5761, 0 over 8000) and W-min green (15/15).
+
+**Review:** fresh Opus, verdict merge.
+- It read the C beside the Java: escape order, `ESC ( B`/`SI` order, scan limit 16, too-few vs illegal, G1 kept across reset.
+- It reran the kr/jp sweeps and three older codecs on Windows 3.13/3.15.
+- Its own 32-row probe: 31 rows equal. The one difference, pending-buffer overflow, is F6 (ticket 6).
+
+**Process slip:** the implementer's first Windows sweeps ran without a run-lock slot.
+
+**Open:**
+- G2/`ESC N` (ticket 4).
+- Pair encode and `pairTrunc16` use (ticket 5).
+- F4, F5 and F6 plus the reviewer's handler and write-back rows for the cases (ticket 6).

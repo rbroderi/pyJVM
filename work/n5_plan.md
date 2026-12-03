@@ -287,6 +287,13 @@ Ticket 2 (review: merge):
 - **For ticket 5:** on 3.13, a body followed by a follower that truncates to 0 (U+10000) encodes as the body alone through the pairs-only designation (C `find_pairencmap(body, 0)`). `iso2022.bin` has no `(body, 0)` entries, so the engine derives the body's code from the pair-only grid's inverse (か is `242b` there; the single map gives `$B`).
 - Nit, not fixed: the generator's OUTDIR guard and its config checks are `assert`s, so `python -O` skips them; it is always run without `-O`.
 
+Ticket 3 (review: merge):
+- Sweeps: kr and jp each about 9.1M lines, 14-23 s per lane; the spike's cuts are not needed.
+- Existing-codec rows that differ went from 39 to 37 on 3.13 and from 19 to 17 on 3.14/3.15 (F3 fixed). `MultibyteCodec.decode` now returns early on empty input, as CPython does.
+- U5: a charset forced in by `setstate` that is not designated gives `Config.byMark` -1, so the decoder reports an illegal byte.
+- The sweep exercises the engine and `CjkCheck`'s own replace emulation, **not `CjkModule`**. Handler, reset and write-back paths are covered only by probes. **For ticket 6:** the cases must include the reviewer's probe rows 5b, 5f, 6 and 8b (`E:\pyjvm-work\n5\t3r\probe_r.py`; handlers returning str/bytes/unencodable str inside JIS and SO runs, reset, write-back). Row 3c (a 10-byte pending buffer accepted, CPython raises "pending buffer overflow") is F6, ticket 6.
+- `pytest-timeout` is missing in `.venv313` (known owner item); only overall limits applied there.
+
 ## 8. Questions for the owner
 - Q1. Tickets 3, 5 and 6 change behaviour of the 17 shipped codecs where they differ from CPython today (F2-F6). Assumed **yes**, in scope; say so if they should be left for a separate phase (the iso2022 codecs would then be exact only on paths that do not cross those rules).
 - Q2. Tables: one new generated `iso2022.bin` (about 150-250 KB) instead of deriving the charsets from the existing `.bin` files at load time (no new data, but rules that only the sweep can check). Assumed **generated**.
