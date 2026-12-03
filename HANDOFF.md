@@ -2072,3 +2072,16 @@ This affects every codec. pyJVM also has no `unicodedata` module.
 - the CPython-test outer timeout is 2400 s, not the plan's 3700 s;
 - the `thread con.enter` probe row prints a raw address;
 - the `ResourceWarning unclosed` row's warning text is not compared by `verify_sections.py`.
+
+### 2026-12-03 N6 sqlite3 ticket 1: spike, and the plan amended from it
+
+**What changed:**
+- `work/n6/sqlite3/spike.md` (ce2764d) answers a-i on the 3.15 lane of both OSes; no stop condition fired and no `hs_err*` file appeared. Raw outputs are in `E:\pyjvm-work\n6\sqlite\t1\`.
+- Two findings changed the design (planner, `work/n6_sqlite3_plan.md`):
+  - 1.6: with `PRAGMA threads=N`, about 82% of collation calls come from SQLite's own worker threads. Python collations now run on any thread. `DbState.pending` is an `AtomicReference` (the first exception wins and is re-raised on the stepping thread), `callbackDepth` is atomic, and no stub takes the connection lock. New U14: CPython probably drops worker-thread exceptions; ticket 7 measures it.
+  - 1.8: a native `__del__` works, but connections in reference cycles are delivered late. Every finalization check now polls (`gc.collect()` plus 50 ms, bound 10 s).
+- Smaller items:
+  - ticket 2 gains `Sqlite3Args.java` for argument texts `NativeArgs.parse` does not produce;
+  - ticket 4 gets the type-rule workarounds (`PyManagedProperty`, a Java `__setattr__`, a variadic `Cursor.__init__`);
+  - tickets 7 and 10 gain worker-thread tests and review items.
+- The lead rewrote 1.2 and the tickets 2, 3 and 12 text to the owner's Q2 answer: no automatic system fallback. `PYJVM_SQLITE3=system` selects the system library, `REQUIRE=vendored` refuses any override, and with no vendored file the import fails with a message naming the switch.
