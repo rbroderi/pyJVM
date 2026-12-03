@@ -2237,3 +2237,36 @@ The lead approved the edits to the ticket 4 files (`Sqlite3Statement`, `Sqlite3C
 - The index overflow text now names the real type.
 
 **Open (core):** some `Row` error texts name `Row` instead of `sqlite3.Row`; `True.__repr__()` raises AttributeError.
+
+### 2026-12-03 N6 sqlite3 ticket 9: backup, serialize, limits, config, extensions, dump, interrupt
+
+**What changed:**
+- `Sqlite3Extras` adds:
+  - `backup`;
+  - `serialize` / `deserialize`;
+  - `getlimit` / `setlimit`;
+  - `getconfig` / `setconfig`, through the variadic `db_config`;
+  - `enable_load_extension` / `load_extension`, with their two audit events;
+  - `iterdump`, which delegates to `sqlite3.dump._iterdump`;
+  - `interrupt`, which takes no connection lock.
+- New cases `sqlite3_backup_serialize` and `sqlite3_dump_limits`.
+
+**Results** (vendored 3.53.1):
+- Both cases pass on 3.15, 3.14 and 3.13 on both OSes.
+- Probe H has no difference from CPython.
+- The earlier cases pass on 3.15.
+- W-min and N6-min are clean, methodsize has 0 methods over 8000 bytes, and no `hs_err*` file appeared.
+
+**Review:** fresh Opus, two fix rounds, then merge.
+- Round 1:
+  - Backup held both connection locks through its BUSY sleep. A writer thread on the source and a backup thread therefore deadlocked, where CPython completes. The locks are now released around the sleep and retaken in serial order, and the case has a two-thread row.
+  - Case connections are now closed.
+- Round 2: the recheck after the sleep read the target's live state, so a re-`__init__` of the target during the sleep made the backup write into a zombie and report success. It now checks the state captured at entry.
+
+**Documented differences:**
+- `close()` inside a progress callback is refused for both connections. CPython allows it for the source, and crashes on the destination in 3.15.
+- A bad `deserialize` schema name raises OperationalError, not CPython's SystemError.
+
+**Accepted gap:** a `backup()` started from a `row_factory`, converter or adapter, while another thread holds a write on the source, still hangs. CPython completes that case.
+
+**Not verified:** no real extension is loaded, and `interrupt` is not stress-tested.

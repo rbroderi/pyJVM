@@ -516,6 +516,18 @@ Ticket 6 (n6 `b78f023`, 2026-12-03, done; Opus review one round, merge). Notes:
   - `Row.__dict__` lists `__reduce__` and `__reduce_ex__`.
   - `True.__repr__()` raises AttributeError.
 
+Ticket 9 (2026-12-03, done; Opus review two rounds, merge). Notes:
+- `backup` takes both locks in serial order. It releases them around `sqlite3_sleep` on BUSY/LOCKED, retakes them in the same order, and then rechecks the source and the target state captured at entry. Without that, a writer thread on the source and a copier deadlocked; CPython completes that case, and the case now has a row for it.
+- Locks are kept, not released, when the call holds a lock more than once.
+  - That covers a backup started inside a callback, where CPython would hang too.
+  - **Accepted gap:** a `backup()` started from Python code that pyJVM runs under the connection lock (`row_factory`, converter, adapter) still hangs while another thread holds a write on the source. CPython completes.
+- `backup_finish` runs exactly once on every path. A close during the unlocked sleep leaves a zombie (`close_v2`) until the finish.
+- Documented differences:
+  - `close()` inside a backup progress callback raises the within-callback error for both connections. That refuses something CPython allows for the source; `dst.close()` there crashes CPython 3.15.
+  - `deserialize(name="nope")` raises OperationalError where CPython raises SystemError ("returned NULL without setting an exception").
+- `serialize`, `deserialize` and the load-extension methods are installed only when the library exports them. No real extension is built or loaded.
+- `interrupt` takes no connection lock; it uses `closeGate`. It was not stress-tested; ticket 10 covers that.
+
 ## 8. Questions for the owner
 - **Q1 (blocks tickets 3 and 12).** The SQLite 3.53.1 amalgamation is not on this machine and tickets may not use the network. Either (a) the owner downloads `sqlite-amalgamation-3530100.zip` from sqlite.org and places `sqlite3.c` and `sqlite3.h` (with the page's SHA3-256), or (b) the owner approves one download by the lead of exactly that archive. Confirm also: commit the source (about 9 MB, decided 2026-11-16) and never the binary.
 - **Q2.** Fallback policy: the decisions of 2026-11-16 say no automatic system fallback; the N6 brief says the system library is the fallback. This plan builds the automatic fallback (with the 3.15.2 floor) and forbids it in gates through `PYJVM_SQLITE3_REQUIRE=vendored`. Alternative: make `REQUIRE=vendored` the default and the fallback opt-in (`PYJVM_SQLITE3=system`). Which?
