@@ -468,6 +468,15 @@ Ticket 1 (`work/n6/sqlite3/spike.md`, n6 `ce2764d`; raw outputs `E:\pyjvm-work\n
 - Since the owner's answers (section 8): ticket 3 is unblocked, the 3.53.1 source is in `E:\pyjvm-work\n6\sqlite_dl\`; with Q2 the fallback is opt-in.
 (Ticket 0 appends here.)
 
+Ticket 3 (n6 `e6e1dfb`, 2026-12-03, done; Opus review two rounds, merge): `compile_options` equal the references except `COMPILER` and, on Linux only, `OMIT_AUTOINIT` (accepted: 1.2 lists it for both OSes). `build_key` covers the library state (`built:` / `unavailable:` / `failed: <cache dir>`), which also closes the "compiler not in the key" gap. `third_party/sqlite/.gitattributes` (`* -text`) keeps the source byte-exact on Windows. Its loader-side acceptance ran in ticket 2's rerun: trace `vendored 3.53.1` on six lane runs, `sqlite3_module_surface` passes on the vendored library only.
+Ticket 2 (n6 `c0a1469`, 2026-12-03, done; Opus review one round, merge). Decisions for later tickets:
+- `_sqlite3` is a single cached module: a re-import returns the same object (documented difference; CPython would build a new module with its own state).
+- `raiseFromDb` / `raiseFromCode` return null for `SQLITE_OK`; never `throw` the result without a null check.
+- `Sqlite3Args.clinic` ports `suggestions.c` (". Did you mean 'x'?"); tickets 4-9 use it for keyword errors.
+- `PYJVM_SQLITE3=system` on Windows loads `%SystemRoot%\System32\winsqlite3.dll` by full path.
+- Open, core: `_sqlite3.Error` / `Warning` lack `__weakref__` in `__dict__` (`classCreate`); pyJVM's unhashable-dict-key text is older than CPython 3.15's.
+- Ticket 4 must exercise `raiseFromDb` / `raiseFromCode`, `sqlite_errorcode` / `sqlite_errorname`.
+
 ## 8. Questions for the owner
 - **Q1 (blocks tickets 3 and 12).** The SQLite 3.53.1 amalgamation is not on this machine and tickets may not use the network. Either (a) the owner downloads `sqlite-amalgamation-3530100.zip` from sqlite.org and places `sqlite3.c` and `sqlite3.h` (with the page's SHA3-256), or (b) the owner approves one download by the lead of exactly that archive. Confirm also: commit the source (about 9 MB, decided 2026-11-16) and never the binary.
 - **Q2.** Fallback policy: the decisions of 2026-11-16 say no automatic system fallback; the N6 brief says the system library is the fallback. This plan builds the automatic fallback (with the 3.15.2 floor) and forbids it in gates through `PYJVM_SQLITE3_REQUIRE=vendored`. Alternative: make `REQUIRE=vendored` the default and the fallback opt-in (`PYJVM_SQLITE3=system`). Which?
