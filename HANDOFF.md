@@ -2046,3 +2046,29 @@ This affects every codec. pyJVM also has no `unicodedata` module.
   - Q3: all 25 sweeps stay opt-in (`PYJVM_CJK_FULL=1`).
   - Q4: CPython's tests on Linux 3.15 only are enough.
 - N6 starts on local branch `n6`, cut from `n5`. Order: `_sqlite3`, then `_curses`, then `_ctypes`, which needs the R2-01 loader.
+
+### 2026-12-03 N6 sqlite3 ticket 0: evidence, slots, baseline (no runtime change)
+
+**What changed:**
+- The plan is `work/n6_sqlite3_plan.md` (dc60761) and holds the owner's answers. SQLite 3.53.1 was downloaded once with the owner's approval and verified by `SQLITE_SOURCE_ID`, which equals CPython's `sqlite_source_id()`. The archive is in `E:\pyjvm-work\n6\sqlite_dl\`.
+- `work/n6/sqlite3/measure/` holds:
+  - the planner's evidence;
+  - CPython `_sqlite` sources for 3.13.18, 3.14.10 and 3.15.2 (PSF; `test_licenses` passes);
+  - `probe1` split into `probe_A`..`probe_J`, which reproduce it on all six lanes (`verify_sections.py`: 0 differences);
+  - the six-lane outputs in `ref/`.
+- `baseline.md`:
+  - `_sqlite3`, `sqlite3` and `dbm.sqlite3` raise `ModuleNotFoundError` today;
+  - the 11 CPython test modules give skipped-module on pyJVM;
+  - `test_dbm` runs 21 of 55 (17 sqlite3 and 17 ndbm tests are missing);
+  - `_sqlite3` is a builtin on Linux CPython but not on Windows (pyJVM will report it builtin on both);
+  - no gate script scrubs `PYJVM_*`.
+- Slot scripts and `brief_common.md` are in `E:\pyjvm-work\n6\`. The N5 slot directories are reused under their names.
+
+**Review:** fresh Opus, verdict "fix first", for two items the lead fixed:
+- the `test_dbm` counts in `baseline.md`;
+- `refresh_one.sh` now verifies the ref before discarding anything in the slot (tested with a bad ref: exit 2, slot unchanged).
+
+**Nits, not fixed:**
+- the CPython-test outer timeout is 2400 s, not the plan's 3700 s;
+- the `thread con.enter` probe row prints a raw address;
+- the `ResourceWarning unclosed` row's warning text is not compared by `verify_sections.py`.
