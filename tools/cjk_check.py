@@ -113,7 +113,8 @@ def encode_lines(name: str, table: dict | None):
                 seconds.append(b)
         for a in firsts:
             A = chr(a)
-            strs = [A + chr(b) for b in seconds + [0x41, 0x3042, a]] + [A, "A" + A, A + "ÿ"]
+            high = [b + 0x10000 for b in seconds] + [0x10000, 0x20000]      # followers above U+FFFF (plan 3.5)
+            strs = [A + chr(b) for b in seconds + [0x41, 0x3042, a] + high] + [A, "A" + A, A + "ÿ"]
             for s in strs:
                 yield "s%s %s" % ("".join("%x." % ord(c) for c in s), enc_line(name, s))
 
@@ -269,6 +270,15 @@ def iso_lines(name: str, cfg: dict, inputs):
         c = chr(cp)
         for s in (X + c, c + "a", c + c):
             yield "enc", put("e", ".".join("%x" % ord(x) for x in s), enc(s, "strict"))
+    bodies = list(dict.fromkeys(p[0] for p in cfg["pairenc"]))
+    mods = list(dict.fromkeys(p[1] for p in cfg["pairenc"]))
+    for x in bodies:     # pairs (plan 3.5, 3.6): each body alone and before every kind of follower, incl. above U+FFFF
+        follows = mods + [m + 0x10000 for m in mods] + [0, 0x10000, 0x20000, 0x61, 0x3042, x, 0x1F600, 0xD800]
+        for s in [chr(x)] + [chr(x) + chr(y) for y in follows]:
+            p = ".".join("%x" % ord(t) for t in s)
+            yield "enc", put("e", p, enc(s, "strict"))
+            yield "enc", put("f", p, enc_f(s))
+            yield "enc", put("q", p, enc(s, "replace"))
     for s in _mixed():
         yield "enc", put("q", ".".join("%x" % ord(x) for x in s), enc(s, "replace"))
 
@@ -331,7 +341,8 @@ def main() -> int:
                 if f:
                     f.close()
                 res[which] = h.hexdigest()
-            cmd = ["java", "-cp", str(work), "pyjvm315.runtime.CjkCheck", n] + ([str(dump / f"{n}.java")] if dump else [])
+            cmd = ["java", "-cp", str(work), "pyjvm315.runtime.CjkCheck", n] + (["--trunc16"] if sys.version_info < (3, 14) else [])
+            cmd += [str(dump / f"{n}.java")] if dump else []
             out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.split()
             jres = dict(zip(out[::2], out[1::2]))
             ok = jres == res

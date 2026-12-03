@@ -364,9 +364,17 @@ abstract class CjkCodec {
             if (pairs.length > 0 && isPairLead(cp)) {
                 if (i + 1 >= n) {
                     if (!flush) return 0;
-                } else {
+                } else if (c[i + 1] != 0) {     // a NUL is never a modifier
+                    // 3.13 (plan 3.5): the follower is truncated to 16 bits after the NUL test; 3.14+ needs it to fit
+                    int m = pairTrunc16 ? c[i + 1] & 0xFFFF : c[i + 1];
                     for (int k = 0; k < pairs.length; k++) {
-                        if (pairs[k][0] == cp && pairs[k][1] == c[i + 1]) { out.put(pairVal[k], pairLen[k]); return 2; }
+                        if (pairs[k][0] == cp && pairs[k][1] == m) { out.put(pairVal[k], pairLen[k]); return 2; }
+                    }
+                    // the body's own entry (body, 0) of the JIS X 0213 pair map, reached by U+10000 etc. on 3.13; big5hkscs
+                    // matches 0x0304/0x030C by hand-written code and has no such entry
+                    if (m == 0 && !name.equals("big5hkscs")) {
+                        long v = lookup(cp);
+                        if (v >= 0) { out.put((int) v, (int) (v >>> 32)); return 2; }
                     }
                 }
             }

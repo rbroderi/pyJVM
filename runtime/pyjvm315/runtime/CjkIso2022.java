@@ -33,8 +33,14 @@ final class CjkIso2022 extends CjkCodec {
         /** BMP code point -> {@code designation index << 16 | code}, -1 when unmapped. */
         int[] encBmp = new int[0x10000];
         final Map<Integer, Integer> encHigh = new HashMap<>();
-        /** {@code (body, modifier, designation index, code)}: the pair encode map (used once pairs are enabled). */
+        /** {@code (body, modifier, designation index, code)}: the pair encode map (jp_2004, jp_3; empty otherwise). */
         int[][] pairEnc;
+        /**
+         * The pair bodies' own entries {@code (body, 0)} of CPython's pair map, which iso2022.bin does not hold: body ->
+         * {@code designation index << 16 | code}, taken from the inverse of the pairs-only designation's grid. Reached
+         * only on 3.13, where a follower truncating to 0 (U+10000) selects it (plan 3.5).
+         */
+        final Map<Integer, Integer> bodyCode = new HashMap<>();
         /** charset -> index of the first designation with that mark (the decoder's lookup), -1 when none. */
         int[] byMark = new int[256];
     }
@@ -98,6 +104,13 @@ final class CjkIso2022 extends CjkCodec {
                 }
                 c.pairEnc = new int[u()][];
                 for (int i = 0; i < c.pairEnc.length; i++) c.pairEnc[i] = new int[]{u(), u(), u(), u()};
+                for (int[] p : c.pairEnc) {
+                    if (c.bodyCode.containsKey(p[0])) continue;
+                    int[] cells = c.des[p[2]].grid();
+                    for (int j = 0; j < cells.length; j++) {
+                        if (cells[j] == p[0]) { c.bodyCode.put(p[0], p[2] << 16 | (j / 94 + 0x21) << 8 | (j % 94 + 0x21)); break; }
+                    }
+                }
                 CODECS.put(name, c);
             }
             if (at != buf.length) throw new IllegalStateException("bad codec table iso2022.bin (trailing data)");
@@ -151,7 +164,23 @@ final class CjkIso2022 extends CjkCodec {
         return v == null ? -1 : v;
     }
 
-    /** One step of {@code ENCODER(iso2022)}: the character at {@code c[i]}. Pair bodies are not handled yet (ticket 5). */
+    /**
+     * The pairs-only designation's answer for {@code body} followed by {@code follower}: {@code designation index << 16 |
+     * code}, or -1 for no match. A NUL follower is never a modifier; the follower is then truncated to 16 bits on 3.13
+     * ({@link #pairTrunc16}) or must fit in 16 bits (3.14+), and a modifier of 0 is the body's own entry.
+     */
+    private int pairCode(int body, int follower) {
+        if (follower == 0) return -1;
+        int m = pairTrunc16 ? follower & 0xFFFF : follower;
+        if (m > 0xFFFF) return -1;
+        if (m == 0) return cfg.bodyCode.getOrDefault(body, -1);
+        for (int[] p : cfg.pairEnc) {
+            if (p[0] == body && p[1] == m) return p[2] << 16 | p[3];
+        }
+        return -1;
+    }
+
+    /** One step of {@code ENCODER(iso2022)}: the character at {@code c[i]}; a pair body may consume two characters. */
     @Override
     int enc(int[] c, int i, int n, boolean flush, Bytes out, long[] st) {
         int cp = c[i];
@@ -169,10 +198,20 @@ final class CjkIso2022 extends CjkCodec {
             st[0] = s;
             return 1;
         }
-        int v = single(cp);
+        int v = -1, insize = 1;
+        if (cfg.pairEnc.length > 0 && cfg.bodyCode.containsKey(cp)) {
+            // the pairs-only designation answers MULTIPLE_AVAIL for a body: it needs the next character (or the flush)
+            if (i + 1 >= n) {
+                if (!flush) return 0;
+            } else {
+                v = pairCode(cp, c[i + 1]);
+                if (v >= 0) insize = 2;
+            }
+        }
+        if (v < 0) v = single(cp);
         if (v < 0) return -1;
         Designation dsg = cfg.des[v >>> 16];
-        int encoded = v & 0xFFFF, insize = 1;
+        int encoded = v & 0xFFFF;
         switch (dsg.plane()) {
             case 0 -> {
                 if (getflag(s, F_SHIFTED)) {

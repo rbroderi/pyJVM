@@ -242,6 +242,8 @@ public final class CjkCheck {
             for (int a : firsts) {
                 List<Integer> bs = new ArrayList<>(seconds);
                 bs.add(0x41); bs.add(0x3042); bs.add(a);
+                for (int b : seconds) bs.add(b + 0x10000);      // followers above U+FFFF (the 3.13 truncation, plan 3.5)
+                bs.add(0x10000); bs.add(0x20000);
                 String A = new String(Character.toChars(a));
                 for (int b : bs) pairLine(A + new String(Character.toChars(b)));
                 pairLine(A);
@@ -258,13 +260,14 @@ public final class CjkCheck {
     }
 
     /** {@code CjkCheck <codec> [DUMP]} (enumerated sweeps) or {@code CjkCheck <codec> --inputs FILE [--trunc16] [DUMP]}. */
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] argv) throws Exception {
+        List<String> rest = new ArrayList<>(List.of(argv));
+        if (rest.remove("--trunc16")) CjkCodec.pairTrunc16 = true;      // the running CPython is 3.13 (plan 3.5)
+        String[] args = rest.toArray(new String[0]);
         CjkCodec codec = CjkCodec.forName(args[0]);
         if (codec == null) throw new IllegalArgumentException("no codec " + args[0]);
         if (args.length > 2 && args[1].equals("--inputs")) {
-            int k = 3;
-            if (args.length > k && args[k].equals("--trunc16")) { CjkCodec.pairTrunc16 = true; k++; }
-            inputs(codec, args[2], args.length > k ? args[k] : null);
+            inputs(codec, args[2], args.length > 3 ? args[3] : null);
             return;
         }
         for (String which : new String[]{"dec", "enc"}) {
