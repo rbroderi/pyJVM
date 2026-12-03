@@ -125,3 +125,21 @@ for n in ("big5", "big5hkscs", "cp932", "cp949", "cp950", "euc_jis_2004", "euc_j
     m = importlib.import_module("encodings." + n)
     ci = m.getregentry()
     print(n, ci.name, ci.incrementalencoder.__mro__[1].__name__, ci.streamreader.__mro__[2].__name__)
+
+# after an exception the decoder keeps the state and drops its pending bytes; StreamWriter.reset writes only pending text
+for name, lead, bad, more in (("hz", b"~{0", b"\x80", b"0!"), ("euc_jp", b"\xa4", b"\x41", b"\xa4\xa2")):
+    d = codecs.getincrementaldecoder(name)()
+    out = [d.decode(lead), d.getstate()]
+    try:
+        d.decode(bad)
+    except UnicodeDecodeError as e:
+        out.append((e.start, e.end, e.reason, e.object.hex()))
+    out += [d.getstate(), d.decode(more), d.getstate()]
+    print(name, "after-exception", ascii(out))
+    b = io.BytesIO()
+    w = codecs.getwriter(name)(b)
+    w.write("あ")
+    w.reset()
+    w.write("a")
+    w.reset()
+    print(name, "writer-reset", b.getvalue().hex())
