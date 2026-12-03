@@ -1972,3 +1972,27 @@ This affects every codec. pyJVM also has no `unicodedata` module.
 **Lead fixes:** the docstring's timing source is corrected; a comment notes that a timed-out sweep can leave its java child running.
 
 **Default pytest totals:** +1 passed and +24 skipped.
+
+### 2026-12-02 N5 ticket 6b: final incomplete-input error handled once
+
+**What changed:**
+- `CjkModule.decode` takes a mode: 0 for non-final, 1 for final stateful, 2 for one-shot.
+- In mode 1, the final "too few" error is handled once and whatever a rewinding handler leaves unread stays pending. This matches `multibytecodec.c` `decoder_feed_buffer` (:911-930), `mbidecoder_decode` (:1217-1230) and `_iread` (:1514-1525).
+- One-shot decode keeps looping, as `MultibyteCodec_decode` (:700-712) does.
+- Encoders are unchanged: every encoder TOOFEW in the C sources is behind `!FLUSH`.
+- Rewind rows are added to `codecs_iso2022_incremental`, `codecs_iso2022_stream` and `codecs_cjk_basic`.
+
+**Checks:**
+- The ticket 6 reviewer's rows e10, e10b, e10c and e10d now equal CPython on Windows 3.15 and WSL 3.13/3.14/3.15.
+- The CJK cases PASS.
+- Sweeps for 5 codecs are zero-diff.
+- N5-min and W-min green.
+
+**Review:** fresh Opus, verdict merge.
+- Each mode is traced to the C, including a handler that returns past the end (`IndexError`, original pending restored) and the >8-byte overflow.
+- On the rebased tree it reran the four CJK cases unfiltered (jp_2004/jp_3 included), with fresh caches and the JVM confirmed running: PASS on Windows 3.15 and WSL 3.13/3.15.
+- Its 87 edge rows pass on WSL 3.13/3.15 and Windows 3.15.
+
+**Nits:** plan 1.4 is updated for the mode argument. Not changed: `CjkModule.decode` treats any mode other than 0 or 1 as 2.
+
+**Seen in passing, owner list:** a lambda nested inside a lambda cannot close over the outer lambda's parameter. `lambda b: (lambda d: d + b)` fails to compile with "Name 'b' referenced before assignment" (repro `E:\pyjvm-work\n5\t6br\lam.py`). This is the known nested-lambda item.

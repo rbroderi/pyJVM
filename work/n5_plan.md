@@ -64,7 +64,7 @@ One class, parametrised by the codec record of `iso2022.bin`. It ports, line for
 - `static boolean pairTrunc16`: the 3.13 follower rule (3.5); set by `CjkModule` from `LangVersion` (`!atLeast(3, 14)`) and by `CjkCheck` from an argument. Used by `Stateless.enc` and `CjkIso2022`.
 
 `_cjkcore`:
-- `decode(name, data, errors, final, cell)` -> `(text, consumed)`; `encode(name, text, errors, flags, cell)` -> `(bytes, consumed)`. `cell` is a Python list `[state, tail]`: Java reads `cell[0]`, and **writes the state back in a `finally`, also when it raises**; `cell[1]` is set to `True` when the exception comes from the final "incomplete" branch (the object layer needs both, 3.7 F4).
+- `decode(name, data, errors, mode, cell)` -> `(text, consumed)`, mode 0 non-final, 1 final stateful (the final incomplete error is handled once, the rest stays pending: ticket 6b), 2 one-shot (loops, as `MultibyteCodec_decode`); `encode(name, text, errors, flags, cell)` -> `(bytes, consumed)`. `cell` is a Python list `[state, tail]`: Java reads `cell[0]`, and **writes the state back in a `finally`, also when it raises**; `cell[1]` is set to `True` when the exception comes from the final "incomplete" branch (the object layer needs both, 3.7 F4).
 - `init(name, "d" | "e")` -> initial state; `decreset(name, state)` -> state; `encreset(name, cell)` -> bytes.
 - The encode loop calls the handler-less paths as CPython does: `replace` encodes `"?"` with flags 0 and writes a raw `?` if that fails; a handler's `str` result is encoded strictly with `FLUSH` only (**no reset**); a handler's `bytes` result is copied.
 
