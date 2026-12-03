@@ -84,7 +84,7 @@ codecs.register_error that is able to handle UnicodeDecodeErrors."""
         if not data:
             return ("", 0)
         cell = [_c.init(self._cjk_name, "d"), False]
-        text, consumed = _c.decode(self._cjk_name, data, errors, True, cell)
+        text, consumed = _c.decode(self._cjk_name, data, errors, 2, cell)   # 2: always final, a rewinding handler loops (:700-712)
         return (text, len(data))
 
 

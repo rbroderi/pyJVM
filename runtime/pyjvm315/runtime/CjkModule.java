@@ -31,7 +31,7 @@ final class CjkModule {
         });
         fn(m, "decreset", (a, k) -> unsigned(CjkCodec.forName((String) a.get(0)).decReset(state(a.get(1)))));
         fn(m, "encreset", (a, k) -> encreset((String) a.get(0), cell(a.get(1))));
-        fn(m, "decode", (a, k) -> decode((String) a.get(0), a.get(1), a.get(2), PyRuntime.truth(a.get(3)), cell(a.get(4))));
+        fn(m, "decode", (a, k) -> decode((String) a.get(0), a.get(1), a.get(2), a.get(3), cell(a.get(4))));
         fn(m, "encode", (a, k) -> encode((String) a.get(0), (String) a.get(1), a.get(2), (int) state(a.get(3)), cell(a.get(4))));
         return m;
     }
@@ -65,7 +65,10 @@ final class CjkModule {
             && (t.items.get(1) instanceof Long || t.items.get(1) instanceof BigInteger);
     }
 
-    static Object decode(String name, Object data, Object errorsObj, boolean fin, List<Object> cell) {
+    /** {@code mode}: 0 not final, 1 final of a stateful decoder (incremental, StreamReader), 2 the one-shot decode (always final). */
+    static Object decode(String name, Object data, Object errorsObj, Object modeObj, List<Object> cell) {
+        int mode = modeObj instanceof Boolean b ? (b ? 1 : 0) : (int) state(modeObj);
+        boolean fin = mode != 0;
         CjkCodec c = CjkCodec.forName(name);
         byte[] d = data instanceof PyByteSequence b ? b.toByteArray() : ((PyBytes) data).toByteArray();
         String errors = errorName(errorsObj);
@@ -92,6 +95,10 @@ final class CjkModule {
                         pos = np;
                     }
                 }
+                // multibytecodec.c:1217-1230 (incremental decoder), :1514-1525 (StreamReader): the final incomplete
+                // error is handled once, outside the feed loop (decoder_feed_buffer breaks on MBERR_TOOFEW); whatever
+                // the handler's position leaves unread becomes pending. The one-shot decode (:700-712, mode 2) loops.
+                if (tail && mode == 1) { tail = false; return tuple(out.toString(), (long) pos); }
                 tail = false;
             }
         } finally {

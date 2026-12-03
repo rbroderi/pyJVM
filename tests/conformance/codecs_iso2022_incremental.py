@@ -49,6 +49,9 @@ def steps(obj, calls):
 codecs.register_error("n5.str", lambda e: ("あ", e.end) if isinstance(e, UnicodeEncodeError) else ("<%d:%d>" % (e.start, e.end), e.end))
 
 
+codecs.register_error("n5.back", lambda e: ("?", e.start + 1))
+
+
 def dec(n, errors="strict"):
     return codecs.getincrementaldecoder(n)(errors)
 
@@ -183,6 +186,13 @@ for n in NAMES:
         lambda e: e.encode("a\xff"), lambda e: e.encode("b"), lambda e: e.encode("", True)]))
     row("exc enc %s replace" % n, lambda n=n: steps(enc(n, "replace"), [
         lambda e: e.encode("あ\U0001f600"), lambda e: e.encode("あ", True)]))
+    # multibytecodec.c:1217-1230: a handler that rewinds on the final incomplete error does not loop; the rest is pending
+    row("exc dec %s final incomplete rewind" % n, lambda n=n: steps(dec(n, "n5.back"), [
+        lambda d: d.decode(ESC + b"$", True), lambda d: d.getstate(), lambda d: d.decode(b"", True)]))
+    row("exc dec %s final incomplete rewind after text" % n, lambda n=n: steps(dec(n, "n5.back"), [
+        lambda d: d.decode(b"ab" + ESC + b"$"), lambda d: d.decode(b"", True), lambda d: d.getstate()]))
+    row("exc dec %s non-final incomplete not an error" % n, lambda n=n: steps(dec(n, "n5.back"), [
+        lambda d: d.decode(ESC + b"$"), lambda d: d.getstate()]))
 if "iso2022_jp_2" in NAMES:
     for h in ["strict", "replace"]:
         row("exc dec jp_2 internal error drops pending %s" % h, lambda h=h: steps(dec("iso2022_jp_2", h), [

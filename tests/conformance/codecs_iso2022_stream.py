@@ -109,6 +109,12 @@ for n in NAMES:
         row("rerr %s %s replace" % (n, d.hex()), lambda n=n, d=d: codecs.getreader(n)(io.BytesIO(d), "replace").read())
         row("rerr %s %s ignore read(1)" % (n, d.hex()),
             lambda n=n, d=d: calls(codecs.getreader(n)(io.BytesIO(d), "ignore"), [lambda r: r.read(1)] * 6))
+codecs.register_error("n5.back", lambda e: ("?", e.start + 1))   # rewinds on the final incomplete error (:1514-1525)
+for n in NAMES:
+    for d in (ESC + b"$", b"ab" + ESC + b"$"):
+        for lab, cs in [("read()", [lambda r: r.read(), lambda r: r.read()]), ("read(1)", [lambda r: r.read(1)] * 5),
+                        ("readline", [lambda r: r.readline()] * 3)]:
+            row("rback %s %s %s" % (n, d.hex(), lab), lambda n=n, d=d, cs=cs: calls(codecs.getreader(n)(io.BytesIO(d), "n5.back"), cs))
 row("rerr stream returns str", lambda: codecs.getreader("iso2022_jp")(io.StringIO("abc")).read())
 row("rerr size not int", lambda: codecs.getreader("iso2022_jp")(io.BytesIO(b"abc")).read(1.5))
 row("rerr readline kw", lambda: codecs.getreader("iso2022_jp")(io.BytesIO(b"abc")).readline(keepends=False))
