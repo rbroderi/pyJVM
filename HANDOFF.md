@@ -1943,3 +1943,32 @@ This affects every codec. pyJVM also has no `unicodedata` module.
 - The stateless pair sweep has no NUL/D800 followers and no f/q modes; `existing_check` and the edge rows cover them.
 
 **To check in N5-full:** the reviewer's WSL case runs took 1-2 s after the first build. It did not confirm that pyJVM itself ran there.
+
+### 2026-12-02 N5 ticket 7: sweep pytest and CPython's tests
+
+**What changed:**
+- New `tests/test_cjk_sweep.py`:
+  - by default it checks that `iso2022.bin` parses with ticket 2's counts;
+  - with `PYJVM_CJK_FULL=1` (marker `cjksweep`) it runs 25 sweeps, each with an 1800 s timeout and a scratch work dir.
+- `pyproject.toml` gains the `cjksweep` marker.
+- New `work/n5/cpython_tests.md`.
+
+**Checks:**
+- With FULL=1, pytest passes 25/25 on Windows 3.15/3.14/3.13 (332/363/344 s) and Linux 3.15/3.14/3.13 (243/244/243 s).
+- CPython tests (Linux 3.15, guard), matching ids before → after:
+  - `test_codecencodings_iso2022`: 1 → 95 of 95 (94 ok, 1 skipped);
+  - `test_multibytecodec`: 23 → 36 of 36 (34 ok, 2 skipped);
+  - jp 126 → 133, cn 72 → 76, kr 54 → 57, hk 18 → 19, tw 18 → 19 (all ids);
+  - `test_codecs` unchanged at 212 of 288 (76 differences outside N5).
+- No id is worse than ticket 0's baseline.
+
+**Review:** fresh Opus, verdict merge.
+- It recomputed the counts from the TSVs and they agree.
+- Default run: 1 passed, 24 skipped on Windows 3.15 and WSL 3.13.
+- FULL=1 for 3 codecs on Windows 3.13: 45 s.
+- It reran `test_codecencodings_iso2022` on WSL 3.15: 95 match.
+- The repo tree is clean afterwards.
+
+**Lead fixes:** the docstring's timing source is corrected; a comment notes that a timed-out sweep can leave its java child running.
+
+**Default pytest totals:** +1 passed and +24 skipped.

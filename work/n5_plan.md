@@ -302,6 +302,11 @@ Ticket 4 (review: merge):
 Ticket 6 (review: merge; three message nits fixed by the lead at merge):
 - `existing_check` on 3.13 differs on exactly 20 rows, all F2: 16 JIS X 0213 (`304b+{1309a,10000,20000,11309a}` × 4 codecs), 3 big5hkscs (`ca+10304`, `ca+1030c`, `ea+1030c`) and `inc euc_jisx0213 304b then 1309a`. **For ticket 5:** these are its acceptance rows on 3.13.
 - **Ticket 6b (new, Java, CjkModule, before ticket 8):** a handler that rewinds on the final incomplete error (returns a position before the end). C stops and keeps the rest as pending; pyJVM keeps decoding. Rows in `E:\pyjvm-work\n5\t6r\edge.py`: e10 (jp `decode(ESC $, True)`: CPython `'?'` and pending `24`, pyJVM `'?$'`), e10c (euc_jp), e10d (StreamReader). The fix is a non-looping final pass, as in `multibytecodec.c`.
+Ticket 7 (review: merge; lead fixed two docstring/comment nits):
+- The seven iso2022 sweeps take about 2.5-3.5 min per lane (per-codec 14-37 s, tickets 3, 4, 7); ticket 1 (e) had timed only the CPython half. All 25 sweeps are opt-in (`PYJVM_CJK_FULL=1`).
+- **For ticket 8:** the default pytest gains +1 passed and +24 skipped (275 collected vs 250). `.venv315` on Windows also lacks pytest-timeout (overall limits only).
+- On a sweep timeout, pytest kills `cjk_check.py` only; a java child may run to its end.
+
 - **Outside N5 (owner item):** `io.TextIOWrapper` over iso2022_kr, `tell()`: CPython raises `OverflowError` because the decoder state is above 2**32; pyJVM returns a position.
 
 ## 8. Questions for the owner
