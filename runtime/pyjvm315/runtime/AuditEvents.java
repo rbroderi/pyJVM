@@ -63,6 +63,17 @@ final class AuditEvents {
         });
     }
 
+    /** The {@code sqlite3} audit events (N6): raised by the {@code Sqlite3*} classes through {@link #sqlite3}. */
+    static final String SQLITE3_CONNECT = "sqlite3.connect";                        // (database)
+    static final String SQLITE3_CONNECT_HANDLE = "sqlite3.connect/handle";          // (connection)
+    static final String SQLITE3_ENABLE_LOAD_EXTENSION = "sqlite3.enable_load_extension"; // (connection, enabled)
+    static final String SQLITE3_LOAD_EXTENSION = "sqlite3.load_extension";          // (connection, name)
+
+    /** Raise one of the {@code SQLITE3_*} events with its arguments when an audit hook is installed. */
+    static void sqlite3(String event, Object... args) {
+        if (SysExtras.auditing()) SysExtras.audit(event, args);
+    }
+
     private static boolean isWindows() { return System.getProperty("os.name", "").toLowerCase().contains("win"); }
 
     /** The O_* flags of the platform for a FileIO open, as CPython passes them in the "open" event. */
