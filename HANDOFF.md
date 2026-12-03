@@ -2182,3 +2182,38 @@ The lead added two javadoc sentences: the `raiseFrom*` null contract and the cac
 - Fixed: setting `isolation_level` on an uninitialised Connection raised ProgrammingError. CPython only runs the converter there.
 - Three case rows were added and one misleading label renamed.
 - The plan's 3.5 sentence on `autocommit=True` `__exit__` was wrong and is corrected: the transaction stays open.
+
+### 2026-12-03 N6 sqlite3 ticket 7: callbacks
+
+**What changed:**
+- `Sqlite3Callbacks` adds the upcall stubs for functions, aggregates, window functions, collations, the authorizer, progress and trace.
+- The stubs pass ids as user data, with a per-connection registry; the context map holds weak references.
+- A pending exception is held in `pending` and raised by `rethrowPending`, with a single `getAndSet`.
+- `Sqlite3Statement` changed in three ways:
+  - `step` resets the statement on a pending exception;
+  - new `resetDiscard`, which every reset and finalize in `Sqlite3Cursor` now uses;
+  - `closeNative` drops what worker threads left behind.
+- `callbackDepth` counts only the thread that holds the connection lock.
+- No Python runs on the Cleaner thread.
+- New cases `sqlite3_callbacks` and `sqlite3_callbacks_tracebacks`, and new `tests/test_sqlite3_callbacks.py`.
+
+**Results** (vendored 3.53.1):
+- Both cases pass on 3.15, 3.14 and 3.13 on both OSes.
+- The pytest file passes 25/25 on both OSes.
+- `sqlite3_basic` and `sqlite3_errors` still pass.
+- W-min and N6-min are clean, methodsize has 0 methods over 8000 bytes, and no `hs_err*` file appeared.
+
+**U14:** CPython 3.13-3.15 drops exceptions raised on SQLite worker threads and returns unsorted rows. pyJVM raises the first exception from inside a step, and drops ones that arrive between steps, as CPython does.
+
+**Review:** fresh Opus, one fix round, then merge. Fixed:
+- a worker exception surfacing on an unrelated later `execute`;
+- `close()` refused while a worker was inside a collation;
+- a check-then-take race in `guarded` that could leak a prepared statement;
+- an aggregate's `finalize` running Python on the Cleaner thread under the connection lock. Now it is not called: documented difference.
+
+The lead approved the edits to the ticket 4 files (`Sqlite3Statement`, `Sqlite3Cursor`, `Sqlite3Connection`).
+
+**Open:**
+- Low: a function that queries its own connection during a threaded sort can drop a worker exception.
+- Core gaps: `list.__setitem__` attribute missing; lambda arity error text.
+- The NULL path of `expanded_sql` waits for ticket 9.

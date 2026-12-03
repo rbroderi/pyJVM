@@ -118,7 +118,7 @@ CPython serialises the binding's own bookkeeping with the GIL (critical sections
   - `DbState.pending` is an `AtomicReference<PyException>`: a stub stores with `compareAndSet(null, e)` (**the first exception wins**, later ones are dropped) and returns 0; `rethrowPending`, on the stepping thread after the native call returns, does `getAndSet(null)` and raises. `callbackDepth` is an `AtomicInteger`.
   - Collation calls from several worker threads are **not serialised**: with `PRAGMA threads > 0` a Python collation can run concurrently with itself (CPython serialises them with the GIL). No gate lock is added: any lock held around the callback could deadlock a collation that queries its connection. Documented in `JVM_BACKEND.md` (ticket 12).
   - A collation called on a worker thread that uses its own connection blocks on the connection lock held by the stepping thread and deadlocks; CPython blocks in SQLite's connection mutex in the same place. Not guarded, documented.
-  - Difference from CPython, to be confirmed (U14): an exception raised only on worker threads is re-raised by pyJVM when the step returns; CPython most likely drops it. pyJVM keeps the stricter, deterministic behaviour (an error in user code is never silent). pytest only, never a case; cases do not set `PRAGMA threads`.
+  - Difference from CPython (U14, measured by ticket 7): an exception raised on worker threads **during** a step is re-raised by pyJVM when the step returns; CPython drops it and returns the rows unsorted. SQLite's merge threads also keep calling the collation **between** steps until the next reset or finalize; exceptions from those calls are discarded at that reset (`Sqlite3Statement.resetDiscard`), as CPython discards them. pytest only, never a case; cases do not set `PRAGMA threads`.
   - Only collations were seen on worker threads; functions, aggregates, authorizer, progress and trace run on the stepping thread, but their stubs follow the same rules anyway.
 - Module-level state: `adapters` and `converters` are ordinary Python dicts (the runtime's own thread safety); the tracebacks flag is a `volatile boolean`; the callback maps are `ConcurrentHashMap`s.
 - Signals: a Python signal handler cannot run while a thread is inside `sqlite3_step` (busy handler, long query, backup sleep); it runs when the call returns. CPython's main thread behaves the same (it installs no progress handler). No slicing here.
@@ -492,6 +492,21 @@ Ticket 5 (n6 `76cf0f4`, 2026-12-03, done; Opus review one round, merge). Notes:
 - Setting a non-None `isolation_level` runs only the converter (no init, thread or closed check), as CPython's `connection.c` does. On an uninitialised Connection a valid string is accepted and dropped, because there is no state to keep it in.
 - Plan 3.5 was corrected: with `autocommit=True`, `__exit__` leaves an explicitly begun transaction open.
 - Probe E differs from CPython only in rows for methods that tickets 7 and 9 add.
+
+Ticket 7 (n6 `e62d733`, 2026-12-03, done; Opus review one round, merge). Notes:
+- U14 was measured on CPython 3.13, 3.14 and 3.15, with the same result on all three. When only worker threads raise, no error surfaces and ORDER BY returns the rows unsorted. pyJVM raises the first exception from inside a step (1.6).
+- SQLite's background merge threads (`vdbeIncrBgPopulate`) run the collation between steps. So:
+  - `step` resets on a pending exception;
+  - every cursor reset and every statement finalize goes through `resetDiscard`, which drops what the workers left behind;
+  - `rethrowPending(d, cleanup)` does a single `getAndSet`.
+- Accepted low-severity gap: `pending` is per connection, so a function that queries its own connection during a threaded sort can drop a worker exception at the inner query's reset.
+- `callbackDepth` counts only callbacks on the thread that holds the connection lock. `close()` while a worker is inside a collation succeeds, after waiting for that call to finish. A worker that calls `close()` itself would deadlock; this is documented.
+- Python never runs on the Cleaner thread (`Sqlite3Callbacks.withoutPython`). Documented difference: an abandoned aggregate's or window's `finalize` is not called when its cursor is collected.
+- The context map holds weak references, and the per-connection registry holds the strong ones, so a callable that refers to its own connection does not leak it.
+- Runtime gaps found, core, not fixed:
+  - `list` has no `__setitem__` attribute; the case uses `append`.
+  - A lambda called with the wrong number of arguments names `__py_lambda_N` in its error text; the tracebacks case hides it.
+- Not covered: the NULL path of `expanded_sql`, which needs ticket 9's `setlimit`.
 
 ## 8. Questions for the owner
 - **Q1 (blocks tickets 3 and 12).** The SQLite 3.53.1 amalgamation is not on this machine and tickets may not use the network. Either (a) the owner downloads `sqlite-amalgamation-3530100.zip` from sqlite.org and places `sqlite3.c` and `sqlite3.h` (with the page's SHA3-256), or (b) the owner approves one download by the lead of exactly that archive. Confirm also: commit the source (about 9 MB, decided 2026-11-16) and never the binary.
