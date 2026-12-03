@@ -240,7 +240,7 @@ Tickets 5-9 own one runtime file each (1.1) and their own cases, so D and E run 
 
 ### 3.5 Transactions (section E)
 - Legacy mode (`autocommit == -1`): `BEGIN <isolation_level>` is issued before a statement whose first keyword is `insert` / `update` / `delete` / `replace` when no transaction is open (the trace callback sees `'BEGIN '` for the default `''`: one trailing space; `'BEGIN DEFERRED'` etc. otherwise); never before `select`, `with ... insert`, DDL or `pragma`. `isolation_level = None` disables it. Assigning `isolation_level` normalises the string to upper case; assigning `None` **commits** an open transaction. `executescript` commits first when a transaction is open. `commit()` / `rollback()` without a transaction are no-ops. `__enter__` returns the connection; `__exit__` commits (no exception) or rolls back, returns `False`, and does not close.
-- `autocommit = False`: a transaction is always open (`in_transaction` True right after connect and after `commit()` / `rollback()`, which re-open one); `executescript` does not commit; `__exit__` commits and re-opens; `close()` rolls back. `autocommit = True`: no implicit transaction; `commit()` / `rollback()` are no-ops; `__exit__` commits an explicitly begun transaction. Switching: `True -> False` opens a transaction, `False -> True` commits, `-1` leaves it. In both non-legacy modes `isolation_level` is ignored but still assignable.
+- `autocommit = False`: a transaction is always open (`in_transaction` True right after connect and after `commit()` / `rollback()`, which re-open one); `executescript` does not commit; `__exit__` commits and re-opens; `close()` rolls back. `autocommit = True`: no implicit transaction; `commit()` / `rollback()` are no-ops; `__exit__` therefore leaves an explicitly begun transaction open (`in_transaction` stays True; measured on CPython 3.15, ticket 5 review). Switching: `True -> False` opens a transaction, `False -> True` commits, `-1` leaves it. In both non-legacy modes `isolation_level` is ignored but still assignable.
 - `in_transaction` is `!sqlite3_get_autocommit(db)`; `total_changes` is `sqlite3_total_changes`.
 
 ### 3.6 Callback errors (section F; identical on six lane runs except the unraisable form)
@@ -486,6 +486,12 @@ Ticket 4 (n6 `16ffac1`, 2026-12-03, done; Opus review one round, merge; all six 
 - Attribute accessors that only read Java fields (`row_factory`, `description`, ...) do not take the connection lock (accepted).
 - Core, not fixed: pyJVM's builtin `iter(x)` wraps every class instance (`iter(cur) is cur` is False; `PyRuntime.iter`). CPython 3.13 / 3.14 segfault on a Cursor of an uninitialised Connection (rows guarded to 3.15+).
 - Measured: fetch of 1,000,000 x 4 in 0.31-0.41 s (Windows), 0.33-0.38 s (Linux), against CPython's 0.45-0.54 s. 10,000 connections and 100,000 dropped cursors were all released within 1 s of polling (4 s once under load).
+
+Ticket 5 (n6 `76cf0f4`, 2026-12-03, done; Opus review one round, merge). Notes:
+- Only `Sqlite3Txn.java` and the new case changed; the ticket 4 hook signatures were enough.
+- Setting a non-None `isolation_level` runs only the converter (no init, thread or closed check), as CPython's `connection.c` does. On an uninitialised Connection a valid string is accepted and dropped, because there is no state to keep it in.
+- Plan 3.5 was corrected: with `autocommit=True`, `__exit__` leaves an explicitly begun transaction open.
+- Probe E differs from CPython only in rows for methods that tickets 7 and 9 add.
 
 ## 8. Questions for the owner
 - **Q1 (blocks tickets 3 and 12).** The SQLite 3.53.1 amalgamation is not on this machine and tickets may not use the network. Either (a) the owner downloads `sqlite-amalgamation-3530100.zip` from sqlite.org and places `sqlite3.c` and `sqlite3.h` (with the page's SHA3-256), or (b) the owner approves one download by the lead of exactly that archive. Confirm also: commit the source (about 9 MB, decided 2026-11-16) and never the binary.

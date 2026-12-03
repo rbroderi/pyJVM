@@ -2163,3 +2163,22 @@ The lead added two javadoc sentences: the `raiseFrom*` null contract and the cac
 - Plan section 7 records the notes for later tickets: ticket 6's `adapt` rule and `decodeText`, and ticket 7's `rethrowPending` invariant.
 - Core, not fixed: `iter(x)` wraps class instances.
 - CPython 3.13 and 3.14 segfault on a Cursor of an uninitialised Connection.
+
+### 2026-12-03 N6 sqlite3 ticket 5: transactions
+
+**What changed:**
+- `Sqlite3Txn` implements `commit`, `rollback`, `__enter__` and `__exit__`.
+- It also adds the `isolation_level`, `autocommit`, `in_transaction` and `total_changes` properties.
+- It adds the implicit-BEGIN, open, close and script hooks for legacy mode, `autocommit=False` and `autocommit=True`, following CPython 3.15's `connection.c` and `cursor.c`.
+- New case `sqlite3_transactions`.
+- Connection, Cursor and Statement are unchanged.
+
+**Results** (vendored 3.53.1):
+- The case passes on 3.15, 3.14 and 3.13 on both OSes, with three runs on 3.15.
+- Probe E differs from CPython only in rows for ticket 7 and 9 methods.
+- W-min and N6-min are clean. Methodsize has 0 methods over 8000 bytes. No `hs_err*` file appeared.
+
+**Review:** fresh Opus, one fix round, then merge.
+- Fixed: setting `isolation_level` on an uninitialised Connection raised ProgrammingError. CPython only runs the converter there.
+- Three case rows were added and one misleading label renamed.
+- The plan's 3.5 sentence on `autocommit=True` `__exit__` was wrong and is corrected: the transaction stays open.
