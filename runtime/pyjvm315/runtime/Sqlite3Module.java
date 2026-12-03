@@ -22,8 +22,8 @@ import java.util.Map;
  * {@code prepare_protocol.c} and the error mapping of {@code util.c}): constants, {@code sqlite_version},
  * {@code threadsafety}, the ten exception classes, the adapter and converter registries, {@code adapt},
  * {@code complete_statement}, {@code enable_callback_tracebacks}, and the lane items {@code _deprecated_version}
- * (3.13) and {@code SQLITE_KEYWORDS} (3.15). {@code connect} and the Connection, Cursor, Row and Blob types are
- * added by later N6 tickets.
+ * (3.13) and {@code SQLITE_KEYWORDS} (3.15). {@code connect} and the Connection, Cursor and Row types come from
+ * {@code Sqlite3Connection}, {@code Sqlite3Cursor} and {@code Sqlite3Row}; the other files add their parts in {@code install}.
  */
 final class Sqlite3Module {
     private Sqlite3Module() {}
@@ -77,6 +77,19 @@ final class Sqlite3Module {
         function(m, "register_converter", Sqlite3Module::registerConverter);
         function(m, "enable_callback_tracebacks", Sqlite3Module::enableCallbackTracebacks);
         function(m, "adapt", Sqlite3Module::adaptCall);
+        function(m, "connect", Sqlite3Connection::connect);
+        Sqlite3Statement.define();
+        PyClass connection = Sqlite3Connection.define(), cursor = Sqlite3Cursor.define(), row = Sqlite3Row.define();
+        Sqlite3Txn.install(connection, cursor, m);
+        Sqlite3Types.install(connection, cursor, m);
+        Sqlite3Callbacks.install(connection, cursor, m);
+        Sqlite3Blob.install(connection, cursor, m);
+        Sqlite3Extras.install(connection, cursor, m);
+        for (PyClass c : new PyClass[]{connection, cursor, row}) {
+            Sqlite3Connection.complete(c);
+            m.attrs.put(c.name, c);
+        }
+        Sqlite3Connection.installTestHook(m);
         module = m;
         return m;
     }
