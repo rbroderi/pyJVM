@@ -556,7 +556,7 @@ final class Sqlite3Statement {
         } catch (PyException e) {
             if (!PyRuntime.exceptionMatches(e, "UnicodeDecodeError")) throw e;
         }
-        byte[] name = cstr(ptr(COLUMN_NAME, s.st, i));
+        byte[] name = cstr(ptr(COLUMN_NAME, live(s), i));   // a converter or text_factory may have closed the connection
         if (name == null) throw new PyException("MemoryError", null);
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         out.writeBytes("Could not decode to UTF-8 column '".getBytes(java.nio.charset.StandardCharsets.US_ASCII));

@@ -55,6 +55,8 @@ final class Sqlite3Cursor {
         Object connection;
         /** None or a tuple of 7-tuples. */
         Object description;
+        /** {@code row_cast_map}: one converter or null per column, built by execute after each step (null without detect_types). */
+        Object[] castMap;
         Object lastrowid;
         long rowcount = -1;
         long arraysize = 1;
@@ -248,6 +250,7 @@ final class Sqlite3Cursor {
                         silent = true;
                         break;
                     }
+                    cs.castMap = Sqlite3Types.buildCastMap(c, s);
                     if (cs.description == null) describe(c, cs, s);
                     if (rc == SQLITE_DONE) {
                         if (s.isDml) cs.rowcount += Sqlite3Statement.changes(d.db);
