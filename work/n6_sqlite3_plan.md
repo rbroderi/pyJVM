@@ -476,6 +476,16 @@ Ticket 2 (n6 `c0a1469`, 2026-12-03, done; Opus review one round, merge). Decisio
 - `PYJVM_SQLITE3=system` on Windows loads `%SystemRoot%\System32\winsqlite3.dll` by full path.
 - Open, core: `_sqlite3.Error` / `Warning` lack `__weakref__` in `__dict__` (`classCreate`); pyJVM's unhashable-dict-key text is older than CPython 3.15's.
 - Ticket 4 must exercise `raiseFromDb` / `raiseFromCode`, `sqlite_errorcode` / `sqlite_errorname`.
+Ticket 4 (n6 `16ffac1`, 2026-12-03, done; Opus review one round, merge; all six "Do" items fit, so no 4b). Notes for later tickets:
+- **Documented difference:** a cursor whose statement was finalized by `close()` or re-`__init__` raises `ProgrammingError("Cannot operate on a closed database.")` on fetch; CPython (whose `close_v2` keeps the statement alive) returns the remaining rows.
+- New `tests/test_sqlite3_core.py` (pyJVM-only rows: re-init fetch, close during bind).
+- Every prepare and step goes through `Sqlite3Statement.guarded(d, call, cleanup)`: on a pending callback exception it runs cleanup (finalizing a just-prepared statement), then rethrows. **Ticket 7 invariant:** `rethrowPending` must always throw when `pending` was non-null at the check, or `exec` / `stepRaw` would finalize twice.
+- **Ticket 6:**
+  - the bind path calls `adapt` for every value, which equals CPython's `need_adapt` only if `adapt` returns exact `int`, `float`, `str`, `bytearray` unchanged unless `baseTypeAdapted` is set (None, bool, bytes, memoryview and subclasses still go through `adapt`);
+  - switch `decodeText` (`Sqlite3Statement`) to `live(s)` once converters run Python per column.
+- Attribute accessors that only read Java fields (`row_factory`, `description`, ...) do not take the connection lock (accepted).
+- Core, not fixed: pyJVM's builtin `iter(x)` wraps every class instance (`iter(cur) is cur` is False; `PyRuntime.iter`). CPython 3.13 / 3.14 segfault on a Cursor of an uninitialised Connection (rows guarded to 3.15+).
+- Measured: fetch of 1,000,000 x 4 in 0.31-0.41 s (Windows), 0.33-0.38 s (Linux), against CPython's 0.45-0.54 s. 10,000 connections and 100,000 dropped cursors were all released within 1 s of polling (4 s once under load).
 
 ## 8. Questions for the owner
 - **Q1 (blocks tickets 3 and 12).** The SQLite 3.53.1 amalgamation is not on this machine and tickets may not use the network. Either (a) the owner downloads `sqlite-amalgamation-3530100.zip` from sqlite.org and places `sqlite3.c` and `sqlite3.h` (with the page's SHA3-256), or (b) the owner approves one download by the lead of exactly that archive. Confirm also: commit the source (about 9 MB, decided 2026-11-16) and never the binary.

@@ -2137,3 +2137,29 @@ This affects every codec. pyJVM also has no `unicodedata` module.
 The lead added two javadoc sentences: the `raiseFrom*` null contract and the cached-module comment.
 
 **Open (core):** `__weakref__` is missing from the exception classes; the unhashable-key text is older than CPython's. The plan's section 7 lists both, and the decisions later tickets rely on.
+
+### 2026-12-03 N6 sqlite3 ticket 4: core Connection, Cursor, Statement
+
+**What changed:**
+- `connect`, `Connection`, `Cursor` and `Statement` are implemented: `DbState` with the connection lock, the thread check, close and `__del__` with a Cleaner backstop, the statement cache, binding, `execute`, `executemany`, `executescript`, the fetch family, `description`, `rowcount` and `lastrowid`.
+- Shells are in place for tickets 5-9.
+- The diff passed the 1,800-line stop point (plan risk 10), but all six "Do" items were already in it, so no ticket 4b was split off.
+
+**Results** (vendored 3.53.1):
+- Cases `sqlite3_basic`, `sqlite3_errors` and `sqlite3_library_text` pass on three lanes on each OS.
+- New `tests/test_sqlite3_core.py`: 9 passed on each OS.
+- Probe B and J differences are all rows for tickets 5 and 7, plus the version line, a build-stage line and the at-exit ResourceWarnings.
+- fetch1m is faster than CPython.
+- The drop loop releases everything within 1 s.
+- N6-min and W-min are clean, methodsize has 0 methods over 8000 bytes, and no `hs_err*` file appeared.
+
+**Review:** fresh Opus, one fix round, then merge. Fixed:
+- a cursor on a finalized statement (after `close()` or a re-`__init__`) raised a Java NPE as a bare `RuntimeError`;
+- closing the connection during bind did the same;
+- `rethrowPending` was missing on two exits, and a pending exception leaked a prepared statement. All prepares and steps now go through `Sqlite3Statement.guarded`.
+
+**Notes:**
+- Documented difference: a fetch after re-`__init__` raises "Cannot operate on a closed database." where CPython returns the remaining rows.
+- Plan section 7 records the notes for later tickets: ticket 6's `adapt` rule and `decodeText`, and ticket 7's `rethrowPending` invariant.
+- Core, not fixed: `iter(x)` wraps class instances.
+- CPython 3.13 and 3.14 segfault on a Cursor of an uninitialised Connection.
