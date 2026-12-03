@@ -2217,3 +2217,23 @@ The lead approved the edits to the ticket 4 files (`Sqlite3Statement`, `Sqlite3C
 - Low: a function that queries its own connection during a threaded sort can drop a worker exception.
 - Core gaps: `list.__setitem__` attribute missing; lambda arity error text.
 - The NULL path of `expanded_sql` waits for ticket 9.
+
+### 2026-12-03 N6 sqlite3 ticket 6: adapters, converters, factories, Row
+
+**What changed:**
+- `Sqlite3Types` adds `need_adapt`, adapt (in the order: registry, `__adapt__`, `__conform__`, alt), the `PARSE_COLNAMES` / `PARSE_DECLTYPES` cast map, converters, `text_factory` and the `row_factory` call. The cast map is built in execute and kept on the cursor; that needed a 3-line edit to `Sqlite3Cursor`, which the lead approved.
+- `Sqlite3Row` adds int, name and slice indexing, hash, eq, NotImplemented ordering, and refuses to pickle.
+- `Sqlite3Statement.decodeText` now uses `live(s)`.
+- New cases `sqlite3_types` and `sqlite3_row`.
+
+**Results** (vendored 3.53.1):
+- Both cases pass on 3.15, 3.14 and 3.13 on both OSes.
+- Earlier cases pass on 3.15. The callbacks pytest passes 25/25 on Windows.
+- W-min passes 23/23. N6-min is clean. Methodsize has 0 methods over 8000 bytes. No `hs_err*` file appeared.
+- Probes C and D match CPython except the version, the `Row` `<` text and warning timing. They were compared before the fix round.
+
+**Review:** fresh Opus, one fix round, then merge.
+- A lazily built global cast map changed results when converters changed after execute, and moved the build error to fetch. It could also leak a cursor and took a process-wide lock per row. It is now built in execute.
+- The index overflow text now names the real type.
+
+**Open (core):** some `Row` error texts name `Row` instead of `sqlite3.Row`; `True.__repr__()` raises AttributeError.

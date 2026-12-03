@@ -508,6 +508,14 @@ Ticket 7 (n6 `e62d733`, 2026-12-03, done; Opus review one round, merge). Notes:
   - A lambda called with the wrong number of arguments names `__py_lambda_N` in its error text; the tracebacks case hides it.
 - Not covered: the NULL path of `expanded_sql`, which needs ticket 9's `setlimit`.
 
+Ticket 6 (n6 `b78f023`, 2026-12-03, done; Opus review one round, merge). Notes:
+- The `PARSE_COLNAMES` / `PARSE_DECLTYPES` cast map is built in execute after every step (as in `cursor.c:923`) and kept in `CursorState.castMap`; the lead approved that edit to `Sqlite3Cursor`. Registering or removing a converter after execute does not change the fetch. A failure while building the map raises `OperationalError("Error while building row_cast_map")` from execute.
+- `need_adapt` follows the ticket 4 note. `decodeText` uses `live(s)`.
+- Core naming gaps, not fixed:
+  - The `Row` ordering TypeError and the setattr / item-assignment AttributeError texts say `Row`, not `sqlite3.Row`; the cases compare only the exception class.
+  - `Row.__dict__` lists `__reduce__` and `__reduce_ex__`.
+  - `True.__repr__()` raises AttributeError.
+
 ## 8. Questions for the owner
 - **Q1 (blocks tickets 3 and 12).** The SQLite 3.53.1 amalgamation is not on this machine and tickets may not use the network. Either (a) the owner downloads `sqlite-amalgamation-3530100.zip` from sqlite.org and places `sqlite3.c` and `sqlite3.h` (with the page's SHA3-256), or (b) the owner approves one download by the lead of exactly that archive. Confirm also: commit the source (about 9 MB, decided 2026-11-16) and never the binary.
 - **Q2.** Fallback policy: the decisions of 2026-11-16 say no automatic system fallback; the N6 brief says the system library is the fallback. This plan builds the automatic fallback (with the 3.15.2 floor) and forbids it in gates through `PYJVM_SQLITE3_REQUIRE=vendored`. Alternative: make `REQUIRE=vendored` the default and the fallback opt-in (`PYJVM_SQLITE3=system`). Which?
