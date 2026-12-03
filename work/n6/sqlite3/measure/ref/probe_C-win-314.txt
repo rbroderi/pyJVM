@@ -1,0 +1,35 @@
+version (3, 14, 10) win32 3.53.1
+== C text and row factories
+bad utf8                           !! sqlite3.OperationalError: Could not decode to UTF-8 column 'col' with text 'a�b'
+bad utf8 long                      !! sqlite3.OperationalError: Could not decode to UTF-8 column 'c' with text '������������������������������������������������������������������������������������������������������������������������������������������������������
+text_factory bytes                 -> (b'x', b'a\xffb')
+text_factory bytearray             -> (bytearray(b'x'),)
+text_factory callable              -> (('bytes', b'x'),)
+text_factory raises                !! builtins.ZeroDivisionError: division by zero
+text_factory 5                     !! builtins.TypeError: 'int' object is not callable
+text nul                           -> ('a\x00b',)
+Row basics                         -> ('Row', 3, 1, 1, 1, 2, 3, (1, 2), ['a', 'B', 'a'], (1, 2, 3), [1, 2, 3])
+Row repr                           -> '<sqlite3.Row object at 0xADDR>'
+Row idx err                        !! builtins.IndexError: tuple index out of range
+Row -idx err                       !! builtins.IndexError: tuple index out of range
+Row key err                        !! builtins.IndexError: No item with that key
+Row type err                       !! builtins.IndexError: Index must be int or string
+Row big idx                        !! builtins.IndexError: cannot fit 'int' into an index-sized integer
+Row nonascii key                   !! builtins.IndexError: No item with that key
+Row eq/hash                        -> (True, True, False, True, False)
+Row lt                             !! builtins.TypeError: '<' not supported between instances of 'sqlite3.Row' and 'sqlite3.Row'
+Row new bad cursor                 !! builtins.TypeError: Row() argument 1 must be sqlite3.Cursor, not int
+Row new bad data                   !! builtins.TypeError: Row() argument 2 must be tuple, not list
+Row new kw                         !! builtins.TypeError: Row() takes no keyword arguments
+Row new ok                         -> (9,)
+Row new keys mismatch              -> ['z']
+Row no desc                        -> []
+Row pickle                         !! builtins.TypeError: cannot pickle 'sqlite3.Row' object
+Row subclass                       -> 9
+Row contains/reversed              -> (True, [3, 2, 1])
+row_factory fn                     -> ('Cursor', (1,))
+cursor row_factory None            -> (1,)
+row_factory raises                 !! builtins.ZeroDivisionError: division by zero
+row_factory 5                      !! builtins.TypeError: 'int' object is not callable
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F7DEF4BB50>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback

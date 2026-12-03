@@ -1,0 +1,665 @@
+version (3, 15, 2) linux 3.53.1
+== A surface
+names 202
+   Blob type
+   Connection type
+   Cursor type
+   DataError type
+   DatabaseError type
+   Error type
+   IntegrityError type
+   InterfaceError type
+   InternalError type
+   NotSupportedError type
+   OperationalError type
+   PrepareProtocol type
+   ProgrammingError type
+   Row type
+   SQLITE_KEYWORDS tuple
+   Warning type
+   __doc__ NoneType
+   __loader__ type
+   __name__ str
+   __package__ str
+   __spec__ ModuleSpec
+   adapt builtin_function_or_method
+   adapters dict
+   complete_statement builtin_function_or_method
+   connect builtin_function_or_method
+   converters dict
+   enable_callback_tracebacks builtin_function_or_method
+   register_adapter builtin_function_or_method
+   register_converter builtin_function_or_method
+   sqlite_version str
+int-table sha 799ba82cf9475545 172
+Connection sqlite3 Connection <class 'sqlite3.Connection'> ['Connection', 'object'] basetype True immutable True heap True
+    ['DataError', 'DatabaseError', 'Error', 'IntegrityError', 'InterfaceError', 'InternalError', 'NotSupportedError', 'OperationalError', 'ProgrammingError', 'Warning', '__call__', '__del__', '__doc__', '__enter__', '__exit__', '__init__', '__module__', '__text_signature__', 'autocommit', 'backup', 'blobopen', 'close', 'commit', 'create_aggregate', 'create_collation', 'create_function', 'create_window_function', 'cursor', 'deserialize', 'enable_load_extension', 'execute', 'executemany', 'executescript', 'getconfig', 'getlimit', 'in_transaction', 'interrupt', 'isolation_level', 'iterdump', 'load_extension', 'rollback', 'row_factory', 'serialize', 'set_authorizer', 'set_progress_handler', 'set_trace_callback', 'setconfig', 'setlimit', 'text_factory', 'total_changes']
+Cursor sqlite3 Cursor <class 'sqlite3.Cursor'> ['Cursor', 'object'] basetype True immutable True heap True
+    ['__doc__', '__init__', '__iter__', '__module__', '__next__', 'arraysize', 'close', 'connection', 'description', 'execute', 'executemany', 'executescript', 'fetchall', 'fetchmany', 'fetchone', 'lastrowid', 'row_factory', 'rowcount', 'setinputsizes', 'setoutputsize']
+Row sqlite3 Row <class 'sqlite3.Row'> ['Row', 'object'] basetype True immutable True heap True
+    ['__doc__', '__eq__', '__ge__', '__getitem__', '__gt__', '__hash__', '__iter__', '__le__', '__len__', '__lt__', '__module__', '__ne__', '__new__', 'keys']
+Blob sqlite3 Blob <class 'sqlite3.Blob'> ['Blob', 'object'] basetype False immutable True heap True
+    ['__delitem__', '__doc__', '__enter__', '__exit__', '__getitem__', '__len__', '__module__', '__setitem__', 'close', 'read', 'seek', 'tell', 'write']
+PrepareProtocol sqlite3 PrepareProtocol <class 'sqlite3.PrepareProtocol'> ['PrepareProtocol', 'object'] basetype False immutable True heap True
+    ['__doc__', '__init__', '__module__']
+Warning sqlite3 Warning ['Warning', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__', '__weakref__']
+Error sqlite3 Error ['Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__', '__weakref__']
+InterfaceError sqlite3 InterfaceError ['InterfaceError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+DatabaseError sqlite3 DatabaseError ['DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+DataError sqlite3 DataError ['DataError', 'DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+OperationalError sqlite3 OperationalError ['OperationalError', 'DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+IntegrityError sqlite3 IntegrityError ['IntegrityError', 'DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+InternalError sqlite3 InternalError ['InternalError', 'DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+ProgrammingError sqlite3 ProgrammingError ['ProgrammingError', 'DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+NotSupportedError sqlite3 NotSupportedError ['NotSupportedError', 'DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+exc pickle                         -> ('x',)
+exc class attr set                 -> None
+Connection attr set                !! builtins.TypeError: cannot set 'zzz' attribute of immutable type 'sqlite3.Connection'
+Blob()                             !! builtins.TypeError: cannot create 'sqlite3.Blob' instances
+Row()                              !! builtins.TypeError: Row expected 2 arguments, got 0
+PrepareProtocol()                  -> 'PrepareProtocol'
+Cursor()                           !! builtins.TypeError: Cursor expected 1 argument, got 0
+Cursor(1)                          !! builtins.TypeError: Cursor() argument 1 must be sqlite3.Connection, not int
+Connection()                       !! builtins.TypeError: Connection() missing required argument 'database' (pos 1)
+connect(1)                         !! builtins.TypeError: expected str, bytes or os.PathLike object, not int
+connect(None)                      !! builtins.TypeError: expected str, bytes or os.PathLike object, not NoneType
+connect nul                        !! builtins.ValueError: embedded null byte
+connect bytes                      -> None
+connect baddir                     !! sqlite3.OperationalError: unable to open database file [14 SQLITE_CANTOPEN]
+connect 2 pos                      !! builtins.TypeError: connect() takes at most 1 positional arguments (2 given)
+connect timeout str                !! builtins.TypeError: must be real number, not str
+connect detect str                 !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+connect iso bad                    !! builtins.ValueError: isolation_level string must be '', 'DEFERRED', 'IMMEDIATE', or 'EXCLUSIVE'
+connect iso int                    !! builtins.TypeError: isolation_level must be str or None
+connect iso nul                    !! builtins.ValueError: embedded null character
+connect autocommit 2               !! builtins.ValueError: autocommit must be True, False, or sqlite3.LEGACY_TRANSACTION_CONTROL
+connect cached -1                  -> <sqlite3.Connection object at 0xADDR>
+connect cached 0                   -> (1,)
+connect bad kw                     !! builtins.TypeError: Connection() got an unexpected keyword argument 'nope'
+connect factory                    -> 'F'
+connect uri                        -> (1,)
+module repr                        -> ('_sqlite3', 'builtin_function_or_method', '_sqlite3', 'adapt')
+adapters/converters                -> ('dict', 'dict')
+sqlite3 py names                   -> ['Binary', 'Date', 'DateFromTicks', 'Time', 'TimeFromTicks', 'Timestamp', 'TimestampFromTicks', 'apilevel', 'collections', 'datetime', 'dbapi2', 'paramstyle', 'sqlite_version_info', 'time']
+sqlite3.version                    !! builtins.AttributeError: module 'sqlite3' has no attribute 'version'
+sqlite3.version_info               !! builtins.AttributeError: module 'sqlite3' has no attribute 'version_info'
+dbapi2 conv keys                   -> ['DATE', 'TIMESTAMP']
+dbapi2 adapters                    -> [('date', 'PrepareProtocol'), ('datetime', 'PrepareProtocol')]
+keywords                           -> (147, 'tuple', ('REINDEX', 'INDEXED', 'INDEX'))
+== B core
+con repr                           -> '<sqlite3.Connection object at 0xADDR>'
+cur repr                           -> '<sqlite3.Cursor object at 0xADDR>'
+con defaults                       -> ('', -1, False, None, <class 'str'>, 0)
+cur defaults                       -> (1, None, None, -1, None, True)
+execute ret                        -> True
+con.execute ret                    -> 'Cursor'
+insert rowcount                    -> (1, 1, True, 1)
+executemany                        -> (2, 1)
+select desc                        -> (('a', None, None, None, None, None, None), ('bee', None, None, None, None, None, None), ('a+1', None, None, None, None, None, None))
+select rowcount                    -> -1
+fetchone                           -> (1, 'x', 2)
+fetchmany                          -> [(2, 'y', 3)]
+fetchmany(5)                       -> [(3, 'z', 4)]
+fetchmany size kw                  -> [(1,), (2,)]
+fetchall                           -> [(3,)]
+fetchone done                      -> None
+desc after done                    -> (('a', None, None, None, None, None, None),)
+iter                               -> [(1,), (2,), (3,)]
+next exhausted                     !! builtins.StopIteration: 
+types                              -> (1, 1.5, 'x', b'\x00\xff', None, 9223372036854775807, -9223372036854775808)
+bind types                         -> (1, 1.5, 'x', b'\x00\xff', None, 1)
+bind bytearray/mv                  -> (b'ab', b'cd')
+bind typeof                        -> ('integer', 'real', 'text', 'blob', 'null')
+bind int subclass                  -> (5,)
+bind str subclass                  -> ('s',)
+bind float nan/inf                 -> (None, inf)
+bind 2**63                         !! builtins.OverflowError: Python int too large to convert to SQLite INTEGER
+bind -2**63-1                      !! builtins.OverflowError: Python int too large to convert to SQLite INTEGER
+bind object                        !! sqlite3.ProgrammingError: Error binding parameter 1: type 'object' is not supported
+bind object named                  !! sqlite3.ProgrammingError: Error binding parameter 1: type 'object' is not supported
+bind surrogate                     !! builtins.UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 0: surrogates not allowed
+bind nonbmp                        -> ['0xADDR', '0xADDR', '0xADDR']
+bind str nul                       -> ('a\x00b', 1)
+named                              -> (1, 2, 1)
+named @ $                          -> (1, 2)
+named missing                      !! sqlite3.ProgrammingError: You did not supply a value for binding parameter :a.
+named with seq                     !! sqlite3.ProgrammingError: Binding 1 (':a') is a named parameter, but you supplied a sequence which requires nameless (qmark) placeholders.
+named ?1 with seq                  -> (1, 2)
+qmark with dict                    !! sqlite3.ProgrammingError: Binding 1 has no name, but you supplied a dictionary (which has only names).
+too few                            !! sqlite3.ProgrammingError: Incorrect number of bindings supplied. The current statement uses 2, and there are 1 supplied.
+too many                           !! sqlite3.ProgrammingError: Incorrect number of bindings supplied. The current statement uses 1, and there are 2 supplied.
+params str                         -> ('x',)
+params int                         !! sqlite3.ProgrammingError: parameters are of unsupported type
+params set                         !! sqlite3.ProgrammingError: parameters are of unsupported type
+params list                        -> (1,)
+params generator                   !! sqlite3.ProgrammingError: parameters are of unsupported type
+params dict subclass               -> (7,)
+params kw                          !! builtins.TypeError: Cursor.execute() takes no keyword arguments
+sql int                            !! builtins.TypeError: execute() argument 1 must be str, not int
+sql bytes                          !! builtins.TypeError: execute() argument 1 must be str, not bytes
+sql nul                            !! sqlite3.ProgrammingError: the query contains a null character
+sql surrogate                      !! builtins.UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 8: surrogates not allowed
+sql empty                          -> ([], None, -1)
+sql comment only                   -> []
+sql two stmts                      !! sqlite3.ProgrammingError: You can only execute one statement at a time.
+sql trailing ws/comment            -> [(1,)]
+sql trailing semi junk             !! sqlite3.ProgrammingError: You can only execute one statement at a time.
+syntax error                       !! sqlite3.OperationalError: near "selec": syntax error [1 SQLITE_ERROR]
+no table                           !! sqlite3.OperationalError: no such table: nope [1 SQLITE_ERROR]
+constraint                         !! sqlite3.IntegrityError: UNIQUE constraint failed: u.a [2067 SQLITE_CONSTRAINT_UNIQUE]
+constraint notnull                 !! sqlite3.IntegrityError: NOT NULL constraint failed: nn.a [1299 SQLITE_CONSTRAINT_NOTNULL]
+executemany select                 !! sqlite3.ProgrammingError: executemany() can only execute DML statements.
+executemany dml returning          -> [(8,)]
+executemany not iterable           !! builtins.TypeError: 'int' object is not iterable
+executemany str sql int            !! builtins.TypeError: executemany() argument 1 must be str, not int
+executemany empty                  -> 0
+executescript                      -> (True, 0, None)
+executescript nul                  !! builtins.ValueError: embedded null character
+executescript int                  !! builtins.TypeError: executescript() argument must be str, not int
+executescript err                  !! sqlite3.OperationalError: near "selec": syntax error [1 SQLITE_ERROR]
+executescript incomplete           !! sqlite3.OperationalError: incomplete input [1 SQLITE_ERROR]
+rowcount select after dml          -> (4, -1)
+rowcount returning                 -> (0, None, 4)
+rowcount create                    -> -1
+rowcount delete                    -> 2
+lastrowid replace                  -> (2, 2)
+lastrowid fresh cursor             -> None
+arraysize set                      -> (None, 3, [(1,), (2,), (3,)])
+arraysize -1                       !! builtins.ValueError: Cannot convert negative int
+arraysize 2**32                    !! builtins.OverflowError: Python int too large to convert to C uint32_t
+arraysize str                      !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+fetchmany -1                       !! builtins.ValueError: Cannot convert negative int
+fetchmany 2**32                    !! builtins.OverflowError: Python int too large for C uint32_t
+fetchmany 0                        -> []
+setinputsizes                      -> (None, None, None)
+complete_statement                 -> (True, False, True)
+complete_statement int             !! builtins.TypeError: complete_statement() argument 'statement' must be str, not int
+con call                           -> 'Statement'
+con call 2                         !! sqlite3.ProgrammingError: You can only execute one statement at a time.
+con call int                       !! builtins.TypeError: argument 1 must be str, not int
+cursor factory                     -> 'C'
+cursor factory bad                 !! builtins.TypeError: factory must return a cursor, not int
+cursor factory kw                  -> 'Cursor'
+cur.connection set                 !! builtins.AttributeError: readonly attribute
+cur.description set                !! builtins.AttributeError: readonly attribute
+cur.rowcount set                   !! builtins.AttributeError: readonly attribute
+cur.lastrowid set                  !! builtins.AttributeError: readonly attribute
+con.total_changes set              !! builtins.AttributeError: attribute 'total_changes' of 'sqlite3.Connection' objects is not writable
+con.in_transaction set             !! builtins.AttributeError: attribute 'in_transaction' of 'sqlite3.Connection' objects is not writable
+con extra attr                     !! builtins.AttributeError: 'sqlite3.Connection' object has no attribute 'zzz' and no __dict__ for setting new attributes
+cur extra attr                     !! builtins.AttributeError: 'sqlite3.Cursor' object has no attribute 'zzz' and no __dict__ for setting new attributes
+del con.isolation_level            !! builtins.AttributeError: cannot delete attribute
+del con.row_factory                !! builtins.AttributeError: cannot delete row_factory attribute
+del con.autocommit                 !! builtins.AttributeError: cannot delete autocommit attribute
+cursor no init                     !! sqlite3.ProgrammingError: Base Cursor.__init__ not called.
+cursor no init close               !! sqlite3.ProgrammingError: Base Cursor.__init__ not called.
+cursor no init fetch               !! sqlite3.ProgrammingError: Base Cursor.__init__ not called.
+con no init                        !! sqlite3.ProgrammingError: Base Connection.__init__ not called.
+con no init close                  !! sqlite3.ProgrammingError: Base Connection.__init__ not called.
+con no init attr                   !! sqlite3.ProgrammingError: Base Connection.__init__ not called.
+con no init in_tx                  !! sqlite3.ProgrammingError: Base Connection.__init__ not called.
+con reinit                         !! sqlite3.OperationalError: no such table: q [1 SQLITE_ERROR]
+recursive cursor                   !! sqlite3.ProgrammingError: Recursive use of cursors not allowed.
+recursive via function             !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+closed cursor execute              !! sqlite3.ProgrammingError: Cannot operate on a closed cursor.
+closed cursor fetchone             !! sqlite3.ProgrammingError: Cannot operate on a closed cursor.
+closed cursor close                -> None
+closed cursor iter                 !! sqlite3.ProgrammingError: Cannot operate on a closed cursor.
+closed cursor desc                 -> (None, -1, 1)
+closed cursor executescript        !! sqlite3.ProgrammingError: Cannot operate on a closed cursor.
+== C text and row factories
+bad utf8                           !! sqlite3.OperationalError: Could not decode to UTF-8 column 'col' with text 'a�b'
+bad utf8 long                      !! sqlite3.OperationalError: Could not decode to UTF-8 column 'c' with text '������������������������������������������������������������������������������������������������������������������������������������������������������
+text_factory bytes                 -> (b'x', b'a\xffb')
+text_factory bytearray             -> (bytearray(b'x'),)
+text_factory callable              -> (('bytes', b'x'),)
+text_factory raises                !! builtins.ZeroDivisionError: division by zero
+text_factory 5                     !! builtins.TypeError: 'int' object is not callable
+text nul                           -> ('a\x00b',)
+Row basics                         -> ('Row', 3, 1, 1, 1, 2, 3, (1, 2), ['a', 'B', 'a'], (1, 2, 3), [1, 2, 3])
+Row repr                           -> '<sqlite3.Row object at 0xADDR>'
+Row idx err                        !! builtins.IndexError: tuple index out of range
+Row -idx err                       !! builtins.IndexError: tuple index out of range
+Row key err                        !! builtins.IndexError: No item with that key
+Row type err                       !! builtins.IndexError: Index must be int or string
+Row big idx                        !! builtins.IndexError: cannot fit 'int' into an index-sized integer
+Row nonascii key                   !! builtins.IndexError: No item with that key
+Row eq/hash                        -> (True, True, False, True, False)
+Row lt                             !! builtins.TypeError: '<' not supported between instances of 'sqlite3.Row' and 'sqlite3.Row'
+Row new bad cursor                 !! builtins.TypeError: Row() argument 1 must be sqlite3.Cursor, not int
+Row new bad data                   !! builtins.TypeError: Row() argument 2 must be tuple, not list
+Row new kw                         !! builtins.TypeError: Row() takes no keyword arguments
+Row new ok                         -> (9,)
+Row new keys mismatch              -> ['z']
+Row no desc                        -> []
+Row pickle                         !! builtins.TypeError: cannot pickle 'sqlite3.Row' object
+Row subclass                       -> 9
+Row contains/reversed              -> (True, [3, 2, 1])
+row_factory fn                     -> ('Cursor', (1,))
+cursor row_factory None            -> (1,)
+row_factory raises                 !! builtins.ZeroDivisionError: division by zero
+row_factory 5                      !! builtins.TypeError: 'int' object is not callable
+== D adapters and converters
+conform                            -> ('P3',)
+adapt conform                      -> 'P4'
+adapt int                          !! sqlite3.ProgrammingError: can't adapt
+adapt Q                            !! sqlite3.ProgrammingError: can't adapt
+adapt Q alt                        -> 'alt'
+adapt proto                        !! sqlite3.ProgrammingError: can't adapt
+adapt no args                      !! builtins.TypeError: adapt expected at least 1 argument, got 0
+adapt kw                           !! builtins.TypeError: _sqlite3.adapt() takes no keyword arguments
+register_adapter                   -> (('QQ',), 'QQ', True)
+adapter raises                     !! builtins.ZeroDivisionError: division by zero
+adapter returns object             !! sqlite3.ProgrammingError: Error binding parameter 1: type 'object' is not supported
+register_adapter int               -> (None, ('10',), None, (5,))
+register_adapter bad               -> None
+register_converter                 -> (None, ['MYT'])
+register_converter int             !! builtins.TypeError: register_converter() argument 1 must be str, not int
+decltypes                          -> (('conv', b'x'), ('conv', b'5'), 6, ('conv', b'1.5'))
+decltypes date                     -> (datetime.date(2020, 1, 2), datetime.datetime(2020, 1, 2, 3, 4, 5, 500000)) | W DeprecationWarning: The default date converter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes | W DeprecationWarning: The default timestamp converter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes
+colnames                           -> ((('conv', b'6'), ('conv', b'6'), 6, ('conv', b'1'), None), (('x', None, None, None, None, None, None), ('y', None, None, None, None, None, None)))
+colnames desc no detect            -> (('x [myt]', None, None, None, None, None, None),)
+converter raises                   !! builtins.ZeroDivisionError: division by zero
+date adapters                      -> ('2020-01-02', '2020-01-02 03:04:05.000006') | W DeprecationWarning: The default date adapter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes | W DeprecationWarning: The default datetime adapter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes
+Binary etc                         -> (True, datetime.date(2020, 1, 2), '2.0', 'qmark', 3, 'tuple')
+== E transactions
+legacy begin                       -> (None, False, None, True, None, False)
+legacy select no begin             -> (None, False)
+legacy update/delete/replace       -> [True, True, True, True, False, False, False]
+legacy executescript commits       -> (None, True, None, False)
+isolation set                      -> ['', 'DEFERRED', 'IMMEDIATE', 'EXCLUSIVE', None]
+isolation None commits             -> (None, None, True, None, False)
+isolation bad                      !! builtins.ValueError: isolation_level string must be '', 'DEFERRED', 'IMMEDIATE', or 'EXCLUSIVE'
+isolation int                      !! builtins.TypeError: isolation_level must be str or None
+isolation None no begin            -> (None, False)
+with commit                        -> (True, None, False, False)
+with rollback                      -> (None, False, False, (0,))
+autocommit get/set                 -> [(True, False), (False, True), (True, False), (-1, False), (False, True)]
+autocommit False commit            -> (None, True, None, True)
+autocommit False executescript     -> (None, True)
+autocommit False exit              -> (False, True)
+autocommit False isolation         -> (None, None, True)
+autocommit bad                     !! builtins.ValueError: autocommit must be True, False, or sqlite3.LEGACY_TRANSACTION_CONTROL
+autocommit str                     !! builtins.ValueError: autocommit must be True, False, or sqlite3.LEGACY_TRANSACTION_CONTROL
+autocommit 1                       !! builtins.ValueError: autocommit must be True, False, or sqlite3.LEGACY_TRANSACTION_CONTROL
+autocommit True commit             -> (None, None, None, None, False)
+autocommit True explicit begin     -> (None, True, False, True, None)
+autocommit False close             -> True
+commit no tx                       -> (None, None)
+closed commit                      !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed rollback                    !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed cursor()                    !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed execute                     !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed close                       -> None
+closed attrs                       !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed in_transaction              !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed total_changes               !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed set isolation               !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed set autocommit              !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed enter                       !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed exit                        !! sqlite3.ProgrammingError: Cannot operate on a closed database. ctx=ProgrammingError: Cannot operate on a closed database.
+closed interrupt                   !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed create_function             !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed backup                      !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed iterdump                    !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed getlimit                    !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed serialize                   !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed call                        !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed repr                        -> '<sqlite3.Connection object at 0xADDR>'
+cursor of closed con fetch         !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+cursor of closed con exec          !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+cursor of closed con close         !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+== F callbacks
+-- tracebacks False
+fn types                           -> (1, 1.5, 'x', b'\x00', None)
+fn raises                          !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+fn bad type                        !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+fn big int                         !! sqlite3.DataError: string or blob too big [18 SQLITE_TOOBIG]
+fn surrogate                       !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+fn bytearray                       -> (b'ab',)
+fn memoryview                      -> (b'ab',)
+fn bool                            -> (1, 'integer')
+fn KeyboardInterrupt               !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+fn SystemExit                      !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+agg init                           !! sqlite3.OperationalError: user-defined aggregate's '__init__' method raised error [1 SQLITE_ERROR]
+agg init empty                     -> (None,)
+agg step                           !! sqlite3.OperationalError: user-defined aggregate's 'step' method raised error [1 SQLITE_ERROR]
+agg step empty                     -> (None,)
+agg finalize                       !! sqlite3.OperationalError: user-defined aggregate's 'finalize' method raised error [1 SQLITE_ERROR]
+agg finalize empty                 -> (None,)
+agg nostep                         !! sqlite3.OperationalError: user-defined aggregate's 'step' method not defined [1 SQLITE_ERROR]
+agg nostep empty                   -> (None,)
+agg nofin                          !! sqlite3.OperationalError: user-defined aggregate's 'finalize' method not defined [1 SQLITE_ERROR]
+agg nofin empty                    -> (None,)
+agg badret                         !! sqlite3.OperationalError: user-defined aggregate's 'finalize' method raised error [1 SQLITE_ERROR]
+agg badret empty                   -> (None,)
+win ok                             -> [(1,), (3,), (5,)]
+win as agg                         -> [(6,)]
+win step raises                    !! sqlite3.OperationalError: user-defined aggregate's 'step' method raised error [1 SQLITE_ERROR]
+win inverse raises                 !! sqlite3.OperationalError: user-defined aggregate's 'inverse' method raised error [1 SQLITE_ERROR]
+win value raises                   !! sqlite3.OperationalError: user-defined aggregate's 'value' method raised error [1 SQLITE_ERROR]
+win finalize raises                -> [(1,), (3,), (5,)]
+win no inverse                     !! sqlite3.OperationalError: user-defined aggregate's 'inverse' method not defined [1 SQLITE_ERROR] | W ResourceWarning: unclosed database in <sqlite3.Connection object at 0xADDR> | W ResourceWarning: unclosed database in <sqlite3.Connection object at 0xADDR> | W ResourceWarning: unclosed database in <__main__.F object at 0xADDR> | W ResourceWarning: unclosed database in <sqlite3.Connection object at 0xADDR> | W ResourceWarning: unclosed database in <sqlite3.Connection object at 0xADDR>
+win no value                       !! sqlite3.OperationalError: user-defined aggregate's 'value' method not defined [1 SQLITE_ERROR]
+win removed                        !! sqlite3.OperationalError: no such function: w [1 SQLITE_ERROR]
+coll ok                            -> [(3,), (2,), (1,)]
+coll raises                        !! builtins.ZeroDivisionError: division by zero
+coll bad ret                       -> [(1,), (2,), (3,)]
+coll big ret                       -> [(3,), (2,), (1,)]
+coll removed                       !! sqlite3.OperationalError: no such collation sequence: c [257 SQLITE_ERROR_MISSING_COLLSEQ]
+auth ok                            -> ([(1,), (2,), (3,)], [(21, None, None, None, None), (20, 't', 'a', 'main', None)])
+auth deny                          !! sqlite3.DatabaseError: not authorized [23 SQLITE_AUTH]
+auth ignore                        -> []
+auth raises                        !! sqlite3.DatabaseError: not authorized [23 SQLITE_AUTH]
+auth bad ret                       !! sqlite3.DatabaseError: not authorized [23 SQLITE_AUTH]
+auth big ret                       !! sqlite3.DatabaseError: not authorized [23 SQLITE_AUTH]
+auth 77                            !! sqlite3.OperationalError: authorizer malfunction [1 SQLITE_ERROR]
+auth none                          -> [(1,), (2,), (3,)]
+progress ok                        -> ([(1,), (2,), (3,)], True)
+progress nonzero                   !! sqlite3.OperationalError: interrupted [9 SQLITE_INTERRUPT]
+progress raises                    !! sqlite3.OperationalError: interrupted [9 SQLITE_INTERRUPT]
+progress str                       !! sqlite3.OperationalError: interrupted [9 SQLITE_INTERRUPT]
+progress empty str                 -> [(1,), (2,), (3,)]
+progress n=0                       -> [(1,), (2,), (3,)]
+progress n=-5                      -> [(1,), (2,), (3,)]
+trace                              -> ([(2,)], None, None, ['select a from t where a = 2', 'BEGIN ', "insert into t values ('it''s')", 'ROLLBACK'])
+trace raises                       -> [(1,)]
+-- tracebacks True
+fn types                           -> (1, 1.5, 'x', b'\x00', None)
+fn raises                          !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+      unraisable ('ZeroDivisionError', 'division by zero', 'Exception ignored on sqlite3 callback <function <lambda> at 0xADDR>', 'None')
+fn bad type                        !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+      unraisable ('ProgrammingError', "User-defined functions cannot return 'object' values to SQLite", 'Exception ignored on sqlite3 callback <function <lambda> at 0xADDR>', 'None')
+fn big int                         !! sqlite3.DataError: string or blob too big [18 SQLITE_TOOBIG]
+      unraisable ('OverflowError', 'Python int too large to convert to SQLite INTEGER', 'Exception ignored on sqlite3 callback <function <lambda> at 0xADDR>', 'None')
+fn surrogate                       !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+      unraisable ('UnicodeEncodeError', "'utf-8' codec can't encode character '\\ud800' in position 0: surrogates not allowed", 'Exception ignored on sqlite3 callback <function <lambda> at 0xADDR>', 'None')
+fn bytearray                       -> (b'ab',)
+fn memoryview                      -> (b'ab',)
+fn bool                            -> (1, 'integer')
+fn KeyboardInterrupt               !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+      unraisable ('KeyboardInterrupt', 'kb', 'Exception ignored on sqlite3 callback <function kbi at 0xADDR>', 'None')
+fn SystemExit                      !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+      unraisable ('SystemExit', '3', 'Exception ignored on sqlite3 callback <function sysexit at 0xADDR>', 'None')
+agg init                           !! sqlite3.OperationalError: user-defined aggregate's '__init__' method raised error [1 SQLITE_ERROR]
+      unraisable ('ZeroDivisionError', 'division by zero', "Exception ignored on sqlite3 callback <class '__main__.AggInit'>", 'None')
+agg init empty                     -> (None,)
+agg step                           !! sqlite3.OperationalError: user-defined aggregate's 'step' method raised error [1 SQLITE_ERROR]
+      unraisable ('ZeroDivisionError', 'division by zero', "Exception ignored on sqlite3 callback <class '__main__.AggStep'>", 'None')
+agg step empty                     -> (None,)
+agg finalize                       !! sqlite3.OperationalError: user-defined aggregate's 'finalize' method raised error [1 SQLITE_ERROR]
+      unraisable ('ZeroDivisionError', 'division by zero', "Exception ignored on sqlite3 callback <class '__main__.AggFin'>", 'None')
+agg finalize empty                 -> (None,)
+agg nostep                         !! sqlite3.OperationalError: user-defined aggregate's 'step' method not defined [1 SQLITE_ERROR]
+      unraisable ('AttributeError', "'AggNoStep' object has no attribute 'step'", "Exception ignored on sqlite3 callback <class '__main__.AggNoStep'>", 'None')
+agg nostep empty                   -> (None,)
+agg nofin                          !! sqlite3.OperationalError: user-defined aggregate's 'finalize' method not defined [1 SQLITE_ERROR]
+      unraisable ('AttributeError', "'AggNoFin' object has no attribute 'finalize'", "Exception ignored on sqlite3 callback <class '__main__.AggNoFin'>", 'None')
+agg nofin empty                    -> (None,)
+agg badret                         !! sqlite3.OperationalError: user-defined aggregate's 'finalize' method raised error [1 SQLITE_ERROR]
+      unraisable ('ProgrammingError', "User-defined functions cannot return 'object' values to SQLite", "Exception ignored on sqlite3 callback <class '__main__.AggBadRet'>", 'None')
+agg badret empty                   -> (None,)
+win ok                             -> [(1,), (3,), (5,)]
+win as agg                         -> [(6,)]
+win step raises                    !! sqlite3.OperationalError: user-defined aggregate's 'step' method raised error [1 SQLITE_ERROR]
+      unraisable ('ZeroDivisionError', 'division by zero', "Exception ignored on sqlite3 callback <class '__main__.W'>", 'None')
+win inverse raises                 !! sqlite3.OperationalError: user-defined aggregate's 'inverse' method raised error [1 SQLITE_ERROR]
+      unraisable ('ZeroDivisionError', 'division by zero', "Exception ignored on sqlite3 callback <class '__main__.W'>", 'None')
+win value raises                   !! sqlite3.OperationalError: user-defined aggregate's 'value' method raised error [1 SQLITE_ERROR]
+      unraisable ('ZeroDivisionError', 'division by zero', "Exception ignored on sqlite3 callback <class '__main__.W'>", 'None')
+win finalize raises                -> [(1,), (3,), (5,)]
+      unraisable ('ZeroDivisionError', 'division by zero', "Exception ignored on sqlite3 callback <class '__main__.W'>", 'None')
+win no inverse                     !! sqlite3.OperationalError: user-defined aggregate's 'inverse' method not defined [1 SQLITE_ERROR]
+      unraisable ('AttributeError', "'W2' object has no attribute 'inverse'", "Exception ignored on sqlite3 callback <class '__main__.W2'>", 'None')
+win no value                       !! sqlite3.OperationalError: user-defined aggregate's 'value' method not defined [1 SQLITE_ERROR]
+      unraisable ('AttributeError', "'W2' object has no attribute 'value'", "Exception ignored on sqlite3 callback <class '__main__.W2'>", 'None')
+win removed                        !! sqlite3.OperationalError: no such function: w [1 SQLITE_ERROR]
+coll ok                            -> [(3,), (2,), (1,)]
+coll raises                        !! builtins.ZeroDivisionError: division by zero
+coll bad ret                       -> [(1,), (2,), (3,)]
+coll big ret                       -> [(3,), (2,), (1,)]
+coll removed                       !! sqlite3.OperationalError: no such collation sequence: c [257 SQLITE_ERROR_MISSING_COLLSEQ]
+auth ok                            -> ([(1,), (2,), (3,)], [(21, None, None, None, None), (20, 't', 'a', 'main', None)])
+auth deny                          !! sqlite3.DatabaseError: not authorized [23 SQLITE_AUTH]
+auth ignore                        -> []
+auth raises                        !! sqlite3.DatabaseError: not authorized [23 SQLITE_AUTH]
+      unraisable ('ZeroDivisionError', 'division by zero', 'Exception ignored on sqlite3 callback <function <lambda> at 0xADDR>', 'None')
+auth bad ret                       !! sqlite3.DatabaseError: not authorized [23 SQLITE_AUTH]
+auth big ret                       !! sqlite3.DatabaseError: not authorized [23 SQLITE_AUTH]
+      unraisable ('OverflowError', 'Python int too large to convert to C int', 'Exception ignored on sqlite3 callback <function <lambda> at 0xADDR>', 'None')
+auth 77                            !! sqlite3.OperationalError: authorizer malfunction [1 SQLITE_ERROR]
+auth none                          -> [(1,), (2,), (3,)]
+progress ok                        -> ([(1,), (2,), (3,)], True)
+progress nonzero                   !! sqlite3.OperationalError: interrupted [9 SQLITE_INTERRUPT]
+progress raises                    !! sqlite3.OperationalError: interrupted [9 SQLITE_INTERRUPT]
+      unraisable ('ZeroDivisionError', 'division by zero', 'Exception ignored on sqlite3 callback <function <lambda> at 0xADDR>', 'None')
+progress str                       !! sqlite3.OperationalError: interrupted [9 SQLITE_INTERRUPT]
+progress empty str                 -> [(1,), (2,), (3,)]
+progress n=0                       -> [(1,), (2,), (3,)]
+progress n=-5                      -> [(1,), (2,), (3,)]
+trace                              -> ([(2,)], None, None, ['select a from t where a = 2', 'BEGIN ', "insert into t values ('it''s')", 'ROLLBACK'])
+trace raises                       -> [(1,)]
+      unraisable ('ZeroDivisionError', 'division by zero', 'Exception ignored on sqlite3 callback <function <lambda> at 0xADDR>', 'None')
+enable_callback_tracebacks ret     !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+enable_callback_tracebacks kw      !! builtins.TypeError: _sqlite3.enable_callback_tracebacks() takes no keyword arguments
+create_function kw                 !! builtins.TypeError: create_function() takes exactly 3 positional arguments (0 given)
+create_function det                -> (None, (1,))
+create_function det pos            !! builtins.TypeError: create_function() takes exactly 3 positional arguments (4 given)
+create_function None               !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+create_function narg -1            -> (None, (0, 3))
+create_function narg -2            !! sqlite3.ProgrammingError: 'narg' must be between -1 and 1000, not -2
+create_function narg 128           -> None
+create_function narg 1001          !! sqlite3.ProgrammingError: 'narg' must be between -1 and 1000, not 1001
+create_function name int           !! builtins.TypeError: create_function() argument 1 must be str, not int
+create_function name nul           !! builtins.ValueError: embedded null character
+create_function not callable       !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+create_function wrong argc         !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+create_aggregate kw                !! builtins.TypeError: create_aggregate() takes exactly 3 positional arguments (0 given)
+create_aggregate narg -2           !! sqlite3.ProgrammingError: 'n_arg' must be between -1 and 1000, not -2
+create_aggregate None              -> None
+create_window kw                   !! builtins.TypeError: create_window_function() takes exactly 3 positional arguments (0 given)
+create_window -2                   !! sqlite3.ProgrammingError: 'num_params' must be between -1 and 1000, not -2
+create_collation kw                !! builtins.TypeError: create_collation() takes exactly 2 positional arguments (0 given)
+create_collation not callable      !! builtins.TypeError: parameter must be callable
+create_collation name int          !! builtins.TypeError: create_collation() argument 1 must be str, not int
+create_collation name surrogate    !! builtins.UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 0: surrogates not allowed
+create_collation nonascii          -> None
+set_authorizer kw                  !! builtins.TypeError: set_authorizer() takes exactly 1 positional argument (0 given)
+set_progress kw                    !! builtins.TypeError: set_progress_handler() takes at least 1 positional argument (0 given)
+set_progress n str                 !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+set_trace kw                       !! builtins.TypeError: set_trace_callback() takes exactly 1 positional argument (0 given)
+set_authorizer 5                   !! sqlite3.DatabaseError: not authorized [23 SQLITE_AUTH]
+interrupt                          -> None
+interrupt from handler             !! sqlite3.OperationalError: interrupted [9 SQLITE_INTERRUPT]
+fn re-enters connection            -> (3,)
+fn closes connection               SKIPPED (crashes CPython)
+== G blob
+blob type                          -> ('Blob', 10, 0, '<sqlite3.Blob object a')
+blob write/read                    -> (None, 5, None, b'hel', b'lo\x00\x00\x00\x00\x00', b'', 10)
+blob read(-5)                      -> (None, b'hello\x00\x00\x00\x00\x00')
+blob read(0)                       -> (None, b'')
+blob read(100)                     -> (None, b'\x00\x00\x00\x00\x00')
+blob read str                      !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+blob read 2**70                    !! builtins.OverflowError: Python int too large to convert to C int
+blob write too long                !! builtins.ValueError: data longer than blob length
+blob write str                     !! builtins.TypeError: a bytes-like object is required, not 'str'
+blob write mv/bytearray            -> (None, None, None, b'abcd')
+blob seek                          -> (None, 2, None, 4, None, 9, None, 10)
+blob seek 11                       !! builtins.ValueError: offset out of blob range
+blob seek -1                       !! builtins.ValueError: offset out of blob range
+blob seek origin 3                 !! builtins.ValueError: 'origin' should be os.SEEK_SET, os.SEEK_CUR, or os.SEEK_END
+blob seek overflow                 !! builtins.OverflowError: Python int too large to convert to C int
+blob seek 2**70                    !! builtins.OverflowError: Python int too large to convert to C int
+blob getitem                       -> (97, 0, b'bc', b'aco\x00\x00', b'', b'abcdo\x00\x00\x00\x00\x00')
+blob getitem 10                    !! builtins.IndexError: Blob index out of range
+blob getitem -11                   !! builtins.IndexError: Blob index out of range
+blob getitem str                   !! builtins.TypeError: Blob indices must be integers
+blob getitem 2**70                 !! builtins.IndexError: cannot fit 'int' into an index-sized integer
+blob neg step                      !! builtins.ValueError: Blob doesn't support slices with a negative step
+blob setitem                       -> (None, None, None, b'ABCdx\x00y\x00z\x00')
+blob setitem 256                   !! builtins.ValueError: byte must be in range(0, 256)
+blob setitem -1 val                !! builtins.ValueError: byte must be in range(0, 256)
+blob setitem str                   !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+blob setitem bytes                 !! builtins.TypeError: 'bytes' object cannot be interpreted as an integer
+blob setitem slice len             !! builtins.IndexError: Blob slice assignment is wrong size
+blob setitem neg step              !! builtins.ValueError: Blob doesn't support slices with a negative step
+blob setitem idx 10                !! builtins.IndexError: Blob index out of range
+blob delitem                       !! builtins.TypeError: Blob doesn't support item deletion
+blob delslice                      !! builtins.TypeError: Blob doesn't support slice deletion
+blob iter                          !! builtins.TypeError: 'sqlite3.Blob' object is not iterable
+blob contains                      !! builtins.TypeError: argument of type 'sqlite3.Blob' is not a container or iterable
+blob bool/buffer                   !! builtins.TypeError: cannot convert 'sqlite3.Blob' object to bytes
+blob enter/exit                    !! sqlite3.ProgrammingError: Cannot operate on a closed blob.
+blob closed read                   !! sqlite3.ProgrammingError: Cannot operate on a closed blob.
+blob closed len                    !! sqlite3.ProgrammingError: Cannot operate on a closed blob.
+blob closed close                  -> None
+blob closed enter                  !! sqlite3.ProgrammingError: Cannot operate on a closed blob.
+blob closed getitem                !! sqlite3.ProgrammingError: Cannot operate on a closed blob.
+blobopen text                      -> b'text'
+blobopen null                      !! sqlite3.OperationalError: cannot open value of type null [1 SQLITE_ERROR]
+blobopen norow                     !! sqlite3.OperationalError: no such rowid: 99 [1 SQLITE_ERROR]
+blobopen notable                   !! sqlite3.OperationalError: no such table: main.zz [1 SQLITE_ERROR]
+blobopen kw                        !! sqlite3.OperationalError: attempt to write a readonly database [8 SQLITE_READONLY]
+blobopen kw row                    !! builtins.TypeError: blobopen() takes exactly 3 positional arguments (2 given)
+blobopen readonly pos              !! builtins.TypeError: blobopen() takes exactly 3 positional arguments (4 given)
+blobopen row str                   !! builtins.TypeError: expected 'int'
+blobopen row 2**70                 !! builtins.OverflowError: Python int too large to convert to SQLite INTEGER
+blob expired                       !! sqlite3.OperationalError: query aborted [4 SQLITE_ABORT]
+blob expired len                   -> 0
+blob after con close               !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+blob after con close 2             !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+== H backup serialize dump limits
+backup                             -> (None, (2,), True, 101)
+backup pos target only             !! builtins.TypeError: backup() takes exactly 1 positional argument (2 given)
+backup self                        !! builtins.ValueError: target cannot be the same connection instance
+backup non-con                     !! builtins.TypeError: backup() argument 'target' must be sqlite3.Connection, not int
+backup progress 5                  !! builtins.TypeError: progress argument must be a callable
+backup progress raises             !! builtins.ZeroDivisionError: division by zero
+backup name bad                    !! sqlite3.OperationalError: unknown database nope [1 SQLITE_ERROR]
+backup pages 0                     -> None
+backup sleep                       -> None
+backup sleep str                   !! builtins.TypeError: must be real number, not str
+backup target in tx                !! sqlite3.OperationalError: destination database is in use [1 SQLITE_ERROR]
+serialize                          -> ('bytes', b'SQLite format 3\x00', 0)
+serialize name                     !! sqlite3.OperationalError: unable to serialize 'nope'
+serialize pos                      !! builtins.TypeError: serialize() takes no positional arguments
+deserialize                        -> (None, (2,))
+deserialize str                    -> None
+deserialize junk                   !! sqlite3.DatabaseError: file is not a database [26 SQLITE_NOTADB]
+deserialize empty                  !! builtins.MemoryError: 
+deserialize bytearray              -> (None, (2,))
+deserialize memoryview             -> (None, (2,))
+deserialize in tx                  !! sqlite3.OperationalError: database is locked [5 SQLITE_BUSY]
+deserialize name bad               !! sqlite3.OperationalError: database is locked [5 SQLITE_BUSY]
+deserialize pos name               !! builtins.TypeError: deserialize() takes exactly 1 positional argument (2 given)
+iterdump:
+   BEGIN TRANSACTION;
+   CREATE TABLE t(a integer primary key, b text, c blob, d real);
+   INSERT INTO "t" VALUES(1,'x''y',X'00FF',1.5);
+   INSERT INTO "t" VALUES(2,NULL,NULL,NULL);
+   CREATE TABLE "we ird"("a b");
+   INSERT INTO "we ird" VALUES('q');
+   CREATE INDEX i on t(b);
+   CREATE VIEW v as select * from t;
+   CREATE TRIGGER tr after insert on t begin select 1; end;
+   COMMIT;
+iterdump filter                    -> ['BEGIN TRANSACTION;', 'CREATE TABLE "we ird"("a b");', 'INSERT INTO "we ird" VALUES(\'q\');', 'COMMIT;']
+iterdump pos                       !! builtins.TypeError: iterdump() takes no positional arguments
+getlimit                           -> [1000000000, 1000000000, 2000, 1000, 500, 250000000, 1000, 10, 50000, 32766, 1000, 0]
+getlimit 99                        !! sqlite3.ProgrammingError: 'category' is out of bounds
+getlimit -1                        !! sqlite3.ProgrammingError: 'category' is out of bounds
+getlimit str                       !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+setlimit                           -> (1000000000, 100, 100, 100)
+setlimit 99                        !! sqlite3.ProgrammingError: 'category' is out of bounds
+setlimit big                       !! builtins.OverflowError: Python int too large to convert to C int
+setlimit sql too long              !! sqlite3.DataError: query string is too large
+setlimit sql too long script       !! sqlite3.DataError: query string is too large
+setlimit sql too long call         !! sqlite3.DataError: query string is too large
+getconfig                          -> [('SQLITE_DBCONFIG_DEFENSIVE', False), ('SQLITE_DBCONFIG_DQS_DDL', True), ('SQLITE_DBCONFIG_DQS_DML', True), ('SQLITE_DBCONFIG_ENABLE_FKEY', False), ('SQLITE_DBCONFIG_ENABLE_FTS3_TOKENIZER', False), ('SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION', False), ('SQLITE_DBCONFIG_ENABLE_QPSG', False), ('SQLITE_DBCONFIG_ENABLE_TRIGGER', True), ('SQLITE_DBCONFIG_ENABLE_VIEW', True), ('SQLITE_DBCONFIG_LEGACY_ALTER_TABLE', False), ('SQLITE_DBCONFIG_LEGACY_FILE_FORMAT', False), ('SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE', False), ('SQLITE_DBCONFIG_RESET_DATABASE', False), ('SQLITE_DBCONFIG_TRIGGER_EQP', False), ('SQLITE_DBCONFIG_TRUSTED_SCHEMA', True), ('SQLITE_DBCONFIG_WRITABLE_SCHEMA', False)]
+setconfig                          -> (None, True, None, False)
+setconfig 9999                     !! builtins.ValueError: unknown config 'op': 9999
+getconfig 9999                     !! builtins.ValueError: unknown config 'op': 9999
+setconfig kw                       !! builtins.TypeError: Connection.setconfig() takes no keyword arguments
+load_extension disabled            !! sqlite3.OperationalError: not authorized
+enable_load_extension              -> (None, None)
+enable_load_extension str          -> None
+load_extension missing             !! sqlite3.OperationalError: n6-no-such-ext.so: cannot open shared object file: No such file or directory
+load_extension entrypoint pos      !! builtins.TypeError: load_extension() takes exactly 1 positional argument (2 given)
+load_extension int                 !! builtins.TypeError: load_extension() argument 1 must be str, not int
+== I threads audit warnings
+thread con.cursor                  !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.execute                 !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.commit                  !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.close                   !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.interrupt               -> None
+thread con.in_transaction          -> False
+thread con.total_changes           -> 0
+thread con.isolation_level         -> ''
+thread con.autocommit              !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.row_factory             -> None
+thread con.set row_factory         -> None
+thread con.set isolation           !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.set autocommit          !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.create_function         !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.enter                   -> <sqlite3.Connection object at 0x7b27057a8ba0>
+thread con.exit                    !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.call                    !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.iterdump                !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.backup                  !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.getlimit                !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.serialize               !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.blobopen                !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.repr                    -> 'str'
+thread con.set_trace               !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread cur.execute                 !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread cur.fetchone                !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread cur.close                   !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread cur.description             -> None
+thread cur.iter                    !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread cur.arraysize               -> 1
+thread cur.rowcount                -> -1
+thread cur.lastrowid               -> None
+thread nocheck                     -> (1,)
+audit ('sqlite3.connect', ("':memory:'",))
+audit ('sqlite3.connect/handle', ('<sqlite3.Connection object at 0xADDR>',))
+audit ('sqlite3.enable_load_extension', ('<sqlite3.Connection object at 0xADDR>', 'True'))
+audit ('sqlite3.load_extension', ('<sqlite3.Connection object at 0xADDR>', "'n6-no-such-ext'"))
+audit ('sqlite3.load_extension', ('<sqlite3.Connection object at 0xADDR>', "'n6-no-such-ext'"))
+ResourceWarning unclosed           -> None | W ResourceWarning: unclosed database in <sqlite3.Connection object at 0xADDR>
+unclosed cursor                    -> None
+unclosed blob                      -> None
+== J files locks cache
+locked write                       !! sqlite3.OperationalError: database is locked [5 SQLITE_BUSY]
+in tx after failed write           -> (True, None, False)
+uncommitted invisible              -> (0,)
+commit blocked by open cursor      -> None
+cursor drained                     -> None
+commit after drain                 -> None
+committed visible                  -> [(1,)]
+begin exclusive                    -> None
+locked read                        !! sqlite3.OperationalError: database is locked [5 SQLITE_BUSY]
+locked commit                      -> (None, None)
+pathlike                           -> (1,)
+database kw                        -> (1,)
+uri ro                             !! sqlite3.OperationalError: attempt to write a readonly database [8 SQLITE_READONLY]
+uri off                            -> True
+same sql two cursors               -> ((1,), (1,), None, [])
+cursor survives commit             -> ((1,), None, [])
+cursor after rollback              -> ((1,), None, [(5,)])
+ddl in legacy tx                   -> (None, True, None, True, None, (1,))
+insert returning desc              -> ((('r', None, None, None, None, None, None),), 0, [(7,)], 1)
+executemany dicts                  -> (2, None)
+executemany mixed bad              !! sqlite3.ProgrammingError: parameters are of unsupported type
+big values                         -> ['str:100000', 'bytes:100000']
+float repr                         -> (0.1, 0.30000000000000004, inf, -0.0)
+total_changes                      -> True
+remove after close                 -> (None, None)
+with con no close                  -> (1,)
+dbm.sqlite3                        -> ['BUILD_TABLE', 'DELETE_KEY', 'GET_SIZE', 'ITER_KEYS', 'LOOKUP_KEY', 'MutableMapping', 'Path', 'REORGANIZE', 'STORE_KV', '_Database', '_ERR_CLOSED', '_ERR_REINIT', '_normalize_uri', 'closing', 'error', 'open', 'os', 'sqlite3', 'suppress']
+done
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7b27057a8f20>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7b27057a9a80>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7b27057a9b60>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback

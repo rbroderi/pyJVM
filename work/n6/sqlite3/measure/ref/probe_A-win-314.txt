@@ -1,0 +1,96 @@
+version (3, 14, 10) win32 3.53.1
+== A surface
+names 202
+   Blob type
+   Connection type
+   Cursor type
+   DataError type
+   DatabaseError type
+   Error type
+   IntegrityError type
+   InterfaceError type
+   InternalError type
+   NotSupportedError type
+   OperationalError type
+   PrepareProtocol type
+   ProgrammingError type
+   Row type
+   Warning type
+   __doc__ NoneType
+   __file__ str
+   __loader__ ExtensionFileLoader
+   __name__ str
+   __package__ str
+   __spec__ ModuleSpec
+   adapt builtin_function_or_method
+   adapters dict
+   complete_statement builtin_function_or_method
+   connect builtin_function_or_method
+   converters dict
+   enable_callback_tracebacks builtin_function_or_method
+   register_adapter builtin_function_or_method
+   register_converter builtin_function_or_method
+   sqlite_version str
+int-table sha 799ba82cf9475545 172
+Connection sqlite3 Connection <class 'sqlite3.Connection'> ['Connection', 'object'] basetype True immutable True heap True
+    ['DataError', 'DatabaseError', 'Error', 'IntegrityError', 'InterfaceError', 'InternalError', 'NotSupportedError', 'OperationalError', 'ProgrammingError', 'Warning', '__call__', '__del__', '__doc__', '__enter__', '__exit__', '__init__', '__module__', '__text_signature__', 'autocommit', 'backup', 'blobopen', 'close', 'commit', 'create_aggregate', 'create_collation', 'create_function', 'create_window_function', 'cursor', 'deserialize', 'enable_load_extension', 'execute', 'executemany', 'executescript', 'getconfig', 'getlimit', 'in_transaction', 'interrupt', 'isolation_level', 'iterdump', 'load_extension', 'rollback', 'row_factory', 'serialize', 'set_authorizer', 'set_progress_handler', 'set_trace_callback', 'setconfig', 'setlimit', 'text_factory', 'total_changes']
+Cursor sqlite3 Cursor <class 'sqlite3.Cursor'> ['Cursor', 'object'] basetype True immutable True heap True
+    ['__doc__', '__init__', '__iter__', '__module__', '__next__', 'arraysize', 'close', 'connection', 'description', 'execute', 'executemany', 'executescript', 'fetchall', 'fetchmany', 'fetchone', 'lastrowid', 'row_factory', 'rowcount', 'setinputsizes', 'setoutputsize']
+Row sqlite3 Row <class 'sqlite3.Row'> ['Row', 'object'] basetype True immutable True heap True
+    ['__doc__', '__eq__', '__ge__', '__getitem__', '__gt__', '__hash__', '__iter__', '__le__', '__len__', '__lt__', '__module__', '__ne__', '__new__', 'keys']
+Blob sqlite3 Blob <class 'sqlite3.Blob'> ['Blob', 'object'] basetype False immutable True heap True
+    ['__delitem__', '__doc__', '__enter__', '__exit__', '__getitem__', '__len__', '__module__', '__setitem__', 'close', 'read', 'seek', 'tell', 'write']
+PrepareProtocol sqlite3 PrepareProtocol <class 'sqlite3.PrepareProtocol'> ['PrepareProtocol', 'object'] basetype False immutable True heap True
+    ['__doc__', '__init__', '__module__']
+Warning sqlite3 Warning ['Warning', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__', '__weakref__']
+Error sqlite3 Error ['Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__', '__weakref__']
+InterfaceError sqlite3 InterfaceError ['InterfaceError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+DatabaseError sqlite3 DatabaseError ['DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+DataError sqlite3 DataError ['DataError', 'DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+OperationalError sqlite3 OperationalError ['OperationalError', 'DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+IntegrityError sqlite3 IntegrityError ['IntegrityError', 'DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+InternalError sqlite3 InternalError ['InternalError', 'DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+ProgrammingError sqlite3 ProgrammingError ['ProgrammingError', 'DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+NotSupportedError sqlite3 NotSupportedError ['NotSupportedError', 'DatabaseError', 'Error', 'Exception', 'BaseException', 'object'] ['__doc__', '__module__']
+exc pickle                         -> ('x',)
+exc class attr set                 -> None
+Connection attr set                !! builtins.TypeError: cannot set 'zzz' attribute of immutable type 'sqlite3.Connection'
+Blob()                             !! builtins.TypeError: cannot create 'sqlite3.Blob' instances
+Row()                              !! builtins.TypeError: Row expected 2 arguments, got 0
+PrepareProtocol()                  -> 'PrepareProtocol'
+Cursor()                           !! builtins.TypeError: Cursor expected 1 argument, got 0
+Cursor(1)                          !! builtins.TypeError: Cursor() argument 1 must be sqlite3.Connection, not int
+Connection()                       !! builtins.TypeError: Connection() missing required argument 'database' (pos 1)
+connect(1)                         !! builtins.TypeError: expected str, bytes or os.PathLike object, not int
+connect(None)                      !! builtins.TypeError: expected str, bytes or os.PathLike object, not NoneType
+connect nul                        !! builtins.ValueError: embedded null byte
+connect bytes                      -> None
+connect baddir                     !! sqlite3.OperationalError: unable to open database file [14 SQLITE_CANTOPEN]
+connect 2 pos                      -> None | W DeprecationWarning: Passing more than 1 positional argument to sqlite3.connect() is deprecated. Parameters 'timeout', 'detect_types', 'isolation_level', 'check_same_thread', 'factory', 'cached_statements' and 'uri' will become keyword-only parameters in Python 3.15. | W DeprecationWarning: Passing more than 1 positional argument to _sqlite3.Connection() is deprecated. Parameters 'timeout', 'detect_types', 'isolation_level', 'check_same_thread', 'factory', 'cached_statements' and 'uri' will become keyword-only parameters in Python 3.15.
+connect timeout str                !! builtins.TypeError: must be real number, not str
+connect detect str                 !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+connect iso bad                    !! builtins.ValueError: isolation_level string must be '', 'DEFERRED', 'IMMEDIATE', or 'EXCLUSIVE'
+connect iso int                    !! builtins.TypeError: isolation_level must be str or None
+connect iso nul                    !! builtins.ValueError: embedded null character
+connect autocommit 2               !! builtins.ValueError: autocommit must be True, False, or sqlite3.LEGACY_TRANSACTION_CONTROL
+connect cached -1                  -> <sqlite3.Connection object at 0xADDR>
+connect cached 0                   -> (1,)
+connect bad kw                     !! builtins.TypeError: Connection() got an unexpected keyword argument 'nope'
+connect factory                    -> 'F'
+connect uri                        -> (1,)
+module repr                        -> ('_sqlite3', 'builtin_function_or_method', '_sqlite3', 'adapt')
+adapters/converters                -> ('dict', 'dict')
+sqlite3 py names                   -> ['Binary', 'Date', 'DateFromTicks', 'Time', 'TimeFromTicks', 'Timestamp', 'TimestampFromTicks', 'apilevel', 'collections', 'datetime', 'dbapi2', 'paramstyle', 'sqlite_version_info', 'time']
+sqlite3.version                    !! builtins.AttributeError: module 'sqlite3' has no attribute 'version'
+sqlite3.version_info               !! builtins.AttributeError: module 'sqlite3' has no attribute 'version_info'
+dbapi2 conv keys                   -> ['DATE', 'TIMESTAMP']
+dbapi2 adapters                    -> [('date', 'PrepareProtocol'), ('datetime', 'PrepareProtocol')]
+keywords                           !! builtins.AttributeError: module '_sqlite3' has no attribute 'SQLITE_KEYWORDS'
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000024F30382A70>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000024F30383010>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<sys>:0: ResourceWarning: unclosed database in <__main__.F object at 0x0000024F301B2DF0>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000024F30383100>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback

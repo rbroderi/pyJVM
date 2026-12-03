@@ -1,0 +1,56 @@
+version (3, 15, 2) linux 3.53.1
+== G blob
+blob type                          -> ('Blob', 10, 0, '<sqlite3.Blob object a')
+blob write/read                    -> (None, 5, None, b'hel', b'lo\x00\x00\x00\x00\x00', b'', 10)
+blob read(-5)                      -> (None, b'hello\x00\x00\x00\x00\x00')
+blob read(0)                       -> (None, b'')
+blob read(100)                     -> (None, b'\x00\x00\x00\x00\x00')
+blob read str                      !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+blob read 2**70                    !! builtins.OverflowError: Python int too large to convert to C int
+blob write too long                !! builtins.ValueError: data longer than blob length
+blob write str                     !! builtins.TypeError: a bytes-like object is required, not 'str'
+blob write mv/bytearray            -> (None, None, None, b'abcd')
+blob seek                          -> (None, 2, None, 4, None, 9, None, 10)
+blob seek 11                       !! builtins.ValueError: offset out of blob range
+blob seek -1                       !! builtins.ValueError: offset out of blob range
+blob seek origin 3                 !! builtins.ValueError: 'origin' should be os.SEEK_SET, os.SEEK_CUR, or os.SEEK_END
+blob seek overflow                 !! builtins.OverflowError: Python int too large to convert to C int
+blob seek 2**70                    !! builtins.OverflowError: Python int too large to convert to C int
+blob getitem                       -> (97, 0, b'bc', b'aco\x00\x00', b'', b'abcdo\x00\x00\x00\x00\x00')
+blob getitem 10                    !! builtins.IndexError: Blob index out of range
+blob getitem -11                   !! builtins.IndexError: Blob index out of range
+blob getitem str                   !! builtins.TypeError: Blob indices must be integers
+blob getitem 2**70                 !! builtins.IndexError: cannot fit 'int' into an index-sized integer
+blob neg step                      !! builtins.ValueError: Blob doesn't support slices with a negative step
+blob setitem                       -> (None, None, None, b'ABCdx\x00y\x00z\x00')
+blob setitem 256                   !! builtins.ValueError: byte must be in range(0, 256)
+blob setitem -1 val                !! builtins.ValueError: byte must be in range(0, 256)
+blob setitem str                   !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+blob setitem bytes                 !! builtins.TypeError: 'bytes' object cannot be interpreted as an integer
+blob setitem slice len             !! builtins.IndexError: Blob slice assignment is wrong size
+blob setitem neg step              !! builtins.ValueError: Blob doesn't support slices with a negative step
+blob setitem idx 10                !! builtins.IndexError: Blob index out of range
+blob delitem                       !! builtins.TypeError: Blob doesn't support item deletion
+blob delslice                      !! builtins.TypeError: Blob doesn't support slice deletion
+blob iter                          !! builtins.TypeError: 'sqlite3.Blob' object is not iterable
+blob contains                      !! builtins.TypeError: argument of type 'sqlite3.Blob' is not a container or iterable
+blob bool/buffer                   !! builtins.TypeError: cannot convert 'sqlite3.Blob' object to bytes
+blob enter/exit                    !! sqlite3.ProgrammingError: Cannot operate on a closed blob.
+blob closed read                   !! sqlite3.ProgrammingError: Cannot operate on a closed blob.
+blob closed len                    !! sqlite3.ProgrammingError: Cannot operate on a closed blob.
+blob closed close                  -> None
+blob closed enter                  !! sqlite3.ProgrammingError: Cannot operate on a closed blob.
+blob closed getitem                !! sqlite3.ProgrammingError: Cannot operate on a closed blob.
+blobopen text                      -> b'text'
+blobopen null                      !! sqlite3.OperationalError: cannot open value of type null [1 SQLITE_ERROR]
+blobopen norow                     !! sqlite3.OperationalError: no such rowid: 99 [1 SQLITE_ERROR]
+blobopen notable                   !! sqlite3.OperationalError: no such table: main.zz [1 SQLITE_ERROR]
+blobopen kw                        !! sqlite3.OperationalError: attempt to write a readonly database [8 SQLITE_READONLY]
+blobopen kw row                    !! builtins.TypeError: blobopen() takes exactly 3 positional arguments (2 given)
+blobopen readonly pos              !! builtins.TypeError: blobopen() takes exactly 3 positional arguments (4 given)
+blobopen row str                   !! builtins.TypeError: expected 'int'
+blobopen row 2**70                 !! builtins.OverflowError: Python int too large to convert to SQLite INTEGER
+blob expired                       !! sqlite3.OperationalError: query aborted [4 SQLITE_ABORT]
+blob expired len                   -> 0
+blob after con close               !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+blob after con close 2             !! sqlite3.ProgrammingError: Cannot operate on a closed database.

@@ -1,0 +1,124 @@
+version (3, 14, 10) win32 3.53.1
+== B core
+con repr                           -> '<sqlite3.Connection object at 0xADDR>'
+cur repr                           -> '<sqlite3.Cursor object at 0xADDR>'
+con defaults                       -> ('', -1, False, None, <class 'str'>, 0)
+cur defaults                       -> (1, None, None, -1, None, True)
+execute ret                        -> True
+con.execute ret                    -> 'Cursor'
+insert rowcount                    -> (1, 1, True, 1)
+executemany                        -> (2, 1)
+select desc                        -> (('a', None, None, None, None, None, None), ('bee', None, None, None, None, None, None), ('a+1', None, None, None, None, None, None))
+select rowcount                    -> -1
+fetchone                           -> (1, 'x', 2)
+fetchmany                          -> [(2, 'y', 3)]
+fetchmany(5)                       -> [(3, 'z', 4)]
+fetchmany size kw                  -> [(1,), (2,)]
+fetchall                           -> [(3,)]
+fetchone done                      -> None
+desc after done                    -> (('a', None, None, None, None, None, None),)
+iter                               -> [(1,), (2,), (3,)]
+next exhausted                     !! builtins.StopIteration: 
+types                              -> (1, 1.5, 'x', b'\x00\xff', None, 9223372036854775807, -9223372036854775808)
+bind types                         -> (1, 1.5, 'x', b'\x00\xff', None, 1)
+bind bytearray/mv                  -> (b'ab', b'cd')
+bind typeof                        -> ('integer', 'real', 'text', 'blob', 'null')
+bind int subclass                  -> (5,)
+bind str subclass                  -> ('s',)
+bind float nan/inf                 -> (None, inf)
+bind 2**63                         !! builtins.OverflowError: Python int too large to convert to SQLite INTEGER
+bind -2**63-1                      !! builtins.OverflowError: Python int too large to convert to SQLite INTEGER
+bind object                        !! sqlite3.ProgrammingError: Error binding parameter 1: type 'object' is not supported
+bind object named                  !! sqlite3.ProgrammingError: Error binding parameter 1: type 'object' is not supported
+bind surrogate                     !! builtins.UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 0: surrogates not allowed
+bind nonbmp                        -> ['0xADDR', '0xADDR', '0xADDR']
+bind str nul                       -> ('a\x00b', 1)
+named                              -> (1, 2, 1)
+named @ $                          -> (1, 2)
+named missing                      !! sqlite3.ProgrammingError: You did not supply a value for binding parameter :a.
+named with seq                     !! sqlite3.ProgrammingError: Binding 1 (':a') is a named parameter, but you supplied a sequence which requires nameless (qmark) placeholders.
+named ?1 with seq                  -> (1, 2)
+qmark with dict                    !! sqlite3.ProgrammingError: Binding 1 has no name, but you supplied a dictionary (which has only names).
+too few                            !! sqlite3.ProgrammingError: Incorrect number of bindings supplied. The current statement uses 2, and there are 1 supplied.
+too many                           !! sqlite3.ProgrammingError: Incorrect number of bindings supplied. The current statement uses 1, and there are 2 supplied.
+params str                         -> ('x',)
+params int                         !! sqlite3.ProgrammingError: parameters are of unsupported type
+params set                         !! sqlite3.ProgrammingError: parameters are of unsupported type
+params list                        -> (1,)
+params generator                   !! sqlite3.ProgrammingError: parameters are of unsupported type
+params dict subclass               -> (7,)
+params kw                          !! builtins.TypeError: Cursor.execute() takes no keyword arguments
+sql int                            !! builtins.TypeError: execute() argument 1 must be str, not int
+sql bytes                          !! builtins.TypeError: execute() argument 1 must be str, not bytes
+sql nul                            !! sqlite3.ProgrammingError: the query contains a null character
+sql surrogate                      !! builtins.UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 8: surrogates not allowed
+sql empty                          -> ([], None, -1)
+sql comment only                   -> []
+sql two stmts                      !! sqlite3.ProgrammingError: You can only execute one statement at a time.
+sql trailing ws/comment            -> [(1,)]
+sql trailing semi junk             !! sqlite3.ProgrammingError: You can only execute one statement at a time.
+syntax error                       !! sqlite3.OperationalError: near "selec": syntax error [1 SQLITE_ERROR]
+no table                           !! sqlite3.OperationalError: no such table: nope [1 SQLITE_ERROR]
+constraint                         !! sqlite3.IntegrityError: UNIQUE constraint failed: u.a [2067 SQLITE_CONSTRAINT_UNIQUE]
+constraint notnull                 !! sqlite3.IntegrityError: NOT NULL constraint failed: nn.a [1299 SQLITE_CONSTRAINT_NOTNULL]
+executemany select                 !! sqlite3.ProgrammingError: executemany() can only execute DML statements.
+executemany dml returning          -> [(8,)]
+executemany not iterable           !! builtins.TypeError: 'int' object is not iterable
+executemany str sql int            !! builtins.TypeError: executemany() argument 1 must be str, not int
+executemany empty                  -> 0
+executescript                      -> (True, 0, None)
+executescript nul                  !! builtins.ValueError: embedded null character
+executescript int                  !! builtins.TypeError: executescript() argument must be str, not int
+executescript err                  !! sqlite3.OperationalError: near "selec": syntax error [1 SQLITE_ERROR]
+executescript incomplete           !! sqlite3.OperationalError: incomplete input [1 SQLITE_ERROR]
+rowcount select after dml          -> (4, -1)
+rowcount returning                 -> (0, None, 4)
+rowcount create                    -> -1
+rowcount delete                    -> 2
+lastrowid replace                  -> (2, 2)
+lastrowid fresh cursor             -> None
+arraysize set                      -> (None, 3, [(1,), (2,), (3,)])
+arraysize -1                       !! builtins.ValueError: Cannot convert negative int
+arraysize 2**32                    !! builtins.OverflowError: Python int too large to convert to C uint32_t
+arraysize str                      !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+fetchmany -1                       !! builtins.ValueError: Cannot convert negative int
+fetchmany 2**32                    !! builtins.OverflowError: Python int too large for C uint32_t
+fetchmany 0                        -> []
+setinputsizes                      -> (None, None, None)
+complete_statement                 -> (True, False, True)
+complete_statement int             !! builtins.TypeError: complete_statement() argument 'statement' must be str, not int
+con call                           -> 'Statement'
+con call 2                         !! sqlite3.ProgrammingError: You can only execute one statement at a time.
+con call int                       !! builtins.TypeError: argument 1 must be str, not int
+cursor factory                     -> 'C'
+cursor factory bad                 !! builtins.TypeError: factory must return a cursor, not int
+cursor factory kw                  -> 'Cursor'
+cur.connection set                 !! builtins.AttributeError: readonly attribute
+cur.description set                !! builtins.AttributeError: readonly attribute
+cur.rowcount set                   !! builtins.AttributeError: readonly attribute
+cur.lastrowid set                  !! builtins.AttributeError: readonly attribute
+con.total_changes set              !! builtins.AttributeError: attribute 'total_changes' of 'sqlite3.Connection' objects is not writable
+con.in_transaction set             !! builtins.AttributeError: attribute 'in_transaction' of 'sqlite3.Connection' objects is not writable
+con extra attr                     !! builtins.AttributeError: 'sqlite3.Connection' object has no attribute 'zzz' and no __dict__ for setting new attributes
+cur extra attr                     !! builtins.AttributeError: 'sqlite3.Cursor' object has no attribute 'zzz' and no __dict__ for setting new attributes
+del con.isolation_level            !! builtins.AttributeError: cannot delete attribute
+del con.row_factory                !! builtins.AttributeError: cannot delete row_factory attribute
+del con.autocommit                 !! builtins.AttributeError: cannot delete autocommit attribute
+cursor no init                     !! sqlite3.ProgrammingError: Base Cursor.__init__ not called.
+cursor no init close               !! sqlite3.ProgrammingError: Base Cursor.__init__ not called.
+cursor no init fetch               !! sqlite3.ProgrammingError: Base Cursor.__init__ not called.
+con no init                        !! sqlite3.ProgrammingError: Base Connection.__init__ not called.
+con no init close                  !! sqlite3.ProgrammingError: Base Connection.__init__ not called.
+con no init attr                   !! sqlite3.ProgrammingError: Base Connection.__init__ not called.
+con no init in_tx                  !! sqlite3.ProgrammingError: Base Connection.__init__ not called.
+con reinit                         !! sqlite3.OperationalError: no such table: q [1 SQLITE_ERROR]
+recursive cursor                   !! sqlite3.ProgrammingError: Recursive use of cursors not allowed.
+recursive via function             !! sqlite3.OperationalError: user-defined function raised exception [1 SQLITE_ERROR]
+closed cursor execute              !! sqlite3.ProgrammingError: Cannot operate on a closed cursor.
+closed cursor fetchone             !! sqlite3.ProgrammingError: Cannot operate on a closed cursor.
+closed cursor close                -> None
+closed cursor iter                 !! sqlite3.ProgrammingError: Cannot operate on a closed cursor.
+closed cursor desc                 -> (None, -1, 1)
+closed cursor executescript        !! sqlite3.ProgrammingError: Cannot operate on a closed cursor.
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000002990FF24400>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback

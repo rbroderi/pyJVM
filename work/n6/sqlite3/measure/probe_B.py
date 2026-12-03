@@ -1,0 +1,163 @@
+# N6 sqlite3 probe section B (split from probe1.py); runnable alone: python probe_B.py
+from probe_util import *
+
+# ---------------------------------------------------------------- B core
+section("B core")
+con = sqlite3.connect(":memory:")
+cur = con.cursor()
+row("con repr", lambda: repr(con))
+row("cur repr", lambda: repr(cur))
+row("con defaults", lambda: (con.isolation_level, con.autocommit, con.in_transaction, con.row_factory, con.text_factory, con.total_changes))
+row("cur defaults", lambda: (cur.arraysize, cur.description, cur.lastrowid, cur.rowcount, cur.row_factory, cur.connection is con))
+row("execute ret", lambda: cur.execute("create table t(a, b)") is cur)
+row("con.execute ret", lambda: type(con.execute("select 1")).__name__)
+row("insert rowcount", lambda: (cur.execute("insert into t values (1, 'x')").rowcount, cur.lastrowid, con.in_transaction, con.total_changes))
+row("executemany", lambda: (cur.executemany("insert into t values (?, ?)", iter([(2, "y"), (3, "z")])).rowcount, cur.lastrowid))
+row("select desc", lambda: cur.execute("select a, b as bee, a+1 from t").description)
+row("select rowcount", lambda: cur.rowcount)
+row("fetchone", lambda: cur.fetchone())
+row("fetchmany", lambda: cur.fetchmany())
+row("fetchmany(5)", lambda: cur.fetchmany(5))
+row("fetchmany size kw", lambda: cur.execute("select a from t").fetchmany(size=2))
+row("fetchall", lambda: cur.fetchall())
+row("fetchone done", lambda: cur.fetchone())
+row("desc after done", lambda: cur.description)
+row("iter", lambda: list(cur.execute("select a from t order by a")))
+row("next exhausted", lambda: next(cur))
+row("types", lambda: cur.execute("select 1, 1.5, 'x', x'00ff', null, 9223372036854775807, -9223372036854775808").fetchone())
+row("bind types", lambda: cur.execute("select ?, ?, ?, ?, ?, ?", (1, 1.5, "x", b"\0\xff", None, True)).fetchone())
+row("bind bytearray/mv", lambda: cur.execute("select ?, ?", (bytearray(b"ab"), memoryview(b"cd"))).fetchone())
+row("bind typeof", lambda: cur.execute("select typeof(?), typeof(?), typeof(?), typeof(?), typeof(?)", (1, 1.5, "x", b"", None)).fetchone())
+row("bind int subclass", lambda: cur.execute("select ?", (type("I", (int,), {})(5),)).fetchone())
+row("bind str subclass", lambda: cur.execute("select ?", (type("S", (str,), {})("s"),)).fetchone())
+row("bind float nan/inf", lambda: cur.execute("select ?, ?", (float("nan"), float("inf"))).fetchone())
+row("bind 2**63", lambda: cur.execute("select ?", (2 ** 63,)))
+row("bind -2**63-1", lambda: cur.execute("select ?", (-2 ** 63 - 1,)))
+row("bind object", lambda: cur.execute("select ?", (object(),)))
+row("bind object named", lambda: cur.execute("select :a", {"a": object()}))
+row("bind surrogate", lambda: cur.execute("select ?", ("\ud800",)))
+row("bind nonbmp", lambda: [hex(ord(c)) for c in cur.execute("select ?", ("a\U0001F600é",)).fetchone()[0]])
+row("bind str nul", lambda: cur.execute("select ?, length(?)", ("a\0b", "a\0b")).fetchone())
+row("named", lambda: cur.execute("select :a, :b, :a", {"a": 1, "b": 2}).fetchone())
+row("named @ $", lambda: cur.execute("select @a, $b", {"a": 1, "b": 2}).fetchone())
+row("named missing", lambda: cur.execute("select :a", {}))
+row("named with seq", lambda: cur.execute("select :a", (1,)).fetchone())
+row("named ?1 with seq", lambda: cur.execute("select ?1, ?2", (1, 2)).fetchone())
+row("qmark with dict", lambda: cur.execute("select ?", {"a": 1}))
+row("too few", lambda: cur.execute("select ?, ?", (1,)))
+row("too many", lambda: cur.execute("select ?", (1, 2)))
+row("params str", lambda: cur.execute("select ?", "x").fetchone())
+row("params int", lambda: cur.execute("select ?", 1))
+row("params set", lambda: cur.execute("select ?", {1}))
+row("params list", lambda: cur.execute("select ?", [1]).fetchone())
+row("params generator", lambda: cur.execute("select ?", (x for x in [1])))
+row("params dict subclass", lambda: cur.execute("select :a", type("D", (dict,), {"__missing__": lambda s, k: 7})()).fetchone())
+row("params kw", lambda: cur.execute("select ?", parameters=(1,)))
+row("sql int", lambda: cur.execute(1))
+row("sql bytes", lambda: cur.execute(b"select 1"))
+row("sql nul", lambda: cur.execute("select 1\0"))
+row("sql surrogate", lambda: cur.execute("select '\ud800'"))
+row("sql empty", lambda: (cur.execute("").fetchall(), cur.description, cur.rowcount))
+row("sql comment only", lambda: cur.execute("-- hi").fetchall())
+row("sql two stmts", lambda: cur.execute("select 1; select 2"))
+row("sql trailing ws/comment", lambda: cur.execute("select 1; -- c\n  /* d */ ").fetchall())
+row("sql trailing semi junk", lambda: cur.execute("select 1;;").fetchall())
+row("syntax error", lambda: cur.execute("selec 1"))
+row("no table", lambda: cur.execute("select * from nope"))
+row("constraint", lambda: (cur.execute("create table u(a unique)"), cur.execute("insert into u values (1)"), cur.execute("insert into u values (1)")))
+row("constraint notnull", lambda: (cur.execute("create table nn(a not null)"), cur.execute("insert into nn values (null)")))
+row("executemany select", lambda: cur.executemany("select ?", [(1,)]))
+row("executemany dml returning", lambda: cur.executemany("insert into t values (?, ?) returning a", [(8, 8)]).fetchall())
+row("executemany not iterable", lambda: cur.executemany("insert into t values (?, ?)", 5))
+row("executemany str sql int", lambda: cur.executemany(5, []))
+row("executemany empty", lambda: cur.executemany("insert into t values (?, ?)", []).rowcount)
+row("executescript", lambda: (cur.executescript("create table s(a); insert into s values (1); insert into s values (2);") is cur, cur.rowcount, cur.description))
+row("executescript nul", lambda: cur.executescript("select 1\0"))
+row("executescript int", lambda: cur.executescript(1))
+row("executescript err", lambda: cur.executescript("select 1; selec 2;"))
+row("executescript incomplete", lambda: cur.executescript("select 1; select"))
+row("rowcount select after dml", lambda: (cur.execute("update t set b = b").rowcount, cur.execute("select 1").rowcount))
+row("rowcount returning", lambda: (cur.execute("update t set b = b returning a").rowcount, cur.fetchall() and None, cur.rowcount))
+row("rowcount create", lambda: cur.execute("create table rc(a)").rowcount)
+row("rowcount delete", lambda: cur.execute("delete from s").rowcount)
+row("lastrowid replace", lambda: (cur.execute("insert or replace into u values (1)").lastrowid, cur.execute("select 1").lastrowid))
+row("lastrowid fresh cursor", lambda: con.cursor().lastrowid)
+row("arraysize set", lambda: (setattr(cur, "arraysize", 3), cur.arraysize, cur.execute("select a from t").fetchmany()))
+row("arraysize -1", lambda: setattr(cur, "arraysize", -1))
+row("arraysize 2**32", lambda: setattr(cur, "arraysize", 2 ** 32))
+row("arraysize str", lambda: setattr(cur, "arraysize", "x"))
+row("fetchmany -1", lambda: cur.execute("select a from t").fetchmany(-1))
+row("fetchmany 2**32", lambda: cur.execute("select a from t").fetchmany(2 ** 32))
+row("fetchmany 0", lambda: cur.execute("select a from t").fetchmany(0))
+cur.arraysize = 1
+row("setinputsizes", lambda: (cur.setinputsizes(1), cur.setoutputsize(1), cur.setoutputsize(1, 2)))
+row("complete_statement", lambda: (sqlite3.complete_statement("select 1;"), sqlite3.complete_statement("select 1"), sqlite3.complete_statement(statement=";")))
+row("complete_statement int", lambda: sqlite3.complete_statement(1))
+row("con call", lambda: type(con("select 1")).__name__)
+row("con call 2", lambda: con("select 1; select 2"))
+row("con call int", lambda: con(1))
+row("cursor factory", lambda: type(con.cursor(type("C", (sqlite3.Cursor,), {}))).__name__)
+row("cursor factory bad", lambda: con.cursor(lambda c: 5))
+row("cursor factory kw", lambda: type(con.cursor(factory=sqlite3.Cursor)).__name__)
+row("cur.connection set", lambda: setattr(cur, "connection", None))
+row("cur.description set", lambda: setattr(cur, "description", None))
+row("cur.rowcount set", lambda: setattr(cur, "rowcount", 5))
+row("cur.lastrowid set", lambda: setattr(cur, "lastrowid", 5))
+row("con.total_changes set", lambda: setattr(con, "total_changes", 5))
+row("con.in_transaction set", lambda: setattr(con, "in_transaction", 5))
+row("con extra attr", lambda: setattr(con, "zzz", 5))
+row("cur extra attr", lambda: setattr(cur, "zzz", 5))
+row("del con.isolation_level", lambda: delattr(con, "isolation_level"))
+row("del con.row_factory", lambda: delattr(con, "row_factory"))
+row("del con.autocommit", lambda: delattr(con, "autocommit"))
+
+
+class NoInit(sqlite3.Cursor):
+    def __init__(self, c):
+        pass
+
+
+row("cursor no init", lambda: NoInit(con).execute("select 1"))
+row("cursor no init close", lambda: NoInit(con).close())
+row("cursor no init fetch", lambda: NoInit(con).fetchone())
+
+
+class ConNoInit(sqlite3.Connection):
+    def __init__(self, *a):
+        pass
+
+
+row("con no init", lambda: ConNoInit(":memory:").cursor())
+row("con no init close", lambda: ConNoInit(":memory:").close())
+row("con no init attr", lambda: ConNoInit(":memory:").isolation_level)
+row("con no init in_tx", lambda: ConNoInit(":memory:").in_transaction)
+row("con reinit", lambda: (con2 := sqlite3.connect(":memory:"), con2.execute("create table q(a)"), con2.__init__(":memory:"), con2.execute("select * from q"))[-1])
+
+
+def recursive():
+    c = con.cursor()
+
+    def gen():
+        c.execute("select 1")
+        yield (1, 1)
+    c.executemany("insert into t values (?, ?)", gen())
+
+
+row("recursive cursor", recursive)
+
+
+def recursive2():
+    c = con.cursor()
+    con.create_function("recur", 0, lambda: c.execute("select 1").fetchone()[0])
+    return c.execute("select recur()").fetchone()
+
+
+row("recursive via function", recursive2)
+c3 = con.cursor()
+c3.close()
+row("closed cursor execute", lambda: c3.execute("select 1"))
+row("closed cursor fetchone", lambda: c3.fetchone())
+row("closed cursor close", lambda: c3.close())
+row("closed cursor iter", lambda: next(iter(c3)))
+row("closed cursor desc", lambda: (c3.description, c3.rowcount, c3.arraysize))
+row("closed cursor executescript", lambda: c3.executescript("select 1"))
