@@ -2085,3 +2085,27 @@ This affects every codec. pyJVM also has no `unicodedata` module.
   - ticket 4 gets the type-rule workarounds (`PyManagedProperty`, a Java `__setattr__`, a variadic `Cursor.__init__`);
   - tickets 7 and 10 gain worker-thread tests and review items.
 - The lead rewrote 1.2 and the tickets 2, 3 and 12 text to the owner's Q2 answer: no automatic system fallback. `PYJVM_SQLITE3=system` selects the system library, `REQUIRE=vendored` refuses any override, and with no vendored file the import fails with a message naming the switch.
+
+### 2026-12-03 N6 sqlite3 ticket 3: vendored SQLite build
+
+**What changed:**
+- `third_party/sqlite/` holds the SQLite 3.53.1 amalgamation, unmodified (`sqlite3.c`, `sqlite3.h`), plus `VERSION`, `README` and `.gitattributes`. `.gitattributes` sets `* -text`, so a Windows checkout keeps the files byte-exact. The archive hashes and the source ID were verified.
+- New `tools/vendor_sqlite.py` builds `pyjvm_sqlite3.dll` / `libpyjvm_sqlite3.so` into `~/.cache/pyjvm-native` (`PYJVM_NATIVE_CACHE` overrides). A build takes about 6 s with MSVC on Windows and 17 s with gcc in WSL, and the library is about 1.6 MB.
+- `build_runtime` copies the library to `native/<os>-x86_64`. When there is no source or no compiler, or the build or copy fails, it prints one notice line and goes on. A failed build is not retried in the same process, and build scratch directories older than a day are removed.
+- `selfhost.build_key` now covers `VERSION`, the option list and the library state (`built:`, `unavailable:` or `failed: <cache dir>`). So a runtime built without the library is never reused under the good key, and installing a compiler later changes the key.
+- `THIRD_PARTY_LICENSES` has a new section 3 for SQLite.
+- New test `tests/test_sqlite3_vendor.py`: 17 passed and 1 skipped on Windows (the Linux-only `nm` check), 18 passed in WSL.
+
+**Checks:**
+- Linux exports only `sqlite3_*` symbols.
+- `compile_options` and `getlimit` (checked with ctypes) equal the 3.15 references, except `COMPILER` and, on Linux only, `OMIT_AUTOINIT`. The lead accepted the `OMIT_AUTOINIT` difference: plan 1.2 lists that option for both OSes.
+- K-min and W-min pass with `REQUIRE=vendored`. They ran on the diff before the last two review fixes, which only change the build key and one test.
+
+**Review:** fresh Opus, two fix rounds.
+- Round 1: a failed library copy raised out of `build_runtime`; a failed compile was retried on every call; a library-less runtime was cached under the good key.
+- Round 2: a per-call failure key made every process rebuild the runtime; a test compiled into the user's cache.
+- Verdict: merge.
+
+**Pending until T2 merges:** the trace line `vendored 3.53.1`, `compile_options` and `getlimit` through pyJVM, the hidden-source `ImportError` and the `PYJVM_SQLITE3=system` variant, and `sqlite3_module_surface` with the vendored library.
+
+**Rule slip:** the implementer edited two scratch gate scripts with `sed -i` through Bash. No repo file was written that way.
