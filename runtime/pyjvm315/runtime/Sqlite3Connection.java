@@ -116,7 +116,7 @@ final class Sqlite3Connection {
         void reap() {
             lock.lock();
             try {
-                closeNative();
+                Sqlite3Callbacks.withoutPython(this::closeNative);
             } finally {
                 lock.unlock();
             }
@@ -444,6 +444,7 @@ final class Sqlite3Connection {
         c.checkThread();
         c.d.lock.lock();
         try {
+            // callbackDepth counts callbacks on the lock holder's thread only: a SQLite worker thread inside a collation does not count
             if (c.d.db != null && c.d.callbackDepth.get() > 0) throw withinCallback();
             close(c);
         } finally {

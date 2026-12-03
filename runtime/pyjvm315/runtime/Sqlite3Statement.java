@@ -82,6 +82,7 @@ final class Sqlite3Statement {
                 } catch (Throwable t) {
                     throw Sqlite3Native.rethrow(t);
                 }
+                Sqlite3Callbacks.discardPending(db);   // the finalize joined the statement's worker threads
             }
         }
     }
@@ -104,7 +105,7 @@ final class Sqlite3Statement {
     static Object statementObject(StmtState s) {
         s.holders++;
         PyInstance inst = NativeTypes.newInstance(statementC, s);
-        Sqlite3Connection.CLEANER.register(inst, () -> releaseLocked(s));
+        Sqlite3Connection.CLEANER.register(inst, () -> Sqlite3Callbacks.withoutPython(() -> releaseLocked(s)));
         return inst;
     }
 
@@ -215,9 +216,9 @@ final class Sqlite3Statement {
     }
 
     /**
-     * Every native call that can run a callback goes through here: the call, then {@code cleanup} (the caller's clean-up
-     * of what the call left, such as finalizing the statement just prepared) when a callback exception is pending, then
-     * {@code Sqlite3Callbacks.rethrowPending} (1.6). Returns the call's result code.
+     * Every native call that can run a callback goes through here: the call, then {@code Sqlite3Callbacks.rethrowPending}
+     * (1.6), which runs {@code cleanup} (the caller's clean-up of what the call left, such as finalizing the statement just
+     * prepared) exactly when it raises a pending callback exception. Returns the call's result code.
      */
     static int guarded(Sqlite3Connection.DbState d, NativeCall call, Runnable cleanup) {
         int rc;
@@ -226,8 +227,7 @@ final class Sqlite3Statement {
         } catch (Throwable t) {
             throw Sqlite3Native.rethrow(t);
         }
-        if (cleanup != null && d.pending.get() != null) cleanup.run();
-        Sqlite3Callbacks.rethrowPending(d);
+        Sqlite3Callbacks.rethrowPending(d, cleanup);
         return rc;
     }
 
@@ -287,11 +287,24 @@ final class Sqlite3Statement {
         }
     }
 
-    /** {@code sqlite3_step}; SQLITE_MISUSE for an empty statement (SQLite's answer for NULL). */
+    /**
+     * {@link #reset}, then drops an exception the statement's worker threads left in {@code pending} (the reset joined
+     * them; CPython drops a worker thread's exception). For every reset outside {@link #guarded}.
+     */
+    static int resetDiscard(StmtState s) {
+        int rc = reset(s);
+        Sqlite3Callbacks.discardPending(s.db);
+        return rc;
+    }
+
+    /**
+     * {@code sqlite3_step}; SQLITE_MISUSE for an empty statement (SQLite's answer for NULL). A pending callback exception
+     * resets the statement first, which joins SQLite's worker threads.
+     */
     static int step(StmtState s) {
         MemorySegment st = live(s);
         if (st.address() == 0) return SQLITE_MISUSE;
-        return guarded(s.db, () -> (int) STEP.invokeExact(st), null);
+        return guarded(s.db, () -> (int) STEP.invokeExact(st), () -> reset(s));
     }
 
     /** {@code sqlite3_step} of an unowned statement (executescript); a pending callback exception finalizes it first. */

@@ -28,7 +28,10 @@ final class Sqlite3Cursor {
     static final class Hold {
         volatile Sqlite3Statement.StmtState stmt;
 
-        /** Cleaner: the cursor was collected; reset and let go of its statement unless the connection is closed. */
+        /**
+         * Cleaner: the cursor was collected; reset and let go of its statement unless the connection is closed. No Python
+         * code runs here (plan 1.8): an abandoned aggregate's {@code finalize} is not called.
+         */
         void reap() {
             Sqlite3Statement.StmtState s = stmt;
             if (s == null) return;
@@ -36,8 +39,10 @@ final class Sqlite3Cursor {
             try {
                 if (stmt != s || s.db.db == null) return;
                 stmt = null;
-                Sqlite3Statement.reset(s);
-                Sqlite3Statement.release(s);
+                Sqlite3Callbacks.withoutPython(() -> {
+                    Sqlite3Statement.resetDiscard(s);
+                    Sqlite3Statement.release(s);
+                });
             } finally {
                 s.db.lock.unlock();
             }
@@ -218,7 +223,7 @@ final class Sqlite3Cursor {
                     : java.util.Collections.singletonList(second == Sqlite3Args.MISSING ? new PyTuple() : second).iterator();
                 cs.description = null;
                 Sqlite3Statement.StmtState held = cs.hold.stmt;
-                if (held != null && Sqlite3Statement.reset(held) != SQLITE_OK && strictReset()) return resetFailure(cs);
+                if (held != null && Sqlite3Statement.resetDiscard(held) != SQLITE_OK && strictReset()) return resetFailure(cs);
                 setStmt(cs, null);
                 Sqlite3Statement.StmtState s = fromCache(d, sql);
                 setStmt(cs, s);
@@ -228,7 +233,7 @@ final class Sqlite3Cursor {
                     s = Sqlite3Statement.create(d, sql);
                     setStmt(cs, s);
                 }
-                if (Sqlite3Statement.reset(s) != SQLITE_OK && strictReset()) return resetFailure(cs);
+                if (Sqlite3Statement.resetDiscard(s) != SQLITE_OK && strictReset()) return resetFailure(cs);
                 cs.rowcount = s.isDml ? 0 : -1;
                 Sqlite3Txn.beforeExecute(c, s);
                 boolean silent = false;
@@ -246,7 +251,7 @@ final class Sqlite3Cursor {
                     if (cs.description == null) describe(c, cs, s);
                     if (rc == SQLITE_DONE) {
                         if (s.isDml) cs.rowcount += Sqlite3Statement.changes(d.db);
-                        if (Sqlite3Statement.reset(s) != SQLITE_OK && strictReset()) return resetFailure(cs);
+                        if (Sqlite3Statement.resetDiscard(s) != SQLITE_OK && strictReset()) return resetFailure(cs);
                     }
                 }
                 if (!multiple && !silent) cs.lastrowid = Sqlite3Statement.lastInsertRowid(d.db);
@@ -272,7 +277,7 @@ final class Sqlite3Cursor {
         Sqlite3Statement.StmtState s = cs.hold.stmt;
         if (s != null) {
             int state = d.db == null ? SQLITE_OK : Sqlite3Statement.errcode(d.db);
-            int rc = Sqlite3Statement.reset(s);
+            int rc = Sqlite3Statement.resetDiscard(s);
             setStmt(cs, null);
             if (state == SQLITE_OK && rc != SQLITE_OK && strictReset() && e instanceof PyException pe) {
                 cs.rowcount = -1;
@@ -381,18 +386,18 @@ final class Sqlite3Cursor {
             try {
                 rc = Sqlite3Statement.step(s);   // rethrows a pending callback exception
             } catch (PyException e) {
-                Sqlite3Statement.reset(s);
+                Sqlite3Statement.resetDiscard(s);
                 setStmt(cs, null);
                 throw e;
             }
             if (rc == SQLITE_DONE) {
                 if (s.isDml) cs.rowcount = Sqlite3Statement.changes(d.db);
-                int reset = Sqlite3Statement.reset(s);
+                int reset = Sqlite3Statement.resetDiscard(s);
                 setStmt(cs, null);
                 if (reset != SQLITE_OK && strictReset()) throw cannotReset();
             } else if (rc != SQLITE_ROW) {
                 PyException e = Sqlite3Module.raiseFromDb(d.db);
-                int reset = Sqlite3Statement.reset(s);
+                int reset = Sqlite3Statement.resetDiscard(s);
                 setStmt(cs, null);
                 if (e != null) throw e;
                 if (reset != SQLITE_OK && strictReset()) throw cannotReset();
@@ -464,7 +469,7 @@ final class Sqlite3Cursor {
             c.checkOpen();
             Sqlite3Statement.StmtState s = cs.hold.stmt;
             if (s != null) {
-                int rc = Sqlite3Statement.reset(s);
+                int rc = Sqlite3Statement.resetDiscard(s);
                 setStmt(cs, null);
                 if (rc != SQLITE_OK && strictReset()) throw cannotReset();
             }
