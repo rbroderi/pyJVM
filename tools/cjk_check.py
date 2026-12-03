@@ -189,6 +189,13 @@ def iso_decode_inputs(name: str, cfg: dict):
                 for b in SET16:
                     for c in SET16:
                         yield d + bytes([b, c])
+    if cfg["flags"] & USE_G2:       # the single shift: G2 holding nothing / ISO 8859-1 / ISO 8859-7 / ASCII / JIS X 0201 Roman
+        for g in (b"", ESC + b".A", ESC + b".F", ESC + b".B", ESC + b".J"):
+            yield g + ESC + b"N"
+            for a in range(256):
+                yield g + ESC + b"N" + bytes([a])
+                for b in range(256):
+                    yield g + ESC + b"N" + bytes([a, b])
 
 
 def _mixed() -> list:

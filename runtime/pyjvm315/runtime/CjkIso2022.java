@@ -18,6 +18,7 @@ import java.util.Map;
 final class CjkIso2022 extends CjkCodec {
     static final int ESC = 0x1B, SO = 0x0E, SI = 0x0F, LF = 0x0A, MAX_ESCSEQLEN = 16;
     static final int CHARSET_ASCII = 'B', CHARSET_DBCS = 0x80, CHARSET_JISX0208 = 'B' | CHARSET_DBCS;
+    static final int CHARSET_ISO8859_1 = 'A', CHARSET_ISO8859_7 = 'F';
     static final int F_SHIFTED = 1, F_ESCTHROUGHOUT = 2;
     static final int NO_SHIFT = 1, USE_G2 = 2, USE_JISX0208_EXT = 4;
     static final int COMBO = 0x200000;
@@ -284,6 +285,34 @@ final class CjkIso2022 extends CjkCodec {
         return esclen;
     }
 
+    /**
+     * {@code iso2022processg2}: {@code ESC N x} (three bytes available) through the charset held in G2: ASCII, ISO 8859-1
+     * (high half, {@code x + 0x80}) or ISO 8859-7 ({@code ISO8859_7_DECODE}, long masks); any other charset is
+     * {@link #INTERNAL}. Returns 3, or -3 for an illegal sequence.
+     */
+    private int processG2(byte[] d, int pos, StringBuilder out, long[] st) {
+        int g2 = g(st[0], 2), b3 = d[pos + 2] & 255;
+        if (g2 == CHARSET_ISO8859_1) {
+            if (b3 < 0x80) out.append((char) (b3 + 0x80));
+            else return -3;
+        } else if (g2 == CHARSET_ISO8859_7) {
+            int c = b3 ^ 0x80;
+            if (c < 0xa0) out.append((char) c);
+            else if (c < 0xc0 && (0x288f3bc9L & (1L << (c - 0xa0))) != 0) out.append((char) c);
+            else if (c >= 0xb4 && c <= 0xfe && (c >= 0xd4 || (0xbffffd77L & (1L << (c - 0xb4))) != 0)) out.append((char) (0x02d0 + c));
+            else if (c == 0xa1) out.append((char) 0x2018);
+            else if (c == 0xa2) out.append((char) 0x2019);
+            else if (c == 0xaf) out.append((char) 0x2015);
+            else return -3;
+        } else if (g2 == CHARSET_ASCII) {
+            if ((b3 & 0x80) != 0) return -3;
+            out.append((char) b3);
+        } else {
+            return INTERNAL;
+        }
+        return 3;
+    }
+
     /** One step of {@code DECODER(iso2022)} at {@code d[pos]}. */
     @Override
     int dec(byte[] d, int pos, int n, StringBuilder out, long[] st) {
@@ -301,7 +330,7 @@ final class CjkIso2022 extends CjkCodec {
                 if (isIso2022Esc(c2)) return processEsc(d, pos, n, st);
                 if (isset(USE_G2) && c2 == 'N') {       // SS2
                     if (n - pos < 3) return 0;
-                    return -3;      // iso2022processg2: ticket 4 (no enabled codec has USE_G2)
+                    return processG2(d, pos, out, st);
                 }
                 out.append((char) ESC);
                 st[0] = setflag(st[0], F_ESCTHROUGHOUT);

@@ -9,7 +9,7 @@ final class CjkStateful {
     static CjkCodec create(String name) {
         return switch (name) {
             case "hz" -> new Hz();
-            case "iso2022_jp", "iso2022_kr" -> new CjkIso2022(name);
+            case "iso2022_jp", "iso2022_jp_1", "iso2022_jp_2", "iso2022_jp_ext", "iso2022_kr" -> new CjkIso2022(name);
             default -> null;
         };
     }
