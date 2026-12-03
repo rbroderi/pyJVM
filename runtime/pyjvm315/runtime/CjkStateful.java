@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-pyJVM-Linking-Exception
 package pyjvm315.runtime;
 
-/** The stateful CJK codecs: HZ (and, once added, the ISO-2022 family) as state machines over the shared tables. */
+/** The stateful CJK codecs: HZ, and the ISO-2022 family ({@link CjkIso2022}) as state machines over the shared tables. */
 final class CjkStateful {
     private CjkStateful() {}
 
-    /** The engine for a stateful codec name, or null when {@code name} is not one. */
+    /** The engine for a stateful codec name, or null when {@code name} is not one (or not enabled yet). */
     static CjkCodec create(String name) {
-        return name.equals("hz") ? new Hz() : null;
+        return switch (name) {
+            case "hz" -> new Hz();
+            case "iso2022_jp", "iso2022_kr" -> new CjkIso2022(name);
+            default -> null;
+        };
     }
 
     /** HZ-GB-2312: ASCII with {@code ~{ ... ~}} bracketing GB 2312 pairs written with the high bits clear; state {@code c[0]} is 1 inside. */
@@ -46,7 +50,7 @@ final class CjkStateful {
         }
 
         @Override
-        int enc(int[] cs, int i, int n, boolean fin, Bytes out, long[] st) {
+        int enc(int[] cs, int i, int n, boolean flush, Bytes out, long[] st) {
             int cp = cs[i];
             boolean gbMode = (st[0] & 0xFF) != 0;
             if (cp < 0x80) {
@@ -64,8 +68,13 @@ final class CjkStateful {
             return 1;
         }
 
+        /** {@code DECODER_RESET(hz)}: {@code c[0] = 0}. */
         @Override
-        void flush(Bytes out, long[] st) {
+        long decReset(long st) { return st & ~0xFFL; }
+
+        /** {@code ENCODER_RESET(hz)}: close a GB run. */
+        @Override
+        void encReset(Bytes out, long[] st) {
             if ((st[0] & 0xFF) != 0) { out.put('~'); out.put('}'); st[0] &= ~0xFFL; }
         }
     }

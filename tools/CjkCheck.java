@@ -38,7 +38,7 @@ public final class CjkCheck {
 
     private String decodeOne(byte[] d) {
         StringBuilder out = new StringBuilder();
-        CjkCodec.Res r = codec.decode(d, 0, true, new long[4], out);
+        CjkCodec.Res r = codec.decode(d, 0, true, new long[]{codec.decInit()}, out);
         if (r.reason == null) {
             StringBuilder sb = new StringBuilder("o");
             int[] cps = out.codePoints().toArray();
@@ -49,7 +49,7 @@ public final class CjkCheck {
     }
 
     private boolean incomplete(byte[] d) {
-        return codec.decode(d, 0, true, new long[4], new StringBuilder()).reason == CjkCodec.INCOMPLETE;
+        return codec.decode(d, 0, true, new long[]{codec.decInit()}, new StringBuilder()).reason == CjkCodec.INCOMPLETE;
     }
 
     private void seq(byte[] d) { line(hex(d, d.length) + " " + decodeOne(d)); }
@@ -94,9 +94,138 @@ public final class CjkCheck {
     private String encodeOne(String s) {
         int[] cps = s.codePoints().toArray();
         CjkCodec.Bytes out = new CjkCodec.Bytes();
-        CjkCodec.Res r = codec.encode(cps, 0, true, new long[4], out);
+        CjkCodec.Res r = codec.encode(cps, 0, CjkCodec.FLUSH | CjkCodec.RESET, new long[]{codec.encInit()}, out);
         if (r.reason != null) return "e" + r.errStart + "," + r.errEnd;
         return hex(out.b, out.n);
+    }
+
+    // ------------------------------------------------------------------------------------- inputs-file protocol
+    // (tools/cjk_check.py defines the domain and the line format; these emulate CPython's MultibyteCodec.decode/encode,
+    // MultibyteIncrementalDecoder.decode and MultibyteIncrementalEncoder.encode for one fresh object per input)
+
+    private static final int MAXDECPENDING = 8, MAXENCPENDING = 2;
+
+    private static String cps(StringBuilder sb) {
+        StringBuilder r = new StringBuilder();
+        int[] c = sb.codePoints().toArray();
+        for (int i = 0; i < c.length; i++) r.append(i > 0 ? "," : "").append(Integer.toHexString(c[i]));
+        return r.toString();
+    }
+
+    private static String err(CjkCodec.Res r) {
+        if (r.reason == CjkCodec.INTERNAL_REASON) return "x";
+        return "e" + r.errStart + "," + r.errEnd + "," + (r.reason == CjkCodec.INCOMPLETE ? "i" : "c");
+    }
+
+    private String modeD(byte[] d) {
+        StringBuilder out = new StringBuilder();
+        CjkCodec.Res r = codec.decode(d, 0, true, new long[]{codec.decInit()}, out);
+        return r.reason == null ? "o" + cps(out) : err(r);
+    }
+
+    private String modeR(byte[] d) {
+        StringBuilder out = new StringBuilder();
+        long[] st = {codec.decInit()};
+        int pos = 0;
+        while (true) {
+            CjkCodec.Res r = codec.decode(d, pos, true, st, out);
+            if (r.reason == null) return "o" + cps(out);
+            if (r.reason == CjkCodec.INTERNAL_REASON) return "x";
+            out.append('�');
+            pos = r.errEnd;
+        }
+    }
+
+    private String modeN(byte[] d) {
+        StringBuilder out = new StringBuilder();
+        long[] st = {codec.decInit()};
+        CjkCodec.Res r = codec.decode(d, 0, false, st, out);
+        if (r.reason != null) return err(r);
+        int pend = d.length - r.pos;
+        if (pend > MAXDECPENDING) return "e0," + d.length + ",p";
+        return "o" + cps(out) + "|" + hex(java.util.Arrays.copyOfRange(d, r.pos, d.length), pend) + "|" + Long.toHexString(st[0]);
+    }
+
+    private String modeE(int[] c) {
+        CjkCodec.Bytes out = new CjkCodec.Bytes();
+        CjkCodec.Res r = codec.encode(c, 0, CjkCodec.FLUSH | CjkCodec.RESET, new long[]{codec.encInit()}, out);
+        return r.reason == null ? hex(out.b, out.n) : err(r);
+    }
+
+    /** The {@code replace} path of CjkModule.encode: {@code "?"} encoded with no flags, else a raw {@code ?}. */
+    private String modeQ(int[] c) {
+        CjkCodec.Bytes out = new CjkCodec.Bytes();
+        long[] st = {codec.encInit()};
+        int pos = 0;
+        while (true) {
+            CjkCodec.Res r = codec.encode(c, pos, CjkCodec.FLUSH | CjkCodec.RESET, st, out);
+            if (r.reason == null) return hex(out.b, out.n);
+            if (r.reason == CjkCodec.INTERNAL_REASON) return "x";
+            CjkCodec.Res q = codec.encode(new int[]{'?'}, 0, 0, st, out);
+            if (q.reason != null || q.pos != 1) out.put('?');
+            pos = r.errEnd;
+        }
+    }
+
+    private String modeF(int[] c) {
+        CjkCodec.Bytes out = new CjkCodec.Bytes();
+        long[] st = {codec.encInit()};
+        CjkCodec.Res r = codec.encode(c, 0, 0, st, out);
+        if (r.reason != null) return err(r);
+        if (c.length - r.pos > MAXENCPENDING) return "e" + r.pos + "," + c.length + ",p";
+        byte[] pend = new String(c, r.pos, c.length - r.pos).getBytes(StandardCharsets.UTF_8);
+        byte[] le = new byte[1 + pend.length + 8];
+        le[0] = (byte) pend.length;
+        System.arraycopy(pend, 0, le, 1, pend.length);
+        for (int i = 0; i < 8; i++) le[1 + pend.length + i] = (byte) (st[0] >>> (8 * i));
+        byte[] be = new byte[le.length + 1];     // big-endian with a leading 0: non-negative
+        for (int i = 0; i < le.length; i++) be[be.length - 1 - i] = le[i];
+        return hex(out.b, out.n) + "|" + new java.math.BigInteger(be).toString(16);
+    }
+
+    private static byte[] unhex(String s) {
+        byte[] b = new byte[s.length() / 2];
+        for (int i = 0; i < b.length; i++) b[i] = (byte) Integer.parseInt(s, 2 * i, 2 * i + 2, 16);
+        return b;
+    }
+
+    private static int[] uncps(String s) {
+        String[] p = s.split("\\.");
+        int[] c = new int[p.length];
+        for (int i = 0; i < p.length; i++) c[i] = Integer.parseInt(p[i], 16);
+        return c;
+    }
+
+    /** Reads the inputs file line by line; prints {@code dec <sha>} and {@code enc <sha>}. */
+    static void inputs(CjkCodec codec, String file, String dumpFile) throws Exception {
+        MessageDigest dec = MessageDigest.getInstance("SHA-256"), enc = MessageDigest.getInstance("SHA-256");
+        PrintWriter dump = dumpFile != null ? new PrintWriter(dumpFile, StandardCharsets.UTF_8) : null;
+        CjkCheck c = new CjkCheck(codec, null, dump);
+        try (java.io.BufferedReader in = java.nio.file.Files.newBufferedReader(java.nio.file.Path.of(file), StandardCharsets.US_ASCII)) {
+            String l;
+            while ((l = in.readLine()) != null) {
+                char mode = l.charAt(0);
+                String payload = l.substring(2);
+                String res = switch (mode) {
+                    case 'd' -> c.modeD(unhex(payload));
+                    case 'r' -> c.modeR(unhex(payload));
+                    case 'n' -> c.modeN(unhex(payload));
+                    case 'e' -> c.modeE(uncps(payload));
+                    case 'q' -> c.modeQ(uncps(payload));
+                    case 'f' -> c.modeF(uncps(payload));
+                    default -> throw new IllegalArgumentException("bad inputs line " + l);
+                };
+                String line = l + " " + res + "\n";
+                (mode == 'd' || mode == 'r' || mode == 'n' ? dec : enc).update(line.getBytes(StandardCharsets.UTF_8));
+                if (dump != null) dump.print(line);
+            }
+        }
+        if (dump != null) dump.close();
+        for (String which : new String[]{"dec", "enc"}) {
+            StringBuilder sb = new StringBuilder();
+            for (byte b : (which.equals("dec") ? dec : enc).digest()) sb.append(String.format("%02x", b & 255));
+            System.out.println(which + " " + sb);
+        }
     }
 
     void encodeSweep() {
@@ -128,9 +257,16 @@ public final class CjkCheck {
         line("s" + k + " " + encodeOne(s));
     }
 
+    /** {@code CjkCheck <codec> [DUMP]} (enumerated sweeps) or {@code CjkCheck <codec> --inputs FILE [--trunc16] [DUMP]}. */
     public static void main(String[] args) throws Exception {
         CjkCodec codec = CjkCodec.forName(args[0]);
         if (codec == null) throw new IllegalArgumentException("no codec " + args[0]);
+        if (args.length > 2 && args[1].equals("--inputs")) {
+            int k = 3;
+            if (args.length > k && args[k].equals("--trunc16")) { CjkCodec.pairTrunc16 = true; k++; }
+            inputs(codec, args[2], args.length > k ? args[k] : null);
+            return;
+        }
         for (String which : new String[]{"dec", "enc"}) {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             PrintWriter dump = args.length > 1 ? new PrintWriter(args[1] + "." + which + ".txt", StandardCharsets.UTF_8) : null;

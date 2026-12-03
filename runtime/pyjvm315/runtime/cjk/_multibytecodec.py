@@ -6,6 +6,9 @@ The conversions run in Java (``_cjkcore``, CjkCodec.java); this file holds the o
 import _cjkcore as _c
 
 _MAXDECPENDING = 8
+_FLUSH, _RESET = 1, 2   # MBENC_FLUSH, MBENC_RESET
+# _cjkcore.encode / decode take a cell [state, tail]: the codec state in and out (written back also when they raise),
+# and tail = True when the exception is the final "incomplete" error.
 
 
 def _typename(o):
@@ -38,7 +41,8 @@ codecs.register_error that can handle UnicodeEncodeErrors."""
         errors = _errors_arg("encode", errors)
         if not isinstance(input, str):
             input = str(input)
-        out, consumed, st = _c.encode(self._cjk_name, input, errors, True, 0)
+        cell = [_c.init(self._cjk_name, "e"), False]
+        out, consumed = _c.encode(self._cjk_name, input, errors, _FLUSH | _RESET, cell)
         return (out, len(input))
 
     def decode(self, input, errors=None):
@@ -53,7 +57,10 @@ codecs.register_error that is able to handle UnicodeDecodeErrors."""
         if isinstance(input, str) or not _is_buffer(input):
             raise TypeError("a bytes-like object is required, not '" + _typename(input) + "'")
         data = bytes(input)
-        text, consumed, st = _c.decode(self._cjk_name, data, errors, True, 0)
+        if not data:
+            return ("", 0)
+        cell = [_c.init(self._cjk_name, "d"), False]
+        text, consumed = _c.decode(self._cjk_name, data, errors, True, cell)
         return (text, len(data))
 
 
@@ -103,21 +110,23 @@ class MultibyteIncrementalEncoder:
     def __init__(self, errors="strict"):
         self.errors = errors
         self._mb_pending = ""
-        self._mb_state = 0
-        _codec_of(self)
+        self._mb_state = _c.init(_codec_of(self), "e")
 
     def encode(self, input, final=False):
         if not isinstance(input, str):
             raise TypeError("encode() argument 1 must be str, not " + _typename(input))
         text = self._mb_pending + input
-        out, consumed, st = _c.encode(_codec_of(self), text, self.errors, bool(final), self._mb_state)
+        cell = [self._mb_state, False]
+        out, consumed = _c.encode(_codec_of(self), text, self.errors, _FLUSH | _RESET if final else 0, cell)
         self._mb_pending = text[consumed:]
-        self._mb_state = st
+        self._mb_state = cell[0]
         return out
 
     def reset(self):
+        cell = [self._mb_state, False]
+        _c.encreset(_codec_of(self), cell)
         self._mb_pending = ""
-        self._mb_state = 0
+        self._mb_state = cell[0]
 
     def getstate(self):
         pend = self._mb_pending.encode("utf-8", "surrogatepass")
@@ -143,21 +152,21 @@ class MultibyteIncrementalDecoder:
     def __init__(self, errors="strict"):
         self.errors = errors
         self._mb_pending = b""
-        self._mb_state = 0
-        _codec_of(self)
+        self._mb_state = _c.init(_codec_of(self), "d")
 
     def decode(self, input, final=False):
         if isinstance(input, str) or not _is_buffer(input):
             raise TypeError("a bytes-like object is required, not '" + _typename(input) + "'")
         data = self._mb_pending + bytes(input)
-        text, consumed, st = _c.decode(_codec_of(self), data, self.errors, bool(final), self._mb_state)
+        cell = [self._mb_state, False]
+        text, consumed = _c.decode(_codec_of(self), data, self.errors, bool(final), cell)
         self._mb_pending = data[consumed:]
-        self._mb_state = st
+        self._mb_state = cell[0]
         return text
 
     def reset(self):
         self._mb_pending = b""
-        self._mb_state = 0
+        self._mb_state = _c.decreset(_codec_of(self), self._mb_state)
 
     def getstate(self):
         return (self._mb_pending, self._mb_state)
@@ -184,8 +193,7 @@ class MultibyteStreamReader:
         self.stream = stream
         self.errors = "strict" if errors is None else errors
         self._mb_pending = b""
-        self._mb_state = 0
-        _codec_of(self)
+        self._mb_state = _c.init(_codec_of(self), "d")
 
     def _iread(self, method, sizehint):
         if sizehint == 0:
@@ -197,9 +205,10 @@ class MultibyteStreamReader:
                 raise TypeError("stream function returned a non-bytes object (" + _typename(cres) + ")")
             eof = len(cres) == 0
             data = self._mb_pending + cres
-            text, consumed, st = _c.decode(_codec_of(self), data, self.errors, eof, self._mb_state)
+            cell = [self._mb_state, False]
+            text, consumed = _c.decode(_codec_of(self), data, self.errors, eof, cell)
             self._mb_pending = data[consumed:]
-            self._mb_state = st
+            self._mb_state = cell[0]
             if eof or sizehint < 0 or text:
                 return text
 
@@ -220,7 +229,7 @@ class MultibyteStreamReader:
 
     def reset(self):
         self._mb_pending = b""
-        self._mb_state = 0
+        self._mb_state = _c.decreset(_codec_of(self), self._mb_state)
 
 
 class MultibyteStreamWriter:
@@ -233,14 +242,14 @@ class MultibyteStreamWriter:
         self.stream = stream
         self.errors = "strict" if errors is None else errors
         self._mb_pending = ""
-        self._mb_state = 0
-        _codec_of(self)
+        self._mb_state = _c.init(_codec_of(self), "e")
 
     def _write(self, text, final):
         text = self._mb_pending + text
-        out, consumed, st = _c.encode(_codec_of(self), text, self.errors, final, self._mb_state)
+        cell = [self._mb_state, False]
+        out, consumed = _c.encode(_codec_of(self), text, self.errors, _FLUSH | _RESET if final else 0, cell)
         self._mb_pending = text[consumed:]
-        self._mb_state = st
+        self._mb_state = cell[0]
         if out:
             self.stream.write(out)
 
