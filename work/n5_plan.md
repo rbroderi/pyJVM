@@ -299,6 +299,11 @@ Ticket 4 (review: merge):
 - **For ticket 6:** F4's pending drop also covers the internal-error path: jp_2 `decode(ESC . J ESC N)` then `decode(a)` raises RuntimeError, and afterwards CPython's pending is `b''`; pyJVM keeps `1b4e`. Sent to ticket 6.
 - **Outside N5 (new item for the owner):** `namereplace` uses Java's `Character.getName` (`CodecErrors.java:178-181`). It differs from CPython for Hangul syllables (`HANGUL SYLLABLES AC00` vs `HANGUL SYLLABLE GA`), CJK ideographs (`CJK UNIFIED IDEOGRAPHS 554A` vs `CJK UNIFIED IDEOGRAPH-554A`), surrogates and private use (CPython falls back to `\\uXXXX`), and unassigned code points (pyJVM re-raises). pyJVM has no `unicodedata` module. This affects every codec, not just CJK; N5 cases avoid those characters in namereplace rows.
 
+Ticket 6 (review: merge; three message nits fixed by the lead at merge):
+- `existing_check` on 3.13 differs on exactly 20 rows, all F2: 16 JIS X 0213 (`304b+{1309a,10000,20000,11309a}` × 4 codecs), 3 big5hkscs (`ca+10304`, `ca+1030c`, `ea+1030c`) and `inc euc_jisx0213 304b then 1309a`. **For ticket 5:** these are its acceptance rows on 3.13.
+- **Ticket 6b (new, Java, CjkModule, before ticket 8):** a handler that rewinds on the final incomplete error (returns a position before the end). C stops and keeps the rest as pending; pyJVM keeps decoding. Rows in `E:\pyjvm-work\n5\t6r\edge.py`: e10 (jp `decode(ESC $, True)`: CPython `'?'` and pending `24`, pyJVM `'?$'`), e10c (euc_jp), e10d (StreamReader). The fix is a non-looping final pass, as in `multibytecodec.c`.
+- **Outside N5 (owner item):** `io.TextIOWrapper` over iso2022_kr, `tell()`: CPython raises `OverflowError` because the decoder state is above 2**32; pyJVM returns a position.
+
 ## 8. Questions for the owner
 - Q1. Tickets 3, 5 and 6 change behaviour of the 17 shipped codecs where they differ from CPython today (F2-F6). Assumed **yes**, in scope; say so if they should be left for a separate phase (the iso2022 codecs would then be exact only on paths that do not cross those rules).
 - Q2. Tables: one new generated `iso2022.bin` (about 150-250 KB) instead of deriving the charsets from the existing `.bin` files at load time (no new data, but rules that only the sweep can check). Assumed **generated**.

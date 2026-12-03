@@ -1884,3 +1884,33 @@ Apart from that case, the failing sets equal the baseline's.
 - unassigned code points re-raise.
 
 This affects every codec. pyJVM also has no `unicodedata` module.
+
+### 2026-12-02 N5 ticket 6: _multibytecodec object layer
+
+**What changed:**
+- `_multibytecodec.py` is rewritten after `multibytecodec.c`:
+  - incremental encoder/decoder state and the pending rules (F4, including the internal-error path; F5; F6 overflow);
+  - getstate/setstate checks;
+  - reset through `decreset`/`encreset`;
+  - StreamReader and StreamWriter;
+  - the `errors` getset;
+  - tp_new setup.
+- New cases `codecs_iso2022_basic`, `codecs_iso2022_incremental` and `codecs_iso2022_stream`. `codecs_cjk_basic` gains hz/euc_jp after-exception rows and writer-reset rows.
+- Lead fixes at merge (reviewer nits): argument-count error before the keyword check; a wrong-type `errors` passed by keyword is reported as `argument 1`; assigning `stream` raises `readonly attribute`.
+
+**Checks:**
+- Cases PASS on the 3 Linux lanes and on Windows 3.15. The jp_2004/jp_3 sections wait for ticket 5.
+- Sweeps 19/19 on both OSes.
+- CPython tests on Linux 3.15: 0 ids worse; 59 iso2022/multibytecodec ids and 16 `del_segfault` ids fixed.
+- N5-min and W-min green.
+
+**Review:** fresh Opus, verdict merge.
+- Every rule traced to its `multibytecodec.c` lines.
+- It reran the cases (filtered to exclude jp_2004/jp_3) on Windows 3.15 and WSL 3.13.
+- `existing_check` on 3.13 differs on exactly 20 rows, all F2 (the pair-follower rule, ticket 5). That matches ticket 1; the implementer's "25" was a miscount.
+- Of its 52 edge rows, 46 matched. Three were the nits above, now fixed and rerun on Windows 3.15.
+
+**Open:**
+- A handler that rewinds on the final incomplete error: C stops and keeps the rest as pending (`decode(ESC $, True)` gives `'?'`, pending `24`), while pyJVM keeps decoding (`'?$'`). The same happens for euc_jp and StreamReader. The fix is a non-looping final pass in CjkModule (Java). It is in N5 scope, so it goes to a follow-up ticket before ticket 8.
+- Outside N5 (io): `TextIOWrapper` over iso2022_kr, `tell()`. CPython raises `OverflowError` (the decoder state is above 2**32); pyJVM returns a position.
+- Not tested: the `getcodec()` no-arguments message; `namereplace` rows (see ticket 4).
