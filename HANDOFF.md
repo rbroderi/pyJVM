@@ -2036,3 +2036,13 @@ This affects every codec. pyJVM also has no `unicodedata` module.
 - Old conformance caches were moved aside as `*.pre-t8` and can be removed.
 - `pytest-timeout` is missing in `.venv313` and in Windows `.venv315`.
 - Next in the queue: N6 (sqlite3, ctypes, curses).
+
+### 2026-12-03 n5 pushed; N5 owner answers; N6 starts
+
+- The owner approved the push: `n5` (c802650) was pushed to origin. No PR was opened and `main` was not updated.
+- The owner's answers to N5 Q1-Q4 (plan section 8) match what was built, so nothing changes:
+  - Q1: the fixes to the 17 older codecs stay in N5.
+  - Q2: the generated `iso2022.bin` stays.
+  - Q3: all 25 sweeps stay opt-in (`PYJVM_CJK_FULL=1`).
+  - Q4: CPython's tests on Linux 3.15 only are enough.
+- N6 starts on local branch `n6`, cut from `n5`. Order: `_sqlite3`, then `_curses`, then `_ctypes`, which needs the R2-01 loader.

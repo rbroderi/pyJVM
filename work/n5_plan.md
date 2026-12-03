@@ -314,3 +314,4 @@ Ticket 7 (review: merge; lead fixed two docstring/comment nits):
 - Q2. Tables: one new generated `iso2022.bin` (about 150-250 KB) instead of deriving the charsets from the existing `.bin` files at load time (no new data, but rules that only the sweep can check). Assumed **generated**.
 - Q3. The sweep pytest: iso2022 by default only if fast, all 24 codecs behind `PYJVM_CJK_FULL=1`. Assumed as written in ticket 7.
 - Q4. CPython's own tests are rerun on the 3.15 lane only (U6). Assumed acceptable, as in C1.
+- **Owner answers (2026-12-03), all as built:** Q1 keep the older-codec fixes in N5; Q2 the generated `iso2022.bin` stays; Q3 all 25 sweeps opt-in behind `PYJVM_CJK_FULL=1`; Q4 CPython tests on Linux 3.15 only is fine.
