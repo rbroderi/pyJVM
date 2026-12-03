@@ -1996,3 +1996,43 @@ This affects every codec. pyJVM also has no `unicodedata` module.
 **Nits:** plan 1.4 is updated for the mode argument. Not changed: `CjkModule.decode` treats any mode other than 0 or 1 as 2.
 
 **Seen in passing, owner list:** a lambda nested inside a lambda cannot close over the outer lambda's parameter. `lambda b: (lambda d: d + b)` fails to compile with "Name 'b' referenced before assignment" (repro `E:\pyjvm-work\n5\t6br\lam.py`). This is the known nested-lambda item.
+
+### 2026-12-03 N5 ticket 8: documentation and final gates (N5 complete, not pushed)
+
+**What changed:**
+- `JVM_BACKEND.md` has a new "CJK codecs (N5)" section: the 24 codecs and their layers, `iso2022.bin` and its generator, the 3.13 `pairTrunc16` rule, the decode mode argument, and the known gaps.
+- `STDLIB_STATUS.md` and the manifest were regenerated in WSL with full runs. Only the 7 `encodings.iso2022_*` rows changed (14 lane entries, `runtime-error` to `smoke`), plus their effect on the summary.
+- New `work/n5/checkpoint_final.md`.
+
+**N5-full on n5 db89808** (cold caches, exclusive lock, one step at a time; compare `problems: 0` on all six lane runs):
+- Linux: pytest 245 passed / 27 skipped; 3.15 453/3/3; 3.14 439/2/18; 3.13 430/2/27; strict 808 PASS.
+- Windows: pytest 139 passed / 136 skipped; 3.15 456/0/3; 3.14 441/0/18; 3.13 432/0/27.
+- Methodsize 5763, 0 over 8000.
+- Against the C1 final:
+  - the three iso2022 cases pass in every lane run (+3 each);
+  - pytest is +1 passed and +24 skipped;
+  - the `threading_imports` race did not occur this time (it is not fixed);
+  - nothing regressed.
+- Several lanes ran 1.4-3.0x slower than C1's, most likely because of the cold caches.
+
+**Review:** fresh Opus.
+- It recomputed every number from the raw logs and checked the tree, the cold caches, the status regeneration and `JVM_BACKEND.md` against the code.
+- Its verdict was "fix first" for three wrong statements in the checkpoint (step times, line endings, row count). The lead fixed them, along with two doc nits.
+
+**N5 summary:** all seven iso2022 codecs work, and the 17 older CJK codecs changed behaviour to match CPython: F2 pair follower on 3.13, F3-F6 object-layer rules, `del errors`, and rewind on final input (6b). CPython tests on Linux 3.15: iso2022 95/95, multibytecodec 36/36, and every id in the other CJK modules matches CPython. Commits run from b1cad4a (plan) to this entry, on local branch `n5`. **Nothing pushed.**
+
+**Not done / owner items:**
+- N5 questions Q1-Q4 were answered with the planner's assumptions (plan section 8) and await the owner.
+- The 3.13 `threading_imports` race.
+- Outside N5:
+  - `namereplace` names come from Java `Character.getName`, and there is no `unicodedata` module;
+  - `TextIOWrapper.tell()` on iso2022_kr should raise `OverflowError`;
+  - the nested-lambda closure bug.
+- Not tested:
+  - U5 (forged `setstate`);
+  - CPython's tests on 3.13, 3.14 and Windows;
+  - `test_codecmaps_*`, which needs the network.
+- A pytest sweep timeout can leave a java child running.
+- Old conformance caches were moved aside as `*.pre-t8` and can be removed.
+- `pytest-timeout` is missing in `.venv313` and in Windows `.venv315`.
+- Next in the queue: N6 (sqlite3, ctypes, curses).
