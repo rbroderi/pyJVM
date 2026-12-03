@@ -1859,3 +1859,28 @@ Apart from that case, the failing sets equal the baseline's.
 - G2/`ESC N` (ticket 4).
 - Pair encode and `pairTrunc16` use (ticket 5).
 - F4, F5 and F6 plus the reviewer's handler and write-back rows for the cases (ticket 6).
+
+### 2026-12-02 N5 ticket 4: iso2022_jp_1, iso2022_jp_2, iso2022_jp_ext
+
+**What changed:**
+- `CjkIso2022.processG2` ports `iso2022processg2`. ASCII, ISO 8859-1 and ISO 8859-7 are computed by formula; any other G2 charset returns INTERNAL, which raises `RuntimeError` under every handler.
+- `jp_1`, `jp_2` and `jp_ext` are enabled. jp_2004 and jp_3 still raise `LookupError`.
+- `cjk_check.py` gains the G2 domain.
+
+**Checks:**
+- Sweeps are zero-diff for jp_1, jp_2, jp_ext, jp and kr on 3.13, 3.14 and 3.15, on both OSes, 14-37 s each. Every JVM run held a run-lock slot.
+- A probe of 1190 rows per lane differs only on ticket 6 rows (F5/F6) and `namereplace`.
+- N5-min and W-min green.
+
+**Review:** fresh Opus, verdict merge.
+- `processG2` is line for line with the C, including the long masks.
+- The reviewer reran the jp_2 and jp_ext sweeps on Windows 3.13 and 3.15.
+- It counted the G2 domain: 329,226 single-shift inputs.
+- Its own G2 edge rows match, including all 256 ISO 8859-7 bytes. One differs: pending after the internal error, which is F4. It was sent to ticket 6.
+
+**Outside N5, new owner item:** `namereplace` names come from Java's `Character.getName` (`CodecErrors.java:178-181`), so they differ from CPython:
+- Hangul syllables and CJK ideographs get Java's names;
+- surrogates and private-use characters get names where CPython falls back to `\uXXXX`;
+- unassigned code points re-raise.
+
+This affects every codec. pyJVM also has no `unicodedata` module.

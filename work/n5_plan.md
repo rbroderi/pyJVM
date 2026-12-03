@@ -294,6 +294,11 @@ Ticket 3 (review: merge):
 - The sweep exercises the engine and `CjkCheck`'s own replace emulation, **not `CjkModule`**. Handler, reset and write-back paths are covered only by probes. **For ticket 6:** the cases must include the reviewer's probe rows 5b, 5f, 6 and 8b (`E:\pyjvm-work\n5\t3r\probe_r.py`; handlers returning str/bytes/unencodable str inside JIS and SO runs, reset, write-back). Row 3c (a 10-byte pending buffer accepted, CPython raises "pending buffer overflow") is F6, ticket 6.
 - `pytest-timeout` is missing in `.venv313` (known owner item); only overall limits applied there.
 
+Ticket 4 (review: merge):
+- jp_2 sweep domain: 2,776,879 inputs, 329,226 of them single-shift (`ESC N` with 0-2 bytes after none, `.A`, `.F`, `.B`, `.J`); 24-37 s per lane.
+- **For ticket 6:** F4's pending drop also covers the internal-error path: jp_2 `decode(ESC . J ESC N)` then `decode(a)` raises RuntimeError, and afterwards CPython's pending is `b''`; pyJVM keeps `1b4e`. Sent to ticket 6.
+- **Outside N5 (new item for the owner):** `namereplace` uses Java's `Character.getName` (`CodecErrors.java:178-181`). It differs from CPython for Hangul syllables (`HANGUL SYLLABLES AC00` vs `HANGUL SYLLABLE GA`), CJK ideographs (`CJK UNIFIED IDEOGRAPHS 554A` vs `CJK UNIFIED IDEOGRAPH-554A`), surrogates and private use (CPython falls back to `\\uXXXX`), and unassigned code points (pyJVM re-raises). pyJVM has no `unicodedata` module. This affects every codec, not just CJK; N5 cases avoid those characters in namereplace rows.
+
 ## 8. Questions for the owner
 - Q1. Tickets 3, 5 and 6 change behaviour of the 17 shipped codecs where they differ from CPython today (F2-F6). Assumed **yes**, in scope; say so if they should be left for a separate phase (the iso2022 codecs would then be exact only on paths that do not cross those rules).
 - Q2. Tables: one new generated `iso2022.bin` (about 150-250 KB) instead of deriving the charsets from the existing `.bin` files at load time (no new data, but rules that only the sweep can check). Assumed **generated**.
