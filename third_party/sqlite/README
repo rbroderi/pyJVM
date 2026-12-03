@@ -1,0 +1,42 @@
+SQLite 3.53.1 amalgamation (vendored for pyJVM's _sqlite3 module)
+==================================================================
+
+sqlite3.c and sqlite3.h are the two files of sqlite.org's sqlite-amalgamation-3530100.zip, unmodified. Do not edit
+them. VERSION names the archive, its hashes, the source ID that verifies it and the hashes of the two files. To move to
+another release, replace both files from the new archive and update VERSION in the same change (the runtime build key
+and the native build cache key both follow these files).
+
+SQLite is in the public domain. Its source carries this dedication instead of a licence (quoted from sqlite3.c):
+
+    The author disclaims copyright to this source code.  In place of
+    a legal notice, here is a blessing:
+
+       May you do good and not evil.
+       May you find forgiveness for yourself and forgive others.
+       May you share freely, never taking more than you give.
+
+No notice is required; it is compatible with GPL-3.0-or-later and pyJVM's linking exception. THIRD_PARTY_LICENSES
+records it anyway.
+
+The compiled library is never stored in this repository. tools/vendor_sqlite.py compiles sqlite3.c with the host C
+compiler (cc on Linux; MSVC found through vswhere.exe and vcvars64.bat on Windows) into a cache outside the repository
+(~/.cache/pyjvm-native/sqlite-3.53.1-<key>/, or $PYJVM_NATIVE_CACHE), and pyjvm315/cli.py build_runtime copies it beside
+the runtime classes as pyjvm315/runtime/native/<os>-<arch>/pyjvm_sqlite3.dll or libpyjvm_sqlite3.so.
+
+Build options (both operating systems; every other setting keeps the amalgamation's default):
+
+    SQLITE_ENABLE_DBSTAT_VTAB
+    SQLITE_ENABLE_FTS3
+    SQLITE_ENABLE_FTS3_PARENTHESIS
+    SQLITE_ENABLE_FTS4
+    SQLITE_ENABLE_FTS5
+    SQLITE_ENABLE_GEOPOLY
+    SQLITE_ENABLE_MATH_FUNCTIONS
+    SQLITE_ENABLE_PERCENTILE
+    SQLITE_ENABLE_RTREE
+    SQLITE_THREADSAFE=1
+    SQLITE_OMIT_AUTOINIT
+
+Load-extension support stays in (the default). Only the sqlite3_* API is exported: SQLITE_API is
+__attribute__((visibility("default"))) with -fvisibility=hidden and -Wl,-Bsymbolic on Linux, __declspec(dllexport) on
+Windows.

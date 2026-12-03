@@ -1,0 +1,15 @@
+release: 3.53.1
+archive: sqlite-amalgamation-3530100.zip
+url: https://www.sqlite.org/2026/sqlite-amalgamation-3530100.zip
+archive-size: 2938639
+archive-sha3-256: 3c07136e4f6b5dd0c395be86455014039597bc65b6851f7111e88f71b6e06114
+archive-sha256: 36ad6e7f38540a3b21a2ac36340833f0a9e426bc1c752751c3ba669466827eae
+source-id: 2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9
+sqlite3.c-sha256: 9ac97192c93a6d9671d2ea667ba14e3c8fe3719a171afc5827c9d86d0278fc14
+sqlite3.h-sha256: 16d6e2f265fb13ece42329da39a865d4c540045b444d16b4bf9f7e1a7e39408f
+date: 2026-12-03
+verification: sqlite.org's download page no longer publishes a hash for 3.53.1 (it lists 3.54.1). The archive hashes
+  above were computed over the downloaded archive; the source ID above is identical in sqlite3.c and sqlite3.h and equal
+  to sqlite_source_id() of the CPython 3.13.18 and 3.15.2 references, which is the verification. The two file hashes are
+  over the files as extracted from the archive (LF line endings; a Windows checkout with core.autocrlf may hold CRLF,
+  which tools/vendor_sqlite.py and the test remove before hashing).

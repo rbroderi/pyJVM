@@ -37,6 +37,18 @@ def build_runtime(output_dir: Path) -> None:
             dest = output_dir / res.relative_to(rt_root)
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(res, dest)
+    # The vendored SQLite library (plan N6 1.2) goes to pyjvm315/runtime/native/<os>-<arch>/, compiled into a cache
+    # outside the repository on first use; without a source or a compiler the runtime is still built, with a notice.
+    vendor = sys.modules.get("vendor_sqlite")
+    if vendor is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("vendor_sqlite", rt_root.parent / "tools" / "vendor_sqlite.py")
+        vendor = importlib.util.module_from_spec(spec)
+        sys.modules["vendor_sqlite"] = vendor
+        spec.loader.exec_module(vendor)
+    reason = vendor.install(Path(output_dir))
+    if reason:
+        print(vendor.NOTICE.format(reason=reason), file=sys.stderr)
 
 
 def main(argv: list[str] | None = None) -> int:
