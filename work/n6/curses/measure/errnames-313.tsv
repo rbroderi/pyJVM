@@ -1,0 +1,123 @@
+pyfunc	line	helper	cname_or_text	pyname_arg	funcname_literals
+color_content	3000	PyErr_Format	"%s() returned ERR"	PyCursesError	
+curs_set	3056	PyCursesCheckERR	"curs_set"		
+delay_output	3108	PyCursesCheckERR	"delay_output"		
+getmouse	3243	PyErr_SetString	"getmouse() returned ERR"	PyCursesError	
+ungetmouse	3281	PyCursesCheckERR	"ungetmouse"		
+getwin	3320	PyErr_Format	"f.read() returned %.100s instead of bytes"	PyExc_TypeError	
+getwin	3337	PyErr_SetString	catchall_NULL	PyCursesError	
+halfdelay	3365	PyCursesCheckERR	"halfdelay"		
+init_color	3450	PyCursesCheckERR	Py_STRINGIFY(_CURSES_INIT_COLOR_FUNC)		
+init_pair	3481	PyErr_Format	"Color pair is greater than COLOR_PAIRS-1 (%d)."	PyExc_ValueError	
+init_pair	3486	PyErr_Format	"%s() returned ERR"	PyCursesError	
+initscr	3542	PyErr_SetString	catchall_NULL	PyCursesError	
+intrflush	3807	PyCursesCheckERR	"intrflush"		
+keyname	3863	PyErr_SetString	"invalid key number"	PyExc_ValueError	
+meta	3920	PyCursesCheckERR	"meta"		
+mouseinterval	3944	PyCursesCheckERR	"mouseinterval"		
+napms	3989	PyErr_SetString	"must call initscr() first"	PyCursesError	
+newpad	4020	PyErr_SetString	catchall_NULL	PyCursesError	
+newwin	4059	PyErr_SetString	catchall_NULL	PyCursesError	
+pair_content	4173	PyErr_Format	"Color pair is greater than COLOR_PAIRS-1 (%d)."	PyExc_ValueError	
+pair_content	4178	PyErr_Format	"%s() returned ERR"	PyCursesError	
+putp	4223	PyCursesCheckERR	"putp"		
+resizeterm	4398	PyCursesCheckERR	"resizeterm"		
+resize_term	4438	PyCursesCheckERR	"resize_term"		
+set_escdelay	3736	PyErr_SetString	"ms must be > 0"	PyExc_ValueError	
+set_escdelay	3740	PyCursesCheckERR	"set_escdelay"		
+set_tabsize	3780	PyErr_SetString	"size must be > 0"	PyExc_ValueError	
+set_tabsize	3784	PyCursesCheckERR	"set_tabsize"		
+setupterm	3666	PyErr_SetString	"lost sys.stdout"	PyCursesError	
+setupterm	3689	PyErr_SetString	s	PyCursesError	
+start_color	4530	PyErr_SetString	"start_color() returned ERR"	PyCursesError	
+tparm	4657	PyErr_SetString	"tparm() returned NULL"	PyCursesError	
+typeahead	4683	PyCursesCheckERR	"typeahead"		
+ungetch	4734	PyCursesCheckERR	"ungetch"		
+unget_wch	4804	PyCursesCheckERR	"unget_wch"		
+use_default_colors	4859	PyErr_SetString	"use_default_colors() returned ERR"	PyCursesError	
+window.addch	800	PyCursesCheckERR	funcname		add_wch,addch
+window.addnstr	963	PyCursesCheckERR	funcname		addnstr,addnwstr
+window.addstr	880	PyCursesCheckERR	funcname		addstr,addwstr
+window.attroff	1003	PyCursesCheckERR	"attroff"		
+window.attron	1019	PyCursesCheckERR	"attron"		
+window.attrset	1035	PyCursesCheckERR	"attrset"		
+window.bkgd	987	PyCursesCheckERR	"bkgd"		
+window.chgat	1247	PyErr_SetString	"chgat requires 1 to 4 arguments"	PyExc_TypeError	
+window.chgat	1262	PyCursesCheckERR	"chgat"		
+window.bkgdset	1061	PyCursesCheckERR	"bkgdset"		
+window.clearok	0	PyCursesCheckERR (macro Window_OneArgNoReturnFunction)	clearok		
+window.delch	1289	PyCursesCheckERR	"wdelch"		
+window.delch	1292	PyCursesCheckERR	"mvwdelch"		
+window.deleteln	0	PyCursesCheckERR (macro Window_NoArgNoReturnFunction)	wdeleteln		
+window.derwin	1328	PyErr_SetString	catchall_NULL	PyCursesError	
+window.echochar	1360	PyCursesCheckERR	"echochar"		
+window.echochar	1365	PyCursesCheckERR	"echochar"		
+window.erase	0	PyCursesCheckERR (macro Window_NoArgNoReturnFunction)	werase		
+window.getkey	1497	PyErr_SetString	"no input"	PyCursesError	
+window.get_wch	1559	PyErr_SetString	"no input"	PyCursesError	
+window.getstr	1602	PyErr_SetString	"'n' must be nonnegative"	PyExc_ValueError	
+window.getstr	1624	PyErr_SetString	"'n' must be nonnegative"	PyExc_ValueError	
+window.getstr	1639	PyErr_SetString	"getstr requires 0 to 3 arguments"	PyExc_TypeError	
+window.hline	1683	PyCursesCheckERR	"wmove"		
+window.hline	1686	PyCursesCheckERR	"hline"		
+window.idlok	0	PyCursesCheckERR (macro Window_OneArgNoReturnFunction)	idlok		
+window.insch	1743	PyCursesCheckERR	"insch"		
+window.insch	1754	PyCursesCheckERR	"insch"		
+window.insdelln	0	PyCursesCheckERR (macro Window_OneArgNoReturnFunction)	winsdelln		
+window.insertln	0	PyCursesCheckERR (macro Window_NoArgNoReturnFunction)	winsertln		
+window.insnstr	2070	PyCursesCheckERR	funcname		insn_wstr,insnstr
+window.insstr	1985	PyCursesCheckERR	funcname		insstr,inswstr
+window.instr	1862	PyErr_SetString	"'n' must be nonnegative"	PyExc_ValueError	
+window.instr	1877	PyErr_SetString	"'n' must be nonnegative"	PyExc_ValueError	
+window.instr	1884	PyErr_SetString	"instr requires 0 or 3 arguments"	PyExc_TypeError	
+window.is_linetouched	2093	PyErr_SetString	"is_linetouched: line number outside of boundaries"	PyExc_TypeError	
+window.keypad	0	PyCursesCheckERR (macro Window_OneArgNoReturnFunction)	keypad		
+window.leaveok	0	PyCursesCheckERR (macro Window_OneArgNoReturnFunction)	leaveok		
+window.move	0	PyCursesCheckERR (macro Window_TwoArgNoReturnFunction)	wmove		
+window.mvderwin	0	PyCursesCheckERR (macro Window_TwoArgNoReturnFunction)	mvderwin		
+window.mvwin	0	PyCursesCheckERR (macro Window_TwoArgNoReturnFunction)	mvwin		
+window.nodelay	0	PyCursesCheckERR (macro Window_OneArgNoReturnFunction)	nodelay		
+window.notimeout	0	PyCursesCheckERR (macro Window_OneArgNoReturnFunction)	notimeout		
+window.noutrefresh	2148	PyErr_SetString	"noutrefresh() called for a pad " "requires 6 arguments"	PyCursesError	
+window.noutrefresh	2157	PyCursesCheckERR	"pnoutrefresh"		
+window.noutrefresh	2160	PyErr_SetString	"noutrefresh() takes no arguments (6 given)"	PyExc_TypeError	
+window.noutrefresh	2168	PyCursesCheckERR	"wnoutrefresh"		
+window.overlay	2211	PyCursesCheckERR	"copywin"		
+window.overlay	2215	PyCursesCheckERR	"overlay"		
+window.overwrite	2260	PyCursesCheckERR	"copywin"		
+window.overwrite	2264	PyCursesCheckERR	"overwrite"		
+window.putwin	2293	PyCursesCheckERR	"putwin"		
+window.redrawln	2332	PyCursesCheckERR	"redrawln"		
+window.redrawwin	0	PyCursesCheckERR (macro Window_NoArgNoReturnFunction)	redrawwin		
+window.refresh	2375	PyErr_SetString	"refresh() for a pad requires 6 arguments"	PyCursesError	
+window.refresh	2383	PyCursesCheckERR	"prefresh"		
+window.refresh	2387	PyErr_SetString	"refresh() takes no arguments (6 given)"	PyExc_TypeError	
+window.refresh	2394	PyCursesCheckERR	"prefresh"		
+window.resize	0	PyCursesCheckERR (macro Window_TwoArgNoReturnFunction)	wresize		
+window.scroll	2485	PyCursesCheckERR	"scroll"		
+window.scroll	2488	PyCursesCheckERR	"scroll"		
+window.scrollok	0	PyCursesCheckERR (macro Window_OneArgNoReturnFunction)	scrollok		
+window.setscrreg	2416	PyCursesCheckERR	"wsetscrreg"		
+window.subpad	2457	PyErr_SetString	catchall_NULL	PyCursesError	
+window.subwin	2457	PyErr_SetString	catchall_NULL	PyCursesError	
+window.syncok	0	PyCursesCheckERR (macro Window_OneArgNoReturnFunction)	syncok		
+window.touchline	2515	PyCursesCheckERR	"touchline"		
+window.touchline	2518	PyCursesCheckERR	"touchline"		
+window.touchwin	0	PyCursesCheckERR (macro Window_NoArgNoReturnFunction)	touchwin		
+window.untouchwin	0	PyCursesCheckERR (macro Window_NoArgNoReturnFunction)	untouchwin		
+window.vline	2558	PyCursesCheckERR	"wmove"		
+window.vline	2560	PyCursesCheckERR	"vline"		
+bottom_panel	633	PyErr_SetString	"panel_above: can't find Panel Object"	PyExc_RuntimeError	
+new_panel	659	PyErr_SetString	catchall_NULL	state->PyCursesError	
+top_panel	693	PyErr_SetString	"panel_below: can't find Panel Object"	PyExc_RuntimeError	
+panel.above	390	PyErr_SetString	"panel_above: can't find Panel Object"	PyExc_RuntimeError	
+panel.below	420	PyErr_SetString	"panel_below: can't find Panel Object"	PyExc_RuntimeError	
+panel.bottom	227	PyCursesCheckERR	"bottom"		
+panel.hide	246	PyCursesCheckERR	"hide"		
+panel.move	460	PyCursesCheckERR	"move_panel"		
+panel.replace	496	PyErr_SetString	"replace_panel: can't find Panel Object"	PyExc_RuntimeError	
+panel.replace	503	PyErr_SetString	"replace_panel() returned ERR"	state->PyCursesError	
+panel.set_userptr	538	PyCursesCheckERR	"set_panel_userptr"		
+panel.show	264	PyCursesCheckERR	"show"		
+panel.top	280	PyCursesCheckERR	"top"		
+panel.userptr	559	PyErr_SetString	"no userptr set"	state->PyCursesError	

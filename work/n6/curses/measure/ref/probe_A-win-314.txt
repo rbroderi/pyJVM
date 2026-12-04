@@ -1,0 +1,10 @@
+nt
+import _curses ModuleNotFoundError No module named '_curses' _curses
+import _curses_panel ModuleNotFoundError No module named '_curses_panel' _curses_panel
+import curses ModuleNotFoundError No module named '_curses' _curses
+import curses.ascii ModuleNotFoundError No module named '_curses' _curses
+import curses.panel ModuleNotFoundError No module named '_curses' _curses
+import curses.textpad ModuleNotFoundError No module named '_curses' _curses
+import curses.has_key ModuleNotFoundError No module named '_curses' _curses
+_curses in stdlib_module_names: True
+_curses in builtin_module_names: False

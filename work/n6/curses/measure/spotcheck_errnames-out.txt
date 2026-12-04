@@ -1,0 +1,3 @@
+lane 313: distinct named texts 29, checked 20, found 20, not found []
+lane 314: distinct named texts 29, checked 20, found 20, not found []
+lane 315: distinct named texts 42, checked 20, found 20, not found []

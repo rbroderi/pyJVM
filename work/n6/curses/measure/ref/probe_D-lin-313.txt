@@ -1,0 +1,410 @@
+posix
+stdscr = _curses.initscr() -> None
+_curses.cbreak() -> None
+_curses.noecho() -> None
+_curses.set_escdelay(25) -> None
+stdscr.keypad(True) -> None
+KUP = _curses.tigetstr('kcuu1') -> None
+KLEFT = _curses.tigetstr('kcub1') -> None
+KF1 = _curses.tigetstr('kf1') -> None
+== D1 getch getkey get_wch
+stdscr.nodelay(True) -> None
+stdscr.getch() -> -1
+stdscr.getkey() !! _curses.error: no input
+stdscr.get_wch() !! _curses.error: no input
+stdscr.nodelay(False) -> None
+stdscr.timeout(2000) -> None
+feed(b'a') -> 1
+stdscr.getch() -> 97
+feed(b'b') -> 1
+stdscr.getkey() -> 'b'
+feed('\u00e9'.encode()) -> 2
+stdscr.get_wch() -> '\xe9'
+feed('\u00e9'.encode()) -> 2
+stdscr.getch() -> 195
+stdscr.getch() -> 169
+feed('\u4e2d'.encode()) -> 3
+stdscr.get_wch() -> '\u4e2d'
+feed(b'\x01') -> 1
+stdscr.getkey() -> '\x01'
+feed(b'\n') -> 1
+stdscr.getkey() -> '\n'
+feed(b'\x7f') -> 1
+stdscr.getkey() -> 'KEY_BACKSPACE'
+feed(b'\x7f') -> 1
+stdscr.getch() -> 263
+feed(b'\t') -> 1
+stdscr.getkey() -> '\t'
+feed(b' ') -> 1
+stdscr.getkey() -> ' '
+feed(b'\x1b') -> 1
+stdscr.getch() -> 27
+feed(b'\x1b') -> 1
+stdscr.getkey() -> '\x1b'
+feed(b'\x1b') -> 1
+stdscr.get_wch() -> '\x1b'
+feed(b'\r') -> 1
+stdscr.getch() -> 10
+feed(b'q') -> 1
+stdscr.get_wch() -> 'q'
+feed(b'7') -> 1
+stdscr.get_wch() -> '7'
+feed(b'\x04') -> 1
+stdscr.getch() -> 4
+feed(b'x') -> 1
+stdscr.getch(1, 2) -> 120
+stdscr.getyx() -> (1, 2)
+feed(b'x') -> 1
+stdscr.getkey(1, 3) -> 'x'
+stdscr.getyx() -> (1, 3)
+feed(b'x') -> 1
+stdscr.get_wch(1, 4) -> 'x'
+stdscr.getyx() -> (1, 4)
+stdscr.getch(100, 100) -> -1
+stdscr.getkey(100, 100) !! _curses.error: no input
+stdscr.get_wch(100, 100) !! _curses.error: no input
+stdscr.getch(1) !! builtins.TypeError: _curses.window.getch requires 0 to 2 arguments
+stdscr.getch(1, 2, 3) !! builtins.TypeError: _curses.window.getch requires 0 to 2 arguments
+stdscr.getkey(1) !! builtins.TypeError: _curses.window.getkey requires 0 to 2 arguments
+stdscr.get_wch(1) !! builtins.TypeError: _curses.window.get_wch requires 0 to 2 arguments
+stdscr.getch('a', 1) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+stdscr.getch(-1, 0) -> -1
+stdscr.timeout(50) -> None
+stdscr.getch() -> -1
+stdscr.getkey() !! _curses.error: no input
+stdscr.get_wch() !! _curses.error: no input
+stdscr.timeout(0) -> None
+stdscr.getch() -> -1
+stdscr.getkey() !! _curses.error: no input
+stdscr.timeout(-1) -> None
+stdscr.timeout(50) -> None
+stdscr.timeout() !! builtins.TypeError: delay
+stdscr.timeout('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+stdscr.timeout(1, 2) !! builtins.TypeError: delay
+stdscr.nodelay() !! builtins.TypeError: True(1) or False(0)
+stdscr.nodelay(1, 2) !! builtins.TypeError: True(1) or False(0)
+stdscr.keypad() !! builtins.TypeError: True(1) or False(0)
+stdscr.keypad('x') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+stdscr.notimeout() !! builtins.TypeError: True(1) or False(0)
+stdscr.notimeout(True) -> None
+stdscr.notimeout(False) -> None
+== D2 function keys
+stdscr.timeout(2000) -> None
+stdscr.keypad(True) -> None
+feed(KUP) -> 3
+stdscr.getch() == _curses.KEY_UP -> True
+feed(KUP) -> 3
+stdscr.getkey() -> 'KEY_UP'
+feed(KUP) -> 3
+stdscr.get_wch() == _curses.KEY_UP -> True
+feed(KLEFT) -> 3
+stdscr.getkey() -> 'KEY_LEFT'
+feed(KF1) -> 3
+stdscr.getkey() -> 'KEY_F(1)'
+feed(KF1) -> 3
+stdscr.getch() == _curses.KEY_F1 -> True
+feed(KUP + b'z') -> 4
+stdscr.getch() -> 259
+stdscr.getch() -> 122
+stdscr.keypad(False) -> None
+feed(KUP) -> 3
+stdscr.getch() -> 27
+stdscr.getch() -> 79
+stdscr.getch() -> 65
+feed(KUP) -> 3
+stdscr.getkey() -> '\x1b'
+stdscr.getkey() -> 'O'
+stdscr.getkey() -> 'A'
+feed(KUP) -> 3
+stdscr.get_wch() -> '\x1b'
+stdscr.get_wch() -> 'O'
+stdscr.get_wch() -> 'A'
+stdscr.keypad(True) -> None
+w = _curses.newwin(5, 20, 3, 3) -> None
+w.timeout(2000) -> None
+feed(b'w') -> 1
+w.getch() -> 119
+feed(KUP) -> 3
+w.getch() -> 27
+w.keypad(True) -> None
+feed(KUP) -> 3
+w.getch() == _curses.KEY_UP -> False
+feed(b'w') -> 1
+w.getkey(1, 1) -> 'A'
+w.getyx() -> (1, 1)
+w.getbegyx() -> (3, 3)
+feed(b'v') -> 1
+w.get_wch(2, 2) -> 259
+w.getyx() -> (2, 2)
+w.keypad(False) -> None
+feed(KUP) -> 3
+w.getch() -> 119
+w.getch() -> 118
+w.getch() -> 27
+w.keypad(True) -> None
+== D3 ungetch unget_wch flushinp typeahead
+stdscr.timeout(100) -> None
+_curses.ungetch(65) -> None
+stdscr.getch() -> 65
+_curses.ungetch('a') -> None
+stdscr.getch() -> 97
+_curses.ungetch(b'a') -> None
+stdscr.getch() -> 97
+_curses.ungetch(_curses.KEY_LEFT) -> None
+stdscr.getkey() -> 'KEY_LEFT'
+_curses.ungetch(_curses.KEY_LEFT) -> None
+stdscr.getch() == _curses.KEY_LEFT -> True
+_curses.ungetch(300) -> None
+stdscr.getch() -> 300
+_curses.ungetch(2**20) -> None
+stdscr.getch() -> 1048576
+_curses.ungetch(2**40) !! builtins.OverflowError: byte doesn't fit in chtype
+_curses.ungetch(-1) !! builtins.OverflowError: byte doesn't fit in chtype
+stdscr.getch() -> 79
+_curses.ungetch('ab') !! builtins.TypeError: expect bytes or str of length 1, or int, got a str of length 2
+_curses.ungetch(b'ab') !! builtins.TypeError: expect bytes or str of length 1, or int, got bytes
+_curses.ungetch('') !! builtins.TypeError: expect bytes or str of length 1, or int, got a str of length 0
+_curses.ungetch(1.5) !! builtins.TypeError: expect bytes or str of length 1, or int, got float
+_curses.ungetch(None) !! builtins.TypeError: expect bytes or str of length 1, or int, got NoneType
+_curses.ungetch() !! builtins.TypeError: _curses.ungetch() takes exactly one argument (0 given)
+_curses.ungetch(65, 66) !! builtins.TypeError: _curses.ungetch() takes exactly one argument (2 given)
+_curses.ungetch('\u00e9') !! builtins.OverflowError: byte doesn't fit in chtype
+stdscr.getch() -> 65
+stdscr.getch() -> -1
+_curses.unget_wch('\u00e9') -> None
+stdscr.get_wch() -> '\xe9'
+_curses.unget_wch('\u4e2d') -> None
+stdscr.get_wch() -> '\u4e2d'
+_curses.unget_wch(0xADDR) -> None
+stdscr.get_wch() -> '\u4e2d'
+_curses.unget_wch(_curses.KEY_LEFT) -> None
+stdscr.get_wch() == _curses.KEY_LEFT -> False
+_curses.unget_wch(65) -> None
+stdscr.get_wch() -> 'A'
+_curses.unget_wch('a') -> None
+stdscr.getkey() -> 'a'
+_curses.unget_wch('ab') !! builtins.TypeError: expect str of length 1 or int, got a str of length 2
+_curses.unget_wch('') !! builtins.TypeError: expect str of length 1 or int, got a str of length 0
+_curses.unget_wch(b'a') !! builtins.TypeError: expect str of length 1 or int, got bytes
+_curses.unget_wch(1.5) !! builtins.TypeError: expect str of length 1 or int, got float
+_curses.unget_wch(-1) !! _curses.error: unget_wch() returned ERR
+_curses.unget_wch(0xADDR) -> None
+_curses.unget_wch(0xADDR) !! _curses.error: unget_wch() returned ERR
+_curses.unget_wch(2**40) !! builtins.OverflowError: character doesn't fit in wchar_t
+_curses.unget_wch(None) !! builtins.TypeError: expect str of length 1 or int, got NoneType
+_curses.unget_wch() !! builtins.TypeError: _curses.unget_wch() takes exactly one argument (0 given)
+_curses.unget_wch('a', 'b') !! builtins.TypeError: _curses.unget_wch() takes exactly one argument (2 given)
+_curses.ungetch(65) -> None
+_curses.ungetch(66) -> None
+stdscr.getch() -> 66
+stdscr.getch() -> 65
+feed(b'zz') -> 2
+_curses.flushinp() -> None
+stdscr.getch() -> -1
+_curses.ungetch(65) -> None
+_curses.flushinp() -> None
+stdscr.getch() -> -1
+_curses.flushinp(1) !! builtins.TypeError: _curses.flushinp() takes no arguments (1 given)
+_curses.typeahead(-1) -> None
+_curses.typeahead(0) -> None
+_curses.typeahead(-1) -> None
+_curses.typeahead('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.typeahead() !! builtins.TypeError: _curses.typeahead() takes exactly one argument (0 given)
+_curses.typeahead(2**40) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.typeahead(99999) -> None
+_curses.typeahead(-1) -> None
+== D4 getstr
+stdscr.timeout(2000) -> None
+_curses.echo() -> None
+feed(b'hello\n') -> 6
+stdscr.getstr() -> b'hello'
+feed(b'hello\n') -> 6
+stdscr.getstr(3) -> b'hel'
+stdscr.getstr(0) -> b''
+feed(b'abc\n') -> 4
+stdscr.getstr(1, 0) -> b'abc'
+feed(b'abc\n') -> 4
+stdscr.getstr(1, 0, 2) -> b'ab'
+feed(b'abc\n') -> 4
+stdscr.getstr(100, 0) -> b''
+feed(b'abc\n') -> 4
+stdscr.getstr(100, 0, 2) -> b''
+stdscr.getstr(-1) !! builtins.ValueError: 'n' must be nonnegative
+stdscr.getstr(1, 2, 3, 4) !! builtins.TypeError: getstr requires 0 to 3 arguments
+stdscr.getstr('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+stdscr.getstr(2**40) !! builtins.OverflowError: signed integer is greater than maximum
+stdscr.getstr(1, 'a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+feed(b'\n') -> 1
+stdscr.getstr() -> b'abc'
+feed(b'ab\x7fc\n') -> 5
+stdscr.getstr() -> b'abc'
+feed(b'abcdef\n') -> 7
+stdscr.getstr(4) -> b''
+stdscr.timeout(100) -> None
+stdscr.getstr() -> b'ac'
+stdscr.getstr(5) -> b'abcde'
+stdscr.getstr(0, 0) -> b''
+stdscr.getstr(0, 0, 3) -> b''
+_curses.noecho() -> None
+stdscr.timeout(2000) -> None
+feed('\u00e9\n'.encode()) -> 3
+stdscr.getstr() -> b'\xc3\xa9'
+feed(b'0123456789' * 30 + b'\n') -> 301
+len(stdscr.getstr()) -> 300
+feed(b'z\n') -> 2
+type(stdscr.getstr()).__name__ -> 'bytes'
+feed(b'\n') -> 1
+stdscr.getyx() -> (4, 0)
+== D5 keyname unctrl has_key
+_curses.keyname(65) -> b'A'
+_curses.keyname(_curses.KEY_LEFT) -> b'KEY_LEFT'
+_curses.keyname(1) -> b'^A'
+_curses.keyname(-1) !! builtins.ValueError: invalid key number
+_curses.keyname(0) -> b'^@'
+_curses.keyname(27) -> b'^['
+_curses.keyname(127) -> b'^?'
+_curses.keyname(128) -> b'M-^@'
+_curses.keyname(129) -> b'M-^A'
+_curses.keyname(160) -> b'M- '
+_curses.keyname(255) -> b'M-^?'
+_curses.keyname(256) -> b''
+_curses.keyname(257) -> b'KEY_BREAK'
+_curses.keyname(300) -> b'KEY_F(36)'
+_curses.keyname(_curses.KEY_MAX) -> b''
+_curses.keyname(_curses.KEY_MAX + 1) -> b''
+_curses.keyname(_curses.KEY_F1) -> b'KEY_F(1)'
+_curses.keyname(_curses.KEY_F0 + 20) -> b'KEY_F(20)'
+_curses.keyname(0xADDR) -> b''
+_curses.keyname(2**31) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.keyname(2**40) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.keyname('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.keyname(1.5) !! builtins.TypeError: 'float' object cannot be interpreted as an integer
+_curses.keyname() !! builtins.TypeError: _curses.keyname() takes exactly one argument (0 given)
+_curses.keyname(1, 2) !! builtins.TypeError: _curses.keyname() takes exactly one argument (2 given)
+_curses.keyname(True) -> b'^A'
+type(_curses.keyname(65)).__name__ -> 'bytes'
+_curses.unctrl(65) -> b'A'
+_curses.unctrl(1) -> b'^A'
+_curses.unctrl('a') -> b'a'
+_curses.unctrl(b'a') -> b'a'
+_curses.unctrl(0xADDR) -> b'~@'
+_curses.unctrl(127) -> b'^?'
+_curses.unctrl(255) -> b'~?'
+_curses.unctrl(1.5) !! builtins.TypeError: expect bytes or str of length 1, or int, got float
+_curses.unctrl(_curses.KEY_LEFT) -> b'^D'
+_curses.unctrl(-1) !! builtins.OverflowError: byte doesn't fit in chtype
+_curses.unctrl('ab') !! builtins.TypeError: expect bytes or str of length 1, or int, got a str of length 2
+_curses.unctrl('\u00e9') !! builtins.OverflowError: byte doesn't fit in chtype
+_curses.unctrl(65 | _curses.A_BOLD) -> b'A'
+_curses.unctrl(2**40) !! builtins.OverflowError: byte doesn't fit in chtype
+_curses.unctrl() !! builtins.TypeError: _curses.unctrl() takes exactly one argument (0 given)
+_curses.unctrl(None) !! builtins.TypeError: expect bytes or str of length 1, or int, got NoneType
+_curses.unctrl(0) -> b'^@'
+_curses.unctrl(10) -> b'^J'
+_curses.unctrl(27) -> b'^['
+_curses.has_key(_curses.KEY_LEFT) -> True
+_curses.has_key(65) -> False
+_curses.has_key(-1) -> False
+_curses.has_key(2**40) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.has_key('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.has_key(1.5) !! builtins.TypeError: 'float' object cannot be interpreted as an integer
+_curses.has_key() !! builtins.TypeError: _curses.has_key() takes exactly one argument (0 given)
+{n: _curses.has_key(getattr(_curses, n)) for n in ('KEY_UP', 'KEY_DOWN', 'KEY_LEFT', 'KEY_RIGHT', 'KEY_F1', 'KEY_F12', 'KEY_HOME', 'KEY_END', 'KEY_DC', 'KEY_IC', 'KEY_NPAGE', 'KEY_PPAGE', 'KEY_BACKSPACE', 'KEY_MOUSE', 'KEY_RESIZE', 'KEY_MIN', 'KEY_MAX', 'KEY_BTAB')} -> {'KEY_UP': True, 'KEY_DOWN': True, 'KEY_LEFT': True, 'KEY_RIGHT': True, 'KEY_F1': True, 'KEY_F12': True, 'KEY_HOME': True, 'KEY_END': True, 'KEY_DC': True, 'KEY_IC': True, 'KEY_NPAGE': True, 'KEY_PPAGE': True, 'KEY_BACKSPACE': True, 'KEY_MOUSE': True, 'KEY_RESIZE': False, 'KEY_MIN': False, 'KEY_MAX': False, 'KEY_BTAB': True}
+sum(1 for k in range(0, 600) if _curses.has_key(k)) -> 157
+[k for k in range(0, 600) if _curses.has_key(k)][:20] -> [0, 258, 259, 260, 261, 262, 263, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277]
+_curses.has_key(_curses.KEY_MAX + 1) -> False
+_curses.has_key(0) -> True
+_curses.has_key(True) -> False
+== D6 halfdelay and the delay of a window
+stdscr.timeout(-1) -> None
+_curses.halfdelay(1) -> None
+stdscr.getch() -> 10
+_curses.halfdelay(2) -> None
+stdscr.getkey() !! _curses.error: no input
+_curses.halfdelay(0) !! _curses.error: halfdelay() returned ERR
+_curses.halfdelay(256) !! builtins.OverflowError: unsigned byte integer is greater than maximum
+_curses.halfdelay(255) is None -> True
+_curses.halfdelay(-1) !! builtins.OverflowError: unsigned byte integer is less than minimum
+_curses.halfdelay() !! builtins.TypeError: _curses.halfdelay() takes exactly one argument (0 given)
+_curses.halfdelay('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.halfdelay(1, 2) !! builtins.TypeError: _curses.halfdelay() takes exactly one argument (2 given)
+_curses.halfdelay(2**40) !! builtins.OverflowError: unsigned byte integer is greater than maximum
+_curses.halfdelay(1) -> None
+stdscr.timeout(30) -> None
+stdscr.getch() -> -1
+stdscr.timeout(-1) -> None
+stdscr.getch() -> -1
+_curses.cbreak() -> None
+stdscr.timeout(30) -> None
+stdscr.getch() -> -1
+_curses.nocbreak() -> None
+_curses.cbreak() -> None
+_curses.raw() -> None
+_curses.noraw() -> None
+_curses.cbreak() -> None
+== D7 mouse
+stdscr.timeout(2000) -> None
+_curses.mousemask(_curses.ALL_MOUSE_EVENTS) -> (268435455, 0)
+_curses.mousemask(0) -> (0, 268435455)
+_curses.mousemask(_curses.BUTTON1_CLICKED | _curses.BUTTON2_PRESSED) -> (68, 0)
+_curses.mousemask(_curses.ALL_MOUSE_EVENTS | _curses.REPORT_MOUSE_POSITION) -> (536870911, 68)
+_curses.mousemask(2**40) -> (0, 536870911)
+_curses.mousemask(-1) -> (536870911, 0)
+_curses.mousemask('a') !! builtins.TypeError: mousemask() argument must be int, not str
+_curses.mousemask() !! builtins.TypeError: _curses.mousemask() takes exactly one argument (0 given)
+_curses.mousemask(1.5) !! builtins.TypeError: mousemask() argument must be int, not float
+_curses.mousemask(_curses.ALL_MOUSE_EVENTS) -> (268435455, 536870911)
+_curses.mouseinterval(200) -> None
+_curses.mouseinterval(-1) -> None
+_curses.mouseinterval(0) -> None
+_curses.mouseinterval(166) -> None
+_curses.mouseinterval(2**20) -> None
+_curses.mouseinterval('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.mouseinterval() !! builtins.TypeError: _curses.mouseinterval() takes exactly one argument (0 given)
+_curses.mouseinterval(2**40) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.mouseinterval(1, 2) !! builtins.TypeError: _curses.mouseinterval() takes exactly one argument (2 given)
+_curses.getmouse() !! _curses.error: getmouse() returned ERR
+_curses.ungetmouse(0, 10, 20, 0, _curses.BUTTON1_CLICKED) -> None
+stdscr.getch() == _curses.KEY_MOUSE -> True
+_curses.getmouse() -> (0, 10, 20, 0, 4)
+_curses.getmouse() !! _curses.error: getmouse() returned ERR
+_curses.ungetmouse(1, 2, 3, 4, 5) -> None
+stdscr.getch() == _curses.KEY_MOUSE -> True
+_curses.getmouse() -> (1, 2, 3, 4, 5)
+_curses.ungetmouse(-1, -2, -3, -4, 0) -> None
+stdscr.getkey() -> 'KEY_MOUSE'
+_curses.getmouse() !! _curses.error: getmouse() returned ERR
+_curses.ungetmouse(2**15, 0, 0, 0, 0) !! builtins.OverflowError: signed short integer is greater than maximum
+_curses.ungetmouse(0, 2**31, 0, 0, 0) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.ungetmouse(0, 0, 0, 0, 2**32) -> None
+_curses.ungetmouse(0, 0, 0, 0, -1) -> None
+_curses.ungetmouse(0, 0, 0) !! builtins.TypeError: ungetmouse expected 5 arguments, got 3
+_curses.ungetmouse() !! builtins.TypeError: ungetmouse expected 5 arguments, got 0
+_curses.ungetmouse('a', 0, 0, 0, 0) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.ungetmouse(0, 0, 0, 0, 0, 0) !! builtins.TypeError: ungetmouse expected 5 arguments, got 6
+_curses.ungetmouse(0, 0, 0, 0, 0) -> None
+stdscr.getch() == _curses.KEY_MOUSE -> True
+_curses.getmouse() -> (0, 0, 0, 0, 4294967295)
+_curses.getmouse(1) !! builtins.TypeError: _curses.getmouse() takes no arguments (1 given)
+_curses.ungetmouse(0, 5, 6, 0, _curses.BUTTON1_PRESSED) -> None
+_curses.flushinp() -> None
+stdscr.timeout(50) -> None
+stdscr.getch() -> -1
+_curses.getmouse() -> (0, 5, 6, 0, 2)
+w = _curses.newwin(5, 10, 2, 3) -> None
+w.enclose(2, 3) -> True
+w.enclose(6, 12) -> True
+w.enclose(7, 13) -> False
+w.enclose(1, 3) -> False
+w.enclose(2, 2) -> False
+w.enclose(0, 0) -> False
+w.enclose(100, 100) -> False
+w.enclose(-1, -1) -> False
+w.enclose('a', 1) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.enclose(1) !! builtins.TypeError: enclose expected 2 arguments, got 1
+w.enclose() !! builtins.TypeError: enclose expected 2 arguments, got 0
+w.enclose(1, 2, 3) !! builtins.TypeError: enclose expected 2 arguments, got 3
+stdscr.enclose(0, 0) -> True
+stdscr.enclose(23, 79) -> True
+stdscr.enclose(24, 80) -> False
+w.enclose(2**40, 0) !! builtins.OverflowError: Python int too large to convert to C int
