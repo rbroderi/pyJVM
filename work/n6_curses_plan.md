@@ -234,7 +234,7 @@ Tickets 4, 5, 6 and 7 own disjoint files (1.1) and may run in any pairing after 
 - `tigetstr("cup") == b'\x1b[%i%p1%d;%p2%dH'`; absent capability: `tigetstr` `None`, `tigetnum` -2, `tigetflag` -1; `tigetnum("colors") == 8`; `tigetflag("am") == 1`; `tparm(tigetstr("cup"), 3, 5) == b'\x1b[4;6H'`; `tparm("x")`: `TypeError: a bytes-like object is required, not 'str'`; eleven arguments: `TypeError: tparm() takes at most 10 arguments (11 given)`.
 - After `initscr`: `LINES, COLS == 24, 80`; `stdscr.encoding == 'UTF-8'`; `termname() == b'xterm'`; `longname() == b'xterm terminal emulator (X Window System)'`; `baudrate() == 38400`; `erasechar() == b'\x7f'`; `killchar() == b'\x15'`; `curses.initscr() is stdscr` is false.
 - `addstr(1, 2, "abc" + e-acute + a CJK character)` then `getyx() == (1, 8)`; `instr(1, 2, 6) == b'abc\xc3\xa9'`; `inch(1, 2) == 97`; `inch(y, x) == (65 | A_BOLD)` after `addch(y, x, 65 | A_BOLD)`; `addstr(1, 1, 5)`: `TypeError: expect bytes or str, got int`; `addstr(1, 1, "a\0b")`: `ValueError: embedded null character`; `move(-1, -1)`: `_curses.error: wmove() returned ERR`; `newwin(500, 500, 2, 3)` succeeds.
-- Input with `nodelay(True)` and nothing queued: `getch() == -1`; `getkey()` and `get_wch()` raise the 3.4 text; `ungetch(65)` then `getch() == 65`; `unget_wch(e-acute)` then `get_wch()` returns it; `ungetch(KEY_LEFT)` then `getkey() == 'KEY_LEFT'`; `keyname(KEY_LEFT) == b'KEY_LEFT'`; `keyname(1) == b'^A'`; `keyname(-1)`: `ValueError: invalid key number`; `has_key(KEY_LEFT)` is false for `xterm`.
+- Input with `nodelay(True)` and nothing queued: `getch() == -1`; `getkey()` and `get_wch()` raise the 3.4 text; `ungetch(65)` then `getch() == 65`; `unget_wch(e-acute)` then `get_wch()` returns it; `ungetch(KEY_LEFT)` then `getkey() == 'KEY_LEFT'`; `keyname(KEY_LEFT) == b'KEY_LEFT'`; `keyname(1) == b'^A'`; `keyname(-1)`: `ValueError: invalid key number`; `has_key(KEY_LEFT)` is **true** for `xterm` (corrected by ticket 0, measured on all three lanes; `has_key(65)` and `has_key(-1)` are false).
 - Colours: `has_colors()` true, `can_change_color()` false; after `start_color`: `COLORS == 8`, `COLOR_PAIRS == 64`, `has_extended_color_support()` true; `init_pair(1, 1, 2)`, `pair_content(1) == (1, 2)`, `color_pair(1) == 256`, `pair_number(256) == 1`; `init_pair(99999999, 1, 2)`: `ValueError: Color pair is greater than COLOR_PAIRS-1 (63).`; `color_content(1) == (680, 0, 0)`.
 - Other: `ACS_ULCORNER == 4194412`, `ACS_HLINE == 4194417`; `mousemask(ALL_MOUSE_EVENTS) == (268435455, 0)`; `getmouse()` with no event: `_curses.error: getmouse() returned ERR`; `curs_set(1) == 1`; `get_escdelay() == 1000`; `get_tabsize() == 8`; `is_term_resized(24, 80)` false; `refresh(0, 0, 0, 0, 3, 3)` on a window: `TypeError: refresh() takes no arguments (6 given)`.
 - Panels: `type(p).__name__ == 'panel'`; one panel: `top_panel() is p`, `bottom_panel() is p`, `p.above() is None`, `p.below() is None`, `p.hidden()` false, `p.window() is w`; `new_panel(5)`: `TypeError: new_panel() argument must be _curses.window, not int`.
@@ -252,7 +252,7 @@ Tickets 4, 5, 6 and 7 own disjoint files (1.1) and may run in any pairing after 
 | `termattrs()` (`xterm`) | 2164260608 (unsigned) | 2164260608 | -2130706688 (signed) |
 | panel `userptr()` when unset | `no userptr set` | `no userptr set` | `panel_userptr() (called by userptr()) returned NULL` |
 | `'__module__' in _curses.window.__dict__` | false | true | true |
-| second `setupterm` (source) | calls the library again | skipped | skipped |
+| second `setupterm` | skipped | skipped | skipped (corrected by ticket 0, probe B5: after `setupterm('xterm')`, `setupterm('vt100')` and `setupterm('dumb')` keep the xterm capabilities on every lane) |
 | error text of a failing curses call (source) | per call site | `%s() returned ERR` | `%s() returned %s` or `%s() (called by %s()) returned %s` |
 
 Every other lane difference comes from ticket 0's tables (U12) and probes; nothing is version-gated that is not in this table or in those tables.
@@ -411,6 +411,26 @@ Depends on: T9.
 ## 8. Notes filled in by tickets 0 and 1 (gaps found)
 Planner's findings so far: the references' static ncurses 6.5 over the system terminfo; `getsyx` / `setsyx` being macros; a `wsl -e` shell having a controlling terminal; `test_curses` opening `/dev/tty`; ncurses `initscr` exiting the process on an unusable terminal; `_locale.setlocale` never reaching libc; the 3.14 pad-refresh error class; `termattrs` signed on 3.15; no curses headers on the gate host.
 (Tickets 0 and 1 append here.)
+
+Ticket 0 (2026-12-04, done; Opus review one fix round, merge). Evidence is in `work/n6/curses/measure/` and `baseline.md`. Notes for later tickets:
+- **Plan rows corrected:** `has_key(KEY_LEFT)` is true for xterm (3.3), and a second `setupterm` is skipped on all lanes (3.4). check_rows: 73/73/74 of the 3.3/3.4 claims hold.
+- **Library facts** (`sysncurses.py`, system ncurses 6.4):
+  - all 43 ACS values equal the reference (U11);
+  - `newscr` is in `libtinfo.so.6` (U4);
+  - `setcchar` works before `newterm`;
+  - `tparm` must get nine integers, because with fewer it reads garbage;
+  - `termattrs` differs by library (6.4 gives 2164195328, the 6.5 reference 2164260608). Label that row `library`.
+- **TERM:** gates inherit `TERM=xterm-256color` and `LANG=C.UTF-8` on Linux, and nothing on Windows. `test_curses` counts depend on TERM: 108/4 and 111/1 with xterm; 109/3 and 112/0 with xterm-256color. Cases pin `TERM=xterm` in their prologue. pytest callers of `pty_run.run` get `TERM=xterm` by default, and an explicit `env` is used as given.
+- **`tools/pty_run.py`:**
+  - private O_NOCTTY pty;
+  - the child gets its own session, and the slave becomes the child's controlling tty through `TIOCSCTTY` in a `preexec_fn`, lead-approved, so a fed `^C` sends SIGINT;
+  - non-blocking feed, with `--feed-delay` and `--feed-after`;
+  - every loop is bounded by the deadline;
+  - the log is written in `finally`.
+- **Open notes on `pty_run.py`:**
+  - `preexec_fn` is safe only when no other thread runs. Pytest callers must not call `run()` while other threads are running; ticket 8 must respect this.
+  - A child that exits normally exactly at the deadline can report 124 and lose its tail, a narrow race at `pty_run.py` ~116-118. Fix it if a ticket hits it.
+- **Windows:** pyJVM already matches CPython there (`ModuleNotFoundError` for `_curses`, `_curses_panel` and `curses` on 3 lanes).
 
 ## 9. Questions for the owner
 - Q1. `getstr` is one unsliced library call under the lock: Ctrl-C acts only when the line ends, and other threads cannot draw meanwhile. Accept, or pay for a Java port of ncurses' line editor on the sliced `getch` (about 200 lines, hand-rolled library logic)?

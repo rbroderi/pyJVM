@@ -2398,3 +2398,35 @@ The lead approved the edits to the ticket 4 files (`Sqlite3Statement`, `Sqlite3C
 - A runtime packed into a jar, aarch64, musl and macOS are untried.
 
 **Next:** a PR from `n6` to `main` for the sqlite3 group (owner rule). Then `_curses`, then `_ctypes`.
+
+### 2026-12-04 N6 sqlite3 merged to main; curses plan; curses ticket 0
+
+**sqlite3 group merged:** [rbroderi/pyJVM#44](https://github.com/rbroderi/pyJVM/pull/44) is merged to `main` (e5009bb), and `n6` is fast-forwarded to it.
+- CI showed the same three failures `main` already had: each conformance job fails 3 POSIX pytest ids (`test_fork_exec_audit_events`, `test_lenient_walk_returns_the_descriptor`, `test_constants_match_cpython`), and `cpython-execution` gives 648 PASS / 160 FAIL, identical to PR 43's run.
+- The merge also brought c1 and n5 into `main`.
+
+**Curses plan:** `work/n6_curses_plan.md` has tickets 0-10. Owner answers:
+- an unsliced `getstr` is accepted;
+- coerce `LC_CTYPE` to `C.UTF-8` only when the locale is C/POSIX;
+- `/usr/bin/python3` is allowed as a read-only cross-check of the same library;
+- no by-hand terminal checklist;
+- the other questions take the recommended defaults.
+
+**Curses ticket 0** (evidence, tools, baseline; no runtime change):
+- New `tools/pty_run.py`:
+  - private O_NOCTTY pty;
+  - the child gets its own session, with the slave as its controlling tty (TIOCSCTTY in the child only, lead-approved);
+  - deadline-bounded feed and drain, with `--feed-delay` and `--feed-after`;
+  - `TERM=xterm` by default.
+- `work/n6/curses/measure`:
+  - CPython sources of 3.13.18, 3.14.10 and 3.15.2;
+  - probes A-G with reference outputs for 3 lanes x 2 OSes;
+  - precondition and error-name tables extracted from the C sources;
+  - `sysncurses.py` for the system ncurses 6.4.
+- `work/n6/curses/baseline.md`.
+- Two plan rows corrected: `has_key(KEY_LEFT)` is true on xterm, and a second `setupterm` is skipped.
+- `test_curses` counts depend on TERM, so cases pin xterm.
+
+**Review:** fresh Opus, one fix round on `pty_run.py`. It fixed a feed that could block forever, a drain with no deadline, the missing controlling tty, and feed timing. Two low notes are recorded in plan section 8.
+
+No `hs_err*` file appeared. Next: curses ticket 1, the JVM spike.
