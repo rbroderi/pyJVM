@@ -1,0 +1,143 @@
+===== s19.py FAIL
+C: 19 descriptors in class body -> (2, 3, 'H2', 7)
+J: 19 descriptors in class body -> EXC TypeError S() takes no arguments
+C: 19 S(len) -> 3
+J: 19 S(len) -> EXC TypeError S() takes no arguments
+C: 19 type(S(len)) -> S
+J: 19 type(S(len)) -> EXC TypeError S() takes no arguments
+C: 19 Host.s / Host().s -> (2, 3)
+J: 19 Host.s / Host().s -> EXC AttributeError type object 'Host' has no attribute 's'
+C: 19 Host.c -> ('Host', 'Host')
+J: 19 Host.c -> EXC TypeError CMx() takes no arguments
+J: 19 Host.c -> EXC AttributeError type object 'Host' has no attribute 'c'
+C: 19 Host().p -> 7
+J: 19 Host().p -> EXC AttributeError 'Host' object has no attribute 'p'
+C: 19 SI kw -> EXC TypeError staticmethod() takes no keyword arguments
+J: 19 SI kw -> t
+C: 19 SI pos -> EXC TypeError staticmethod expected 1 argument, got 2
+J: 19 SI pos -> EXC TypeError 'SI' object is not callable
+C: 19 S(fn=len) -> EXC TypeError staticmethod() takes no keyword arguments
+J: 19 S(fn=len) -> EXC TypeError S() takes no arguments
+C: 19 SN __new__ only -> EXC TypeError staticmethod expected 1 argument, got 2
+J: 19 SN __new__ only -> EXC AttributeError type object 'staticmethod' has no method '__new__'
+C: 19 S() -> EXC TypeError staticmethod expected 1 argument, got 0
+J: 19 S() -> <S object>
+C: 19 S(len).__func__/__wrapped__ -> (True, True)
+J: 19 S(len).__func__/__wrapped__ -> EXC TypeError S() takes no arguments
+C: 19 isinstance -> (True, True)
+J: 19 isinstance -> EXC TypeError S() takes no arguments
+C: 19 staticmethod() -> EXC TypeError staticmethod expected 1 argument, got 0
+J: 19 staticmethod() -> EXC TypeError staticmethod() requires one positional argument
+C: 19 S(len, 1) -> EXC TypeError staticmethod expected 1 argument, got 2
+J: 19 S(len, 1) -> EXC TypeError S() takes no arguments
+same lines: 0 of 15 | pyJVM-only lines: 2
+J+ 19 Host.s -> EXC TypeError S() takes no arguments
+J+ 19 Host.p -> EXC TypeError Px() takes no arguments
+STDERR tail: ''
+===== s20.py FAIL
+C: 20 MetaA('X',(),{},kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+J: 20 MetaA('X',(),{},kw=1) -> <class '__main__.X'>
+C: 20 class X(metaclass=MetaA, kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+J: 20 class X(metaclass=MetaA, kw=1) -> None
+C: 20 class X(WithIS, flag=3, other=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+J: 20 class X(WithIS, flag=3, other=1) -> EXC TypeError method takes no keyword arguments
+C: 20 object.__init_subclass__(a=1) -> EXC TypeError object.__init_subclass__() takes no keyword arguments
+J: 20 object.__init_subclass__(a=1) -> EXC TypeError method takes no keyword arguments
+same lines: 7 of 11 | pyJVM-only lines: 0
+STDERR tail: ''
+===== s22.py UNSUPPORTED
+Name 'r' referenced before assignment
+===== s23.py FAIL
+C: 23 type(g.__next__) -> method-wrapper
+J: 23 type(g.__next__) -> builtin_function_or_method
+C: 23 type(g).__next__ -> wrapper_descriptor
+J: 23 type(g).__next__ -> EXC AttributeError 'PyBuiltinType' object has no attribute '__next__'
+C: 23 type(g).__next__(g) -> 1
+J: 23 type(g).__next__(g) -> EXC AttributeError type object 'generator' has no method '__next__'
+C: 23 type(g).send/close -> ('method_descriptor', 'method_descriptor')
+J: 23 type(g).send/close -> EXC AttributeError 'PyBuiltinType' object has no attribute 'send'
+C: 23 g.__next__.__self__ is g -> True
+J: 23 g.__next__.__self__ is g -> EXC AttributeError 'builtin_function_or_method' object has no attribute '__self__'
+C: 23 len.__call__ -> ('method-wrapper', True)
+J: 23 len.__call__ -> EXC AttributeError 'builtin_function_or_method' object has no attribute '__self__'
+C: 23 f0.__call__ -> ('method-wrapper', True)
+J: 23 f0.__call__ -> EXC AttributeError 'builtin_function_or_method' object has no attribute '__self__'
+C: 23 C.__call__ / C().m.__call__ -> ('method-wrapper', 'method-wrapper')
+J: 23 C.__call__ / C().m.__call__ -> ('builtin_function_or_method', 'builtin_function_or_method')
+C: 23 types.MethodWrapperType -> ('method-wrapper', True)
+J: 23 types.MethodWrapperType -> ('builtin_function_or_method', False)
+C: 23 repr g.__next__ -> <method-wrapper '__next__' of generator object at 0xN>
+J: 23 repr g.__next__ -> BuiltinBoundMethod[self=<generator object>, name=__next__]
+C: 23 [].__len__ / (1).__add__ types -> ('method-wrapper', 'method-wrapper', 'method-wrapper')
+J: 23 [].__len__ / (1).__add__ types -> ('builtin_function_or_method', 'builtin_function_or_method', 'builtin_function_or_method')
+same lines: 2 of 13 | pyJVM-only lines: 0
+STDERR tail: ''
+===== s24.py FAIL
+C: 24 super().__call__(**kw) -> 5
+J: 24 super().__call__(**kw) -> EXC TypeError method takes no keyword arguments
+C: 24 MetaA(5) -> EXC TypeError type.__new__() takes exactly 3 arguments (1 given)
+J: 24 MetaA(5) -> EXC TypeError MetaA() takes no arguments
+C: 24 MetaA(1,2,3) -> EXC TypeError type.__new__() argument 1 must be str, not int
+J: 24 MetaA(1,2,3) -> EXC TypeError type.__new__() name must be str
+C: 24 MetaA() -> EXC TypeError type.__new__() takes exactly 3 arguments (0 given)
+J: 24 MetaA() -> <MetaA object>
+C: 24 type.__call__(KW) -> EXC TypeError KW.__init__() missing 1 required positional argument: 'a'
+J: 24 type.__call__(KW) -> EXC TypeError __py_nested_4___init__() missing required positional argument: 'a'
+C: 24 MetaA('X', (), {}, 1) -> EXC TypeError type.__new__() takes exactly 3 arguments (4 given)
+J: 24 MetaA('X', (), {}, 1) -> EXC TypeError MetaA() takes no arguments
+C: 24 bad meta init -> EXC TypeError <lambda>.<locals>.<lambda>() takes 1 positional argument but 4 were given
+J: 24 bad meta init -> EXC TypeError __py_lambda_17() takes 1 positional arguments but more were given
+same lines: 5 of 12 | pyJVM-only lines: 0
+STDERR tail: ''
+===== sextras.py FAIL
+C: X repr(Mock) after __repr__ assigned -> <R>
+J: X repr(Mock) after __repr__ assigned -> <Mock id='14484'>
+C: X pprint nested mappingproxy -> [mappingproxy({'a': {'b': [1,
+J: X pprint nested mappingproxy -> EXC RecursionError maximum recursion depth exceeded
+C:                            2]}})]
+J: <missing>
+same lines: 1 of 4 | pyJVM-only lines: 0
+STDERR tail: ''
+===== stmt.py FAIL
+C: aug name -> 3
+J: aug name -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: aug attr -> 3
+J: aug attr -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: aug subscript -> {'k': 3}
+J: aug subscript -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: aug subscript awaited key -> {'k': 3}
+J: aug subscript awaited key -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: aug slice -> [1, 9, 2, 3]
+J: aug slice -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: aug old value loaded first -> {'x': 2}
+J: aug old value loaded first -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: aug in generator -> 5
+J: aug in generator -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: aug yield from -> EXC TypeError unsupported operand type(s) for +=: 'int' and 'NoneType'
+J: aug yield from -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: aug async gen -> [3]
+J: aug async gen -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: raise with await -> ('m',)
+J: raise with await -> EXC NotImplementedError yield inside Raise is not implemented yet
+C: raise from await -> KeyError
+J: raise from await -> EXC NotImplementedError yield inside Raise is not implemented yet
+C: assert await -> ('m2',)
+J: assert await -> EXC NotImplementedError yield inside Assert is not implemented yet
+C: del subscript await -> {}
+J: del subscript await -> EXC NotImplementedError yield inside Delete is not implemented yet
+C: with await -> 5
+J: with await -> EXC NotImplementedError Unsupported expression: YieldFrom at line 6
+C: global aug await -> 3
+J: global aug await -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: nonlocal aug await -> 3
+J: nonlocal aug await -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: try/finally aug await -> 30
+J: try/finally aug await -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: while aug await -> 6
+J: while aug await -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: async with + aug -> 1
+J: async with + aug -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: async for + aug -> 3
+J: async for + aug -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+same lines: 9 of 29 | pyJVM-only lines: 0
+STDERR tail: ''

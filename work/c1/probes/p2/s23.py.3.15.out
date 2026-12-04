@@ -1,0 +1,13 @@
+23 type(g.__next__) -> method-wrapper
+23 type(g).__next__ -> wrapper_descriptor
+23 type(g).__next__(g) -> 1
+23 type(g).send/close -> ('method_descriptor', 'method_descriptor')
+23 g.__next__.__self__ is g -> True
+23 type(g.send) -> builtin_function_or_method
+23 len.__call__ -> ('method-wrapper', True)
+23 f0.__call__ -> ('method-wrapper', True)
+23 C.__call__ / C().m.__call__ -> ('method-wrapper', 'method-wrapper')
+23 types.MethodWrapperType -> ('method-wrapper', True)
+23 finished stored next -> 1
+23 repr g.__next__ -> <method-wrapper '__next__' of generator object at 0xN>
+23 [].__len__ / (1).__add__ types -> ('method-wrapper', 'method-wrapper', 'method-wrapper')

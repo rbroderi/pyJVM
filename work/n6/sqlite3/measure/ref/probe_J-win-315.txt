@@ -1,0 +1,36 @@
+version (3, 15, 2) win32 3.53.1
+== J files locks cache
+locked write                       !! sqlite3.OperationalError: database is locked [5 SQLITE_BUSY]
+in tx after failed write           -> (True, None, False)
+uncommitted invisible              -> (0,)
+commit blocked by open cursor      -> None
+cursor drained                     -> None
+commit after drain                 -> None
+committed visible                  -> [(1,)]
+begin exclusive                    -> None
+locked read                        !! sqlite3.OperationalError: database is locked [5 SQLITE_BUSY]
+locked commit                      -> (None, None)
+pathlike                           -> (1,)
+database kw                        -> (1,)
+uri ro                             !! sqlite3.OperationalError: attempt to write a readonly database [8 SQLITE_READONLY]
+uri off                            -> True
+same sql two cursors               -> ((1,), (1,), None, [])
+cursor survives commit             -> ((1,), None, [])
+cursor after rollback              -> ((1,), None, [(5,)])
+ddl in legacy tx                   -> (None, True, None, True, None, (1,))
+insert returning desc              -> ((('r', None, None, None, None, None, None),), 0, [(7,)], 1)
+executemany dicts                  -> (2, None)
+executemany mixed bad              !! sqlite3.ProgrammingError: parameters are of unsupported type
+big values                         -> ['str:100000', 'bytes:100000']
+float repr                         -> (0.1, 0.30000000000000004, inf, -0.0)
+total_changes                      -> True
+remove after close                 !! builtins.PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\richa\\AppData\\Local\\Temp\\n6probey2fg93nb\\a.db'
+with con no close                  -> (1,)
+dbm.sqlite3                        -> ['BUILD_TABLE', 'DELETE_KEY', 'GET_SIZE', 'ITER_KEYS', 'LOOKUP_KEY', 'MutableMapping', 'Path', 'REORGANIZE', 'STORE_KV', '_Database', '_ERR_CLOSED', '_ERR_REINIT', '_normalize_uri', 'closing', 'error', 'open', 'os', 'sqlite3', 'suppress']
+done
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F332DDC820>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F332DDD1C0>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F332DDD380>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback

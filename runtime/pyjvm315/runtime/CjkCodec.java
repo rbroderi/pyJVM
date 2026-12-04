@@ -16,10 +16,24 @@ import java.util.zip.InflaterInputStream;
  *
  * <p>Return conventions of {@link #dec} / {@link #enc} follow CPython's: a positive count consumed, 0 for "too few"
  * (decode: incomplete sequence; encode: the character may combine with the next, so it stays pending), negative for an
- * illegal sequence (decode: minus its length in bytes; encode: -1 for the current character).
+ * illegal sequence (decode: minus its length in bytes; encode: -1 for the current character), or {@link #INTERNAL}
+ * (CPython's {@code MBERR_INTERNAL}: a {@code RuntimeError} whatever the error handler).
+ *
+ * <p>State is CPython's {@code MultibyteCodec_State.c[8]} packed little-endian into a {@code long}; {@link #decInit} /
+ * {@link #encInit} give the state {@code DECODER_INIT} / {@code ENCODER_INIT} leave, {@link #decReset} / {@link #encReset}
+ * are {@code DECODER_RESET} / {@code ENCODER_RESET}.
  */
 abstract class CjkCodec {
-    static final String ILLEGAL = "illegal multibyte sequence", INCOMPLETE = "incomplete multibyte sequence";
+    static final String ILLEGAL = "illegal multibyte sequence", INCOMPLETE = "incomplete multibyte sequence", INTERNAL_REASON = "internal";
+    /** {@code dec}/{@code enc} result for CPython's {@code MBERR_INTERNAL}. */
+    static final int INTERNAL = Integer.MIN_VALUE;
+    /** {@link #encode} flags: CPython's {@code MBENC_FLUSH} and {@code MBENC_RESET}. */
+    static final int FLUSH = 1, RESET = 2;
+    /**
+     * The 3.13 pair-follower rule (plan 3.5): on CPython 3.13 the character after a pair body is truncated to 16 bits
+     * after the NUL test. Set from the language version by CjkModule, and by tools/CjkCheck.java from {@code --trunc16}.
+     */
+    static boolean pairTrunc16;
 
     final String name;
 
@@ -47,10 +61,20 @@ abstract class CjkCodec {
 
     abstract int dec(byte[] d, int pos, int n, StringBuilder out, long[] st);
 
-    abstract int enc(int[] c, int i, int n, boolean fin, Bytes out, long[] st);
+    /** Encodes from {@code c[i]}; {@code flush} is CPython's {@code MBENC_FLUSH} (no character may stay pending). */
+    abstract int enc(int[] c, int i, int n, boolean flush, Bytes out, long[] st);
 
-    /** What a final encode appends after the last character (ISO-2022 / HZ return to ASCII). */
-    void flush(Bytes out, long[] st) {}
+    /** The decoder state after {@code DECODER_INIT}. */
+    long decInit() { return 0; }
+
+    /** The encoder state after {@code ENCODER_INIT}. */
+    long encInit() { return 0; }
+
+    /** {@code DECODER_RESET}: the state after a decoder reset. */
+    long decReset(long st) { return st; }
+
+    /** {@code ENCODER_RESET}: what an encoder writes to return to its initial shift state (ISO-2022 / HZ return to ASCII). */
+    void encReset(Bytes out, long[] st) {}
 
     final Res decode(byte[] d, int pos, boolean fin, long[] st, StringBuilder out) {
         Res r = new Res();
@@ -60,7 +84,9 @@ abstract class CjkCodec {
             if (k > 0) { pos += k; continue; }
             r.pos = pos;
             r.errStart = pos;
-            if (k == 0) {
+            if (k == INTERNAL) {
+                r.errEnd = pos; r.reason = INTERNAL_REASON;
+            } else if (k == 0) {
                 if (!fin) return r;
                 r.errEnd = n; r.reason = INCOMPLETE;
             } else {
@@ -72,19 +98,26 @@ abstract class CjkCodec {
         return r;
     }
 
-    final Res encode(int[] c, int pos, boolean fin, long[] st, Bytes out) {
+    /**
+     * {@code multibytecodec_encode} up to the first error: {@code flags} is {@link #FLUSH} and/or {@link #RESET}; the
+     * reset sequence is written only with {@code RESET}, once all of {@code c} is consumed.
+     */
+    final Res encode(int[] c, int pos, int flags, long[] st, Bytes out) {
         Res r = new Res();
         int n = c.length;
+        boolean flush = (flags & FLUSH) != 0;
         while (pos < n) {
-            int k = enc(c, pos, n, fin, out, st);
+            int k = enc(c, pos, n, flush, out, st);
             if (k > 0) { pos += k; continue; }
             r.pos = pos;
             if (k == 0) return r;
-            r.errStart = pos; r.errEnd = pos - k; r.reason = ILLEGAL;
+            r.errStart = pos;
+            if (k == INTERNAL) { r.errEnd = pos; r.reason = INTERNAL_REASON; }
+            else { r.errEnd = pos - k; r.reason = ILLEGAL; }
             return r;
         }
         r.pos = n;
-        if (fin) flush(out, st);
+        if ((flags & RESET) != 0) encReset(out, st);
         return r;
     }
 
@@ -326,14 +359,22 @@ abstract class CjkCodec {
         }
 
         @Override
-        int enc(int[] c, int i, int n, boolean fin, Bytes out, long[] st) {
+        int enc(int[] c, int i, int n, boolean flush, Bytes out, long[] st) {
             int cp = c[i];
             if (pairs.length > 0 && isPairLead(cp)) {
                 if (i + 1 >= n) {
-                    if (!fin) return 0;
-                } else {
+                    if (!flush) return 0;
+                } else if (c[i + 1] != 0) {     // a NUL is never a modifier
+                    // 3.13 (plan 3.5): the follower is truncated to 16 bits after the NUL test; 3.14+ needs it to fit
+                    int m = pairTrunc16 ? c[i + 1] & 0xFFFF : c[i + 1];
                     for (int k = 0; k < pairs.length; k++) {
-                        if (pairs[k][0] == cp && pairs[k][1] == c[i + 1]) { out.put(pairVal[k], pairLen[k]); return 2; }
+                        if (pairs[k][0] == cp && pairs[k][1] == m) { out.put(pairVal[k], pairLen[k]); return 2; }
+                    }
+                    // the body's own entry (body, 0) of the JIS X 0213 pair map, reached by U+10000 etc. on 3.13; big5hkscs
+                    // matches 0x0304/0x030C by hand-written code and has no such entry
+                    if (m == 0 && !name.equals("big5hkscs")) {
+                        long v = lookup(cp);
+                        if (v >= 0) { out.put((int) v, (int) (v >>> 32)); return 2; }
                     }
                 }
             }

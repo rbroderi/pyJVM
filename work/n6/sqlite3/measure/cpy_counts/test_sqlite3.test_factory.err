@@ -1,0 +1,1 @@
+regrtest_guard: use_resources=audio,console,curses,largefile,decimal,subprocess,gui,walltime

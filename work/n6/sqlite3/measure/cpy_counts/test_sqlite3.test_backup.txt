@@ -1,0 +1,16 @@
+RESULT test.test_sqlite3.test_backup.BackupTests.test_bad_source_closed_connection ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_bad_target ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_bad_target_closed_connection ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_bad_target_filename ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_bad_target_in_transaction ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_bad_target_same_connection ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_database_source_name ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_failing_progress ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_keyword_only_args ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_modifying_progress ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_non_callable_progress ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_progress ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_progress_all_pages_at_once_1 ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_progress_all_pages_at_once_2 ok
+RESULT test.test_sqlite3.test_backup.BackupTests.test_simple ok
+SUMMARY test.test_sqlite3.test_backup run=15 failures=0 errors=0 skipped=0 xfail=0 xpass=0

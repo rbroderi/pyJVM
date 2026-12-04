@@ -154,7 +154,7 @@ public final class WeakrefModule {
 
     /** Objects CPython allows a weak reference to; value types (int, str, tuple, ...) are refused as in CPython. */
     static boolean weakrefable(Object o) {
-        if (o instanceof PyInstance i) return i.cls.weakrefOk && !i.cls.name.equals("object");
+        if (o instanceof PyInstance i) return i.cls.weakrefOk && !i.cls.excKey.equals("object");   // a key: the creation name (C1 ticket 19)
         return o instanceof PyClass || o instanceof PyFunction || o instanceof PyModule || o instanceof PyGenerator
             || o instanceof PyCoroutine || o instanceof PyAsyncGenerator || o instanceof BoundCallable || o instanceof BoundMethod || o instanceof PyBuiltinType
             || o instanceof PyCode || o instanceof PyFrame || o instanceof PyMethodDescriptor || o instanceof PyManagedProperty

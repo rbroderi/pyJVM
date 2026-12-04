@@ -22,7 +22,7 @@ import java.util.Objects;
 import java.util.Set;
 
 final class PyManagedProperty {
-    final Object getter,setter,deleter; Object doc; String name; boolean getterDoc;
+    Object getter,setter,deleter; Object doc; String name; boolean getterDoc;
     PyManagedProperty(Object getter,Object setter,Object deleter,Object doc){
         this.getter=getter;this.setter=setter;this.deleter=deleter;this.doc=doc;
         this.getterDoc=doc==null;

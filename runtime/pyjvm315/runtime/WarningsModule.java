@@ -92,6 +92,7 @@ public final class WarningsModule {
     private static ActiveFrame frameAt(long level) {
         long n = 0;
         for (ActiveFrame f : PyRuntime.LOGICAL_FRAMES.get()) {
+            if (PyFrameSupport.nativeOwner(f.owner)) continue;   // CPython has no frame for native code: levels count Python frames
             if (++n == level) return f;
         }
         return null;

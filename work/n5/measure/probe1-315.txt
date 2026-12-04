@@ -1,0 +1,441 @@
+version 3.15.2
+== A initial and reset states
+iso2022_jp dec0 b'' 0x424242 enc0 0x424200
+iso2022_jp_1 dec0 b'' 0x424242 enc0 0x424200
+iso2022_jp_2 dec0 b'' 0x424242 enc0 0x424200
+iso2022_jp_2004 dec0 b'' 0x424242 enc0 0x424200
+iso2022_jp_3 dec0 b'' 0x424242 enc0 0x424200
+iso2022_jp_ext dec0 b'' 0x424242 enc0 0x424200
+iso2022_kr dec0 b'' 0x424242 enc0 0x424200
+== B decoder state after sequences (hex of the int)
+iso2022_jp 1b2442 -> '' pend= st=0x4242c2
+iso2022_jp 1b2440 -> '' pend= st=0x4242c0
+iso2022_jp 1b284a -> '' pend= st=0x42424a
+iso2022_jp 1b244224 -> '' pend=24 st=0x4242c2
+iso2022_jp 1b -> '' pend=1b st=0x424242
+iso2022_jp 1b24 -> '' pend=1b24 st=0x424242
+iso2022_jp 1b78 -> '\x1bx' pend= st=0x200424242
+iso2022_jp 1b78797a41 -> '\x1bxyzA' pend= st=0x424242
+iso2022_jp 1b2640 -> '' pend=1b2640 st=0x424242
+iso2022_jp 1b26401b2442 -> '' pend= st=0x4242c2
+iso2022_jp 0e -> '\x0e' pend= st=0x424242
+iso2022_jp 1b294a -> '' pend= st=0x424a42
+iso2022_jp_2 1b2441 -> '' pend= st=0x4242c1
+iso2022_jp_2 1b242843 -> '' pend= st=0x4242c3
+iso2022_jp_2 1b2e41 -> '' pend= st=0x414242
+iso2022_jp_2 1b2e46 -> '' pend= st=0x464242
+iso2022_jp_2 1b4e -> '' pend=1b4e st=0x424242
+iso2022_jp_2 1b2e411b4e -> '' pend=1b4e st=0x414242
+iso2022_jp_2 1b242844 -> '' pend= st=0x4242c4
+iso2022_jp_2 1b2841 -> '' pend= st=0x424241
+iso2022_jp_2 1b2e4a -> '' pend= st=0x4a4242
+iso2022_jp_2004 1b242851 -> '' pend= st=0x4242d1
+iso2022_jp_2004 1b242850 -> '' pend= st=0x4242d0
+iso2022_jp_2004 1b24284f -> EXC UnicodeDecodeError: 'iso2022_jp_2004' codec can't decode bytes in position 0-3: illegal multibyte sequence [0:4 illegal multibyte sequence]
+iso2022_jp_3 1b24284f -> '' pend= st=0x4242cf
+iso2022_jp_3 1b242850 -> '' pend= st=0x4242d0
+iso2022_jp_3 1b242851 -> EXC UnicodeDecodeError: 'iso2022_jp_3' codec can't decode bytes in position 0-3: illegal multibyte sequence [0:4 illegal multibyte sequence]
+iso2022_jp_ext 1b2849 -> '' pend= st=0x424249
+iso2022_jp_ext 1b242844 -> '' pend= st=0x4242c4
+iso2022_kr 1b242943 -> '' pend= st=0x42c342
+iso2022_kr 1b2429430e -> '' pend= st=0x10042c342
+iso2022_kr 1b2429430e30 -> '' pend=30 st=0x10042c342
+iso2022_kr 1b2429430e30210a -> '가\n' pend= st=0x42c342
+iso2022_kr 1b242843 -> '' pend= st=0x4242c3
+iso2022_kr 1b2443 -> '' pend= st=0x4242c3
+iso2022_kr 0e -> '' pend= st=0x100424242
+== C decoder reset / final
+kr after reset 0x42c342
+jp_2 before reset 0x2004142c2
+jp_2 after reset 0x200414242
+jp after final 0x4242c2
+jp reset with pending -> (b'', 4342338)
+jp setstate garbage -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode byte 0x61 in position 0: illegal multibyte sequence [0:1 illegal multibyte sequence]
+jp setstate G0=0 then decode -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode byte 0x61 in position 0: illegal multibyte sequence [0:1 illegal multibyte sequence]
+jp setstate unknown dbcs charset -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode byte 0x21 in position 0: illegal multibyte sequence [0:1 illegal multibyte sequence]
+== D decode errors
+iso2022_jp 618062 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode byte 0x80 in position 1: illegal multibyte sequence [1:2 illegal multibyte sequence]
+   replace -> 'a\ufffdb'
+   ignore -> 'ab'
+   backslashreplace -> 'a\\x80b'
+iso2022_jp 1b244261 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode byte 0x61 in position 3: incomplete multibyte sequence [3:4 incomplete multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x61'
+iso2022_jp 1b244221 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode byte 0x21 in position 3: incomplete multibyte sequence [3:4 incomplete multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x21'
+iso2022_jp 1b24427f21 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 3-4: illegal multibyte sequence [3:5 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x7f\\x21'
+iso2022_jp 1b24422021 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 3-4: illegal multibyte sequence [3:5 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x20\\x21'
+iso2022_jp 1b2442211b -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 3-4: illegal multibyte sequence [3:5 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x21\\x1b'
+iso2022_jp 1b2442210a -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 3-4: illegal multibyte sequence [3:5 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x21\\x0a'
+iso2022_jp 1b242844 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 0-3: illegal multibyte sequence [0:4 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x24\\x28\\x44'
+iso2022_jp 1b2849 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 0-2: illegal multibyte sequence [0:3 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x28\\x49'
+iso2022_jp 1b24 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 0-1: incomplete multibyte sequence [0:2 incomplete multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x24'
+iso2022_jp 1b -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode byte 0x1b in position 0: incomplete multibyte sequence [0:1 incomplete multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b'
+iso2022_jp 1b2431323334353637383930313233343536373839 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode byte 0x1b in position 0: illegal multibyte sequence [0:1 illegal multibyte sequence]
+   replace -> '\ufffd$1234567890123456789'
+   ignore -> '$1234567890123456789'
+   backslashreplace -> '\\x1b$1234567890123456789'
+iso2022_jp 1b243132333435363738393031323334 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode byte 0x1b in position 0: illegal multibyte sequence [0:1 illegal multibyte sequence]
+   replace -> '\ufffd$12345678901234'
+   ignore -> '$12345678901234'
+   backslashreplace -> '\\x1b$12345678901234'
+iso2022_jp 1b2431323334353637383930313233 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 0-14: incomplete multibyte sequence [0:15 incomplete multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x24\\x31\\x32\\x33\\x34\\x35\\x36\\x37\\x38\\x39\\x30\\x31\\x32\\x33'
+iso2022_jp 1b28421b2840 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 3-5: illegal multibyte sequence [3:6 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x28\\x40'
+iso2022_jp 1b26401b24423021 -> '亜'
+   replace -> '\u4e9c'
+   ignore -> '\u4e9c'
+   backslashreplace -> '\u4e9c'
+iso2022_jp 1b26401b2441 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 0-5: illegal multibyte sequence [0:6 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x26\\x40\\x1b\\x24\\x41'
+iso2022_jp 1b264061 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 0-3: incomplete multibyte sequence [0:4 incomplete multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x26\\x40\\x61'
+iso2022_jp 1b2641 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 0-2: illegal multibyte sequence [0:3 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x26\\x41'
+iso2022_jp 1b7831324162 -> '\x1bx12Ab'
+   replace -> '\x1bx12Ab'
+   ignore -> '\x1bx12Ab'
+   backslashreplace -> '\x1bx12Ab'
+iso2022_jp 1b1b24423021 -> '\x1b\x1b$B0!'
+   replace -> '\x1b\x1b$B0!'
+   ignore -> '\x1b\x1b$B0!'
+   backslashreplace -> '\x1b\x1b$B0!'
+iso2022_jp 1b244230210a3021 -> '亜\n亜'
+   replace -> '\u4e9c\n\u4e9c'
+   ignore -> '\u4e9c\n\u4e9c'
+   backslashreplace -> '\u4e9c\n\u4e9c'
+iso2022_jp 0e0f -> '\x0e\x0f'
+   replace -> '\x0e\x0f'
+   ignore -> '\x0e\x0f'
+   backslashreplace -> '\x0e\x0f'
+iso2022_jp 1b284a615c7e -> 'a¥‾'
+   replace -> 'a\xa5\u203e'
+   ignore -> 'a\xa5\u203e'
+   backslashreplace -> 'a\xa5\u203e'
+iso2022_jp_2 1b2e4a1b4e61 -> EXC RuntimeError: internal codec error
+   replace -> EXC RuntimeError: internal codec error
+   ignore -> EXC RuntimeError: internal codec error
+   backslashreplace -> EXC RuntimeError: internal codec error
+iso2022_jp_2 1b4ee1 -> EXC UnicodeDecodeError: 'iso2022_jp_2' codec can't decode bytes in position 0-2: illegal multibyte sequence [0:3 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x4e\\xe1'
+iso2022_jp_2 1b2e411b4e69 -> 'é'
+   replace -> '\xe9'
+   ignore -> '\xe9'
+   backslashreplace -> '\xe9'
+iso2022_jp_2 1b2e411b4ee9 -> EXC UnicodeDecodeError: 'iso2022_jp_2' codec can't decode bytes in position 3-5: illegal multibyte sequence [3:6 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x4e\\xe9'
+iso2022_jp_2 1b2e461b4e611b4e24 -> EXC UnicodeDecodeError: 'iso2022_jp_2' codec can't decode bytes in position 6-8: illegal multibyte sequence [6:9 illegal multibyte sequence]
+   replace -> '\u03b1\ufffd'
+   ignore -> '\u03b1'
+   backslashreplace -> '\u03b1\\x1b\\x4e\\x24'
+iso2022_jp_2 1b2e411b4e -> EXC UnicodeDecodeError: 'iso2022_jp_2' codec can't decode bytes in position 3-4: incomplete multibyte sequence [3:5 incomplete multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x4e'
+iso2022_jp_2 1b284161 -> EXC UnicodeDecodeError: 'iso2022_jp_2' codec can't decode byte 0x61 in position 3: illegal multibyte sequence [3:4 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x61'
+iso2022_jp_2 1b2e421b4e61 -> 'a'
+   replace -> 'a'
+   ignore -> 'a'
+   backslashreplace -> 'a'
+iso2022_jp_2 1b2d41 -> '\x1b-A'
+   replace -> '\x1b-A'
+   ignore -> '\x1b-A'
+   backslashreplace -> '\x1b-A'
+iso2022_jp 1b2e41 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 0-2: illegal multibyte sequence [0:3 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x2e\\x41'
+iso2022_kr 1b2429430e30210f30 -> '가0'
+   replace -> '\uac000'
+   ignore -> '\uac000'
+   backslashreplace -> '\uac000'
+iso2022_kr 0e3021 -> '0!'
+   replace -> '0!'
+   ignore -> '0!'
+   backslashreplace -> '0!'
+iso2022_kr 1b2429430e30 -> EXC UnicodeDecodeError: 'iso2022_kr' codec can't decode byte 0x30 in position 5: incomplete multibyte sequence [5:6 incomplete multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x30'
+iso2022_kr 1b2429430e30210a3021 -> '가\n0!'
+   replace -> '\uac00\n0!'
+   ignore -> '\uac00\n0!'
+   backslashreplace -> '\uac00\n0!'
+iso2022_kr 1b2429430e7e7e -> EXC UnicodeDecodeError: 'iso2022_kr' codec can't decode bytes in position 5-6: illegal multibyte sequence [5:7 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x7e\\x7e'
+iso2022_kr 1b2429430e2021 -> EXC UnicodeDecodeError: 'iso2022_kr' codec can't decode bytes in position 5-6: illegal multibyte sequence [5:7 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x20\\x21'
+iso2022_kr 1b2428433021 -> '가'
+   replace -> '\uac00'
+   ignore -> '\uac00'
+   backslashreplace -> '\uac00'
+iso2022_kr 1b284a -> EXC UnicodeDecodeError: 'iso2022_kr' codec can't decode bytes in position 0-2: illegal multibyte sequence [0:3 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x28\\x4a'
+iso2022_kr 1b242941 -> EXC UnicodeDecodeError: 'iso2022_kr' codec can't decode bytes in position 0-3: illegal multibyte sequence [0:4 illegal multibyte sequence]
+   replace -> '\ufffd'
+   ignore -> ''
+   backslashreplace -> '\\x1b\\x24\\x29\\x41'
+== E pending overflow (incremental decode)
+inc 1b2431323334353637 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 0-8: pending buffer overflow [0:9 pending buffer overflow]
+inc 1b243132333435363738 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 0-9: pending buffer overflow [0:10 pending buffer overflow]
+inc 1b24313233343536 -> ('', (b'\x1b$123456', 4342338))
+inc 1b2431323334353637383930313233 -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 0-14: pending buffer overflow [0:15 pending buffer overflow]
+bytewise esc -> ['', '', '', '', '亜', '', '', '', 'a', '0x424242']
+stream overflow -> EXC UnicodeDecodeError: 'iso2022_jp' codec can't decode bytes in position 0-8: pending buffer overflow [0:9 pending buffer overflow]
+== F charset choice (encode)
+iso2022_jp 61 1b284a5c1b2842 1b284a7e1b2842 5c 7e 1b244224221b2842 E0:1 E0:1 E0:1 1b244226411b2842 E0:1 1b2442306c1b2842 E0:1 1b244221401b2842 E0:1 1b244221421b2842 1b2442242b1b2842 E1:2 E0:1 E0:1 E0:1 E0:1 E0:1 E0:1 E0:1 E0:1 E0:1 E0:1 E0:1 E0:1 E0:1
+iso2022_jp_1 61 1b284a5c1b2842 1b284a7e1b2842 5c 7e 1b244224221b2842 E0:1 1b24284430211b2842 1b2428442b311b2842 1b244226411b2842 E0:1 1b2442306c1b2842 1b24284435591b2842 1b244221401b2842 E0:1 1b244221421b2842 1b2442242b1b2842 E1:2 1b24284429411b2842 E1:2 E0:1 E0:1 E0:1 E0:1 E0:1 1b2428446c3f1b2842 E0:1 E0:1 E0:1 1b2428442b731b2842 E0:1
+iso2022_jp_2 61 1b284a5c1b2842 1b284a7e1b2842 5c 7e 1b244224221b2842 E0:1 1b24284430211b2842 1b2428442b311b2842 1b244226411b2842 1b24284330211b2842 1b2442306c1b2842 1b24284435591b2842 1b244221401b2842 1b242843212b1b2842 1b244221421b2842 1b2442242b1b2842 E1:2 1b24284429411b2842 E1:2 E0:1 E0:1 E0:1 1b2428434e7c1b2842 E0:1 1b2428446c3f1b2842 1b2428435a4e1b2842 1b24284322661b2842 E0:1 1b2428442b731b2842 E0:1
+iso2022_jp_2004 61 E0:1 E0:1 5c 7e 1b244224221b2842 E0:1 1b24285021221b2842 1b242851295f1b2842 1b244226411b2842 E0:1 1b2442306c1b2842 1b24285024251b2842 1b244221401b2842 1b24285122541b2842 1b244221421b2842 1b2442242b1b2842 1b24285124771b2842 1b242851295c1b2842 1b2428512b441b2842 1b2428512b651b2842 1b2428512b641b2842 1b24285021211b2842 1b2428512e211b2842 1b2428512e221b2842 1b2428517e651b2842 1b2428512f7e1b2842 1b24285129211b2842 E0:1 1b24285129741b2842 E0:1
+iso2022_jp_3 61 E0:1 E0:1 5c 7e 1b244224221b2842 E0:1 1b24285021221b2842 1b24284f295f1b2842 1b244226411b2842 E0:1 1b2442306c1b2842 1b24285024251b2842 1b244221401b2842 1b24284f22541b2842 1b244221421b2842 1b2442242b1b2842 1b24284f24771b2842 1b24284f295c1b2842 1b24284f2b441b2842 1b24284f2b651b2842 1b24284f2b641b2842 1b24285021211b2842 E0:1 1b24284f2e221b2842 1b24284f7e651b2842 E0:1 1b24284f29211b2842 E0:1 1b24284f29741b2842 E0:1
+iso2022_jp_ext 61 1b284a5c1b2842 1b284a7e1b2842 5c 7e 1b244224221b2842 1b2849311b2842 1b24284430211b2842 1b2428442b311b2842 1b244226411b2842 E0:1 1b2442306c1b2842 1b24284435591b2842 1b244221401b2842 E0:1 1b244221421b2842 1b2442242b1b2842 E1:2 1b24284429411b2842 E1:2 E0:1 E0:1 E0:1 E0:1 E0:1 1b2428446c3f1b2842 E0:1 E0:1 E0:1 1b2428442b731b2842 E0:1
+iso2022_kr 61 E0:1 E0:1 5c 7e 1b2429430e2a220f E0:1 E0:1 E0:1 1b2429430e25610f 1b2429430e30210f 1b2429430e6c690f E0:1 1b2429430e212c0f 1b2429430e212b0f E0:1 1b2429430e2a2b0f E1:2 1b2429430e29210f E1:2 E0:1 E0:1 E0:1 1b2429430e4e7c0f E0:1 1b2429430e4f4e0f 1b2429430e5a4e0f 1b2429430e22660f E0:1 E0:1 E0:1
+== G sequences and state (incremental encoder)
+iso2022_jp 1b24422422:0x42c200 | 1b284261:0x424200 | 1b284a5c:0x424a00 | 1b24422422:0x42c200 | :0x42c200 | FIN 1b2842:0x424200
+iso2022_kr 1b2429430e3021:0x10000c34200 | 0f61:0xc34200 | 0e3021:0x10000c34200 | 0f0a:0xc34200 | 0e3021:0x10000c34200 | FIN 0f:0xc34200
+iso2022_jp_2 1b2428433021:0x42c300 | 1b2428443559:0x42c400 | 3021:0x42c400 | 1b24422422:0x42c200 | FIN 1b2842:0x424200
+iso2022_jp_2004 :0x42428b81e303 | 1b2428512477:0x42d100 | :0x42d18b81e303 | 1b2442242b1b284261:0x424200 | :0x42428b81e303 | FIN 1b2442242b1b2842:0x424200
+iso2022_jp_3 :0x4242a6c302 | 1b24284f2b44:0x42cf00 | :0x42cfa6c302 | FIN 295c1b2842:0x424200
+iso2022_jp_ext 1b284931:0x424900 | 1b24422422:0x42c200 | FIN 1b2842:0x424200
+kr enc before reset 0x10000c34200
+after 0xc34200 0e3021
+2004 pending 0x42428b81e303
+after reset 0x424200
+2004 final flush of pending body -> ('', '1b2442242b1b2842')
+whole kr 1b2429430e30210f610e30210f0a0e30210f 781b2429430e30210f
+== H pair modifier lane behaviour
+iso2022_jp_2004 '\u304b\U0001309a' -> EXC UnicodeEncodeError: 'iso2022_jp_2004' codec can't encode character '\U0001309a' in position 1: illegal multiby [1:2 illegal multibyte sequence]
+iso2022_jp_2004 '\u304b\U00010000' -> EXC UnicodeEncodeError: 'iso2022_jp_2004' codec can't encode character '\U00010000' in position 1: illegal multiby [1:2 illegal multibyte sequence]
+iso2022_jp_2004 '\u304b\x00' -> 1b2442242b1b284200
+iso2022_jp_2004 '\u304b\u309a' -> 1b24285124771b2842
+iso2022_jp_2004 '\xe6\U00010300' -> EXC UnicodeEncodeError: 'iso2022_jp_2004' codec can't encode character '\U00010300' in position 1: illegal multiby [1:2 illegal multibyte sequence]
+iso2022_jp_2004 '\xe6\U00010000' -> EXC UnicodeEncodeError: 'iso2022_jp_2004' codec can't encode character '\U00010000' in position 1: illegal multiby [1:2 illegal multibyte sequence]
+iso2022_jp_2004 '\xe6\x00' -> 1b242851295c1b284200
+iso2022_jp_3 '\u304b\U0001309a' -> EXC UnicodeEncodeError: 'iso2022_jp_3' codec can't encode character '\U0001309a' in position 1: illegal multibyte  [1:2 illegal multibyte sequence]
+iso2022_jp_3 '\u304b\U00010000' -> EXC UnicodeEncodeError: 'iso2022_jp_3' codec can't encode character '\U00010000' in position 1: illegal multibyte  [1:2 illegal multibyte sequence]
+iso2022_jp_3 '\u304b\x00' -> 1b2442242b1b284200
+iso2022_jp_3 '\u304b\u309a' -> 1b24284f24771b2842
+iso2022_jp_3 '\xe6\U00010300' -> EXC UnicodeEncodeError: 'iso2022_jp_3' codec can't encode character '\U00010300' in position 1: illegal multibyte  [1:2 illegal multibyte sequence]
+iso2022_jp_3 '\xe6\U00010000' -> EXC UnicodeEncodeError: 'iso2022_jp_3' codec can't encode character '\U00010000' in position 1: illegal multibyte  [1:2 illegal multibyte sequence]
+iso2022_jp_3 '\xe6\x00' -> 1b24284f295c1b284200
+euc_jisx0213 '\u304b\U0001309a' -> EXC UnicodeEncodeError: 'euc_jisx0213' codec can't encode character '\U0001309a' in position 1: illegal multibyte  [1:2 illegal multibyte sequence]
+euc_jisx0213 '\u304b\U00010000' -> EXC UnicodeEncodeError: 'euc_jisx0213' codec can't encode character '\U00010000' in position 1: illegal multibyte  [1:2 illegal multibyte sequence]
+euc_jisx0213 '\u304b\x00' -> a4ab00
+euc_jisx0213 '\u304b\u309a' -> a4f7
+euc_jisx0213 '\xe6\U00010300' -> EXC UnicodeEncodeError: 'euc_jisx0213' codec can't encode character '\U00010300' in position 1: illegal multibyte  [1:2 illegal multibyte sequence]
+euc_jisx0213 '\xe6\U00010000' -> EXC UnicodeEncodeError: 'euc_jisx0213' codec can't encode character '\U00010000' in position 1: illegal multibyte  [1:2 illegal multibyte sequence]
+euc_jisx0213 '\xe6\x00' -> a9dc00
+euc_jis_2004 '\u304b\U0001309a' -> EXC UnicodeEncodeError: 'euc_jis_2004' codec can't encode character '\U0001309a' in position 1: illegal multibyte  [1:2 illegal multibyte sequence]
+euc_jis_2004 '\u304b\U00010000' -> EXC UnicodeEncodeError: 'euc_jis_2004' codec can't encode character '\U00010000' in position 1: illegal multibyte  [1:2 illegal multibyte sequence]
+euc_jis_2004 '\u304b\x00' -> a4ab00
+euc_jis_2004 '\u304b\u309a' -> a4f7
+euc_jis_2004 '\xe6\U00010300' -> EXC UnicodeEncodeError: 'euc_jis_2004' codec can't encode character '\U00010300' in position 1: illegal multibyte  [1:2 illegal multibyte sequence]
+euc_jis_2004 '\xe6\U00010000' -> EXC UnicodeEncodeError: 'euc_jis_2004' codec can't encode character '\U00010000' in position 1: illegal multibyte  [1:2 illegal multibyte sequence]
+euc_jis_2004 '\xe6\x00' -> a9dc00
+shift_jisx0213 '\u304b\U0001309a' -> EXC UnicodeEncodeError: 'shift_jisx0213' codec can't encode character '\U0001309a' in position 1: illegal multibyt [1:2 illegal multibyte sequence]
+shift_jisx0213 '\u304b\U00010000' -> EXC UnicodeEncodeError: 'shift_jisx0213' codec can't encode character '\U00010000' in position 1: illegal multibyt [1:2 illegal multibyte sequence]
+shift_jisx0213 '\u304b\x00' -> 82a900
+shift_jisx0213 '\u304b\u309a' -> 82f5
+shift_jisx0213 '\xe6\U00010300' -> EXC UnicodeEncodeError: 'shift_jisx0213' codec can't encode character '\U00010300' in position 1: illegal multibyt [1:2 illegal multibyte sequence]
+shift_jisx0213 '\xe6\U00010000' -> EXC UnicodeEncodeError: 'shift_jisx0213' codec can't encode character '\U00010000' in position 1: illegal multibyt [1:2 illegal multibyte sequence]
+shift_jisx0213 '\xe6\x00' -> 857b00
+shift_jis_2004 '\u304b\U0001309a' -> EXC UnicodeEncodeError: 'shift_jis_2004' codec can't encode character '\U0001309a' in position 1: illegal multibyt [1:2 illegal multibyte sequence]
+shift_jis_2004 '\u304b\U00010000' -> EXC UnicodeEncodeError: 'shift_jis_2004' codec can't encode character '\U00010000' in position 1: illegal multibyt [1:2 illegal multibyte sequence]
+shift_jis_2004 '\u304b\x00' -> 82a900
+shift_jis_2004 '\u304b\u309a' -> 82f5
+shift_jis_2004 '\xe6\U00010300' -> EXC UnicodeEncodeError: 'shift_jis_2004' codec can't encode character '\U00010300' in position 1: illegal multibyt [1:2 illegal multibyte sequence]
+shift_jis_2004 '\xe6\U00010000' -> EXC UnicodeEncodeError: 'shift_jis_2004' codec can't encode character '\U00010000' in position 1: illegal multibyt [1:2 illegal multibyte sequence]
+shift_jis_2004 '\xe6\x00' -> 857b00
+== I encode error handlers
+iso2022_jp strict '\u3042\U0001f600x' -> EXC UnicodeEncodeError: 'iso2022_jp' codec can't encode character '\U0001f600' in position 1: illegal multibyte se [1:2 illegal multibyte sequence]
+iso2022_jp strict '\u3042\U0001f600\u3042' -> EXC UnicodeEncodeError: 'iso2022_jp' codec can't encode character '\U0001f600' in position 1: illegal multibyte se [1:2 illegal multibyte sequence]
+iso2022_jp strict '\uac00\xffz' -> EXC UnicodeEncodeError: 'iso2022_jp' codec can't encode character '\uac00' in position 0: illegal multibyte sequen [0:1 illegal multibyte sequence]
+iso2022_jp strict 'a\udc80' -> EXC UnicodeEncodeError: 'iso2022_jp' codec can't encode character '\udc80' in position 1: illegal multibyte sequen [1:2 illegal multibyte sequence]
+iso2022_jp replace '\u3042\U0001f600x' -> 1b244224221b28423f78
+iso2022_jp replace '\u3042\U0001f600\u3042' -> 1b244224221b28423f1b244224221b2842
+iso2022_jp replace '\uac00\xffz' -> 3f3f7a
+iso2022_jp replace 'a\udc80' -> 613f
+iso2022_jp ignore '\u3042\U0001f600x' -> 1b244224221b284278
+iso2022_jp ignore '\u3042\U0001f600\u3042' -> 1b2442242224221b2842
+iso2022_jp ignore '\uac00\xffz' -> 7a
+iso2022_jp ignore 'a\udc80' -> 61
+iso2022_jp xmlcharrefreplace '\u3042\U0001f600x' -> 1b244224221b284226233132383531323b78
+iso2022_jp xmlcharrefreplace '\u3042\U0001f600\u3042' -> 1b244224221b284226233132383531323b1b244224221b2842
+iso2022_jp xmlcharrefreplace '\uac00\xffz' -> 262334343033323b26233235353b7a
+iso2022_jp xmlcharrefreplace 'a\udc80' -> 61262335363434383b
+iso2022_jp backslashreplace '\u3042\U0001f600x' -> 1b244224221b28425c55303030316636303078
+iso2022_jp backslashreplace '\u3042\U0001f600\u3042' -> 1b244224221b28425c5530303031663630301b244224221b2842
+iso2022_jp backslashreplace '\uac00\xffz' -> 5c75616330305c7866667a
+iso2022_jp backslashreplace 'a\udc80' -> 615c7564633830
+iso2022_jp namereplace '\u3042\U0001f600x' -> 1b244224221b28425c4e7b4752494e4e494e4720464143457d78
+iso2022_jp namereplace '\u3042\U0001f600\u3042' -> 1b244224221b28425c4e7b4752494e4e494e4720464143457d1b244224221b2842
+iso2022_jp namereplace '\uac00\xffz' -> 5c4e7b48414e47554c2053594c4c41424c452047417d5c4e7b4c4154494e20534d414c4c204c455454455220592057495448204449414552455349537d7a
+iso2022_jp namereplace 'a\udc80' -> 615c7564633830
+iso2022_jp n5.kanji '\u3042\U0001f600x' -> 1b2442242224221b284278
+iso2022_jp n5.kanji '\u3042\U0001f600\u3042' -> 1b24422422242224221b2842
+iso2022_jp n5.kanji '\uac00\xffz' -> 1b2442242224221b28427a
+iso2022_jp n5.kanji 'a\udc80' -> 611b244224221b2842
+iso2022_jp n5.kor '\u3042\U0001f600x' -> EXC UnicodeEncodeError: 'iso2022_jp' codec can't encode character '\uac00' in position 0: illegal multibyte sequen [0:1 illegal multibyte sequence]
+iso2022_jp n5.kor '\u3042\U0001f600\u3042' -> EXC UnicodeEncodeError: 'iso2022_jp' codec can't encode character '\uac00' in position 0: illegal multibyte sequen [0:1 illegal multibyte sequence]
+iso2022_jp n5.kor '\uac00\xffz' -> EXC UnicodeEncodeError: 'iso2022_jp' codec can't encode character '\uac00' in position 0: illegal multibyte sequen [0:1 illegal multibyte sequence]
+iso2022_jp n5.kor 'a\udc80' -> EXC UnicodeEncodeError: 'iso2022_jp' codec can't encode character '\uac00' in position 0: illegal multibyte sequen [0:1 illegal multibyte sequence]
+iso2022_jp n5.byt '\u3042\U0001f600x' -> 1b24422422ff1b1b284278
+iso2022_jp n5.byt '\u3042\U0001f600\u3042' -> 1b24422422ff1b24221b2842
+iso2022_jp n5.byt '\uac00\xffz' -> ff1bff1b7a
+iso2022_jp n5.byt 'a\udc80' -> 61ff1b
+iso2022_jp surrogateescape '\u3042\U0001f600x' -> EXC UnicodeEncodeError: 'iso2022_jp' codec can't encode character '\U0001f600' in position 1: illegal multibyte se [1:2 illegal multibyte sequence]
+iso2022_jp surrogateescape '\u3042\U0001f600\u3042' -> EXC UnicodeEncodeError: 'iso2022_jp' codec can't encode character '\U0001f600' in position 1: illegal multibyte se [1:2 illegal multibyte sequence]
+iso2022_jp surrogateescape '\uac00\xffz' -> EXC UnicodeEncodeError: 'iso2022_jp' codec can't encode character '\uac00' in position 0: illegal multibyte sequen [0:1 illegal multibyte sequence]
+iso2022_jp surrogateescape 'a\udc80' -> 6180
+iso2022_kr strict '\u3042\U0001f600x' -> EXC UnicodeEncodeError: 'iso2022_kr' codec can't encode character '\U0001f600' in position 1: illegal multibyte se [1:2 illegal multibyte sequence]
+iso2022_kr strict '\u3042\U0001f600\u3042' -> EXC UnicodeEncodeError: 'iso2022_kr' codec can't encode character '\U0001f600' in position 1: illegal multibyte se [1:2 illegal multibyte sequence]
+iso2022_kr strict '\uac00\xffz' -> EXC UnicodeEncodeError: 'iso2022_kr' codec can't encode character '\xff' in position 1: illegal multibyte sequence [1:2 illegal multibyte sequence]
+iso2022_kr strict 'a\udc80' -> EXC UnicodeEncodeError: 'iso2022_kr' codec can't encode character '\udc80' in position 1: illegal multibyte sequen [1:2 illegal multibyte sequence]
+iso2022_kr replace '\u3042\U0001f600x' -> 1b2429430e2a220f3f78
+iso2022_kr replace '\u3042\U0001f600\u3042' -> 1b2429430e2a220f3f0e2a220f
+iso2022_kr replace '\uac00\xffz' -> 1b2429430e30210f3f7a
+iso2022_kr replace 'a\udc80' -> 613f
+iso2022_kr ignore '\u3042\U0001f600x' -> 1b2429430e2a220f78
+iso2022_kr ignore '\u3042\U0001f600\u3042' -> 1b2429430e2a222a220f
+iso2022_kr ignore '\uac00\xffz' -> 1b2429430e30210f7a
+iso2022_kr ignore 'a\udc80' -> 61
+iso2022_kr xmlcharrefreplace '\u3042\U0001f600x' -> 1b2429430e2a220f26233132383531323b78
+iso2022_kr xmlcharrefreplace '\u3042\U0001f600\u3042' -> 1b2429430e2a220f26233132383531323b0e2a220f
+iso2022_kr xmlcharrefreplace '\uac00\xffz' -> 1b2429430e30210f26233235353b7a
+iso2022_kr xmlcharrefreplace 'a\udc80' -> 61262335363434383b
+iso2022_kr backslashreplace '\u3042\U0001f600x' -> 1b2429430e2a220f5c55303030316636303078
+iso2022_kr backslashreplace '\u3042\U0001f600\u3042' -> 1b2429430e2a220f5c5530303031663630300e2a220f
+iso2022_kr backslashreplace '\uac00\xffz' -> 1b2429430e30210f5c7866667a
+iso2022_kr backslashreplace 'a\udc80' -> 615c7564633830
+iso2022_kr namereplace '\u3042\U0001f600x' -> 1b2429430e2a220f5c4e7b4752494e4e494e4720464143457d78
+iso2022_kr namereplace '\u3042\U0001f600\u3042' -> 1b2429430e2a220f5c4e7b4752494e4e494e4720464143457d0e2a220f
+iso2022_kr namereplace '\uac00\xffz' -> 1b2429430e30210f5c4e7b4c4154494e20534d414c4c204c455454455220592057495448204449414552455349537d7a
+iso2022_kr namereplace 'a\udc80' -> 615c7564633830
+iso2022_kr n5.kanji '\u3042\U0001f600x' -> 1b2429430e2a222a220f78
+iso2022_kr n5.kanji '\u3042\U0001f600\u3042' -> 1b2429430e2a222a222a220f
+iso2022_kr n5.kanji '\uac00\xffz' -> 1b2429430e30212a220f7a
+iso2022_kr n5.kanji 'a\udc80' -> 611b2429430e2a220f
+iso2022_kr n5.kor '\u3042\U0001f600x' -> 1b2429430e2a2230210f78
+iso2022_kr n5.kor '\u3042\U0001f600\u3042' -> 1b2429430e2a2230212a220f
+iso2022_kr n5.kor '\uac00\xffz' -> 1b2429430e302130210f7a
+iso2022_kr n5.kor 'a\udc80' -> 611b2429430e30210f
+iso2022_kr n5.byt '\u3042\U0001f600x' -> 1b2429430e2a22ff1b0f78
+iso2022_kr n5.byt '\u3042\U0001f600\u3042' -> 1b2429430e2a22ff1b2a220f
+iso2022_kr n5.byt '\uac00\xffz' -> 1b2429430e3021ff1b0f7a
+iso2022_kr n5.byt 'a\udc80' -> 61ff1b
+iso2022_kr surrogateescape '\u3042\U0001f600x' -> EXC UnicodeEncodeError: 'iso2022_kr' codec can't encode character '\U0001f600' in position 1: illegal multibyte se [1:2 illegal multibyte sequence]
+iso2022_kr surrogateescape '\u3042\U0001f600\u3042' -> EXC UnicodeEncodeError: 'iso2022_kr' codec can't encode character '\U0001f600' in position 1: illegal multibyte se [1:2 illegal multibyte sequence]
+iso2022_kr surrogateescape '\uac00\xffz' -> EXC UnicodeEncodeError: 'iso2022_kr' codec can't encode character '\xff' in position 1: illegal multibyte sequence [1:2 illegal multibyte sequence]
+iso2022_kr surrogateescape 'a\udc80' -> 6180
+hz strict '\u3042\U0001f600x' -> EXC UnicodeEncodeError: 'hz' codec can't encode character '\U0001f600' in position 1: illegal multibyte sequence [1:2 illegal multibyte sequence]
+hz strict '\u3042\U0001f600\u3042' -> EXC UnicodeEncodeError: 'hz' codec can't encode character '\U0001f600' in position 1: illegal multibyte sequence [1:2 illegal multibyte sequence]
+hz strict '\uac00\xffz' -> EXC UnicodeEncodeError: 'hz' codec can't encode character '\uac00' in position 0: illegal multibyte sequence [0:1 illegal multibyte sequence]
+hz strict 'a\udc80' -> EXC UnicodeEncodeError: 'hz' codec can't encode character '\udc80' in position 1: illegal multibyte sequence [1:2 illegal multibyte sequence]
+hz replace '\u3042\U0001f600x' -> 7e7b24227e7d3f78
+hz replace '\u3042\U0001f600\u3042' -> 7e7b24227e7d3f7e7b24227e7d
+hz replace '\uac00\xffz' -> 3f3f7a
+hz replace 'a\udc80' -> 613f
+hz ignore '\u3042\U0001f600x' -> 7e7b24227e7d78
+hz ignore '\u3042\U0001f600\u3042' -> 7e7b242224227e7d
+hz ignore '\uac00\xffz' -> 7a
+hz ignore 'a\udc80' -> 61
+hz xmlcharrefreplace '\u3042\U0001f600x' -> 7e7b24227e7d26233132383531323b78
+hz xmlcharrefreplace '\u3042\U0001f600\u3042' -> 7e7b24227e7d26233132383531323b7e7b24227e7d
+hz xmlcharrefreplace '\uac00\xffz' -> 262334343033323b26233235353b7a
+hz xmlcharrefreplace 'a\udc80' -> 61262335363434383b
+hz backslashreplace '\u3042\U0001f600x' -> 7e7b24227e7d5c55303030316636303078
+hz backslashreplace '\u3042\U0001f600\u3042' -> 7e7b24227e7d5c5530303031663630307e7b24227e7d
+hz backslashreplace '\uac00\xffz' -> 5c75616330305c7866667a
+hz backslashreplace 'a\udc80' -> 615c7564633830
+hz namereplace '\u3042\U0001f600x' -> 7e7b24227e7d5c4e7b4752494e4e494e4720464143457d78
+hz namereplace '\u3042\U0001f600\u3042' -> 7e7b24227e7d5c4e7b4752494e4e494e4720464143457d7e7b24227e7d
+hz namereplace '\uac00\xffz' -> 5c4e7b48414e47554c2053594c4c41424c452047417d5c4e7b4c4154494e20534d414c4c204c455454455220592057495448204449414552455349537d7a
+hz namereplace 'a\udc80' -> 615c7564633830
+hz n5.kanji '\u3042\U0001f600x' -> 7e7b242224227e7d78
+hz n5.kanji '\u3042\U0001f600\u3042' -> 7e7b2422242224227e7d
+hz n5.kanji '\uac00\xffz' -> 7e7b242224227e7d7a
+hz n5.kanji 'a\udc80' -> 617e7b24227e7d
+hz n5.kor '\u3042\U0001f600x' -> EXC UnicodeEncodeError: 'hz' codec can't encode character '\uac00' in position 0: illegal multibyte sequence [0:1 illegal multibyte sequence]
+hz n5.kor '\u3042\U0001f600\u3042' -> EXC UnicodeEncodeError: 'hz' codec can't encode character '\uac00' in position 0: illegal multibyte sequence [0:1 illegal multibyte sequence]
+hz n5.kor '\uac00\xffz' -> EXC UnicodeEncodeError: 'hz' codec can't encode character '\uac00' in position 0: illegal multibyte sequence [0:1 illegal multibyte sequence]
+hz n5.kor 'a\udc80' -> EXC UnicodeEncodeError: 'hz' codec can't encode character '\uac00' in position 0: illegal multibyte sequence [0:1 illegal multibyte sequence]
+hz n5.byt '\u3042\U0001f600x' -> 7e7b2422ff1b7e7d78
+hz n5.byt '\u3042\U0001f600\u3042' -> 7e7b2422ff1b24227e7d
+hz n5.byt '\uac00\xffz' -> ff1bff1b7a
+hz n5.byt 'a\udc80' -> 61ff1b
+hz surrogateescape '\u3042\U0001f600x' -> EXC UnicodeEncodeError: 'hz' codec can't encode character '\U0001f600' in position 1: illegal multibyte sequence [1:2 illegal multibyte sequence]
+hz surrogateescape '\u3042\U0001f600\u3042' -> EXC UnicodeEncodeError: 'hz' codec can't encode character '\U0001f600' in position 1: illegal multibyte sequence [1:2 illegal multibyte sequence]
+hz surrogateescape '\uac00\xffz' -> EXC UnicodeEncodeError: 'hz' codec can't encode character '\uac00' in position 0: illegal multibyte sequence [0:1 illegal multibyte sequence]
+hz surrogateescape 'a\udc80' -> 6180
+inc jp n5.kanji -> ('611b24422422', '0x42c200', '1b284262', '')
+inc hz n5.kanji -> ('617e7b2422', '0x100', '7e7d62', '')
+inc jp replace -> ('1b244224221b28423f', '0x424200', '1b244224221b2842')
+== J stream
+writer 1b24422422 1b244224221b284261 1b244224221b2842611b24422422
+kr writer 1b2429430e30210f620e3021 1b2429430e30210f620e3021
+read None ['\u3042\u3044\n\u3042\u3044\n\u3042\u3044\nabc\n\u3046']
+read 1 ['\u3042', '\u3044', '\n', '\u3042', '\u3044', '\n', '\u3042', '\u3044', '\n', 'a', 'b', 'c', '\n', '\u3046']
+read 2 ['\u3042', '\u3044', '\n', '\u3042', '\u3044', '\n', '\u3042', '\u3044', '\n', 'ab', 'c\n', '\u3046']
+read 3 ['\u3042', '\u3044', '\n', '\u3042', '\u3044', '\n', '\u3042', '\u3044', '\n', 'abc', '\n', '\u3046']
+read 5 ['\u3042', '\u3044', '\n', '\u3042\u3044', '\n', '\u3042\u3044', '\nab', 'c\n', '\u3046']
+read 100 ['\u3042\u3044\n\u3042\u3044\n\u3042\u3044\nabc\n\u3046']
+readline ['\u3042\u3044\n', '\u3042', '\u3044\n', ['\u3042\u3044\n', 'abc\n', '\u3046']]
+== K sweep digests
+iso2022_jp dec d6872a018f53f986 26046 enc d2dc22bffde54e97 7009
+iso2022_jp_1 dec c3edb53c8f77d357 32113 enc 3f267b065d1bb511 13075
+iso2022_jp_2 dec 57457ac49c3944ba 47784 enc c730d021824d3efa 18728
+iso2022_jp_2004 dec b1a34f9dd8fb0a7a 18112 enc 78e544d5e9a5f72d 11335
+iso2022_jp_3 dec 68e654672a1b6ed9 18102 enc 1f487265db81d3bd 11325
+iso2022_jp_ext dec 1d35ebb0e5d1e886 38098 enc 66641c0cb3511ce6 13138
+iso2022_kr dec e8efb2787389b36e 16452 enc e0fb3265b44a3dd4 8354

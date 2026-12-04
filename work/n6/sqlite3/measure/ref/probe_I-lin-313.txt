@@ -1,0 +1,43 @@
+version (3, 13, 18) linux 3.53.1
+== I threads audit warnings
+thread con.cursor                  !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.execute                 !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.commit                  !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.close                   !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.interrupt               -> None
+thread con.in_transaction          -> False
+thread con.total_changes           -> 0
+thread con.isolation_level         -> ''
+thread con.autocommit              !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.row_factory             -> None
+thread con.set row_factory         -> None
+thread con.set isolation           !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.set autocommit          !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.create_function         !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.enter                   -> <sqlite3.Connection object at 0x7289fd1ffd30>
+thread con.exit                    !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.call                    !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.iterdump                !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.backup                  !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.getlimit                !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.serialize               !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.blobopen                !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread con.repr                    -> 'str'
+thread con.set_trace               !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread cur.execute                 !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread cur.fetchone                !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread cur.close                   !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread cur.description             -> None
+thread cur.iter                    !! ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id N and this is thread id N.
+thread cur.arraysize               -> 1
+thread cur.rowcount                -> -1
+thread cur.lastrowid               -> None
+thread nocheck                     -> (1,)
+audit ('sqlite3.connect', ("':memory:'",))
+audit ('sqlite3.connect/handle', ('<sqlite3.Connection object at 0xADDR>',))
+audit ('sqlite3.enable_load_extension', ('<sqlite3.Connection object at 0xADDR>', 'True'))
+audit ('sqlite3.load_extension', ('<sqlite3.Connection object at 0xADDR>', "'n6-no-such-ext'"))
+audit ('sqlite3.load_extension', ('<sqlite3.Connection object at 0xADDR>', "'n6-no-such-ext'"))
+ResourceWarning unclosed           -> None | W ResourceWarning: unclosed database in <sqlite3.Connection object at 0xADDR>
+unclosed cursor                    -> None
+unclosed blob                      -> None

@@ -34,7 +34,8 @@ final class PyBytes implements PyByteSequence {
             public Object next(){if(!hasNext())throw new NoSuchElementException();return (long)(data[i++]&0xff);}
         };
     }
-    @Override public boolean equals(Object other){return other instanceof PyByteSequence seq && Arrays.equals(data,seq.toByteArray());}
+    // a released memoryview equals only itself (C1 ticket 9)
+    @Override public boolean equals(Object other){return other instanceof PyByteSequence seq && !(seq instanceof PyMemoryView v && v.released()) && Arrays.equals(data,seq.toByteArray());}
     @Override public int hashCode(){return Arrays.hashCode(data);}
     @Override public String toString(){return bytesRepr(data);}
 }

@@ -37,6 +37,8 @@ final class IoUtil {
     static Object call(Object o, String method, Object... args) { return PyRuntime.callMethod(o, method, args); }
 
     static byte[] bytesLike(Object o) {
+        byte[] exported = BufferProtocol.copy(o, BufferProtocol.SIMPLE, true);   // PEP 688, before any payload (C1 ticket 9)
+        if (exported != null) return exported;
         o = NativeSubclass.unwrap(o);
         if (o instanceof PyBytes b) return b.data;
         // the C functions behind these callers ask for a simple (C-contiguous) buffer

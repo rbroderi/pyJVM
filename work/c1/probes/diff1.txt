@@ -1,0 +1,422 @@
+STATUS FAIL
+C: 1 bytes(B()) -> b'ok'
+J: 1 bytes(B()) -> EXC TypeError 'B' object is not iterable
+C: 1 bytes(BS()) -> EXC TypeError BS.__bytes__() must return a bytes, not str
+J: 1 bytes(BS()) -> EXC TypeError 'BS' object is not iterable
+C: 1 bytes(BI()) -> b'by'
+J: 1 bytes(BI()) -> b'\x00\x00\x00'
+C: 1 bytes(SB('x')) -> b'sb'
+J: 1 bytes(SB('x')) -> EXC TypeError integer argument expected
+C: 1 bytes(BB(b'x')) -> b'sub'
+J: 1 bytes(BB(b'x')) -> b'x'
+C: 1 bytes(BR()) -> EXC KeyError 'boom'
+J: 1 bytes(BR()) -> EXC TypeError 'BR' object is not iterable
+C: 1 bytearray(B()) -> EXC TypeError cannot convert 'B' object to bytearray
+J: 1 bytearray(B()) -> EXC TypeError 'B' object is not iterable
+C: 1 bytes(object()) -> EXC TypeError cannot convert 'object' object to bytes
+J: 1 bytes(object()) -> EXC TypeError 'object' object is not iterable
+C: 1 inst attr __bytes__ ignored -> EXC TypeError cannot convert 'O' object to bytes
+J: 1 inst attr __bytes__ ignored -> EXC TypeError 'O' object is not iterable
+C: 1 bytes.__new__(bytes, B()) -> b'ok'
+J: 1 bytes.__new__(bytes, B()) -> EXC TypeError 'B' object is not iterable
+C: 2 flags f0 -> ('0xf', 3, 2, 2)
+J: 2 flags f0 -> ('0x0', 0, 0, 0)
+C: 2 flags gen -> ('0x23', 0, 0, 0)
+J: 2 flags gen -> ('0x0', 0, 0, 0)
+C: 2 flags co -> ('0x83', 0, 0, 0)
+J: 2 flags co -> ('0x0', 0, 0, 0)
+C: 2 flags agen -> ('0x203', 0, 0, 0)
+J: 2 flags agen -> ('0x0', 0, 0, 0)
+C: 2 flags inner -> ('0x13', 0, 0, 0)
+J: 2 flags inner -> ('0x0', 0, 0, 0)
+C: 2 flags lambda -> ('0x1f', 0, 0, 0)
+J: 2 flags lambda -> ('0x0', 0, 0, 0)
+C: 2 flags C.am -> ('0x83', 1, 0, 0)
+J: 2 flags C.am -> ('0x0', 0, 0, 0)
+C: 2 full co_flags f0/co/C.m -> ('0xf', '0x83', '0xc000003')
+J: 2 full co_flags f0/co/C.m -> ('0x0', '0x0', '0x0')
+C: 2 co_varnames f0 -> ('a', 'b', 'c', 'd', 'e', 'args', 'kw', 'x')
+J: 2 co_varnames f0 -> ()
+C: 2 co_nlocals f0 -> 8
+J: 2 co_nlocals f0 -> 0
+C: 2 co_freevars inner -> ('v',)
+J: 2 co_freevars inner -> ()
+C: 2 __code__ identity -> True
+J: 2 __code__ identity -> False
+C: 2 iscoroutinefunction -> (True, True, False)
+J: 2 iscoroutinefunction -> (False, False, False)
+C: 2 isgeneratorfunction -> (True, False)
+J: 2 isgeneratorfunction -> (False, False)
+C: 2 isasyncgenfunction -> (True, False)
+J: 2 isasyncgenfunction -> (False, False)
+C: 2 gi_code.co_flags -> 0x23
+J: 2 gi_code.co_flags -> 0x0
+C: 2 functools.partial coroutine -> True
+J: 2 functools.partial coroutine -> False
+C: 2 signature f0 -> (a, b=1, /, c=2, *args, d, e=3, **kw)
+J: 2 signature f0 -> ()
+C: 2 types.coroutine(gen) flags -> 0x123
+J: 2 types.coroutine(gen) flags -> 0x0
+C: 3 augassign await/yield -> ((b'x', b'ab', {'k': 3}, [1, 2, 9, 3], 9), ['value', 'target', 'value', 'target', 'key', 'value', 'key', 'key', 'value', 'value', 'value'], [1, 2, 50])
+J: 3 augassign await/yield -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: 3 augassign yield from -> EXC TypeError unsupported operand type(s) for +=: 'int' and 'NoneType'
+J: 3 augassign yield from -> EXC NotImplementedError yield inside AugAssign is not implemented yet
+C: 7 Foo mro -> ['Foo', 'ValueError', 'KeyError', 'LookupError', 'Exception', 'BaseException', 'object']
+J: 7 Foo mro -> ['Foo', 'ValueError', 'KeyError', 'Exception', 'BaseException', 'LookupError', 'object']
+C: 7 Bar mro -> ['Bar', 'Foo', 'ValueError', 'KeyError', 'LookupError', 'OSError', 'Exception', 'BaseException', 'object']
+J: 7 Bar mro -> ['Bar', 'Foo', 'OSError', 'ValueError', 'KeyError', 'Exception', 'BaseException', 'LookupError', 'object']
+C: 7 Baz mro -> ['Baz', 'KeyError', 'LookupError', 'ValueError', 'Exception', 'BaseException', 'object']
+J: 7 Baz mro -> ['Baz', 'KeyError', 'ValueError', 'LookupError', 'Exception', 'BaseException', 'object']
+C: 7 issubclass -> (True, True, True, False)
+J: 7 issubclass -> (False, False, False, False)
+C: 7 Foo.mro() -> ['Foo', 'ValueError', 'KeyError', 'LookupError', 'Exception', 'BaseException', 'object']
+J: 7 Foo.mro() -> ['Foo', 'ValueError', 'KeyError', 'Exception', 'BaseException', 'LookupError', 'object']
+C: 7 Foo str (KeyError repr rule) -> ("'k'", "'k'")
+J: 7 Foo str (KeyError repr rule) -> ('k', 'k')
+C: 7 bad mro -> EXC TypeError Cannot create a consistent method resolution order (MRO) for bases Exception, ValueError
+J: 7 bad mro -> <class '__main__.Bad'>
+C: 7 Foo bases -> ['ValueError', 'KeyError']
+J: 7 Foo bases -> ['ValueError']
+C: 8 type(int).__name__ -> ('type', 'type', 'type', 'type')
+J: 8 type(int).__name__ -> ('PyBuiltinType', 'PyBuiltinType', 'PyBuiltinType', 'PyBuiltinType')
+C: 8 type(int) is type -> (True, True, True, True)
+J: 8 type(int) is type -> (False, False, True, False)
+C: 8 repr(type(int)) -> <class 'type'>
+J: 8 repr(type(int)) -> <class 'PyBuiltinType'>
+C: 8 type(int).__qualname__/__module__ -> ('type', 'builtins')
+J: 8 type(int).__qualname__/__module__ -> ('PyBuiltinType', 'builtins')
+C: 9 LTL args -> ('got more than 5 bytes when reading x',)
+J: 9 LTL args -> EXC AttributeError type object 'HE' has no attribute '__init__'
+C: 9 HE.__init__ type -> wrapper_descriptor
+J: 9 HE.__init__ type -> EXC AttributeError type object 'HE' has no attribute '__init__'
+C: 9 HE.__init__ is Exception.__init__ -> True
+J: 9 HE.__init__ is Exception.__init__ -> EXC AttributeError type object 'HE' has no attribute '__init__'
+C: 9 HE.__new__ -> builtin_function_or_method
+J: 9 HE.__new__ -> EXC AttributeError type object 'HE' has no attribute '__new__'
+C: 9 Exception.__init__(e, 1, 2) -> (1, 2)
+J: 9 Exception.__init__(e, 1, 2) -> EXC AttributeError type object 'HE' has no attribute '__init__'
+C: 9 HE.__str__/__repr__ -> ('s', "HE('s')")
+J: 9 HE.__str__/__repr__ -> EXC AttributeError type object 'HE' has no attribute '__str__'
+C: 9 OSError sub __init__ -> wrapper_descriptor
+J: 9 OSError sub __init__ -> EXC AttributeError type object 'OE' has no attribute '__init__'
+C: 9 HE.__init__(None) -> EXC TypeError descriptor '__init__' requires a 'BaseException' object but received a 'NoneType'
+J: 9 HE.__init__(None) -> EXC AttributeError type object 'HE' has no attribute '__init__'
+C: 10 bytes += array -> b'ab'
+J: 10 bytes += array -> EXC TypeError numeric operand required: bytes
+C: 10 bytes + array -> b'xab'
+J: 10 bytes + array -> EXC TypeError numeric operand required: bytes
+C: 10 bytes + array('i') -> 5
+J: 10 bytes + array('i') -> EXC TypeError numeric operand required: bytes
+C: 10 bytearray += array -> bytearray(b'xab')
+J: 10 bytearray += array -> EXC AttributeError 'bytearray' object has no attribute '__iadd__'
+C: 10 bytes + list -> EXC TypeError can't concat list to bytes
+J: 10 bytes + list -> EXC TypeError numeric operand required: bytes
+C: 10 bytes.__add__(b, array) -> b'xab'
+J: 10 bytes.__add__(b, array) -> EXC AttributeError 'bytes' object has no attribute '__add__'
+C: 11 bound __getitem__ -> m3
+J: 11 bound __getitem__ -> EXC KeyError 3
+C: 11 map bound -> ['m1', 'm2']
+J: 11 map bound -> EXC KeyError 1
+C: 11 defaultdict bound -> 0
+J: 11 defaultdict bound -> EXC KeyError 3
+C: 11 urllib quote -> a%20b/c%C3%A9
+J: 11 urllib quote -> EXC KeyError 97
+C: 12 class __dict__ keys -> ['__dict__', '__doc__', '__module__', '__weakref__', 'a']
+J: 12 class __dict__ keys -> ['__module__', '__name__', 'a']
+C: 12 C.__dict__ has __name__/__qualname__ -> (False, False)
+J: 12 C.__dict__ has __name__/__qualname__ -> (True, True)
+C: 12 type(C.__dict__) -> mappingproxy
+J: 12 type(C.__dict__) -> dict
+C: 12 _test_simple_enum -> same
+J: 12 _test_simple_enum -> EXC TypeError enum mismatch:
+C:   D.__delattr__ foo
+J: <missing>
+C: 13 delattr() -> None
+J: 13 delattr() -> EXC AttributeError 'D' object has no attribute 'foo'
+C:   D.__delattr__ foo
+J: <missing>
+C: 13 del stmt -> done
+J: 13 del stmt -> EXC AttributeError 'D' object has no attribute 'foo'
+C:   D.__setattr__ foo
+J: <missing>
+C:   D.__setattr__ foo
+J: <missing>
+C: 13 set stmt stored -> False
+J: 13 set stmt stored -> True
+C: 13 __getattribute__ -> 42
+J: 13 __getattribute__ -> EXC AttributeError 'D' object has no attribute 'magic'
+C:   MD.__delattr__ zz
+J: <missing>
+C:   MD.__setattr__ zz
+J: <missing>
+C:   D.__delattr__ bar
+J: <missing>
+C: 13 inherited -> None
+J: 13 inherited -> EXC AttributeError 'D2' object has no attribute 'bar'
+C:   D3 a
+J: <missing>
+C: 13 slots + __delattr__ -> None
+J: 13 slots + __delattr__ -> EXC AttributeError attribute not found
+C: 14 pickle int type p0 -> True
+J: 14 pickle int type p0 -> EXC NotImplementedError int.__reduce_ex__ is not implemented
+C: 14 pickle int type p1 -> True
+J: 14 pickle int type p1 -> EXC NotImplementedError int.__reduce_ex__ is not implemented
+C: 14 pickle int type p2 -> True
+J: 14 pickle int type p2 -> EXC NotImplementedError int.__reduce_ex__ is not implemented
+C: 14 pickle int type p3 -> True
+J: 14 pickle int type p3 -> EXC NotImplementedError int.__reduce_ex__ is not implemented
+C: 14 pickle int type p5 -> True
+J: 14 pickle int type p5 -> EXC NotImplementedError int.__reduce_ex__ is not implemented
+C: 14 pickle [dict, ValueError, type, object, bytearray] p0 -> [<class 'dict'>, <class 'ValueError'>, <class 'type'>, <class 'object'>, <class 'bytearray'>]
+J: 14 pickle [dict, ValueError, type, object, bytearray] p0 -> EXC NotImplementedError dict.__reduce_ex__ is not implemented
+C: 14 pickle len p0 -> True
+J: 14 pickle len p0 -> EXC PicklingError Can't pickle PyBuiltinType object
+C: 14 pickle NoneType p2 -> True
+J: 14 pickle NoneType p2 -> EXC NotImplementedError NoneType.__reduce_ex__ is not implemented
+C: 14 ValueError('x') p0 -> ('x',)
+J: 14 ValueError('x') p0 -> EXC PicklingError Can't pickle PyBuiltinType object
+C: 14 int.__reduce_ex__(2) -> __newobj__
+J: 14 int.__reduce_ex__(2) -> EXC AttributeError 'int' object has no attribute '__reduce_ex__'
+C: 14 copyreg bytearray p0 -> bytearray(b'ab')
+J: 14 copyreg bytearray p0 -> EXC NotImplementedError bytearray.__reduce_ex__ is not implemented
+C: 14 pickle dumps bytes p0 head -> b'c__builtin__\nlong\np0\n.'
+J: 14 pickle dumps bytes p0 head -> EXC NotImplementedError int.__reduce_ex__ is not implemented
+C: 14 copy.copy(int) -> [<class 'int'>, <class 'ValueError'>]
+J: 14 copy.copy(int) -> EXC NotImplementedError int.__reduce_ex__ is not implemented
+C: 15 repr f0 -> <function f0 at 0xN>
+J: 15 repr f0 -> <function f0>
+C: 15 repr lambda -> <function <lambda>.<locals>.<lambda> at 0xN>
+J: 15 repr lambda -> <function __py_lambda_132>
+C: 15 repr inner -> <function outer.<locals>.inner at 0xN>
+J: 15 repr inner -> <function __py_nested_8_inner>
+C: 15 repr C.m -> <function C.m at 0xN>
+J: 15 repr C.m -> <function __py_nested_10_m>
+C: 15 repr bound -> <bound method C.m of <__main__.C object at 0xN>>
+J: 15 repr bound -> <bound method C.m of <C object>>
+C: 15 repr gen/co/agen -> <generator object gen at 0xN><async_generator object agen at 0xN>
+J: 15 repr gen/co/agen -> <generator object><async_generator object agen>
+C: 15 repr staticmethod/classmethod -> <staticmethod(<function f0 at 0xN>)><classmethod(<function f0 at 0xN>)>
+J: 15 repr staticmethod/classmethod -> pyjvm315.runtime.PyMethodDescriptor@212b5695pyjvm315.runtime.PyMethodDescriptor@446293d
+C: 15 repr partialmethod -> functools.partialmethod(<function f0 at 0xN>)
+J: 15 repr partialmethod -> functools.partialmethod(<function f0>)
+C: 15 id in repr -> True
+J: 15 id in repr -> False
+C: 15 repr len / str.upper / [].append -> <built-in function len><method 'upper' of 'str' objects><built-in method append of list object at 0xN>
+J: 15 repr len / str.upper / [].append -> PyBuiltinFunction[name=len]BuiltinBoundMethod[self=<class 'str'>, name=upper]BuiltinBoundMethod[self=[], name=append]
+C: 15 repr object() -> <object object at 0xN>
+J: 15 repr object() -> pyjvm315.runtime.PyObject@69997e9d
+C: 15 repr C() -> <__main__.C object at 0xN>
+J: 15 repr C() -> <C object>
+C: 16 hasattr P() __ne__ -> (True, True, True)
+J: 16 hasattr P() __ne__ -> (False, False, True)
+C: 16 hasattr P() __eq__ -> (True, True, True)
+J: 16 hasattr P() __eq__ -> (False, True, True)
+C: 16 hasattr P() __lt__ -> (True, True, True)
+J: 16 hasattr P() __lt__ -> (False, False, False)
+C: 16 hasattr P() __le__ -> (True, True, True)
+J: 16 hasattr P() __le__ -> (False, False, False)
+C: 16 hasattr P() __gt__ -> (True, True, True)
+J: 16 hasattr P() __gt__ -> (False, False, False)
+C: 16 hasattr P() __ge__ -> (True, True, True)
+J: 16 hasattr P() __ge__ -> (False, False, False)
+C: 16 hasattr P() __hash__ -> (True, True, True)
+J: 16 hasattr P() __hash__ -> (False, True, True)
+C: 16 hasattr P() __repr__ -> (True, True, True)
+J: 16 hasattr P() __repr__ -> (False, False, False)
+C: 16 hasattr P() __str__ -> (True, True, True)
+J: 16 hasattr P() __str__ -> (False, False, False)
+C: 16 hasattr P() __sizeof__ -> (True, True, True)
+J: 16 hasattr P() __sizeof__ -> (False, False, False)
+C: 16 hasattr P() __reduce_ex__ -> (True, True, True)
+J: 16 hasattr P() __reduce_ex__ -> (False, False, False)
+C: 16 hasattr P() __reduce__ -> (True, True, True)
+J: 16 hasattr P() __reduce__ -> (False, False, False)
+C: 16 hasattr P() __init_subclass__ -> (True, True, True)
+J: 16 hasattr P() __init_subclass__ -> (False, False, False)
+C: 16 hasattr P() __subclasshook__ -> (True, True, True)
+J: 16 hasattr P() __subclasshook__ -> (False, False, True)
+C: 16 hasattr P() __getattribute__ -> (True, True, True)
+J: 16 hasattr P() __getattribute__ -> (False, False, False)
+C: 16 hasattr P() __setattr__ -> (True, True, True)
+J: 16 hasattr P() __setattr__ -> (False, False, False)
+C: 16 hasattr P() __delattr__ -> (True, True, True)
+J: 16 hasattr P() __delattr__ -> (False, False, False)
+C: 16 hasattr P() __dir__ -> (True, True, True)
+J: 16 hasattr P() __dir__ -> (True, True, False)
+C: 16 hasattr P() __format__ -> (True, True, True)
+J: 16 hasattr P() __format__ -> (True, True, False)
+C: 16 hasattr P() __new__ -> (True, True, True)
+J: 16 hasattr P() __new__ -> (False, False, True)
+C: 16 hasattr P() __getstate__ -> (True, True, True)
+J: 16 hasattr P() __getstate__ -> (False, False, False)
+C: 16 E().__ne__(E()) -> NotImplemented
+J: 16 E().__ne__(E()) -> EXC AttributeError 'E' object has no attribute '__ne__'
+C: 16 P().__ne__(P()) -> NotImplemented
+J: 16 P().__ne__(P()) -> EXC AttributeError 'P' object has no attribute '__ne__'
+C: 16 p.__ne__(p) -> (False, True)
+J: 16 p.__ne__(p) -> EXC AttributeError 'P' object has no attribute '__ne__'
+C: 16 PE().__ne__(1) -> False
+J: 16 PE().__ne__(1) -> EXC AttributeError 'PE' object has no attribute '__ne__'
+C: 16 P().__lt__(P()) -> NotImplemented
+J: 16 P().__lt__(P()) -> EXC AttributeError 'P' object has no attribute '__lt__'
+C: 16 type P().__ne__ -> method-wrapper
+J: 16 type P().__ne__ -> EXC AttributeError 'P' object has no attribute '__ne__'
+C: 16 (1).__ne__(2), 'a'.__ne__('a'), None.__ne__(None) -> (True, False, False)
+J: 16 (1).__ne__(2), 'a'.__ne__('a'), None.__ne__(None) -> EXC AttributeError 'int' object has no attribute '__ne__'
+C: 16 object().__ne__ -> NotImplemented
+J: 16 object().__ne__ -> EXC AttributeError 'object' object has no attribute '__ne__'
+C: 16 P.__ne__ is object.__ne__ -> True
+J: 16 P.__ne__ is object.__ne__ -> False
+C: 17 coroutine names -> ('co', 'co')
+J: 17 coroutine names -> EXC AttributeError 'coroutine' object has no attribute '__name__'
+C: 17 method coroutine names -> ('am', 'C.am')
+J: 17 method coroutine names -> EXC AttributeError 'coroutine' object has no attribute '__name__'
+C: 17 generator names -> ('gen', 'gen')
+J: 17 generator names -> EXC AttributeError 'generator' object has no attribute '__name__'
+C: 17 asyncgen names -> ('agen', 'agen')
+J: 17 asyncgen names -> EXC AttributeError 'async_generator' object has no attribute '__name__'
+C: 17 set generator __name__ -> ('renamed', 'q.renamed', '<generator object q.renamed')
+J: 17 set generator __name__ -> EXC TypeError attribute assignment on unsupported object: generator
+C: 17 set __name__ to int -> EXC TypeError __name__ must be set to a string object
+J: 17 set __name__ to int -> EXC TypeError attribute assignment on unsupported object: generator
+C: 18 warn stacklevel 2 via Context.run -> [('UserWarning', 'x', True)]
+J: 18 warn stacklevel 2 via Context.run -> EXC RuntimeError globals(): code has no globals mapping
+C: 19 S(len) -> 3
+J: <missing>
+C: 19 type(S(len)) -> S
+J: <missing>
+C: 19 Host.s / Host().s -> (2, 3)
+J: <missing>
+C: 19 Host.c -> ('Host', 'Host')
+J: <missing>
+C: 19 Host().p -> 7
+J: <missing>
+C: 19 SI kw -> EXC TypeError staticmethod() takes no keyword arguments
+J: <missing>
+C: 19 SI pos -> EXC TypeError staticmethod expected 1 argument, got 2
+J: <missing>
+C: 19 S(fn=len) -> EXC TypeError staticmethod() takes no keyword arguments
+J: <missing>
+C: 19 SN __new__ only -> EXC TypeError staticmethod expected 1 argument, got 2
+J: <missing>
+C: 19 S() -> EXC TypeError staticmethod expected 1 argument, got 0
+J: <missing>
+C: 19 S(len).__func__/__wrapped__ -> (True, True)
+J: <missing>
+C: 19 isinstance -> (True, True)
+J: <missing>
+C: 19 staticmethod() -> EXC TypeError staticmethod expected 1 argument, got 0
+J: <missing>
+C: 19 S(len, 1) -> EXC TypeError staticmethod expected 1 argument, got 2
+J: <missing>
+C: 20 MetaA('X',(),{},kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+J: <missing>
+C: 20 type('X',(),{},kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+J: <missing>
+C: 20 class X(kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+J: <missing>
+C: 20 class X(metaclass=MetaA, kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+J: <missing>
+C: 20 class X(metaclass=MetaK, kw=1) -> None
+J: <missing>
+C: 20 class X(WithIS, flag=3) -> 3
+J: <missing>
+C: 20 class X(WithIS, flag=3, other=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+J: <missing>
+C: 20 object.__init_subclass__(a=1) -> EXC TypeError object.__init_subclass__() takes no keyword arguments
+J: <missing>
+C: 20 class X(int, kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+J: <missing>
+C: 20 class X(Exception, kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+J: <missing>
+C: 20 types.new_class kw -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+J: <missing>
+C: 22 bytes(Buf()) -> b'buf'
+J: <missing>
+C: 22 bytearray(Buf()) -> bytearray(b'buf')
+J: <missing>
+C: 22 memoryview(Buf()) -> b'buf'
+J: <missing>
+C: 22 released after bytes() -> 1
+J: <missing>
+C: 22 b'' + Buf() -> b'xbuf'
+J: <missing>
+C: 22 b''.join([Buf()]) -> b'buf'
+J: <missing>
+C: 22 bytes(BufBad()) -> EXC TypeError BufBad.__buffer__() must return a memoryview, not bytes
+J: <missing>
+C: 22 flags seen -> None
+J: <missing>
+C: 22 bytes.__buffer__ -> b'ab'
+J: <missing>
+C: 22 collections.abc.Buffer -> (True, True)
+J: <missing>
+C: 22 inspect.BufferFlags -> 0
+J: <missing>
+C: 22 struct/binascii with Buf -> b'627566'
+J: <missing>
+C: 22 open().write(Buf()) -> 3
+J: <missing>
+C: 23 type(g.__next__) -> method-wrapper
+J: <missing>
+C: 23 type(g).__next__ -> wrapper_descriptor
+J: <missing>
+C: 23 type(g).__next__(g) -> 1
+J: <missing>
+C: 23 type(g).send/close -> ('method_descriptor', 'method_descriptor')
+J: <missing>
+C: 23 g.__next__.__self__ is g -> True
+J: <missing>
+C: 23 type(g.send) -> builtin_function_or_method
+J: <missing>
+C: 23 len.__call__ -> ('method-wrapper', True)
+J: <missing>
+C: 23 f0.__call__ -> ('method-wrapper', True)
+J: <missing>
+C: 23 C.__call__ / C().m.__call__ -> ('method-wrapper', 'method-wrapper')
+J: <missing>
+C: 23 types.MethodWrapperType -> ('method-wrapper', True)
+J: <missing>
+C: 23 finished stored next -> 1
+J: <missing>
+C: 23 repr g.__next__ -> <method-wrapper '__next__' of generator object at 0xN>
+J: <missing>
+C: 23 [].__len__ / (1).__add__ types -> ('method-wrapper', 'method-wrapper', 'method-wrapper')
+J: <missing>
+C: 24 type.__call__(cls, **kw) -> (1, 2)
+J: <missing>
+C: 24 type.__call__(cls, 1, b=2) -> (1, 2)
+J: <missing>
+C: 24 super().__call__(**kw) -> 5
+J: <missing>
+C: 24 MetaA(5) -> EXC TypeError type.__new__() takes exactly 3 arguments (1 given)
+J: <missing>
+C: 24 MetaA(1,2,3) -> EXC TypeError type.__new__() argument 1 must be str, not int
+J: <missing>
+C: 24 MetaA() -> EXC TypeError type.__new__() takes exactly 3 arguments (0 given)
+J: <missing>
+C: 24 type(1,2) -> EXC TypeError type() takes 1 or 3 arguments
+J: <missing>
+C: 24 type.__call__(int, '5') -> 5
+J: <missing>
+C: 24 type.__call__(dict, a=1) -> {'a': 1}
+J: <missing>
+C: 24 type.__call__(KW) -> EXC TypeError KW.__init__() missing 1 required positional argument: 'a'
+J: <missing>
+C: 24 MetaA('X', (), {}, 1) -> EXC TypeError type.__new__() takes exactly 3 arguments (4 given)
+J: <missing>
+C: 24 bad meta init -> EXC TypeError <lambda>.<locals>.<lambda>() takes 1 positional argument but 4 were given
+J: <missing>
+C: X repr(Mock) after __repr__ assigned -> <R>
+J: <missing>
+C: X pprint nested mappingproxy -> [mappingproxy({'a': {'b': [1,
+J: <missing>
+C:                            2]}})]
+J: <missing>
+C: X sys.version_info -> (3, 15)
+J: <missing>
+same lines: 29 of 237 | pyJVM-only lines: 3
+J+    '__name__':
+J+          checked -> 'S2'
+J+          simple  -> 'S'
+STDERR tail: 'Traceback (most recent call last):\n  File "C:\\Users\\richa\\AppData\\Local\\Temp\\claude\\56561e2a0e093293\\5c4ae378-dca8-48b2-a458-cf3f57ef936f\\scratchpad\\c1probe\\c1_probe.py", line 468, in <module>\n    class Host:\n  File "C:\\Users\\richa\\AppData\\Local\\Temp\\claude\\56561e2a0e093293\\5c4ae378-dca8-48b2-a458-cf3f57ef936f\\scratchpad\\c1probe\\c1_probe.py", line 469, in Host\n    s = S(len)\nTypeError: S() takes no arguments\n'

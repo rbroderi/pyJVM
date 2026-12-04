@@ -1,0 +1,21 @@
+RESULT setUpClass (test.test_sqlite3.test_cli.Completion) skipped
+RESULT test.test_sqlite3.test_cli.CommandLineInterface.test_cli_execute_incomplete_sql ok
+RESULT test.test_sqlite3.test_cli.CommandLineInterface.test_cli_execute_sql ok
+RESULT test.test_sqlite3.test_cli.CommandLineInterface.test_cli_execute_too_much_sql ok
+RESULT test.test_sqlite3.test_cli.CommandLineInterface.test_cli_help ok
+RESULT test.test_sqlite3.test_cli.CommandLineInterface.test_cli_on_disk_db ok
+RESULT test.test_sqlite3.test_cli.CommandLineInterface.test_cli_version ok
+RESULT test.test_sqlite3.test_cli.InteractiveSession.test_color ok
+RESULT test.test_sqlite3.test_cli.InteractiveSession.test_interact ok
+RESULT test.test_sqlite3.test_cli.InteractiveSession.test_interact_dot_commands_empty ok
+RESULT test.test_sqlite3.test_cli.InteractiveSession.test_interact_dot_commands_unknown ok
+RESULT test.test_sqlite3.test_cli.InteractiveSession.test_interact_dot_commands_with_whitespaces ok
+RESULT test.test_sqlite3.test_cli.InteractiveSession.test_interact_empty_source ok
+RESULT test.test_sqlite3.test_cli.InteractiveSession.test_interact_incomplete_multiline_sql ok
+RESULT test.test_sqlite3.test_cli.InteractiveSession.test_interact_invalid_sql ok
+RESULT test.test_sqlite3.test_cli.InteractiveSession.test_interact_on_disk_file ok
+RESULT test.test_sqlite3.test_cli.InteractiveSession.test_interact_quit ok
+RESULT test.test_sqlite3.test_cli.InteractiveSession.test_interact_valid_multiline_sql ok
+RESULT test.test_sqlite3.test_cli.InteractiveSession.test_interact_valid_sql ok
+RESULT test.test_sqlite3.test_cli.InteractiveSession.test_interact_version ok
+SUMMARY test.test_sqlite3.test_cli run=19 failures=0 errors=0 skipped=1 xfail=0 xpass=0

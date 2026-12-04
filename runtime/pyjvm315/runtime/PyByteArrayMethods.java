@@ -30,10 +30,11 @@ final class PyByteArrayMethods {
 
     private static Object call0(Object obj, String name, Object[] args) {
         PyByteArray bytes=(PyByteArray)obj;
-        if(!name.equals("join") && !name.equals("extend")) args=NativeSubclass.unwrapArgs(args);
+        if(!name.equals("join") && !name.equals("extend")) args=BufferProtocol.unwrapBytesArgs(name,args);   // PEP 688 exporters stay themselves (C1 ticket 9)
         return switch(name) {
             case "append" -> { requireArgs(name,args,1); bytes.appendUnsigned(byteValue(args[0])); yield null; }
-            case "extend" -> { requireArgs(name,args,1); for(Object x:iterable(args[0])) bytes.appendUnsigned(byteValue(x)); yield null; }
+            case "extend" -> { requireArgs(name,args,1); byte[] ex=BufferProtocol.copyOr(args[0],"can't set bytearray slice from ",""); if(ex!=null){for(byte b:ex)bytes.appendUnsigned(b&0xff);yield null;}   // PEP 688 (C1 ticket 9)
+                for(Object x:iterable(args[0])) bytes.appendUnsigned(byteValue(x)); yield null; }
             case "clear" -> { requireArgs(name,args,0); bytes.data.clear(); yield null; }
             case "take_bytes" -> {
                 if(!LangVersion.atLeast(3,15)) throw new PyException("AttributeError","'bytearray' object has no attribute 'take_bytes'");
@@ -96,6 +97,8 @@ final class PyByteArrayMethods {
             case "capitalize" -> { requireArgs(name,args,0); yield binaryCase(bytes,"capitalize"); }
             case "title" -> { requireArgs(name,args,0); yield binaryCase(bytes,"title"); }
             case "swapcase" -> { requireArgs(name,args,0); yield binaryCase(bytes,"swapcase"); }
+            case "__buffer__" -> BufferProtocol.exportSelf(bytes,args);   // PEP 688 (C1 ticket 9)
+            case "__release_buffer__" -> BufferProtocol.releaseSelf(bytes,args);
             default -> BinaryMethods.call(bytes,name,args);
         };
     }

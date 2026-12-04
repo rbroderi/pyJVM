@@ -33,13 +33,18 @@ final class PyGenerator implements Iterator<Object>, Iterable<Object> {
     boolean buffered = false;
     Object bufferedValue = null;
     String displayName, filename; long firstlineno;
+    /** Python-visible __name__ and __qualname__: assignable, and separate from the frame's displayName (the code's co_name). */
+    String pyName, pyQualname;
     String firstArgument; boolean hasClassCell;
+    /** The generator function that created this generator (set by PyFunction.invokeStatic); null when unknown. Awaitable when types.coroutine marked it. */
+    PyFunction function;
 
     PyGenerator(Object owner, String resumeMethod, PyEnv env) {
         this(owner,resumeMethod,env,resumeMethod,String.valueOf(owner),0);
     }
     PyGenerator(Object owner,String resumeMethod,PyEnv env,String displayName,String filename,long firstlineno) {
         this.owner=owner; this.resumeMethod=resumeMethod; this.env=env; this.displayName=displayName; this.filename=filename; this.firstlineno=firstlineno;
+        this.pyName=displayName; this.pyQualname=displayName;
         ActiveFrame frame=currentLogicalFrame();
         if(frame!=null){firstArgument=frame.firstArgument;hasClassCell=frame.classEnv!=null;}
     }

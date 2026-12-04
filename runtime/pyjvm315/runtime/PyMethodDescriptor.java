@@ -22,7 +22,7 @@ import java.util.Objects;
 import java.util.Set;
 
 final class PyMethodDescriptor {
-    final Object function; final String kind;
+    Object function; final String kind;
     final LinkedHashMap<Object,Object> attrs=new LinkedHashMap<>();
     PyMethodDescriptor(Object function,String kind){
         this.function=function;this.kind=kind;

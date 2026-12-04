@@ -367,6 +367,31 @@ def pickle_protocols() -> int:
     return pickle.HIGHEST_PROTOCOL + 1
 
 
+# C1 ticket 15: _socket.socket is an immutable type (set and delete refuse, with the module-qualified name); the Python
+# subclass socket.socket stays mutable. No socket is created.
+IMMUTABLE = '''
+import _socket, socket
+def attempt(label, fn):
+    try:
+        fn(); print(label, "ok")
+    except Exception as e:
+        print(label, type(e).__name__, e)
+attempt("_socket set", lambda: setattr(_socket.socket, "foo", 1))
+attempt("_socket del", lambda: delattr(_socket.socket, "close"))
+attempt("socket set", lambda: setattr(socket.socket, "foo", 1))
+print(socket.socket.foo, hasattr(_socket.socket, "foo"))
+delattr(socket.socket, "foo")
+print(hasattr(socket.socket, "foo"), callable(_socket.socket.close))
+'''
+
+
+def test_socket_type_immutable(jvm_kit, tmp_path):
+    out = _same_as_cpython(jvm_kit, tmp_path, IMMUTABLE)
+    assert "_socket set TypeError cannot set 'foo' attribute of immutable type '_socket.socket'\n" in out
+    assert "_socket del TypeError cannot set 'close' attribute of immutable type '_socket.socket'\n" in out
+    assert "socket set ok\n1 False\nFalse True\n" in out
+
+
 def test_blocking_mode_and_select(jvm_kit, tmp_path):
     out = _same_as_cpython(jvm_kit, tmp_path, BLOCKING)
     assert out.splitlines()[:3] == ["settimeout 1.0 1.0 True False", "settimeout None None True True",

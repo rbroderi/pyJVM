@@ -1,0 +1,58 @@
+version (3, 15, 2) win32 3.53.1
+E:\pyjvm-work\wt-n5-A\work\n6\sqlite3\measure\probe_util.py:57: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000029172CA8900>
+  exec(compile(f.read(), path, "exec"), g)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+E:\pyjvm-work\wt-n5-A\work\n6\sqlite3\measure\probe_util.py:57: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000029172CA9000>
+  exec(compile(f.read(), path, "exec"), g)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+== E transactions
+legacy begin                       -> (None, False, None, True, None, False)
+legacy select no begin             -> (None, False)
+legacy update/delete/replace       -> [True, True, True, True, False, False, False]
+legacy executescript commits       -> (None, True, None, False)
+isolation set                      -> ['', 'DEFERRED', 'IMMEDIATE', 'EXCLUSIVE', None]
+isolation None commits             -> (None, None, True, None, False)
+isolation bad                      !! builtins.ValueError: isolation_level string must be '', 'DEFERRED', 'IMMEDIATE', or 'EXCLUSIVE'
+isolation int                      !! builtins.TypeError: isolation_level must be str or None
+isolation None no begin            -> (None, False)
+with commit                        -> (True, None, False, False)
+with rollback                      -> (None, False, False, (0,))
+autocommit get/set                 -> [(True, False), (False, True), (True, False), (-1, False), (False, True)]
+autocommit False commit            -> (None, True, None, True)
+autocommit False executescript     -> (None, True)
+autocommit False exit              -> (False, True)
+autocommit False isolation         -> (None, None, True)
+autocommit bad                     !! builtins.ValueError: autocommit must be True, False, or sqlite3.LEGACY_TRANSACTION_CONTROL
+autocommit str                     !! builtins.ValueError: autocommit must be True, False, or sqlite3.LEGACY_TRANSACTION_CONTROL
+autocommit 1                       !! builtins.ValueError: autocommit must be True, False, or sqlite3.LEGACY_TRANSACTION_CONTROL
+autocommit True commit             -> (None, None, None, None, False)
+autocommit True explicit begin     -> (None, True, False, True, None)
+autocommit False close             -> True
+commit no tx                       -> (None, None)
+closed commit                      !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed rollback                    !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed cursor()                    !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed execute                     !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed close                       -> None
+closed attrs                       !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed in_transaction              !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed total_changes               !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed set isolation               !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed set autocommit              !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed enter                       !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed exit                        !! sqlite3.ProgrammingError: Cannot operate on a closed database. ctx=ProgrammingError: Cannot operate on a closed database.
+closed interrupt                   !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed create_function             !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed backup                      !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed iterdump                    !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed getlimit                    !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed serialize                   !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed call                        !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+closed repr                        -> '<sqlite3.Connection object at 0xADDR>'
+cursor of closed con fetch         !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+cursor of closed con exec          !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+cursor of closed con close         !! sqlite3.ProgrammingError: Cannot operate on a closed database.
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000029172CA8900>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000029172CAA180>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback

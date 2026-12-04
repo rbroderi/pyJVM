@@ -1,0 +1,4 @@
+X repr(Mock) after __repr__ assigned -> <R>
+X pprint nested mappingproxy -> [mappingproxy({'a': {'b': [1,
+                           2]}})]
+X sys.version_info -> (3, 13)

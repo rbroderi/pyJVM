@@ -41,8 +41,9 @@ final class NativeSubclassMethods {
             "is_integer as_integer_ratio conjugate real imag hex fromhex");
         kind("complex", both("add sub mul truediv pow"), "__neg__ __pos__ __abs__ __bool__ __hash__ real imag conjugate");
         kind("str", "__add__ __mul__ __rmul__ __mod__ __len__ __getitem__ __contains__ __iter__ __hash__", ordering, String.join(" ", StringMethods.NAMES));
-        kind("bytes", "__add__ __mul__ __rmul__ __len__ __getitem__ __contains__ __iter__ __hash__", ordering, BYTES_METHODS, "fromhex");
-        kind("bytearray", "__add__ __mul__ __rmul__ __iadd__ __imul__ __len__ __getitem__ __setitem__ __delitem__ __contains__ __iter__", ordering, BYTES_METHODS,
+        // PEP 688 (C1 ticket 9): bytes has no __release_buffer__ in CPython (measured), bytearray has both
+        kind("bytes", "__add__ __mul__ __rmul__ __len__ __getitem__ __contains__ __iter__ __hash__ __buffer__", ordering, BYTES_METHODS, "fromhex");
+        kind("bytearray", "__add__ __mul__ __rmul__ __iadd__ __imul__ __len__ __getitem__ __setitem__ __delitem__ __contains__ __iter__ __buffer__ __release_buffer__", ordering, BYTES_METHODS,
             "append extend clear copy reverse pop remove insert fromhex");
         kind("tuple", "__add__ __mul__ __rmul__ __len__ __getitem__ __contains__ __iter__ __hash__", ordering, "index count");
         kind("list", "__add__ __mul__ __rmul__ __iadd__ __imul__ __len__ __getitem__ __setitem__ __delitem__ __contains__ __iter__ __reversed__", ordering,
@@ -87,10 +88,21 @@ final class NativeSubclassMethods {
     /** getattr(instance, name) once the class MRO and instance dictionary did not answer. */
     static Object instanceAttribute(PyInstance inst, String name) {
         String kind = inst.cls.nativeKind;
+        if ("dict".equals(kind) && name.equals("__getitem__")) return boundDictGetitem(inst);
         if (hasInstanceDunder(kind, name)) return new BuiltinBoundMethod(inst.payload, name);
         if (name.startsWith("__")) return MISSING;
         try { return getattr(inst.payload, name); }
         catch (PyException e) { if (e.typeName.equals("AttributeError")) return MISSING; throw e; }
+    }
+
+    /** {@code inst.__getitem__} of a dict subclass: missing keys reach {@code __missing__} (ticket 4). */
+    private static Object boundDictGetitem(PyInstance inst) {
+        return new NativeFunction("__getitem__", (a, k) -> {
+            if (!k.isEmpty()) throw new PyException("TypeError", "dict.__getitem__() takes no keyword arguments");
+            if (a.size() != 1)
+                throw new PyException("TypeError", "dict.__getitem__() takes exactly one argument (" + a.size() + " given)");
+            return NativeSubclass.dictGet(inst, a.get(0));
+        });
     }
 
     /** getattr(cls, name) when the class derives from a builtin value type and its MRO did not answer. */
@@ -385,6 +397,7 @@ final class NativeSubclassMethods {
                 else if (NativeSubclass.mutable(kind)) NativeSubclass.initPayload(kind, p, a, new LinkedHashMap<>());
                 return null;
             case "__new__": throw new PyException("TypeError", "__new__ must be called on the type");
+            case "__buffer__": case "__release_buffer__": return callMethod(p, name, a);   // the bytes/bytearray method tables (C1 ticket 9)
             default: break;
         }
         if (name.length() > 4 && name.startsWith("__r") && !name.equals("__reversed__") && ARITH_OPS.contains(name.substring(3, name.length() - 2)))

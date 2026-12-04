@@ -146,12 +146,22 @@ def build_selfhosted(work: Path) -> Path:
 
 def build_key() -> str:
     """Identifies what a build is made from: the compiler sources, the runtime sources and the host Python that runs
-    stage 1 (its version selects version-dependent code generation)."""
+    stage 1 (its version selects version-dependent code generation), plus the vendored SQLite's VERSION, build options
+    and library state (build_runtime copies that library into the build; after a failed library build the key is
+    unique, so a runtime built without the library is never reused once the library builds)."""
     h = hashlib.sha256(("pyjvm-build-1 " + sys.version).encode())
     files = sorted((ROOT / "pyjvm315").glob("*.py")) + sorted((ROOT / "runtime").rglob("*.java"))
     for path in files:
         h.update(path.relative_to(ROOT).as_posix().encode() + b"\0")
         h.update(hashlib.sha256(path.read_bytes()).digest())
+    vendor = sys.modules.get("vendor_sqlite")
+    if vendor is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("vendor_sqlite", ROOT / "tools" / "vendor_sqlite.py")
+        vendor = importlib.util.module_from_spec(spec)
+        sys.modules["vendor_sqlite"] = vendor
+        spec.loader.exec_module(vendor)
+    h.update(b"sqlite\0" + vendor.key_material())
     return h.hexdigest()[:16]
 
 

@@ -310,3 +310,34 @@ tools/gen_unicode_aliases.py produces UnicodeAliases.java from a candidate
 list verified against CPython's `unicodedata` (Unicode Data Files and
 Software License, https://www.unicode.org/license.txt). If Unicode data files
 are bundled later, include the Unicode license text here.
+
+3. SQLite (public domain)
+-------------------------
+
+The _sqlite3 runtime module binds SQLite through the Java FFM API. The SQLite
+amalgamation is vendored unmodified in third_party/sqlite/ (sqlite3.c and
+sqlite3.h):
+
+  * Release 3.53.1, archive sqlite-amalgamation-3530100.zip
+    (https://www.sqlite.org/2026/sqlite-amalgamation-3530100.zip),
+    SHA3-256 3c07136e4f6b5dd0c395be86455014039597bc65b6851f7111e88f71b6e06114,
+    source ID 2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9.
+    third_party/sqlite/VERSION has the details.
+  * The library is compiled at build time by tools/vendor_sqlite.py with the
+    host C compiler; the binary is not stored in this repository. Build
+    options: SQLITE_ENABLE_DBSTAT_VTAB, SQLITE_ENABLE_FTS3,
+    SQLITE_ENABLE_FTS3_PARENTHESIS, SQLITE_ENABLE_FTS4, SQLITE_ENABLE_FTS5,
+    SQLITE_ENABLE_GEOPOLY, SQLITE_ENABLE_MATH_FUNCTIONS,
+    SQLITE_ENABLE_PERCENTILE, SQLITE_ENABLE_RTREE, SQLITE_THREADSAFE=1,
+    SQLITE_OMIT_AUTOINIT.
+
+SQLite is in the public domain; no notice is required, and it is compatible
+with GPL-3.0-or-later and pyJVM's linking exception. Its source carries this
+dedication in place of a licence (quoted from the head of sqlite3.c):
+
+    The author disclaims copyright to this source code.  In place of
+    a legal notice, here is a blessing:
+
+       May you do good and not evil.
+       May you find forgiveness for yourself and forgive others.
+       May you share freely, never taking more than you give.

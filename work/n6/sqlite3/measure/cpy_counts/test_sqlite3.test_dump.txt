@@ -1,0 +1,9 @@
+RESULT test.test_sqlite3.test_dump.DumpTests.test_dump_autoincrement ok
+RESULT test.test_sqlite3.test_dump.DumpTests.test_dump_autoincrement_create_new_db ok
+RESULT test.test_sqlite3.test_dump.DumpTests.test_dump_custom_row_factory ok
+RESULT test.test_sqlite3.test_dump.DumpTests.test_dump_single_quote_in_identifier ok
+RESULT test.test_sqlite3.test_dump.DumpTests.test_dump_virtual_tables ok
+RESULT test.test_sqlite3.test_dump.DumpTests.test_table_dump ok
+RESULT test.test_sqlite3.test_dump.DumpTests.test_table_dump_filter ok
+RESULT test.test_sqlite3.test_dump.DumpTests.test_unorderable_row ok
+SUMMARY test.test_sqlite3.test_dump run=8 failures=0 errors=0 skipped=0 xfail=0 xpass=0

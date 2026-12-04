@@ -33,7 +33,7 @@ import java.util.stream.Stream;
 final class PosixFiles {
     private PosixFiles() {}
 
-        private static PyClass dirEntryClass, scandirClass;
+    static PyClass dirEntryClass, scandirClass;
 
     static void install(PyModule m) {
         m.attrs.put("F_OK", 0L); m.attrs.put("R_OK", 4L); m.attrs.put("W_OK", 2L); m.attrs.put("X_OK", 1L);
@@ -89,6 +89,7 @@ final class PosixFiles {
         method(dirEntryClass, PosixFiles.class, "is_dir", "deIsDir", "self,follow_symlinks", defaults("follow_symlinks", true));
         method(dirEntryClass, PosixFiles.class, "is_file", "deIsFile", "self,follow_symlinks", defaults("follow_symlinks", true));
         method(dirEntryClass, PosixFiles.class, "is_symlink", "deIsSymlink", "self");
+        method(dirEntryClass, PosixFiles.class, "is_junction", "deIsJunction", "self");
         method(dirEntryClass, PosixFiles.class, "stat", "deStat", "self,follow_symlinks", defaults("follow_symlinks", true));
         method(dirEntryClass, PosixFiles.class, "inode", "deInode", "self");
         method(dirEntryClass, PosixFiles.class, "__fspath__", "dePath", "self");
@@ -106,7 +107,11 @@ final class PosixFiles {
         methodVar(scandirClass, PosixFiles.class, "__exit__", "sdExit", "self", "args");
         method(scandirClass, PosixFiles.class, "close", "sdClose", "self");
         finish(scandirClass);
-        if (IoFd.KERNEL) PosixOsFds.install(m);
+        if (IoFd.KERNEL) {
+            PosixOsFds.install(m); PosixOsPaths.install(m); PosixOsSys.install(m);
+            @SuppressWarnings("unchecked") List<Object> have = (List<Object>) m.attrs.get("_have_functions");
+            have.add("HAVE_MKFIFOAT");     // os.mkfifo in os.supports_dir_fd
+        }
     }
 
     // ---- file descriptors (the table lives in IoFd) ------------------------------------------------
@@ -181,7 +186,9 @@ final class PosixFiles {
 
     private static Object access(String path, int mode) {
         IoUtil.syncAll();
-        Path p = PosixModule.resolve(path);
+        Path p;
+        try { p = PosixModule.resolve(path); }
+        catch (PyException e) { if (e.typeName.equals("FileNotFoundError")) return false; throw e; }   // a name that cannot exist
         if (!Files.exists(p)) return false;
         return ((mode & 4) == 0 || Files.isReadable(p)) && ((mode & 2) == 0 || Files.isWritable(p)) && ((mode & 1) == 0 || Files.isExecutable(p));
     }
@@ -316,23 +323,52 @@ final class PosixFiles {
     private static Object fromName(String[] s, String value) { return s[2].equals("b") ? new PyBytes(value.getBytes(StandardCharsets.UTF_8)) : value; }
 
     public static Object deIsDir(Object self, Object follow) {
+        if (IoFd.KERNEL) return PosixOsPaths.deIsDir(self, follow);
         return Files.isDirectory(PosixModule.resolve(de(self)[1]), PyRuntime.truth(follow) ? new LinkOption[0] : new LinkOption[]{LinkOption.NOFOLLOW_LINKS});
     }
 
     public static Object deIsFile(Object self, Object follow) {
+        if (IoFd.KERNEL) return PosixOsPaths.deIsFile(self, follow);
         return Files.isRegularFile(PosixModule.resolve(de(self)[1]), PyRuntime.truth(follow) ? new LinkOption[0] : new LinkOption[]{LinkOption.NOFOLLOW_LINKS});
     }
 
-    public static Object deIsSymlink(Object self) { return Files.isSymbolicLink(PosixModule.resolve(de(self)[1])); }
-    public static Object deStat(Object self, Object follow) { return PosixModule.stat(de(self)[1], PyRuntime.truth(follow)); }
+    public static Object deIsSymlink(Object self) {
+        if (IoFd.KERNEL) return PosixOsPaths.deIsSymlink(self);
+        return Files.isSymbolicLink(PosixModule.resolve(de(self)[1]));
+    }
+    /** {@code DirEntry.is_junction()} (3.12+; {@code os.walk} of 3.15 calls it): never true on POSIX; on Windows a reparse point that is not a symbolic link. */
+    public static Object deIsJunction(Object self) {
+        if (IoFd.KERNEL) return false;
+        try {
+            java.nio.file.attribute.BasicFileAttributes at = Files.readAttributes(PosixModule.resolve(de(self)[1]),
+                java.nio.file.attribute.BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return at.isOther();      // the JDK reports a junction as "other"
+        } catch (IOException e) { return false; }
+    }
+    public static Object deStat(Object self, Object follow) {
+        if (IoFd.KERNEL) return PosixOsPaths.deStat(self, follow);
+        return PosixModule.stat(de(self)[1], PyRuntime.truth(follow));
+    }
     public static Object deInode(Object self) {
+        if (IoFd.KERNEL) return PosixOsPaths.deInode(self);
         Object st = PosixModule.stat(de(self)[1], false);
         return ((PyInstance) st).fields.get("st_ino");
     }
-    public static Object deName(Object self) { String[] s = de(self); return fromName(s, s[0]); }
-    public static Object dePathProp(Object self) { String[] s = de(self); return fromName(s, s[1]); }
-    public static Object dePath(Object self) { String[] s = de(self); return fromName(s, s[1]); }
-    public static Object deRepr(Object self) { return "<DirEntry " + PyRuntime.pyRepr(fromName(de(self), de(self)[0])) + ">"; }
+    public static Object deName(Object self) {
+        if (IoFd.KERNEL) return PosixOsPaths.deName(self);
+        String[] s = de(self); return fromName(s, s[0]);
+    }
+    public static Object dePathProp(Object self) {
+        if (IoFd.KERNEL) return PosixOsPaths.dePath(self);
+        String[] s = de(self); return fromName(s, s[1]);
+    }
+    public static Object dePath(Object self) {
+        if (IoFd.KERNEL) return PosixOsPaths.dePath(self);
+        String[] s = de(self); return fromName(s, s[1]);
+    }
+    public static Object deRepr(Object self) {
+        if (IoFd.KERNEL) return PosixOsPaths.deRepr(self);
+        return "<DirEntry " + PyRuntime.pyRepr(fromName(de(self), de(self)[0])) + ">"; }
     public static Object deSelf(Object self) { return self; }
     public static Object deExit(Object self, Object args) { return null; }
 }

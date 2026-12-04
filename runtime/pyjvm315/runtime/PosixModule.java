@@ -72,7 +72,13 @@ public final class PosixModule {
     static String cwd() { return (cwd != null ? cwd : Path.of("").toAbsolutePath()).toString(); }
 
     static Path resolve(String p) {
-        Path q = Path.of(p);
+        Path q;
+        try { q = Path.of(p); }
+        catch (java.nio.file.InvalidPathException e) {
+            // a name java.nio cannot represent (a lone surrogate escape on POSIX) cannot exist: what the base answered, ENOENT
+            if (ImportSupport.WINDOWS) throw e;
+            throw osError("FileNotFoundError", 2, strerror(2), p);
+        }
         return q.isAbsolute() || cwd == null ? q : cwd.resolve(q).normalize();
     }
 
@@ -162,7 +168,8 @@ public final class PosixModule {
 
     static String pathString(Object p) {
         Object f = fspath(p);
-        return f instanceof PyBytes b ? new String(b.data, StandardCharsets.UTF_8) : (String) f;
+        if (f instanceof PyBytes b) return ImportSupport.WINDOWS ? new String(b.data, StandardCharsets.UTF_8) : Codecs.decode(b.data, "utf-8", "surrogateescape");
+        return (String) f;
     }
 
     static String strerror(int errno) {

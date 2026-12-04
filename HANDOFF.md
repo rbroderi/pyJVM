@@ -895,3 +895,1506 @@ L-full logs: WSL `~/pyjvm-work/logs/pyjvm-n3-A-ff9a20a/`, and `E:\pyjvm-work\n3\
 2. Windows phase C, moving onto SocketCommon.
 3. N5 remainder (iso2022).
 4. N6, where `_ssl` is the next blocker for HTTPS and asyncio TLS.
+
+
+### 2026-12-01 C1 ticket 0: branch, slots, probes, baseline
+
+Branch `c1` was cut from `n3` (4d95ffb); the plan was committed as c627cd2. Ticket 0 changes no runtime code. Its outputs are under `work/c1/`; `brief_common.md` and the scratch files are in `E:\pyjvm-work\c1\`.
+
+**Slots:**
+- Worktrees `E:\pyjvm-work\wt-c1-A/B/C` and WSL clones `~/pyjvm-c1-A/B/C` (remote `win`; `.venv31x` linked to `~/pyjvm-n0`'s).
+- `E:\pyjvm-work\c1\refresh_all.sh` detaches all three WSL clones at `win/c1`.
+
+**Probes** (`work/c1/probes/`): the planner's CPython and POSIX probes were rerun on 3.13, 3.14 and 3.15 and match the stored outputs.
+- The comparison was against those stored outputs, not row by row against plan section 3.
+- p4 has no stored output.
+
+**C1 baseline** (`work/c1/baseline.md`, `baseline_cases.tsv`): built from N3 ticket 15's full gates at ff9a20a, plus `format_percent` rerun at c1. C-full was not rerun: `runtime/`, `pyjvm315/`, `tests/` and `tools/` differ only in that case.
+
+| OS | Lane | Passed | Failed | Skipped |
+| --- | --- | --- | --- | --- |
+| Linux | 3.15 | 423 | 3 | 3 |
+| Linux | 3.14 | 409 | 2 | 18 |
+| Linux | 3.13 | 400 | 2 | 27 |
+| Windows | 3.15 | 426 | 0 | 3 |
+| Windows | 3.14 | 411 | 0 | 18 |
+| Windows | 3.13 | 402 | 0 | 27 |
+
+- Linux failures: socket_posix_names and time_struct_time_and_strftime on every lane, plus zlib_streams on 3.15.
+- Linux: pytest 236 passed / 3 skipped; strict lane 808.
+- Windows: pytest 138 passed / 104 skipped.
+- methodsize 0 on both.
+
+**Per-ticket gates:**
+- `work/c1/kmin.sh` at the base, with the compiler step on:
+  - javac clean; methodsize 0;
+  - core set on 3.15: 162 PASS, 2 SKIP, out of 164;
+  - old lanes: 12 PASS;
+  - L-min: 26 PASS, 1 SKIP;
+  - selfhost plus exec_backend: 11 passed.
+  - Pass list: `kmin_base_passlist.txt`.
+- `work/c1/wmin.ps1` at the base: javac clean; methodsize 0; pytest 7 passed; 14 of 14 cases pass.
+- The `show_locks` lines added to `kmin.sh` after review are syntax-checked but have not run yet.
+
+**Guard** (`work/c1/regrtest_guard.py`):
+- It denies network, urlfetch and cpu even when `use_resources` is reset to None.
+- It refuses to start with any form of `-u network`/`all` or with `C1_RESOURCES` naming network, and refuses any `regrtest` test, since those start unguarded `-m test` children.
+- Its self-check has been run on WSL 3.15 only; the uv-managed Pythons have no `test` package.
+
+**Review:** a fresh Opus review gave "accept after fixes". It checked baseline totals and names against the source logs on 5 lanes. Its 8 minor findings and nits were all applied:
+- timeouts on the javac and methodsize steps of `wmin.ps1`;
+- plan sections 2.2-2.5 pasted into the brief;
+- cpu hardening and the regrtest refusal in the guard;
+- the stale Windows self-check log removed;
+- held run-lock slots printed after a timeout;
+- a pass list written without a BOM.
+
+**Next:** wave A (T1 suspension in statements, Opus; T2 surrogateescape paths, Sonnet; T4 `__bytes__`, bytes concatenation and `__missing__`, Sonnet).
+
+
+### 2026-12-01 C1 ticket 4 merged (a502419): `__bytes__`, bytes concatenation, `__missing__`
+
+**What changed:**
+- `bytes(obj)` calls `type(obj).__bytes__`; a bytes-subclass result is returned unchanged.
+- The non-bytes TypeError text is chosen per lane. 3.15 uses the module-qualified name (`Outer.BS.__bytes__() must return a bytes, not int`); 3.13 and 3.14 say `__bytes__ returned non-bytes (type int)`.
+- `bytes()`/`bytearray()` raise `cannot convert 'X' object to bytes/bytearray`, including for builtin functions such as `bytes(len)`, and `string argument without an encoding`.
+- `bytes`/`bytearray` + an `array`, a `memoryview` or a bytes subclass concatenates; anything else raises `can't concat X to bytes`.
+- A dict subclass's bound `__getitem__` runs `__missing__` and rejects keywords (`NativeSubclassMethods.instanceAttribute`).
+- `byteValue` now says `'X' object cannot be interpreted as an integer`, which corrects the TypeError text of `bytearray.append`, `insert`, `remove` and `__setitem__`. `memoryview.__setitem__` still differs.
+- New helper `BytesSupport.java`. New cases: `bytes_dunder_bytes`, `bytes_concat_buffer`, `dict_missing_bound_getitem`.
+
+**Tests:**
+- Before the change: all three cases failed on Windows 3.15 (`'B' object is not iterable`, `numeric operand required: bytes`, `KeyError 3`).
+- After:
+  - the cases pass on Linux and Windows, 3.13-3.15;
+  - K-min: core 164 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0;
+  - W-min: 17 of 17;
+  - no regression against the base pass lists.
+
+**Review:** a fresh Opus review gave "accept after fixes"; all were applied (qualified name, subclass result kept, keyword rejection, `bytes(len)`). It confirmed that `add` gains only two `instanceof` tests and no allocation.
+
+**Not fixed here:** the unhashable-key text gap. It is recorded as C1-F5 in plan section 7, together with C1-F1..F4 found by T1.
+
+
+### 2026-12-01 C1 ticket 2 merged (4a12101): POSIX paths with surrogateescape
+
+**What changed:**
+- New `PosixOsPaths.java` (POSIX only, behind `IoFd.KERNEL`, listed in `POSIX_FFM_CLASSES`):
+  - libc `mkdir`, `rmdir`, `unlink`, `remove`, `rename`, `replace`;
+  - `listdir` and `scandir` via a raw `open` plus `getdents64`. The layout was measured in `work/c1/measure/dirent64.c`. The directory fd is closed in a `finally`, and a malformed `d_reclen` raises EIO;
+  - a kernel DirEntry.
+- `PosixModule.pathString` decodes bytes paths with surrogateescape on POSIX.
+- Errors keep `filename`/`filename2` in their original type.
+- `dir_fd` other than None raises NotImplementedError.
+- `PosixModule.resolve` maps `InvalidPathException` to FileNotFoundError (ENOENT). So `chdir`, `chmod` and `utime` on a name java.nio cannot hold raise FileNotFoundError, and `access` gives False. `chmod`, `access` and `utime` move to libc in T20; `chdir` through nio stays a known gap (plan 7).
+
+**Windows behaviour change** (for the C-C report, Q6):
+- `DirEntry.is_junction()` is new. `os.walk` and `shutil.rmtree` used to raise AttributeError on 3.13-3.15 and now work.
+- On Windows it returns the JDK's `isOther()`, or False on an IOException. It has not been tested on a real junction.
+- On Linux it is always False.
+
+**Tests:**
+- Before the change: the case stopped with `TypeError: Malformed input or input contains unmappable characters`, and 2 of 3 pytests failed.
+- After:
+  - case `os_surrogate_paths` passes on Linux 3.13-3.15; Windows prints `nt`;
+  - `tests/test_posix_paths.py`: 3 passed;
+  - K-min equals the base plus the new case, methodsize 0;
+  - S-min 82 PASS / 2 SKIP / 3 FAIL (the baseline's `socket_posix_names`); S-min pytest 97 passed;
+  - W-min 15 of 15.
+- After rebasing onto `c1` (with T4), javac is clean.
+
+**Review:** a fresh Opus review checked the descriptor handling, buffer bounds and Windows reachability, and gave "accept after fixes". All fixes were applied: the nio regression mapping, `is_junction` on IOException, `scandir`'s name in the NUL message, the None-path message, "takes exactly", and a NUL test path inside the temp dir.
+
+
+### 2026-12-01 C1 ticket 1 merged (0cc3f40): suspension inside statements
+
+**What changed** (compiler, `_compile_generator_resume` only):
+- A `yield` or `await` now works inside AugAssign, Raise, Assert, Delete and `with` context expressions, in CPython's evaluation order (plan 3.3).
+- Values that must survive the suspension are kept in the generator env; the right side and the result are JVM locals only after the last suspension.
+- After a resume, statements inside a generator except-handler reload the handled exception from the env, with a `checkcast` to Throwable. Before, `except: yield; raise X` and `with`/`try` after a suspension failed to build ("Expected reference at N").
+- Statements without a yield compile exactly as before, apart from that reload inside such handlers.
+
+**New case:** `generator_suspend_statements`. Its CPython output is identical on 3.13-3.15. Some rows are narrowed for runtime defects, and each such row names its follow-up ID (C1-F1..F4, plan section 7).
+
+**Tests:**
+- Before the change: `UNSUPPORTED ... yield inside AugAssign is not implemented yet`.
+- After:
+  - the case passes on Linux and Windows, 3.13-3.15;
+  - W-min 15 of 15;
+  - K-min core 163 PASS / 2 SKIP, old lanes 12, L-min 26 PASS / 1 SKIP;
+  - selfhost plus exec_backend 11 passed; test_stackmap 14 passed;
+  - no regression against the base lists.
+- The case's first cold 3.15 run takes about 366 s, so `kmin.sh` now gives the first new case 900 s (C1-F7).
+
+**Review:** a fresh Opus review gave "accept after fix". It asked for:
+- the handled-exception reload for every statement in a handler, not only `raise`;
+- tagged workaround comments;
+- re-entry and `async with` rows.
+
+A re-review checked that the checkcast is sound: the env slot is written only at handler entry. It probed nested, re-entered and coroutine handlers against CPython.
+
+**Found here, not fixed:** C1-F6. A function called inside a generator handler, or an exception sent in by `throw()`, gets `__context__` None.
+
+
+### 2026-12-01 C1 ticket 5 merged (4efb531): exception classes with several builtin bases
+
+**What changed:**
+- Exception classes with several builtin bases get CPython's C3 `__mro__`, `mro()` and `__bases__`, built once at class creation (`PyClass.fullMro`/`declBases`). `mro` is the projection onto PyClass. `typeMro` returns the cached list.
+- `issubclass`, `isinstance`, `except` and `super()` follow that order.
+- `str()` uses the `__str__` of the first builtin in the MRO that defines one. This also fixes `str()` of KeyError subclasses: `"'k'"`, not `k`.
+- Instances get an OSError layout and fields wherever OSError stands among the bases.
+- `OSError.__new__` parses its arguments according to which builtin `__init__` the MRO resolves to, per lane (Q8).
+- On 3.14+, `super().__init__` skips builtin exceptions that have no `__init__` of their own (`PyClass.OWN_INIT_314`, in `superAttribute`). A plain `ValueError.__init__` attribute still resolves, as in CPython.
+- A non-OSError builtin `__new__` on an OSError-layout class raises CPython's "X.__new__(C) is not safe, use Y.__new__()". Y is the first type up the base chain that has no Python `__new__`.
+
+**Lines granted by the lead, outside the Owns line:**
+- `superAttribute`;
+- `callBuiltinTypeMethod`'s `osNew` guard;
+- `BuiltinsExtra.initOSErrorFields`;
+- `ExceptionGroupSupport.exceptionNew`.
+
+**Tests:**
+- Measurements: `work/c1/measure/t5_exc_shapes*` and `t5_stdlib_mro.py`. The `__mro__` of 25 stdlib exception classes is unchanged.
+- Before the change: Windows 3.15 failed on the case. Wrong MRO `[Foo, ValueError, KeyError, Exception, BaseException, LookupError, object]`; `AttributeError: ... 'errno'`.
+- After:
+  - case `exception_multi_base_mro` passes on Linux and Windows, 3.13-3.15;
+  - K-min core 166 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0 (getattr 7579 bytes);
+  - W-min 15 of 15.
+
+**Review:** two rounds plus a delta re-review. Accepted; the "is not safe" class name was fixed. Hot paths: `classExcIs` is untouched, and the new `superAttribute` test runs only after a builtin-method hit.
+
+**Open:**
+- C1-F8: S2 on 3.13, and `E(None, None)` with OSError as a later base.
+- C1-F9: `VO.__new__` AttributeError; `ValueError.__new__(KeyError)` not rejected; reprs of builtin `__init__`; copy/pickle of exceptions (T10).
+
+
+### 2026-12-01 C1 ticket 3 merged (fbcb06b): os.uname and os.mkfifo on POSIX
+
+**What changed:**
+- New `PosixOsSys.java` (POSIX only):
+  - `os.uname` on libc `uname`, returning `posix.uname_result`. The 390-byte utsname layout was measured in `work/c1/measure/utsname.c`.
+  - `os.mkfifo` on libc `mkfifoat`. Arguments are converted in CPython's order: path with its NUL check, then mode, then dir_fd.
+  - `dir_fd` takes an int or an `__index__` object, with CPython's errors: "argument should be integer or None, not X", and "fd is greater than maximum" / "fd is less than minimum".
+  - Errors carry no filename. `HAVE_MKFIFOAT` is set.
+- `platform.uname()`, `platform.system()` and `sysconfig.get_platform()` now take the real `os.uname` path.
+- `os.mknod` is still absent.
+
+**Tests:**
+- Before the change (a6c2c1d): the case failed on 3.15 with `AttributeError: module 'os' has no attribute 'uname'`, and the pytests failed the same way for `uname` and `mkfifo`.
+- After the change (at eadcd34 plus T3):
+  - case `os_uname_mkfifo` passes on Linux 3.13-3.15 and on Windows (`nt`);
+  - `tests/test_posix_paths.py`: 5 passed;
+  - K-min core 166 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0;
+  - W-min 15 of 15.
+- S-min last ran at a6c2c1d, before the review round and the rebase onto T5: 88 PASS / 2 SKIP / 3 FAIL (the baseline's `socket_posix_names` on its `gai idna` line), and S-min pytest 97 passed. It was not rerun after the review fixes, which touch only `mkfifo` argument conversion. The C-C checkpoint's C-full covers it.
+
+**Review:** a fresh Opus review gave "accept after fixes": the NUL check comes first, `dir_fd` is converted as CPython does, rows were added for those cases, and the rebase onto T5's OSError layout was done. All fixes were applied; the lead checked the delta.
+
+
+### 2026-12-01 C1 ticket 8 merged (ccbec5e): inherited builtin slots on classes and instances
+
+**What changed** (`PyRuntime.java`, plus one call site in `SysExtras.java`):
+- **Slot lookup.** Classes and instances inherit builtin slots through `classMiss` and `instanceMiss`. These run after the class's own attributes and native members, and before the metaclass and `__getattr__`.
+- **Interned slots.** Builtin slots are interned per (type, name) by `builtinSlot`, so `P.__ne__ is object.__ne__` and `str.upper is str.upper` hold. A hit allocates nothing.
+- **object methods.** `object` has its own `__eq__`/`__ne__`/`__lt__`/`__le__`/`__gt__`/`__ge__`, `__sizeof__` and `__subclasshook__` (`objectCompare`).
+- **Exception `__str__`/`__repr__`.** Called through the type, they use the builtin that owns them, with CPython's descriptor errors. The owners are BaseException, KeyError, OSError, BaseExceptionGroup, the three Unicode errors, SyntaxError and ImportError. Errors from the `__init__` descriptor follow each lane.
+- **Unhashable subclasses.** Subclasses of `list`, `dict`, `set` and `bytearray` have `__hash__` None.
+- **Class `__dict__`.** It has `__doc__`, no `__qualname__`, and keeps a `__name__` defined in the class body.
+- **`sys.getsizeof`.** For a class it uses the metaclass `__sizeof__` plus 16 for the GC header, as CPython does.
+- **Left for T10.** `__reduce__`, `__reduce_ex__` and `__getstate__` are excluded.
+
+**Lines the lead granted outside the Owns line:**
+- the getattr head returns `builtinSlot(type,name)`;
+- the `exceptionSlotCall` line in `callBuiltinTypeMethod`;
+- the `exceptionInitError` throw;
+- the `getsizeof` call site in `SysExtras`.
+
+**Tests:**
+- Before the change (`E:\pyjvm-work\c1\t8\before-win315.log`), all three new cases failed: `P().__ne__` raised AttributeError, `HE.__init__` was missing, `'__name__' in C.__dict__` was True, and `_test_simple_enum` reported a mismatch on `__name__`.
+- After:
+  - cases `object_slots_inherited`, `exception_class_slots` and `class_dict_view` pass on Linux 3.13-3.15 and on Windows 3.15;
+  - K-min: core 168 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0 over (getattr 7243 bytes);
+  - W-min 17 of 17;
+  - nothing lost against the base lists.
+
+**Review:** a fresh Opus review gave "accept after fixes": the `getsizeof` regression, invented `__str__` text for exception groups, Unicode errors, SyntaxError and ImportError, unhashable subclasses, and a body `__name__`. A delta re-review accepted the fixes, with probes on three lanes. Gaps it found are listed as C1-F10 in plan section 7.
+
+
+### 2026-12-01 C1 ticket 6 merged (e927043): code objects
+
+**What changed:**
+- **`co_flags`** is built from the function's metadata plus scope facts the compiler emits at definition time (`setFunctionCodeFacts`). These cover generator, coroutine and async-generator, varargs, docstring, CO_NESTED, and the 3.14+ method bit.
+  - "Nested" means the function is enclosed by a function, lambda, comprehension or PEP 695 type-parameter scope.
+  - "Method" means its immediate scope is a class body.
+  - The 3.14+ bits are gated on `LangVersion`.
+- **Other fields:** `co_argcount`, `co_posonlyargcount`, `co_kwonlyargcount`, `co_varnames`, `co_nlocals`, `co_freevars` and `co_qualname` come from the function.
+- **Code object identity:** `f.__code__` is cached. `gi_code` and `cr_code` follow the function's current `__code__`, on both the plain and the traced call paths. Every `co_*` attribute is read-only.
+- **Qualnames:** lambda and genexpr qualnames come from a compiler walker. Lambdas inside lowered annotations take the enclosing scope's name.
+- **`code.replace`:**
+  - With no arguments it returns a copy.
+  - `co_flags=` is supported, with CPython's type, range and sign errors.
+  - Any other keyword raises NotImplementedError naming it.
+  - This makes `types.coroutine` work: a generator whose code has CO_ITERABLE_COROUTINE is awaitable.
+- **Equality and isinstance:** `PyCode` `==` and `hash()` agree. `isinstance` works for `types.CodeType` and `types.GeneratorType`.
+
+**Edits outside the Owns list, approved by the lead after review:**
+- `PyFunction.invokeStatic` and `invokeStaticTraced`: set `PyGenerator.function`;
+- `awaitIterator`: the iterable-coroutine check;
+- `isInstance`: the code and generator cases;
+- `hash()`: the `PyCode` branch;
+- `callMethod`: the `replace()` path;
+- the compiler's scope facts and qualname walker.
+
+**Tests:**
+- **Before** (Windows 3.15), `co_flags` was 0 and the argument counts were 0. Every lambda's qualname was `<lambda>`, the identity checks were False, and assigning a `co_*` attribute raised TypeError.
+- **After**, on the rebased commit with T8:
+  - case `code_object_flags` passes on Linux 3.13-3.15 and Windows 3.15;
+  - K-min with the compiler step: core 168 PASS / 2 SKIP of 170, old 12, L-min 26 PASS / 1 SKIP, selfhost plus exec_backend 11 passed;
+  - methodsize 0 over (getattr 7227 bytes);
+  - W-min 15 of 15, exit 0;
+  - no passes lost against the base lists.
+
+**Review:**
+1. A fresh Opus review gave "accept after fixes". Its findings: `asyncio.sleep(0)` broke under `sys.settrace`/`setprofile`; `gi_code` kept the old code after `types.coroutine`; CO_NESTED and the method bit were derived from the qualname; genexp lambda qualnames were wrong; `replace` had the wrong errors.
+2. A delta re-review found that `==` and `hash()` disagreed, and that lambda qualnames inside annotations were wrong on 3.14+.
+3. All of these are fixed.
+
+**Open (plan section 7):** `co_freevars` misses variables that only pass through; `del code.co_flags` raises TypeError; other `replace` keywords are unsupported; `isinstance(bound_method, types.MethodType)` is False.
+
+
+### 2026-12-01 C1 ticket 20 merged (f6f0430): six POSIX path functions on libc
+
+**What changed:**
+- `os.chmod`, `access`, `link`, `symlink`, `readlink` and `utime` now use libc on POSIX: `fchmodat`, `faccessat`, `linkat`, `symlink`, `readlink` and `utimensat`. `PosixOsPaths` installs them. The Java versions in `PosixFiles` stay for Windows, unchanged.
+- **Argument handling:**
+  - Arguments bind as Argument Clinic does.
+  - Paths use surrogateescape and the emulated cwd.
+  - `__fspath__` is called once per argument.
+  - `filename` and `filename2` keep CPython's types.
+- **Per-function behaviour:**
+  - `symlink` passes its target verbatim, never joined to the cwd.
+  - `readlink` grows its buffer from 1024 bytes to 64 MB, so it cannot truncate.
+  - `utime` passes nanosecond timespecs. It floors floats, needs an exact tuple, and honours an int subclass's `__divmod__`. Its TypeError texts follow each lane.
+  - `link` follows symlinks by default from 3.14 on.
+  - `access` uses the real ids, or the effective ids with `effective_ids=True`, and never raises for a failing check.
+  - `chmod(follow_symlinks=False)` on Linux raises CPython's NotImplementedError.
+  - `follow_symlinks` and `effective_ids` are honoured.
+- **Not supported:**
+  - A `dir_fd` other than None raises NotImplementedError.
+  - An int path given to `chmod` or `utime` keeps the old TypeError.
+- The measurement is in `work/c1/measure/paths2-31x.txt`, made with `paths2_probe.py` on three lanes.
+
+**Incident:** during the failing-before runs, the old Java implementation resolved `""` and `dir_fd`-relative names against the working directory.
+- The case's `os.chmod("", 0o600)` set `~/pyjvm-c1-B/tests/conformance` to 0600. With the owner's approval, the lead restored it to 755 and reset the clone.
+- The first version of the probe changed the mode and times of its own folder, `E:\pyjvm-work\c1\t20`, and created a stray symlink `s14` there through a `dir_fd` row. The lead deleted `s14`.
+- The case, the probe and the pytests now `chdir` into their own mkdtemp before any relative row, and pass no `""` to any function that writes.
+- Lesson for later tickets: under the old implementation, never pass `""` or a `dir_fd`-relative name to a path function.
+
+**Tests:**
+- Before the change, the new rows failed on 3.15 with `TypeError: Malformed input ...` at the surrogate symlink target. The old Java differed from CPython on almost every measured row.
+- After, on c1 with T8:
+  - the `os_surrogate_paths` ticket-20 section passes on Linux 3.13-3.15 and prints `nt` on Windows;
+  - `tests/test_posix_paths.py`: 7 passed, including a 2000-round descriptor count and shutil, tempfile and pathlib on a temp tree;
+  - K-min: core 168 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0 over;
+  - every `os_*` and `io_*` case plus S-min on three lanes passes. The exception is `socket_posix_names`, which fails on the baseline's `gai idna` row;
+  - S-min pytest: 97 passed;
+  - W-min: 15 of 15, exit 0;
+  - no passes lost against the base lists.
+
+**Review:**
+1. A fresh Opus review gave "accept after fixes". The probe was unsafe under the old implementation. `chmod` with `follow_symlinks=False` raised the wrong exception. `utime` accepted tuple subclasses. There were nits about `__fspath__` and `__divmod__`.
+2. A delta re-review accepted the fixes. It checked every row that writes, under both implementations.
+
+**Open (plan section 7):**
+- A `__divmod__` returning NotImplemented is not handled.
+- `dir_fd` is unsupported.
+- The `os.supports_*` sets are empty.
+
+
+### 2026-12-01 C1 ticket 7 merged (02df482): type(int) is type; pickling builtin types and functions
+
+**What changed** (`PyRuntime.java`):
+- **`typeName`.** It returns `"type"` for `PyBuiltinType`, so `type(int) is type`. Error texts that used to say `'PyBuiltinType' object` now say `'type' object`.
+- **`type(int)` calls.** `type(int)(5)`, `type(int)('Q', (int,), {})`, `int.__class__ is type` and `copy.copy(type(int))` now match CPython.
+- **Builtin functions** (`PyBuiltinFunction`, via `builtinFunctionAttr`):
+  - `__module__` is `'builtins'`.
+  - `__reduce__` and `__reduce_ex__` return the function's name, with CPython's argument checks:
+    - `__reduce__` takes no arguments;
+    - `__reduce_ex__` takes exactly one index argument in C-int range, or raises OverflowError;
+    - neither takes keywords.
+- **`NativeFunction`** (via `nativeFunctionAttr`):
+  - It reduces by name, with the same checks.
+  - It has no `__module__`, so `pickle.whichmodule` scans `sys.modules`.
+- **Pickling.** Builtin types and functions pickle at protocols 0-5. Bytes at protocols 0-2 (`c_codecs\nencode`) match CPython byte for byte.
+- **Granted line.** The lead granted `|| obj instanceof PyBuiltinFunction` on the `callMethod` line.
+
+**Tests:**
+- **Before:** `type(int)` was `PyBuiltinType`, and pickling any builtin type raised "Can't pickle PyBuiltinType object".
+- **After:**
+  - cases `type_of_builtin_type` and `pickle_builtin_types` pass on Linux 3.13-3.15 and Windows 3.15;
+  - K-min: core 168 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0 over;
+  - W-min 16 of 16;
+  - no status changed against the base lists.
+
+**Review:**
+1. A fresh Opus review gave "accept after fixes": the reduce hooks ignored their arguments. It found no regressions; many probes improved.
+2. A delta re-review asked for `__index__`, int-subclass and C-int range handling in `__reduce_ex__`. That was fixed with `BuiltinsExtra.rangeIndex` plus an OverflowError above 31 bits, and the fix matches the reviewer's suggested change.
+
+**Open (plan section 7):**
+- class-bound natives reduce to a bare name (CPython: `(getattr, (owner, name))`);
+- `NativeFunction` has no `__module__`;
+- the `object.` vs `builtin_function_or_method.` error prefix depends on the call form;
+- error texts for type operands (`int.nope`, `len(int)`, `setattr(int, ...)`, `int + 1`);
+- `type.__bases__` and the unbound `type` methods are missing.
+
+
+### 2026-12-01 C1 ticket 9 merged (8c26928): the general PEP 688 buffer protocol
+
+**What changed:**
+- **New `BufferProtocol.java`** (pure Java, portable). It handles acquire, release, copy and memoryview, following CPython's `slot_bf_getbuffer`/`slot_bf_releasebuffer` rules and each lane's error texts.
+  - `__buffer__` must return a memoryview. On 3.15 the error text uses the qualname.
+  - Exceptions from `__buffer__` propagate. `__bytes__` is tried before `__buffer__`.
+  - A raising `__release_buffer__` goes to the unraisable hook ("Exception ignored in __release_buffer__ of NAME", object None).
+  - Only a `__release_buffer__` written in Python is called; array's builtin one is skipped.
+- **Flags.** `bytes()`, `bytearray()` and `memoryview()` pass 284. These pass 0: join, concat, startswith/find/replace, hexlify, struct, hashlib, `IoUtil.bytesLike`, `bytearray.extend`, `bytearray +=`, `str(x, enc)` and bytes containment. `int.from_bytes` passes 284 before 3.15 and 0 on 3.15.
+- **Subclasses.** A per-class cached flag (`PyClass.bufferKey`) answers "`__buffer__` resolves to Python". The answer is tied to a global `AtomicInteger` epoch, bumped after a class attribute changes and after `computeMro`.
+  - The flag is checked before the payload, so subclasses of bytes, bytearray and array export through their Python `__buffer__`.
+  - A builtin base cuts the MRO walk, so `class X(bytes, Mix)` uses the bytes data.
+  - As in CPython, a bytes subclass is still read by type by: `bytes()`, startswith/endswith, `str(o, enc)`, `from_bytes` before 3.15, the center/ljust/rjust fill, and the `bytes.translate` table and delete argument.
+- **Managed buffer.** `memoryview(m)`, slices and `cast` share one record with a count of live views, and `__release_buffer__` runs on the last release. The view `__buffer__` returned is never released by the consumer, so an exporter that caches its view keeps working.
+- **Released views:**
+  - they raise ValueError for every lane-existing method and attribute;
+  - they compare by identity (in `eq` and in both Java `equals` directions) and keep a hash cached before release;
+  - repr is `<released memory at ...>`;
+  - consumers raise CPython's wrapped TypeErrors.
+- **Error texts.** Errors are wrapped with CPython's texts for join ("sequence item N: expected a bytes-like object, T found"), startswith/endswith (TypeError only), `str(x, enc)`, extend and `bytearray +=`.
+- **Builtins.** bytes, bytearray, memoryview and array gain a builtin `__buffer__`. All but bytes also gain `__release_buffer__`. `collections.abc.Buffer` works.
+- **Sockets.** `PosixSocketMsg` now uses `BufferProtocol`; its `w*` texts are unchanged.
+- **Hot paths.** getattr is 7270 bytes, up from 7227. The added line is inside the `PyMemoryView` branch and costs a live view one field read.
+
+**Lines the lead granted outside Owns:**
+- `IntMethods.fromBytes`, `bytearray.extend`, the `NativeSubclass` `str(obj, enc)` decode, `PyRuntime.contains`, and `bytearray +=` (the iadd branch);
+- the scope lines acknowledged after review: `nativeDirNames`, `builtinHasMethod`, `requireBytesLike`, `NativeSubclassMethods`, `concatBuffer`, `PyClass.bufferKey`/`computeMro`, `classAddAttr`/delattr, `binaryStartsEnds`/`binaryJoin`/`binarySlice`, `eq`, and hash.
+
+**Measurement:** `work/c1/measure/t9_buffer_flags.py`, with `buffer_flags-31x.txt` from three lanes.
+
+**Tests:**
+- Case `buffer_protocol_pep688` passes on Linux 3.13-3.15 (plus two reruns) and on Windows 3.13 and 3.15.
+- K-min: core 168 PASS / 2 SKIP, old 12, L-min 26 PASS / 1 SKIP, methodsize 0 over.
+- S-min: 36 PASS plus the pre-existing `socket_posix_names` FAIL (`gai idna`); pytest 97 passed; `test_posix_socket_msg.py` 11 passed.
+- W-min 15 of 15, pytest 7.
+- No row lost against the base lists.
+
+**Review:**
+1. A fresh Opus review gave "accept after fixes": subclass `__buffer__` was ignored; early release with derived views; raw error texts; released views were usable; `bytearray +=` was not wired.
+2. Round 2: the cached returned view was released; a center-fill regression; released-view `==`, repr and hash; a builtin base before a mixin; the epoch race.
+3. Round 3: array's builtin `__release_buffer__` was called; a `bytes.translate` table regression; a released view inside `in`; hash text; 3.13 unknown names; epoch ordering.
+4. All of these are fixed. The lead checked the round-3 fixes by reading the code.
+
+**Open (plan section 7):**
+- `codecs.decode(Buf())` is not wired.
+- `getattr` of memoryview methods (bound-method fetch) fails.
+- join releases item by item; CPython holds every buffer until the join finishes.
+- Dropped views never call `__release_buffer__` (GC timing).
+- A `__release_buffer__`-only subclass is never called.
+- `releaseSelf` skips its source check.
+- BytesIO passes flags 0, where CPython passes 8.
+- Older bytes-subclass gaps remain.
+- Nested-lambda compiler bug: a free variable resolves to a global.
+
+
+### 2026-12-01 C1 checkpoint C-C passed (c1 at 4dab6ad)
+
+**What ran:** a full gate run (C-full) on Linux and Windows, after waves A-C (tickets 1-9 and 20). Every step took the exclusive run lock and ran under its own timeout; nothing hung. The cases were compared one by one, by name, with `work/c1/baseline.md`.
+
+**Results:**
+- **Linux:**
+  - pytest: 243 passed, 3 skipped.
+  - methodsize: 0 over 8000 bytes.
+  - Conformance: 437 / 423 / 414 passed on 3.15 / 3.14 / 3.13.
+  - Strict lane: 808 PASS.
+- **Windows:**
+  - pytest: 138 passed, 111 skipped.
+  - methodsize: 0 over 8000 bytes.
+  - Conformance: 440 / 425 / 416 passed, 0 failed.
+
+**Against the baseline:**
+- No case that passed at the baseline fails or is missing.
+- The failing sets equal the baseline's.
+- All 14 new C1 cases pass on three lanes on both systems. The two POSIX-only cases print `nt` on Windows.
+- The 7 extra Linux tests and 7 extra Windows skips are T20's new `tests/test_posix_paths.py`.
+- **Windows:** no baseline case changed result or output, and no `Windows*` file changed. The portable fixes reach Windows only through the new cases.
+
+**Report:** `work/c1/checkpoint_cc.md`.
+**Scripts:** `E:\pyjvm-work\c1\cc\` (`lfull.sh`, `gate_step.sh`, `wfull.ps1`, and `compare.py`, which compares with the baseline by name and counts the directory cases separately).
+
+**Next:** wave D (T10, T11, T12).
+
+### 2026-12-01 C1 ticket 12: descriptor subclasses, class keywords, type.__call__ (c1 7d6fbba)
+
+**What changed**
+- **Descriptor subclasses.** Subclasses of staticmethod, classmethod and property now run `__new__` and `__init__`, and an instance of a staticmethod subclass can be called.
+  - The kind is cached in `PyClass.descriptorKind`. `isMetaclass` now reads `PyClass.metaKind`.
+  - Both fields are set once, in `classKinds()` after `computeMro`, so an ordinary `C()` adds only field reads.
+- **Re-initialising a builtin descriptor** (`property().__init__(f)`, `staticmethod(f).__init__(g)`) replaces its callable, as CPython does.
+  - `final` was dropped from four fields in `PyManagedProperty` and `PyMethodDescriptor`.
+  - Classes that cached a PyMethod from that descriptor are refreshed. A weak map is written only when `classAddAttr` caches such a method; nothing is added to the method-call path.
+- **Class keywords.** Keywords that nothing consumes now reach `object.__init_subclass__` and raise, with or without a metaclass.
+- **`type.__call__`, `super().__call__` and `type.__new__`** now take keywords.
+- **CPython error texts** for `typeNew` and `__init_subclass__`, using `__qualname__`.
+- **3.15 descriptor argument validation** is gated by `LangVersion`. `Init(len,'t')` keeps the 3.13/3.14 behaviour on those lanes.
+
+**Lines outside the owned methods (lead-approved)**
+- `builtinHasMethod` and `callBuiltinTypeMethod`: one line each, the descriptor `__init__`/`__new__`.
+- `callFunction`: the staticmethod-instance call.
+- getattr: `__init__` on the two descriptor branches.
+- `classMiss`: `__init_subclass__`.
+- `classAddAttr`: one `descriptorInstalled` line.
+
+**Method sizes:** getattr is 7350 bytes (was 7270).
+
+**Cases:** `descriptor_subclass_init`, `class_keywords_rejected` and `type_call_keywords` are new.
+
+**Review:** one review and two delta reviews.
+- Fixed: silent re-init, the stale cached method, the property name reset, and the texts.
+
+**Gates:**
+- K-min and W-min match the base.
+- The new cases pass on three lanes on both OSes.
+- 75/75 in the metaclass and typing set; 66/66 in the related set.
+
+**Open:**
+- `__isabstractmethod__` on sm/property.
+- Property subclasses lack getter/setter/deleter.
+- `C.__init_subclass__` equality, repr and `__self__`.
+- Subclass descriptors become builtins in the class `__dict__`.
+- Further gaps are listed in plan section 7.
+
+### 2026-12-01 C1 ticket 11: generator names and default reprs (c1 f1db626)
+
+**What changed**
+- **Generator, coroutine and async-generator names.** `__name__` and `__qualname__` can be assigned, and they are taken from the function's current names, so renaming a function before calling it carries through.
+  - The compiler passes the qualname through new `make*Q` entry points. The six-argument ones are kept.
+- **Default reprs** live in the new `DefaultRepr` class. It covers:
+  - functions, by qualname;
+  - generators and coroutines;
+  - staticmethod and classmethod;
+  - builtin functions and methods, including type-bound ones;
+  - `object()`;
+  - instances, as `<module.Qual object at 0xN>`.
+  - `id()` is taken only when a repr is produced.
+- **Genexpr frames** are named `<genexpr>` and carry the real file and line. The compiler uses `ast.copy_location` in `_emit_generator_expression`.
+- **`__str__` alone** no longer changes repr.
+- **Read-only texts** for the `gi_`, `cr_` and `ag_` attributes.
+- **`object.__init_subclass__` bound to a class** is one built-in method per class: `__self__` is the class, it is equal to itself, and its repr matches CPython. It is cached in a plain `PyClass.initSubclassFn` field.
+  - An earlier version used a weak map whose value held its key, so it kept every class alive. The lead rejected that.
+
+**Lines outside the owned methods (lead-approved):** `PyFunction.invokeStatic` and `invokeStaticTraced`; `PyFrameSupport` (`adoptFunctionNames`, `setSuspendableAttr`).
+
+**Cases:** `default_reprs` and `generator_names` are new.
+
+**Review:** one review and a delta review. Fixed:
+- the genexpr line-1 regression;
+- type-bound builtin reprs;
+- generators ignoring renamed functions;
+- the `__init_subclass__` repr after T12 merged;
+- the weak-map leak.
+
+**Gates:**
+- K-min with `KMIN_COMPILER=1`: 0 failures (core 170, lmin 26).
+- W-min: 19/19 cases pass, and `test_import_runtime` passes 7/7.
+- The five T11 and T12 cases pass on three lanes.
+
+**Open:** the T11 gaps in plan section 7: subclass method repr, `co_qualname` of a genexpr, `del gen.__name__`, the `ag_code` qualname, and comprehension frames.
+
+### 2026-12-02 C1 ticket 13: user `__setattr__` and `__delattr__` hooks (c1 407e14f)
+
+**What changed**
+- **User hooks now run.** A user `__setattr__` or `__delattr__`, on an instance's class or on a metaclass, runs for every store and delete.
+  - The hooks are read through an immutable `PyClass.HookSet`. It is checked against a global `HOOK_EPOCH`, so an ordinary store adds a field read, a volatile read and a compare.
+  - Every write of a hook name to any class bumps the epoch, so the cache is rebuilt after it.
+- **`object.__setattr__`, `type.__setattr__` and `super().__setattr__`** (and their delete forms) store directly through `setattrRaw` and the new `delattrRaw`, so a hook can call them without recursing.
+- **pyRepr calls a callable `__repr__` that is not a function**, before DefaultRepr (`mock`'s `m.__repr__ = Mock(...)`). `__repr__ = None` raises `TypeError: 'NoneType' object is not callable`.
+  - Texts for a non-string result: on 3.13 and 3.14, `__repr__ returned non-string (type X)`; on 3.15, `Q.__repr__() must return a str, not X`.
+
+**Cases:** `attr_hooks_setattr_delattr` is new, and `unittest_mock_basic` is extended.
+
+**Method sizes in bytes:**
+- setattr: 96 → 92
+- delattr: 937 → 88; `delattrRaw` (859) is new
+- pyRepr: 284 → 345
+- getattr: 7398, unchanged
+
+**Review:** one review, verdict "merge as is". Two follow-ups were done:
+- the `__repr__ = None` row;
+- a comment in callAttrHook on Java-only methods.
+
+**Gates at c036f4f, before the plan-only rebase:**
+- K-min: core 170 PASS and lmin 26 PASS, with no method over 8000 bytes.
+- W-min: 18/18 cases, and pytest passes 7/7.
+- unittest_mock_basic plus 9 threading cases: 30/30 on three lanes.
+
+**Open:** the gaps listed in plan section 7 from the T13 review:
+- `object.__setattr__` on a class whose metaclass has a hook;
+- `__class__` assignment;
+- setattr on struct_time and stat_result;
+- some texts;
+- isinstance ignoring `__class__`.
+
+### 2026-12-02 C1 ticket 14: `warnings.warn` stack levels skip native frames (c1 f014658)
+
+**What changed**
+- `WarningsModule.frameAt` skips frames owned by native code, through the new `PyFrameSupport.nativeOwner`. `globalsOf` now uses the same predicate. CPython has no frame for C code, so a stack level through `Context.run` or a thread target now lands on the same Python frame as in CPython, and `__warningregistry__` is created in that frame's module.
+- **This takes effect on 3.13 only.** On 3.14 and 3.15, `warnings.py` uses the pure-Python `_py_warnings.warn`, because our `_warnings` has no `_warnings_context`. The Python warn walks `sys._getframe`, which still shows `<native>` frames.
+  - The new case `warnings_native_frame` tests 3.13 and prints a fixed skip line on 3.14 and later.
+
+**Review:** merge. The reviewer's nit, sharing the predicate with `globalsOf`, is applied.
+
+**Gates, run on 22f5637 before the rebase onto 05ac4b7:**
+- The case passes on three lanes, and `frame_globals_native` is unchanged.
+- K-min matches the base.
+- W-min: 15/15.
+- Method sizes: frameAt is about 70 bytes and nativeOwner about 25.
+
+**Open (plan section 7):**
+- The 3.14/3.15 Python warn sees native frames.
+- The Java warn ignores `source` and `skip_file_prefixes` and has no registry version.
+- pyjvm's `partial` is a Python class, so it shows a frame that CPython's C `partial` does not.
+- test_warnings fails at import (`_imp._override_frozen_modules_for_tests`).
+- A stack level past the top of the stack uses module `"<string>"` with no registry; CPython uses `sys` and `sys.__warningregistry__`.
+
+### 2026-12-02 C1 ticket 10: the default reduce protocol (c1 f5bdd18)
+
+**What changed**
+- **The new `ObjectReduce`** implements `object.__reduce_ex__`, `__reduce__` and `__getstate__` the way CPython's `typeobject.c` and `copyreg` do, for protocols 0-5. It covers:
+  - `copyreg._reconstructor` at protocols 0 and 1, and `__newobj__`/`__newobj_ex__` from 2 up;
+  - `__getnewargs__` and `__getnewargs_ex__`, looked up on the type only;
+  - `__getstate__` with `__dict__` and `__slots__`;
+  - the "cannot pickle 'X' object" refusals.
+- **Measured tables** (scripts and raw outputs in `E:\pyjvm-work\c1\t10\`):
+  - `COPYREG_BASES`, from `measure_static.py`: the static types where copyreg stops at protocols 0 and 1. It includes `builtins.lazy_import` on 3.15.
+  - `OWNERS`, from `measure_owner.py` and `gen_owner_table.py`: for each hook, the class that owns it, used in error texts. It has 83 entries, and Linux and Windows agree on every lane.
+- **Instances of staticmethod, classmethod and property subclasses** are refused at protocols 2-5, as in CPython.
+- `__reduce__`, `__reduce_ex__` and `__getstate__` are visible on builtin types (`builtinHasMethod`; lead-approved line), as in 3.11+.
+
+**Lines outside ObjectReduce (lead-approved):**
+- `callBuiltinTypeMethod`: the reduce dispatch.
+- `callFunction`: a keyword check inside `if(params==null)`.
+- `instanceMiss` and `classMiss`: the hook check after the `__` prefix test.
+- `OBJECT_SLOT_NAMES` gains `__getstate__`.
+- `builtinHasMethod`: one line.
+
+**Method sizes in bytes, base 05ac4b7 → patched:**
+- getattr: 7398, unchanged
+- callBuiltinTypeMethod: 3434 → 3374
+- callFunction: 3235 → 3259
+- builtinHasMethod: 900 → 888
+- classMiss: 411 → 396
+- instanceMiss: 62 → 89
+
+**Case:** `pickle_default_reduce` is new.
+
+**Review:** one review and four delta rounds. Fixed:
+- natives pickling silently;
+- refusals wrong in both directions, now from the measured set;
+- bound hooks;
+- an instance attribute shadowing `__getnewargs__`;
+- the owner names in error texts;
+- the bytearray argument text;
+- the hot-path ordering;
+- `lazy_import`;
+- descriptor-subclass refusal.
+
+**Gates at f5bdd18:**
+- The case passes on three lanes and on Windows 3.15.
+- K-min: core 170 PASS; against the base the only differences are added rows.
+- W-min: 15/15.
+- r2_c passes. r2_a shows only known gaps.
+
+**Open (plan section 7):**
+- The hook forms on builtin values, such as `(5).__reduce_ex__`.
+- Plain property, staticmethod and classmethod objects have no `__reduce_ex__`, so protocols 0 and 1 print a PicklingError text.
+- The epoll text.
+- BoundCallable's hash, name and repr.
+- pyjvm's zlib Compress/Decompress pickle at protocols 0 and 1.
+- range, slice, enumerate and the other builtins that define their own `__reduce__` still reduce through object.
+
+### 2026-12-02 C1 ticket 13b: dir() of the code type (found at checkpoint C-E)
+
+**Why:** C-E's Linux run found that `code_object_flags`, which passed at C-C, now failed on all three lanes.
+- Ticket 13 made user `__setattr__` hooks run, so mock's `NonCallableMock.__setattr__` now runs.
+- With `spec_set=types.CodeType` that hook rejects names missing from `dir(CodeType)`. `AsyncMock.__init__` sets `code_mock.co_flags`, so `mock.patch.object(obj, "async_method")` failed.
+- pyjvm's `dir()` of the code type listed no `co_*` names. Ticket 13's behaviour is correct; it exposed this older gap.
+
+**What changed**
+- The new `CodeTypeNames` holds CPython's `dir()` names for the code type, per lane (`co_branches` 3.14+, `co_lnotab` 3.13 and 3.14).
+  - `co_code` is left out: it raises NotImplementedError, which `dis` relies on.
+- `nativeDirNames` lists them for the type and for instances.
+- `codeAttr`:
+  - `co_lines`, `co_positions`, `co_branches`, `_varname_from_oparg`, `replace` and `__replace__` read as callables.
+  - The bytecode-data names raise AttributeError, so `hasattr` is False and `inspect.getmembers(code)` and `mock.create_autospec(code)` work.
+- `types.CodeType.replace` and `__replace__` take keywords (`builtinHasMethod`, plus one line in `builtinTypeKeywordCall`), so `copy.replace(code, co_flags=...)` works.
+
+**Case:** `code_type_dir` is new.
+
+**Review:** one review, then fixes for:
+- hasattr raising NotImplementedError;
+- `__replace__` that could not be read;
+- generic type-level slots.
+
+**Gates:**
+- `code_type_dir`, `code_object_flags`, `unittest_mock_basic`, `traceback_basic` and `traceback_lines` pass on three Linux lanes.
+- K-min: 0 FAIL.
+- W-min: 16/16.
+- Method sizes: nativeDirNames 1085, builtinHasMethod 920, codeAttr 659 and builtinTypeKeywordCall 399 bytes.
+
+**Open (plan section 7):** `dir()` of FunctionType, MethodType and builtin functions lacks CPython's dunders. Type-level member descriptors of CodeType are also missing.
+
+### 2026-12-02 C1 checkpoint C-E passed (c1 at 22c9653)
+
+**What ran:** a full gate run (C-full) on Linux and Windows after waves D-E (tickets 10, 11, 12, 13, 13b and 14). Every step took the exclusive run lock and ran under its own timeout; nothing hung. The cases were compared one by one, by name, with the C1 baseline.
+
+**First run:** the first Linux run, on b07e940, found one regression. `code_object_flags` failed on all three lanes.
+- Ticket 13's (correct) `__setattr__` hooks made mock's `spec_set=types.CodeType` reject `co_flags`, because `dir(CodeType)` listed no `co_*` names.
+- Ticket 13b fixed that gap, and the whole checkpoint was rerun on 22c9653.
+- The first run's strict lane had silently reused cached results (C1-F8). For the rerun the cache was moved aside, so the strict lane ran fresh.
+
+**Results on 22c9653:**
+- **Linux:**
+  - pytest: 243 passed, 3 skipped.
+  - methodsize: 5691 methods, 0 over 8000 bytes.
+  - Conformance: 446 / 432 / 423 passed on 3.15 / 3.14 / 3.13.
+  - Strict lane: 808 PASS.
+- **Windows:**
+  - pytest: 138 passed, 111 skipped.
+  - methodsize: 0 over 8000 bytes.
+  - Conformance: 449 / 434 / 425 passed, 0 failed.
+
+**Against the baseline:**
+- No case that passed at the baseline fails or is missing; `compare.py` reports `problems: 0` on all six lane runs.
+- The failing sets are exactly the baseline's.
+- All 23 new C1 cases pass on three lanes on both systems.
+- **Windows:** no baseline case changed result, and no `Windows*` file changed.
+
+**Report:** `work/c1/checkpoint_ce.md`.
+**Logs:** `E:\pyjvm-work\c1\ce\` (`linux2\`, `wlogs\`, and `linux\` for the first run).
+
+**Next:** wave F (T15, T16, T17).
+
+### 2026-12-02 C1 ticket 15: the immutable type flag (072e77d)
+
+**What changed:**
+- `PyClass.immutable` is a new flag, not inherited. `NativeTypes.immutable(cls)` sets it as the last step of building a type.
+- It is applied to `_socket.socket` in `PosixSocketModule`. `socket.socket` and Python subclasses stay mutable.
+- For a `sealed` or `immutable` class, `setattrRaw` and `delattr` raise CPython's `TypeError: cannot set 'N' attribute of immutable type 'M'` (`'_socket.socket'` for the socket type).
+- A builtin type (`PyBuiltinType`) raises the same text with its bare name, instead of "attribute assignment on unsupported object".
+- Delete uses the same "cannot set" text, as measured on 3.13-3.15.
+- Ticket 13's metaclass hook still runs first.
+
+**Tests:**
+- New case `immutable_type_flag`. Its socket part prints `nt` on Windows.
+- New pytest `test_socket_type_immutable`.
+- Before the fix, the case failed on 3.15 with "attribute assignment on unsupported object: type".
+
+**Review:** one fresh review found nothing blocking. The reviewer measured CPython independently and confirmed the gates.
+
+**Gates:**
+- K-min: core set 170 PASS, 0 FAIL; methodsize 0 over.
+- S-min: only the baseline `socket_posix_names` failure.
+- Socket pytests: 98 passed.
+- W-min: 15/15.
+- No `Windows*` file changed.
+
+**Open:** plan section 7 now lists the gaps found:
+- `dir(int)` lacks `bit_length`;
+- the missing-attribute delete text on a class;
+- `object.__setattr__(int, ...)` text;
+- non-str names leak a ClassCastException;
+- the name is not formatted with repr;
+- more native types could take the flag.
+
+### 2026-12-02 C1 ticket 17: method-wrapper, wrapper-descriptor and method-descriptor types (e755446)
+
+**What changed:**
+- `tools/gen_slot_names.py` asks CPython which names of 48 builtin types are slot-backed and writes `SlotNames.java` (1634 names).
+  - It checks that 3.13.18, 3.14.10 and 3.15.2 agree.
+  - It is reproducible: `--check`, and the same sha256 on Linux and Windows.
+- `typeName` of a bound builtin method is now CPython's type:
+  - bound to a value: `method-wrapper`, or `builtin_function_or_method` for other methods;
+  - bound to a type: `wrapper_descriptor`, or `method_descriptor` for other methods (`builtin_function_or_method` for `__new__` and class methods).
+  - Table lookups happen only for BuiltinBoundMethod values.
+- `x.__call__` of a function, method, builtin or class is a BuiltinBoundMethod.
+- Bound builtin methods have `__self__`, `__name__`, `__qualname__`, `__objclass__` and `__reduce__`. So pickle of `[1].append`, `list.append`, `int.__add__` and `f.__call__` works, and so does `functools.wraps` of them.
+- `type(g).__next__`, `send`, `throw` and `close` exist for generators, coroutines and async generators.
+- Reprs follow CPython: `<method-wrapper ...>`, `<slot wrapper ...>`, `<method ... objects>` and `<built-in method ...>`.
+- `BuiltinBoundMethod` eq is now `self` identity plus the name, and the hash matches. Before, `f.__call__` was equal to itself but hashed differently, and methods of two equal lists compared equal.
+- `str.maketrans.__self__` is None. `type(g).send(g, value=None)` gives `generator.send() takes no keyword arguments`.
+- Lines outside the listed ones, which the review accepted:
+  - `DefaultRepr.builtinMethod`;
+  - the first line of callFunction's BuiltinBoundMethod branch;
+  - callFunction's keyword-error line;
+  - the last line of `callBuiltinTypeMethod`;
+  - one `callMethod` dispatch line.
+
+**Case:** `method_wrapper_types`. Before the fix: `type(g).__next__` raised AttributeError, and `g.__next__` was `builtin_function_or_method`.
+
+**Review:**
+- First review: merge, with a nit that hash and eq disagreed. The lead had it fixed before merging.
+- Delta re-review: merge.
+
+**Gates:**
+- K-min: core 170 PASS, 0 FAIL; methodsize 0 over 8000 (getattrRaw 7430).
+- W-min: 15/15.
+- `default_reprs`, `pickle_*`, `unittest_mock_basic` and `callable_dunder_call` pass.
+
+**Open:** plan section 7 now lists the gaps found:
+- `isinstance(x, types.MethodWrapperType)` is False, so `inspect.is*` stays False;
+- subclass dunders are bound to the payload (`L().append.__self__`);
+- `getattr(1,'__add__')`, `[].__len__()` and `None.__repr__` are missing;
+- generators cannot be reduced.
+
+### 2026-12-02 C1 ticket 16: user `__getattribute__` hooks (22f1a76)
+
+**What changed:**
+- A user `__getattribute__`, on a class or on a metaclass, now runs for every explicit attribute read and method call (`obj.x`, `obj.m(...)`, `getattr`, `hasattr`).
+  - The check reuses ticket 13's `HookSet`. A class without the hook pays a field read, the volatile `HOOK_EPOCH` and a compare.
+  - `__getattr__` follows an AttributeError from the hook. Other errors propagate, including through `hasattr`.
+- `object`/`type`/`T.__getattribute__` give the generic lookup without `__getattr__`; 3.13 checks the type of self.
+  - The builtin `T.__getattribute__` was needed because mock's `_Call` calls `tuple.__getattribute__`. Without it, the hook sent `unittest_mock_basic` into a RecursionError on every lane.
+- `getattr` is now a 92-byte wrapper over `getattrRaw`, the old body, now 7089 bytes.
+  - The PyInstance branch became `instanceGetattr(.., fallback)`, shared with `object.__getattribute__`.
+  - The hook check sits in `callMethod0..4` and `callMethodDynamic`, the compiler's explicit entry points.
+- Implicit special-method lookups bypass the hook, as in CPython: `len`, operators, `repr`, `round`, `format`, `dir`, `with`, `for`, `async for`, `await`, descriptors and instantiation.
+  - `async with` used to call the hook, because it was lowered to synthetic attribute calls.
+  - `compiler.py` now emits `__py_special_internal`, compiled to `callSpecial0`/`callSpecial3`.
+
+**Case:** `attr_hook_getattribute`. Before the fix: `AttributeError: 'D' object has no attribute 'magic'`.
+
+**Review:**
+- First review: fix first, for `async with` (and the copied branch).
+- Delta re-review: merge. It probed about 30 implicit operations, recursion and hook semantics against CPython 3.13/3.15.
+
+**Gates:**
+- K-min with the compiler pytests: core 170 PASS, 0 FAIL.
+- Full 3.15 suite: the failing set equals the baseline.
+- `async*` cases and the new cases pass on three lanes.
+- W-min: 17/17.
+- methodsize: 0 over 8000.
+
+**Open:** plan section 7 now lists the gaps found:
+- special lookups read the instance `__dict__`;
+- `async with` error texts and `tb=None`;
+- reduce/getstate, `dir()` and `isinstance` do not read through the hook;
+- `tuple.__dict__` lacks the methods;
+- `[0,1][x]` with `__index__` fails.
+
+### 2026-12-02 C1 ticket 19: writable class `__name__` and `__qualname__` (e54b09b)
+
+**What changed:**
+- `C.__name__ = ...` and `C.__qualname__ = ...` now take effect. Before, they were accepted and ignored, and an int was accepted.
+  - A str or str subclass is required, otherwise `TypeError: can only assign string to M.__name__, not 'int'`.
+  - A NUL in `__name__` raises ValueError.
+  - Deleting either name gives the lane's text: "immutable type" on 3.13 and 3.14, "type" on 3.15.
+  - Builtin, sealed and immutable types refuse with ticket 15's text. A metaclass `__setattr__` (ticket 13) runs first.
+- `PyClass.name` is now the mutable display name. The new `final excKey` holds the creation name and keys everything name-based:
+  - the exception tables (`classAddBase`);
+  - `exceptionMatchesValue`;
+  - `ExceptionGroupSupport`;
+  - copyreg stops;
+  - weakref;
+  - AST spec lookups and node dispatch.
+
+  So a rename never changes what an `except` catches. All 104 reads of `cls.name` were sorted: 35 key, 69 display (`E:\pyjvm-work\c1\t19\name_reads.md`).
+- `PyClass.toString`, the class repr and the default instance repr use `__module__` and `__qualname__`. The uncaught traceback header honours an assigned `__module__`.
+
+**Case:** `class_rename`.
+
+**Review:** one review, verdict merge. The reviewer re-audited key vs display and ran about 100 probe rows on three lanes against CPython, covering rename-away and rename-to for `StopIteration`, `SystemExit`, `GeneratorExit`, `KeyError` and `KeyboardInterrupt`, `except*`, AST and reprs. No key read is left on the mutable name.
+
+**Gates:**
+- `class_rename` passes on three lanes and on Windows.
+- K-min: core 170 PASS; methodsize 0 over 8000.
+- W-min: 15/15.
+- Full 3.15 suite: 453 of 456 pass; the failing set equals the baseline.
+
+**Open:** plan section 7 now lists the gaps found:
+- native classes (`deque`, `OrderedDict`, `array`, `_thread.lock`) accept a rename; they need ticket 15's flag;
+- exact-name checks keyed on the creation name (unchanged from before);
+- small display differences (builtins module, `__module__=None`, surrogates, `object.__setattr__`).
+
+**Next:** wave H, ticket 18 alone (CPython reruns, docs, final C-full).
+
+### 2026-12-02 C1 ticket 18: reruns and docs
+
+Reran N3's network modules on Linux 3.15 at d45f12d. Match counts rose in 12 of 16 rows, and the 138 tests that still differ are all labelled.
+
+Four U3 shortfalls:
+- `co_flags` 15 to 14 (`test_default_exc_handler_coro`; needs `Future.__del__` on GC);
+- `__bytes__` 7 to 6 (`test_unclosed_resource_warnings`; GC timing);
+- coroutine names 2 to 1 (`test_coroutine_like_object_debug_formatting`);
+- function repr 1 to 0 (`test_handle_repr`).
+
+The last two are labelled "C1 ticket 11 incomplete: instance `__qualname__`". Details: `work/c1/cpython_reruns.md`.
+
+`JVM_BACKEND.md` has a new "Core semantics (C1)" section and an updated Known gaps list (probe of 106 rows on 3.15).
+`STDLIB_STATUS.md` and the manifest were regenerated; only `urllib.parse` changed (to smoke).
+
+**Review:** one round sent back (the docs relabelled the four shortfalls instead of naming them); fixed with the "U3 expectations vs result" section, checked by the lead.
+
+**Next:** the final C-full (Linux running, then Windows) and the C1 closing report.
+
+### 2026-12-02 C1 final C-full (d45f12d): passes with one open item
+
+Report: `work/c1/checkpoint_final.md`.
+
+**Linux:**
+- pytest: 244 passed, 3 skipped.
+- methodsize: 5718 methods, 0 over 8000.
+- Conformance 3.15 / 3.14 / 3.13: 450 / 436 / 426 passed.
+- Strict lane: ran fresh, 808 PASS.
+
+**Windows:**
+- pytest: 138 passed, 112 skipped.
+- methodsize: 5718 methods, 0 over 8000.
+- Conformance 3.15 / 3.14 / 3.13: 453 / 438 / 428 passed.
+
+All 27 new C1 cases pass on every lane on both systems. No `Windows*` file changed in C1.
+
+**Open:** `threading_imports` failed on 3.13 on both systems, with `KeyError('')` in one of 8 threads that import at once.
+- It is an older race: the committed `work/n0/logs/linux/conf313.log` has the same failure, as do N0 runs `7128aa1` and `f9f2de8`.
+- It passed 10 of 10 reruns alone, and at the baseline, C-C and C-E.
+- C1 may have made it more likely. It needs its own ticket (plan section 7).
+
+Apart from that case, the failing sets equal the baseline's.
+
+**C1 status:** tickets 1-20 (with 13b) merged on `c1`. Nothing is pushed. The local `main` was not updated after PR 43.
+
+**Next:** the owner decides on pushing `c1` and on the race ticket. Then the N5 remainder (iso2022), then N6 (sqlite3, ctypes, curses).
+
+### 2026-12-02 c1 pushed; N5 started (plan, tickets 0 and 1)
+
+- Owner: "Push c1 and then do n5". `c1` is pushed to origin at `20abda7`, as a new branch. No PR was opened and `main` was not updated.
+- N5 branch `n5` was cut from `c1`. The plan is `work/n5_plan.md` (Fable; tickets 0-8; waves A-E).
+- The owner questions (plan section 8) are answered with the planner's assumptions and queued for the owner:
+  - Q1: shipped-codec fixes are in scope.
+  - Q2: one generated `iso2022.bin`.
+  - Q3: sweep pytest split.
+  - Q4: CPython tests on 3.15 only.
+- Slots: worktrees `E:\pyjvm-work\wt-n5-A/B` and WSL clones `~/pyjvm-n5-A/B`. Scripts: `E:\pyjvm-work\n5\mkslots.sh` and `refresh_one.sh`.
+
+**Ticket 0** (evidence and baseline, no runtime change):
+- Added `work/n5/measure/`: probes, outputs, and CPython's cjkcodecs C sources from `5b28ebd`, with a PSF README.
+- Added `work/n5/baseline.md` and `work/n5/baseline/`.
+- Today all 7 iso2022 names raise `LookupError` at every step: 28 of 28 rows, on both OSes and all three lanes.
+- CPython tests on Linux 3.15, through the guard, pyJVM match counts:
+  - iso2022: 1 of 95.
+  - multibytecodec: 23 of 36.
+  - jp 126/133, cn 72/76, kr 54/57, hk 18/19, tw 18/19.
+  - codecs: 212 of 288.
+- `codecs_cjk_basic` passes from the slot trees on 3 lanes on both OSes.
+- Lead check only; no Opus review, since there is no code.
+
+**Ticket 1** (spike, scratch only; report `work/n5/spike.md`):
+- Linux equals Windows on CPython.
+- A second 3.13-only lane difference: `big5hkscs` truncates the pair follower like the four JIS X 0213 codecs. Lead decision: it is added to ticket 5.
+- pyJVM differs from CPython on 19 of 94 existing-codec rows on 3.14 and 3.15, and on 39 on 3.13. This confirms F2-F6, with F4 on the decoder only.
+- The CPython half of the sweep takes about 7 s per codec domain.
+- Findings are in plan section 7. They include the corrected `test_multibytecodec` target (34 ok, 2 skipped) and the `del e.errors` gap, which is added to ticket 6.
+
+**Next:** ticket 2 (generator and `iso2022.bin`) in slot A, then ticket 3 (engine, opus).
+
+### 2026-12-02 N5 ticket 2: iso2022 table generator
+
+**What changed:**
+- `tools/cjk_gen.py --iso2022 OUTDIR` probes CPython's iso2022 codecs. It checks the typed plan 3.2 configuration against them with assertions, and refuses to write into the shipped `cjk` dir.
+- `cjk_tables.parse_iso2022` reads the new table.
+- New `cjk/iso2022.bin`, 270018 bytes, contains:
+  - 10 grids;
+  - 25 pairs;
+  - encode maps: jp 6881, jp_1 12947, jp_2 18600, jp_2004 11207, jp_3 11197, jp_ext 13010, kr 8226.
+- Designation records carry a fifth field, `pair_only`.
+- No existing `.bin` changed.
+
+**Checks:**
+- The decompressed stream is identical on Windows and WSL on 3.13, 3.14 and 3.15 (SHA-256 063347bd...521b).
+- The generator's existing mode is unchanged (euc_jp, gb2312 and euc_kr regenerate equal).
+
+**Review:** fresh Opus, verdict merge. The reviewer:
+- regenerated on 3.13 and 3.15;
+- spot-checked 11,467 cells and entries against CPython, with 0 mismatches;
+- broke four more configurations and saw each assert fire;
+- confirmed the jp_3 U+9B1D quirk (it encodes to plane 2 `7d3b`, which decodes to U+9B1C);
+- confirmed the width-1 domain from 0x20.
+
+**Open:**
+- Ticket 5 must derive a pair body's code from the pair-only grid for the 3.13 `(body, 0)` case (plan section 7).
+- Nit: the generator's guard uses `assert`.
+
+### 2026-12-02 N5 ticket 3: iso2022 engine, iso2022_kr and iso2022_jp
+
+**What changed:**
+- New `CjkIso2022.java`, a line-by-line port of `_codecs_iso2022.c` with tables from `iso2022.bin`. It enables `iso2022_kr` and `iso2022_jp`; the other five names still raise `LookupError`.
+- The plan 1.4 API in `CjkCodec`/`CjkModule`:
+  - init, decreset and encreset;
+  - FLUSH and RESET flags;
+  - INTERNAL becomes `RuntimeError` before any handler runs;
+  - a `[state, tail]` cell, written back in a `finally`.
+- F3 is fixed: a handler's `str` is encoded without a reset (hz now equals CPython).
+- `cjk_check` gained the inputs-file protocol (modes d/r/n/e/q/f).
+
+**Checks:**
+- Sweeps are zero-diff for kr and jp (about 9.1M lines each, 14-23 s) on 3.13/3.14/3.15 on Windows and WSL.
+- The 17 older codecs are zero-diff on Windows 3.15 and on WSL 3.13/3.14/3.15.
+- All 165 probe1 jp/kr rows equal CPython on WSL on the three lanes.
+- N5-min green (methodsize 5761, 0 over 8000) and W-min green (15/15).
+
+**Review:** fresh Opus, verdict merge.
+- It read the C beside the Java: escape order, `ESC ( B`/`SI` order, scan limit 16, too-few vs illegal, G1 kept across reset.
+- It reran the kr/jp sweeps and three older codecs on Windows 3.13/3.15.
+- Its own 32-row probe: 31 rows equal. The one difference, pending-buffer overflow, is F6 (ticket 6).
+
+**Process slip:** the implementer's first Windows sweeps ran without a run-lock slot.
+
+**Open:**
+- G2/`ESC N` (ticket 4).
+- Pair encode and `pairTrunc16` use (ticket 5).
+- F4, F5 and F6 plus the reviewer's handler and write-back rows for the cases (ticket 6).
+
+### 2026-12-02 N5 ticket 4: iso2022_jp_1, iso2022_jp_2, iso2022_jp_ext
+
+**What changed:**
+- `CjkIso2022.processG2` ports `iso2022processg2`. ASCII, ISO 8859-1 and ISO 8859-7 are computed by formula; any other G2 charset returns INTERNAL, which raises `RuntimeError` under every handler.
+- `jp_1`, `jp_2` and `jp_ext` are enabled. jp_2004 and jp_3 still raise `LookupError`.
+- `cjk_check.py` gains the G2 domain.
+
+**Checks:**
+- Sweeps are zero-diff for jp_1, jp_2, jp_ext, jp and kr on 3.13, 3.14 and 3.15, on both OSes, 14-37 s each. Every JVM run held a run-lock slot.
+- A probe of 1190 rows per lane differs only on ticket 6 rows (F5/F6) and `namereplace`.
+- N5-min and W-min green.
+
+**Review:** fresh Opus, verdict merge.
+- `processG2` is line for line with the C, including the long masks.
+- The reviewer reran the jp_2 and jp_ext sweeps on Windows 3.13 and 3.15.
+- It counted the G2 domain: 329,226 single-shift inputs.
+- Its own G2 edge rows match, including all 256 ISO 8859-7 bytes. One differs: pending after the internal error, which is F4. It was sent to ticket 6.
+
+**Outside N5, new owner item:** `namereplace` names come from Java's `Character.getName` (`CodecErrors.java:178-181`), so they differ from CPython:
+- Hangul syllables and CJK ideographs get Java's names;
+- surrogates and private-use characters get names where CPython falls back to `\uXXXX`;
+- unassigned code points re-raise.
+
+This affects every codec. pyJVM also has no `unicodedata` module.
+
+### 2026-12-02 N5 ticket 6: _multibytecodec object layer
+
+**What changed:**
+- `_multibytecodec.py` is rewritten after `multibytecodec.c`:
+  - incremental encoder/decoder state and the pending rules (F4, including the internal-error path; F5; F6 overflow);
+  - getstate/setstate checks;
+  - reset through `decreset`/`encreset`;
+  - StreamReader and StreamWriter;
+  - the `errors` getset;
+  - tp_new setup.
+- New cases `codecs_iso2022_basic`, `codecs_iso2022_incremental` and `codecs_iso2022_stream`. `codecs_cjk_basic` gains hz/euc_jp after-exception rows and writer-reset rows.
+- Lead fixes at merge (reviewer nits): argument-count error before the keyword check; a wrong-type `errors` passed by keyword is reported as `argument 1`; assigning `stream` raises `readonly attribute`.
+
+**Checks:**
+- Cases PASS on the 3 Linux lanes and on Windows 3.15. The jp_2004/jp_3 sections wait for ticket 5.
+- Sweeps 19/19 on both OSes.
+- CPython tests on Linux 3.15: 0 ids worse; 59 iso2022/multibytecodec ids and 16 `del_segfault` ids fixed.
+- N5-min and W-min green.
+
+**Review:** fresh Opus, verdict merge.
+- Every rule traced to its `multibytecodec.c` lines.
+- It reran the cases (filtered to exclude jp_2004/jp_3) on Windows 3.15 and WSL 3.13.
+- `existing_check` on 3.13 differs on exactly 20 rows, all F2 (the pair-follower rule, ticket 5). That matches ticket 1; the implementer's "25" was a miscount.
+- Of its 52 edge rows, 46 matched. Three were the nits above, now fixed and rerun on Windows 3.15.
+
+**Open:**
+- A handler that rewinds on the final incomplete error: C stops and keeps the rest as pending (`decode(ESC $, True)` gives `'?'`, pending `24`), while pyJVM keeps decoding (`'?$'`). The same happens for euc_jp and StreamReader. The fix is a non-looping final pass in CjkModule (Java). It is in N5 scope, so it goes to a follow-up ticket before ticket 8.
+- Outside N5 (io): `TextIOWrapper` over iso2022_kr, `tell()`. CPython raises `OverflowError` (the decoder state is above 2**32); pyJVM returns a position.
+- Not tested: the `getcodec()` no-arguments message; `namereplace` rows (see ticket 4).
+
+### 2026-12-02 N5 ticket 5: iso2022_jp_2004, iso2022_jp_3, pair characters
+
+**What changed:**
+- `iso2022_jp_2004` and `iso2022_jp_3` are enabled; all seven iso2022 codecs now work.
+- Pair path in `CjkIso2022`:
+  - a body at the end of non-final input stays pending;
+  - the follower rule is applied after the NUL test: on 3.13 `pairTrunc16` truncates the follower to 16 bits; on 3.14+ a follower above U+FFFF never matches;
+  - on 3.13 a follower that truncates to 0 encodes the body alone through the pairs-only designation and consumes both characters, with the body's code taken from the pairs-only grid's inverse.
+- The same rule is in `Stateless.enc` for euc_jisx0213, euc_jis_2004, shift_jisx0213, shift_jis_2004 and big5hkscs. big5hkscs has no body-alone fallback, as in `_codecs_hk.c`.
+- `CjkCheck --trunc16` now reaches the stateless sweeps (it was ignored there). Followers above U+FFFF and the iso pair domain are added.
+
+**Checks:**
+- Sweeps are zero-diff for 12 codecs on 3 lanes on both OSes. CPython itself encodes 84 rows differently on 3.13 than on 3.15; pyJVM matches each lane.
+- The 20 F2 rows on 3.13 now equal CPython, so `existing_check` passes on 3.13 and 3.15.
+- N5-min and W-min green.
+
+**Review:** fresh Opus, verdict merge.
+- The pair path is traced against `_codecs_iso2022.c:805-818`, `_codecs_jp.c:183-198`/`604-619`, `_codecs_hk.c:65` and `cjkcodecs.h:413` on each lane.
+- On the tree rebased onto ticket 6, it reran the four CJK cases unfiltered (the jp_2004/jp_3 sections ran under pyJVM for the first time): PASS on Windows 3.15 and WSL 3.13 and 3.15. Windows 3.13 sweeps for jp_2004, euc_jis_2004 and big5hkscs OK.
+- Its 151 edge rows equal CPython on 3.13 and 3.15.
+- The "split body+bad" encoder-state row was the old object layer (F4) and is fixed by ticket 6: the state is 0x42c28b81e303, as in CPython.
+
+**Nits, not fixed:**
+- `CjkCodec.java:375` compares the codec name per character.
+- `bodyCode` would silently drop a body missing from the pairs-only grid; today every body is found.
+- The stateless pair sweep has no NUL/D800 followers and no f/q modes; `existing_check` and the edge rows cover them.
+
+**To check in N5-full:** the reviewer's WSL case runs took 1-2 s after the first build. It did not confirm that pyJVM itself ran there.
+
+### 2026-12-02 N5 ticket 7: sweep pytest and CPython's tests
+
+**What changed:**
+- New `tests/test_cjk_sweep.py`:
+  - by default it checks that `iso2022.bin` parses with ticket 2's counts;
+  - with `PYJVM_CJK_FULL=1` (marker `cjksweep`) it runs 25 sweeps, each with an 1800 s timeout and a scratch work dir.
+- `pyproject.toml` gains the `cjksweep` marker.
+- New `work/n5/cpython_tests.md`.
+
+**Checks:**
+- With FULL=1, pytest passes 25/25 on Windows 3.15/3.14/3.13 (332/363/344 s) and Linux 3.15/3.14/3.13 (243/244/243 s).
+- CPython tests (Linux 3.15, guard), matching ids before → after:
+  - `test_codecencodings_iso2022`: 1 → 95 of 95 (94 ok, 1 skipped);
+  - `test_multibytecodec`: 23 → 36 of 36 (34 ok, 2 skipped);
+  - jp 126 → 133, cn 72 → 76, kr 54 → 57, hk 18 → 19, tw 18 → 19 (all ids);
+  - `test_codecs` unchanged at 212 of 288 (76 differences outside N5).
+- No id is worse than ticket 0's baseline.
+
+**Review:** fresh Opus, verdict merge.
+- It recomputed the counts from the TSVs and they agree.
+- Default run: 1 passed, 24 skipped on Windows 3.15 and WSL 3.13.
+- FULL=1 for 3 codecs on Windows 3.13: 45 s.
+- It reran `test_codecencodings_iso2022` on WSL 3.15: 95 match.
+- The repo tree is clean afterwards.
+
+**Lead fixes:** the docstring's timing source is corrected; a comment notes that a timed-out sweep can leave its java child running.
+
+**Default pytest totals:** +1 passed and +24 skipped.
+
+### 2026-12-02 N5 ticket 6b: final incomplete-input error handled once
+
+**What changed:**
+- `CjkModule.decode` takes a mode: 0 for non-final, 1 for final stateful, 2 for one-shot.
+- In mode 1, the final "too few" error is handled once and whatever a rewinding handler leaves unread stays pending. This matches `multibytecodec.c` `decoder_feed_buffer` (:911-930), `mbidecoder_decode` (:1217-1230) and `_iread` (:1514-1525).
+- One-shot decode keeps looping, as `MultibyteCodec_decode` (:700-712) does.
+- Encoders are unchanged: every encoder TOOFEW in the C sources is behind `!FLUSH`.
+- Rewind rows are added to `codecs_iso2022_incremental`, `codecs_iso2022_stream` and `codecs_cjk_basic`.
+
+**Checks:**
+- The ticket 6 reviewer's rows e10, e10b, e10c and e10d now equal CPython on Windows 3.15 and WSL 3.13/3.14/3.15.
+- The CJK cases PASS.
+- Sweeps for 5 codecs are zero-diff.
+- N5-min and W-min green.
+
+**Review:** fresh Opus, verdict merge.
+- Each mode is traced to the C, including a handler that returns past the end (`IndexError`, original pending restored) and the >8-byte overflow.
+- On the rebased tree it reran the four CJK cases unfiltered (jp_2004/jp_3 included), with fresh caches and the JVM confirmed running: PASS on Windows 3.15 and WSL 3.13/3.15.
+- Its 87 edge rows pass on WSL 3.13/3.15 and Windows 3.15.
+
+**Nits:** plan 1.4 is updated for the mode argument. Not changed: `CjkModule.decode` treats any mode other than 0 or 1 as 2.
+
+**Seen in passing, owner list:** a lambda nested inside a lambda cannot close over the outer lambda's parameter. `lambda b: (lambda d: d + b)` fails to compile with "Name 'b' referenced before assignment" (repro `E:\pyjvm-work\n5\t6br\lam.py`). This is the known nested-lambda item.
+
+### 2026-12-03 N5 ticket 8: documentation and final gates (N5 complete, not pushed)
+
+**What changed:**
+- `JVM_BACKEND.md` has a new "CJK codecs (N5)" section: the 24 codecs and their layers, `iso2022.bin` and its generator, the 3.13 `pairTrunc16` rule, the decode mode argument, and the known gaps.
+- `STDLIB_STATUS.md` and the manifest were regenerated in WSL with full runs. Only the 7 `encodings.iso2022_*` rows changed (14 lane entries, `runtime-error` to `smoke`), plus their effect on the summary.
+- New `work/n5/checkpoint_final.md`.
+
+**N5-full on n5 db89808** (cold caches, exclusive lock, one step at a time; compare `problems: 0` on all six lane runs):
+- Linux: pytest 245 passed / 27 skipped; 3.15 453/3/3; 3.14 439/2/18; 3.13 430/2/27; strict 808 PASS.
+- Windows: pytest 139 passed / 136 skipped; 3.15 456/0/3; 3.14 441/0/18; 3.13 432/0/27.
+- Methodsize 5763, 0 over 8000.
+- Against the C1 final:
+  - the three iso2022 cases pass in every lane run (+3 each);
+  - pytest is +1 passed and +24 skipped;
+  - the `threading_imports` race did not occur this time (it is not fixed);
+  - nothing regressed.
+- Several lanes ran 1.4-3.0x slower than C1's, most likely because of the cold caches.
+
+**Review:** fresh Opus.
+- It recomputed every number from the raw logs and checked the tree, the cold caches, the status regeneration and `JVM_BACKEND.md` against the code.
+- Its verdict was "fix first" for three wrong statements in the checkpoint (step times, line endings, row count). The lead fixed them, along with two doc nits.
+
+**N5 summary:** all seven iso2022 codecs work, and the 17 older CJK codecs changed behaviour to match CPython: F2 pair follower on 3.13, F3-F6 object-layer rules, `del errors`, and rewind on final input (6b). CPython tests on Linux 3.15: iso2022 95/95, multibytecodec 36/36, and every id in the other CJK modules matches CPython. Commits run from b1cad4a (plan) to this entry, on local branch `n5`. **Nothing pushed.**
+
+**Not done / owner items:**
+- N5 questions Q1-Q4 were answered with the planner's assumptions (plan section 8) and await the owner.
+- The 3.13 `threading_imports` race.
+- Outside N5:
+  - `namereplace` names come from Java `Character.getName`, and there is no `unicodedata` module;
+  - `TextIOWrapper.tell()` on iso2022_kr should raise `OverflowError`;
+  - the nested-lambda closure bug.
+- Not tested:
+  - U5 (forged `setstate`);
+  - CPython's tests on 3.13, 3.14 and Windows;
+  - `test_codecmaps_*`, which needs the network.
+- A pytest sweep timeout can leave a java child running.
+- Old conformance caches were moved aside as `*.pre-t8` and can be removed.
+- `pytest-timeout` is missing in `.venv313` and in Windows `.venv315`.
+- Next in the queue: N6 (sqlite3, ctypes, curses).
+
+### 2026-12-03 n5 pushed; N5 owner answers; N6 starts
+
+- The owner approved the push: `n5` (c802650) was pushed to origin. No PR was opened and `main` was not updated.
+- The owner's answers to N5 Q1-Q4 (plan section 8) match what was built, so nothing changes:
+  - Q1: the fixes to the 17 older codecs stay in N5.
+  - Q2: the generated `iso2022.bin` stays.
+  - Q3: all 25 sweeps stay opt-in (`PYJVM_CJK_FULL=1`).
+  - Q4: CPython's tests on Linux 3.15 only are enough.
+- N6 starts on local branch `n6`, cut from `n5`. Order: `_sqlite3`, then `_curses`, then `_ctypes`, which needs the R2-01 loader.
+
+### 2026-12-03 N6 sqlite3 ticket 0: evidence, slots, baseline (no runtime change)
+
+**What changed:**
+- The plan is `work/n6_sqlite3_plan.md` (dc60761) and holds the owner's answers. SQLite 3.53.1 was downloaded once with the owner's approval and verified by `SQLITE_SOURCE_ID`, which equals CPython's `sqlite_source_id()`. The archive is in `E:\pyjvm-work\n6\sqlite_dl\`.
+- `work/n6/sqlite3/measure/` holds:
+  - the planner's evidence;
+  - CPython `_sqlite` sources for 3.13.18, 3.14.10 and 3.15.2 (PSF; `test_licenses` passes);
+  - `probe1` split into `probe_A`..`probe_J`, which reproduce it on all six lanes (`verify_sections.py`: 0 differences);
+  - the six-lane outputs in `ref/`.
+- `baseline.md`:
+  - `_sqlite3`, `sqlite3` and `dbm.sqlite3` raise `ModuleNotFoundError` today;
+  - the 11 CPython test modules give skipped-module on pyJVM;
+  - `test_dbm` runs 21 of 55 (17 sqlite3 and 17 ndbm tests are missing);
+  - `_sqlite3` is a builtin on Linux CPython but not on Windows (pyJVM will report it builtin on both);
+  - no gate script scrubs `PYJVM_*`.
+- Slot scripts and `brief_common.md` are in `E:\pyjvm-work\n6\`. The N5 slot directories are reused under their names.
+
+**Review:** fresh Opus, verdict "fix first", for two items the lead fixed:
+- the `test_dbm` counts in `baseline.md`;
+- `refresh_one.sh` now verifies the ref before discarding anything in the slot (tested with a bad ref: exit 2, slot unchanged).
+
+**Nits, not fixed:**
+- the CPython-test outer timeout is 2400 s, not the plan's 3700 s;
+- the `thread con.enter` probe row prints a raw address;
+- the `ResourceWarning unclosed` row's warning text is not compared by `verify_sections.py`.
+
+### 2026-12-03 N6 sqlite3 ticket 1: spike, and the plan amended from it
+
+**What changed:**
+- `work/n6/sqlite3/spike.md` (ce2764d) answers a-i on the 3.15 lane of both OSes; no stop condition fired and no `hs_err*` file appeared. Raw outputs are in `E:\pyjvm-work\n6\sqlite\t1\`.
+- Two findings changed the design (planner, `work/n6_sqlite3_plan.md`):
+  - 1.6: with `PRAGMA threads=N`, about 82% of collation calls come from SQLite's own worker threads. Python collations now run on any thread. `DbState.pending` is an `AtomicReference` (the first exception wins and is re-raised on the stepping thread), `callbackDepth` is atomic, and no stub takes the connection lock. New U14: CPython probably drops worker-thread exceptions; ticket 7 measures it.
+  - 1.8: a native `__del__` works, but connections in reference cycles are delivered late. Every finalization check now polls (`gc.collect()` plus 50 ms, bound 10 s).
+- Smaller items:
+  - ticket 2 gains `Sqlite3Args.java` for argument texts `NativeArgs.parse` does not produce;
+  - ticket 4 gets the type-rule workarounds (`PyManagedProperty`, a Java `__setattr__`, a variadic `Cursor.__init__`);
+  - tickets 7 and 10 gain worker-thread tests and review items.
+- The lead rewrote 1.2 and the tickets 2, 3 and 12 text to the owner's Q2 answer: no automatic system fallback. `PYJVM_SQLITE3=system` selects the system library, `REQUIRE=vendored` refuses any override, and with no vendored file the import fails with a message naming the switch.
+
+### 2026-12-03 N6 sqlite3 ticket 3: vendored SQLite build
+
+**What changed:**
+- `third_party/sqlite/` holds the SQLite 3.53.1 amalgamation, unmodified (`sqlite3.c`, `sqlite3.h`), plus `VERSION`, `README` and `.gitattributes`. `.gitattributes` sets `* -text`, so a Windows checkout keeps the files byte-exact. The archive hashes and the source ID were verified.
+- New `tools/vendor_sqlite.py` builds `pyjvm_sqlite3.dll` / `libpyjvm_sqlite3.so` into `~/.cache/pyjvm-native` (`PYJVM_NATIVE_CACHE` overrides). A build takes about 6 s with MSVC on Windows and 17 s with gcc in WSL, and the library is about 1.6 MB.
+- `build_runtime` copies the library to `native/<os>-x86_64`. When there is no source or no compiler, or the build or copy fails, it prints one notice line and goes on. A failed build is not retried in the same process, and build scratch directories older than a day are removed.
+- `selfhost.build_key` now covers `VERSION`, the option list and the library state (`built:`, `unavailable:` or `failed: <cache dir>`). So a runtime built without the library is never reused under the good key, and installing a compiler later changes the key.
+- `THIRD_PARTY_LICENSES` has a new section 3 for SQLite.
+- New test `tests/test_sqlite3_vendor.py`: 17 passed and 1 skipped on Windows (the Linux-only `nm` check), 18 passed in WSL.
+
+**Checks:**
+- Linux exports only `sqlite3_*` symbols.
+- `compile_options` and `getlimit` (checked with ctypes) equal the 3.15 references, except `COMPILER` and, on Linux only, `OMIT_AUTOINIT`. The lead accepted the `OMIT_AUTOINIT` difference: plan 1.2 lists that option for both OSes.
+- K-min and W-min pass with `REQUIRE=vendored`. They ran on the diff before the last two review fixes, which only change the build key and one test.
+
+**Review:** fresh Opus, two fix rounds.
+- Round 1: a failed library copy raised out of `build_runtime`; a failed compile was retried on every call; a library-less runtime was cached under the good key.
+- Round 2: a per-call failure key made every process rebuild the runtime; a test compiled into the user's cache.
+- Verdict: merge.
+
+**Pending until T2 merges:** the trace line `vendored 3.53.1`, `compile_options` and `getlimit` through pyJVM, the hidden-source `ImportError` and the `PYJVM_SQLITE3=system` variant, and `sqlite3_module_surface` with the vendored library.
+
+**Rule slip:** the implementer edited two scratch gate scripts with `sed -i` through Bash. No repo file was written that way.
+
+### 2026-12-03 N6 sqlite3 ticket 2: loader and module foundation
+
+**What changed:**
+- `_sqlite3` is registered.
+- `Sqlite3Native` looks the library up as plan 1.2 says (the owner's Q2 answer): the vendored library, else `ImportError`. The system library loads only with `PYJVM_SQLITE3=system`; on Windows that means `System32\winsqlite3.dll` by full path. `REQUIRE=vendored` refuses any override. It also checks the version floor and serialized mode, prints a trace line, and loads in a synchronized `load()`, so a failed import can be retried.
+- `Sqlite3Consts` is generated by `tools/gen_sqlite_consts.py`. The output is identical on all six lane runs.
+- `Sqlite3Module` holds the exceptions, `adapt` and its registries, `complete_statement` and the lane items. It is a single cached module (documented difference).
+- `Sqlite3Args` gives CPython's argument texts, including the "Did you mean" suggestions (a port of `suggestions.c`).
+- Four audit event names.
+- New case `sqlite3_module_surface` and new `tests/test_sqlite3_loader.py`.
+
+**Results:**
+- The case passes on 3.13, 3.14 and 3.15 on both OSes with only the vendored library. The trace shows `vendored 3.53.1` on all six runs, which also closes ticket 3's loader-side acceptance.
+- Loader pytest: Windows 14 passed; Linux 13 passed and 1 skipped (Windows-only).
+- K-min and W-min are clean. Methodsize 5831, none over 8000. No `hs_err*` file.
+
+**Review:** fresh Opus, one fix round, then merge. Fixed:
+- the "Did you mean" suffix;
+- `MemoryError()` args;
+- stale module state after a re-import;
+- a made-up SystemError text (`raiseFrom*` now return null for `SQLITE_OK`);
+- an invalid override path escaping as a Java exception;
+- the Windows System32 path.
+
+The lead added two javadoc sentences: the `raiseFrom*` null contract and the cached-module comment.
+
+**Open (core):** `__weakref__` is missing from the exception classes; the unhashable-key text is older than CPython's. The plan's section 7 lists both, and the decisions later tickets rely on.
+
+### 2026-12-03 N6 sqlite3 ticket 4: core Connection, Cursor, Statement
+
+**What changed:**
+- `connect`, `Connection`, `Cursor` and `Statement` are implemented: `DbState` with the connection lock, the thread check, close and `__del__` with a Cleaner backstop, the statement cache, binding, `execute`, `executemany`, `executescript`, the fetch family, `description`, `rowcount` and `lastrowid`.
+- Shells are in place for tickets 5-9.
+- The diff passed the 1,800-line stop point (plan risk 10), but all six "Do" items were already in it, so no ticket 4b was split off.
+
+**Results** (vendored 3.53.1):
+- Cases `sqlite3_basic`, `sqlite3_errors` and `sqlite3_library_text` pass on three lanes on each OS.
+- New `tests/test_sqlite3_core.py`: 9 passed on each OS.
+- Probe B and J differences are all rows for tickets 5 and 7, plus the version line, a build-stage line and the at-exit ResourceWarnings.
+- fetch1m is faster than CPython.
+- The drop loop releases everything within 1 s.
+- N6-min and W-min are clean, methodsize has 0 methods over 8000 bytes, and no `hs_err*` file appeared.
+
+**Review:** fresh Opus, one fix round, then merge. Fixed:
+- a cursor on a finalized statement (after `close()` or a re-`__init__`) raised a Java NPE as a bare `RuntimeError`;
+- closing the connection during bind did the same;
+- `rethrowPending` was missing on two exits, and a pending exception leaked a prepared statement. All prepares and steps now go through `Sqlite3Statement.guarded`.
+
+**Notes:**
+- Documented difference: a fetch after re-`__init__` raises "Cannot operate on a closed database." where CPython returns the remaining rows.
+- Plan section 7 records the notes for later tickets: ticket 6's `adapt` rule and `decodeText`, and ticket 7's `rethrowPending` invariant.
+- Core, not fixed: `iter(x)` wraps class instances.
+- CPython 3.13 and 3.14 segfault on a Cursor of an uninitialised Connection.
+
+### 2026-12-03 N6 sqlite3 ticket 5: transactions
+
+**What changed:**
+- `Sqlite3Txn` implements `commit`, `rollback`, `__enter__` and `__exit__`.
+- It also adds the `isolation_level`, `autocommit`, `in_transaction` and `total_changes` properties.
+- It adds the implicit-BEGIN, open, close and script hooks for legacy mode, `autocommit=False` and `autocommit=True`, following CPython 3.15's `connection.c` and `cursor.c`.
+- New case `sqlite3_transactions`.
+- Connection, Cursor and Statement are unchanged.
+
+**Results** (vendored 3.53.1):
+- The case passes on 3.15, 3.14 and 3.13 on both OSes, with three runs on 3.15.
+- Probe E differs from CPython only in rows for ticket 7 and 9 methods.
+- W-min and N6-min are clean. Methodsize has 0 methods over 8000 bytes. No `hs_err*` file appeared.
+
+**Review:** fresh Opus, one fix round, then merge.
+- Fixed: setting `isolation_level` on an uninitialised Connection raised ProgrammingError. CPython only runs the converter there.
+- Three case rows were added and one misleading label renamed.
+- The plan's 3.5 sentence on `autocommit=True` `__exit__` was wrong and is corrected: the transaction stays open.
+
+### 2026-12-03 N6 sqlite3 ticket 7: callbacks
+
+**What changed:**
+- `Sqlite3Callbacks` adds the upcall stubs for functions, aggregates, window functions, collations, the authorizer, progress and trace.
+- The stubs pass ids as user data, with a per-connection registry; the context map holds weak references.
+- A pending exception is held in `pending` and raised by `rethrowPending`, with a single `getAndSet`.
+- `Sqlite3Statement` changed in three ways:
+  - `step` resets the statement on a pending exception;
+  - new `resetDiscard`, which every reset and finalize in `Sqlite3Cursor` now uses;
+  - `closeNative` drops what worker threads left behind.
+- `callbackDepth` counts only the thread that holds the connection lock.
+- No Python runs on the Cleaner thread.
+- New cases `sqlite3_callbacks` and `sqlite3_callbacks_tracebacks`, and new `tests/test_sqlite3_callbacks.py`.
+
+**Results** (vendored 3.53.1):
+- Both cases pass on 3.15, 3.14 and 3.13 on both OSes.
+- The pytest file passes 25/25 on both OSes.
+- `sqlite3_basic` and `sqlite3_errors` still pass.
+- W-min and N6-min are clean, methodsize has 0 methods over 8000 bytes, and no `hs_err*` file appeared.
+
+**U14:** CPython 3.13-3.15 drops exceptions raised on SQLite worker threads and returns unsorted rows. pyJVM raises the first exception from inside a step, and drops ones that arrive between steps, as CPython does.
+
+**Review:** fresh Opus, one fix round, then merge. Fixed:
+- a worker exception surfacing on an unrelated later `execute`;
+- `close()` refused while a worker was inside a collation;
+- a check-then-take race in `guarded` that could leak a prepared statement;
+- an aggregate's `finalize` running Python on the Cleaner thread under the connection lock. Now it is not called: documented difference.
+
+The lead approved the edits to the ticket 4 files (`Sqlite3Statement`, `Sqlite3Cursor`, `Sqlite3Connection`).
+
+**Open:**
+- Low: a function that queries its own connection during a threaded sort can drop a worker exception.
+- Core gaps: `list.__setitem__` attribute missing; lambda arity error text.
+- The NULL path of `expanded_sql` waits for ticket 9.
+
+### 2026-12-03 N6 sqlite3 ticket 6: adapters, converters, factories, Row
+
+**What changed:**
+- `Sqlite3Types` adds `need_adapt`, adapt (in the order: registry, `__adapt__`, `__conform__`, alt), the `PARSE_COLNAMES` / `PARSE_DECLTYPES` cast map, converters, `text_factory` and the `row_factory` call. The cast map is built in execute and kept on the cursor; that needed a 3-line edit to `Sqlite3Cursor`, which the lead approved.
+- `Sqlite3Row` adds int, name and slice indexing, hash, eq, NotImplemented ordering, and refuses to pickle.
+- `Sqlite3Statement.decodeText` now uses `live(s)`.
+- New cases `sqlite3_types` and `sqlite3_row`.
+
+**Results** (vendored 3.53.1):
+- Both cases pass on 3.15, 3.14 and 3.13 on both OSes.
+- Earlier cases pass on 3.15. The callbacks pytest passes 25/25 on Windows.
+- W-min passes 23/23. N6-min is clean. Methodsize has 0 methods over 8000 bytes. No `hs_err*` file appeared.
+- Probes C and D match CPython except the version, the `Row` `<` text and warning timing. They were compared before the fix round.
+
+**Review:** fresh Opus, one fix round, then merge.
+- A lazily built global cast map changed results when converters changed after execute, and moved the build error to fetch. It could also leak a cursor and took a process-wide lock per row. It is now built in execute.
+- The index overflow text now names the real type.
+
+**Open (core):** some `Row` error texts name `Row` instead of `sqlite3.Row`; `True.__repr__()` raises AttributeError.
+
+### 2026-12-03 N6 sqlite3 ticket 9: backup, serialize, limits, config, extensions, dump, interrupt
+
+**What changed:**
+- `Sqlite3Extras` adds:
+  - `backup`;
+  - `serialize` / `deserialize`;
+  - `getlimit` / `setlimit`;
+  - `getconfig` / `setconfig`, through the variadic `db_config`;
+  - `enable_load_extension` / `load_extension`, with their two audit events;
+  - `iterdump`, which delegates to `sqlite3.dump._iterdump`;
+  - `interrupt`, which takes no connection lock.
+- New cases `sqlite3_backup_serialize` and `sqlite3_dump_limits`.
+
+**Results** (vendored 3.53.1):
+- Both cases pass on 3.15, 3.14 and 3.13 on both OSes.
+- Probe H has no difference from CPython.
+- The earlier cases pass on 3.15.
+- W-min and N6-min are clean, methodsize has 0 methods over 8000 bytes, and no `hs_err*` file appeared.
+
+**Review:** fresh Opus, two fix rounds, then merge.
+- Round 1:
+  - Backup held both connection locks through its BUSY sleep. A writer thread on the source and a backup thread therefore deadlocked, where CPython completes. The locks are now released around the sleep and retaken in serial order, and the case has a two-thread row.
+  - Case connections are now closed.
+- Round 2: the recheck after the sleep read the target's live state, so a re-`__init__` of the target during the sleep made the backup write into a zombie and report success. It now checks the state captured at entry.
+
+**Documented differences:**
+- `close()` inside a progress callback is refused for both connections. CPython allows it for the source, and crashes on the destination in 3.15.
+- A bad `deserialize` schema name raises OperationalError, not CPython's SystemError.
+
+**Accepted gap:** a `backup()` started from a `row_factory`, converter or adapter, while another thread holds a write on the source, still hangs. CPython completes that case.
+
+**Not verified:** no real extension is loaded, and `interrupt` is not stress-tested.
+
+### 2026-12-03 N6 sqlite3 ticket 8: Blob
+
+**What changed:**
+- `Sqlite3Blob` adds:
+  - `blobopen`;
+  - the Blob methods: close, read, write, seek, tell, enter and exit;
+  - len, getitem, setitem and delitem, with each version's rules for negative steps and negative sizes;
+  - expiry;
+  - `BlobState` in `DbState.live`, with a Cleaner reap that runs no Python.
+- `Sqlite3Connection`: a re-init of a connection now keeps its old blobs usable, as CPython does. The old db stays open as a `close_v2` zombie until its last blob closes. The lead approved this change to a file the ticket did not own.
+- New case `sqlite3_blob`.
+
+**Results** (vendored 3.53.1):
+- `sqlite3_blob` passes on 3.15, 3.14 and 3.13 on both OSes.
+- `sqlite3_basic` and `sqlite3_transactions` pass on 3.15 on both OSes. The reviewer also ran them on all three versions on Windows.
+- Probe G is identical to CPython on 3 lanes and both OSes. It was run before the fix round.
+- W-min and N6-min pass, methodsize has 0 methods over 8000 bytes, and no `hs_err*` file appeared.
+
+**Review:** fresh Opus, one fix round, then merge.
+- Re-init closed old blobs, where CPython keeps them. Fixed as above.
+- On the recheck, a rename probe showed the old file handle closes exactly once on every path, the same as in CPython.
+
+**Documented differences:**
+- **3.13/3.14 only:** `b[0] = 1` on a readonly blob after re-init succeeds silently. CPython raises SystemError.
+- Core limits:
+  - refusing `__iter__`, `__contains__`, `__bytes__` and `__reversed__` stubs make `isinstance(b, Iterable)` True;
+  - the `bytearray` and `memoryview` texts differ;
+  - bare "Blob" appears in two messages.
+
+**Open:** a cursor of the old db after re-init raises "closed database" on pyJVM. CPython still fetches from it.
+
+### 2026-12-04 N6 sqlite3 ticket 10: threads, lifetime, stress
+
+**What changed:** tests only, no runtime change.
+- `tests/test_sqlite3_threads.py` runs four JVM programs: shared, backup, lifetime and workers. They have bounded joins, a watchdog and per-run limits. Stress counts are behind `PYJVM_SQLITE3_STRESS=1`.
+- New case `sqlite3_threads`: the `check_same_thread` matrix, the message format and connections made by worker threads.
+
+**Results** (vendored 3.53.1):
+- The case equals CPython on 3.15, 3.14 and 3.13 on Linux and passes on all three on Windows.
+- The pytest gives 21 passed and 2 strict xfails:
+  - 3.15 default runs: 10 of 10 on each OS, 55 s on Windows and 70 s on Linux;
+  - stress runs: 3 of 3 on each OS, about 180 s on Windows and 270 s on Linux;
+  - 3.13 and 3.14 pass.
+- W-min and N6-min pass, and no `hs_err*` file appeared.
+
+**Review:** fresh Opus, one fix round, then merge.
+- The gap hang path leaked mkdtemp directories into the system temp, about 38 on Windows and 35 in WSL. All are removed, and the test now keeps its files under the pytest root.
+- The "as in CPython" claims were false: CPython deadlocks or crashes on these programs. They are removed.
+- The gap xfail was made strict, with an Event so the hang no longer depends on timing.
+
+**Documented (plan section 7):**
+- An old cursor after re-init raises "closed" on pyJVM, where CPython keeps fetching. The lead declined the fix; its outline is recorded.
+- The re-init message race.
+- A blob whose close failed keeps its write lock until GC.
+- `in_transaction` and `total_changes` wait for the lock during a long step.
+
+**Housekeeping:** stale `run.lock` and `run.lock.2` entries left by T8 were removed.
+
+### 2026-12-04 N6 sqlite3 ticket 11: CPython test runs, dbm.sqlite3, write-statement buffering
+
+**What changed:**
+- The review found data loss. A write statement that returns rows kept its statement active until the Cleaner ran. This covers a write PRAGMA, or DML with RETURNING. So a dropped cursor held the write lock, and the write was lost on exit. `dbm.sqlite3` hit this through `PRAGMA journal_mode = wal`.
+- Fix in `Sqlite3Cursor.execute`: such statements are buffered raw and reset at once.
+  - Rows are converted at fetch time: peek, convert, then poll, so a failed conversion keeps its row.
+  - rowcount is set when the last row is returned, as in CPython 3.13-3.15.
+  - Small helpers were added in `Sqlite3Statement` and `Sqlite3Types`, with lead approval.
+- New cases: `dbm_sqlite3_basic` and `sqlite3_pragma_write`.
+- New docs: `work/n6/sqlite3/cpython_tests.md` and `perf.md`.
+
+**Results** (vendored 3.53.1):
+- The cases pass on 3.15, 3.14 and 3.13 on both OSes.
+- `sqlite3_basic`, `sqlite3_transactions` and `sqlite3_types` pass on 3.15 on both OSes.
+- `test_sqlite3_threads.py` gives 21 passed and 2 xfailed on both OSes.
+- Linux 3.15 CPython test runs: differing ids went from 41 to 36, and `test_dbm_sqlite3` is 30/30.
+- W-min and N6-min pass, and no `hs_err*` file appeared.
+
+**Review:** fresh Opus, two fix rounds, then merge.
+- Round 1 added the DML RETURNING loss, which the implementer measured.
+- Round 2 fixed a row lost when its conversion raised, and made the doc consistent.
+
+**Accepted differences:**
+- Legacy `commit()` with a partly fetched write cursor commits. CPython raises "SQL statements in progress".
+- A huge RETURNING is buffered on the Java heap. If the heap runs out, execute raises after the write is applied.
+- Dropped readonly cursors hold read locks until the Cleaner runs. This affects 3 gc-timing ids.
+
+**Pushing:** the owner now wants `n6` pushed after each ticket, and a PR merged to `main` after each group (sqlite3, curses, ctypes).
+
+### 2026-12-04 N6 sqlite3 ticket 12: documentation and final gates (`_sqlite3` done)
+
+**What changed:**
+- `JVM_BACKEND.md` has a new section, "sqlite3 (N6: `_sqlite3` over FFM)". It covers the classes, the vendored 3.53.1 build and how it is found, the three switches, the lock and thread rules, callbacks and who owns them, finalization, the close-in-callback rule, the opt-in system library, and every documented difference and gap. The "missing native modules" row is updated.
+- `ROADMAP.md` and the N6 status bullet in `work/native_modules_plan.md` mark `_sqlite3` done. `_curses` and `_ctypes` are still to come.
+- `STDLIB_STATUS.md` and the manifest were regenerated in WSL with full runs (3.13 9 min, 3.15 11 min). Only six rows changed, from compiles to smoke: `sqlite3`, `sqlite3.dbapi2`, `sqlite3.dump`, `sqlite3.__main__`, `dbm.sqlite3`, and `sqlite3._completer` on 3.15.
+- New: `work/n6/sqlite3_checkpoint_final.md`.
+
+**N6-full on n6 `c56620e`** (cold caches, exclusive lock; `compare.py` gives `problems: 0` on all six lane runs):
+
+| OS | pytest (passed / skipped / xfailed) | 3.15 | 3.14 | 3.13 |
+|---|---|---|---|---|
+| Linux | 327 / 28 / 2 | 468/3/3 | 454/2/18 | 445/2/27 |
+| Windows | 221 / 137 / 2 | 471/0/3 | 456/0/18 | 447/0/27 |
+
+- Every lane is N5 final plus the 15 new sqlite3 cases. Nothing else changed.
+- Linux strict lane: PASS 808. The gate's own strict step reused N5's units, so it was rerun fresh afterwards with all 32 units.
+- methodsize: 6235 methods, 0 over 8000 bytes.
+- Trace runs on both OSes show `3.53.1 vendored`.
+
+**Review:** fresh Opus, one fix round. The checkpoint claimed `REQUIRE=vendored` was set in every gate step; that was corrected, and the gap list was completed.
+
+**Not done:**
+- The N6-full scripts did not set `PYJVM_SQLITE3_REQUIRE=vendored`. Future gate scripts must set it.
+- CPython's tests ran only on Linux 3.15, where 36 ids differ.
+- The `PYJVM_SQLITE3_STRESS` runs were not repeated.
+- There is no `readline`, so the CLI has no completion.
+- The fix for an old cursor after re-init was declined.
+- Accepted differences:
+  - a backup() started from row_factory hangs;
+  - the re-init message race;
+  - `in_transaction` and `total_changes` wait for the lock;
+  - a blob whose close failed keeps its lock until GC;
+  - legacy commit() succeeds while a write cursor is partly fetched;
+  - a huge RETURNING is held on the Java heap.
+- Collation calls under `PRAGMA threads` are not serialised.
+- No real extension library was tested.
+- A runtime packed into a jar, aarch64, musl and macOS are untried.
+
+**Next:** a PR from `n6` to `main` for the sqlite3 group (owner rule). Then `_curses`, then `_ctypes`.

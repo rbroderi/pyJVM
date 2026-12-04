@@ -1,0 +1,61 @@
+version (3, 14, 10) linux 3.53.1
+== H backup serialize dump limits
+backup                             -> (None, (2,), True, 101)
+backup pos target only             !! builtins.TypeError: backup() takes exactly 1 positional argument (2 given)
+backup self                        !! builtins.ValueError: target cannot be the same connection instance
+backup non-con                     !! builtins.TypeError: backup() argument 'target' must be sqlite3.Connection, not int
+backup progress 5                  !! builtins.TypeError: progress argument must be a callable
+backup progress raises             !! builtins.ZeroDivisionError: division by zero
+backup name bad                    !! sqlite3.OperationalError: unknown database nope [1 SQLITE_ERROR]
+backup pages 0                     -> None
+backup sleep                       -> None
+backup sleep str                   !! builtins.TypeError: must be real number, not str
+backup target in tx                !! sqlite3.OperationalError: destination database is in use [1 SQLITE_ERROR]
+serialize                          -> ('bytes', b'SQLite format 3\x00', 0)
+serialize name                     !! sqlite3.OperationalError: unable to serialize 'nope'
+serialize pos                      !! builtins.TypeError: serialize() takes no positional arguments
+deserialize                        -> (None, (2,))
+deserialize str                    -> None
+deserialize junk                   !! sqlite3.DatabaseError: file is not a database [26 SQLITE_NOTADB]
+deserialize empty                  !! builtins.MemoryError: 
+deserialize bytearray              -> (None, (2,))
+deserialize memoryview             -> (None, (2,))
+deserialize in tx                  !! sqlite3.OperationalError: database is locked [5 SQLITE_BUSY]
+deserialize name bad               !! sqlite3.OperationalError: database is locked [5 SQLITE_BUSY]
+deserialize pos name               !! builtins.TypeError: deserialize() takes exactly 1 positional argument (2 given)
+iterdump:
+   BEGIN TRANSACTION;
+   CREATE TABLE t(a integer primary key, b text, c blob, d real);
+   INSERT INTO "t" VALUES(1,'x''y',X'00FF',1.5);
+   INSERT INTO "t" VALUES(2,NULL,NULL,NULL);
+   CREATE TABLE "we ird"("a b");
+   INSERT INTO "we ird" VALUES('q');
+   CREATE INDEX i on t(b);
+   CREATE VIEW v as select * from t;
+   CREATE TRIGGER tr after insert on t begin select 1; end;
+   COMMIT;
+iterdump filter                    -> ['BEGIN TRANSACTION;', 'CREATE TABLE "we ird"("a b");', 'INSERT INTO "we ird" VALUES(\'q\');', 'COMMIT;']
+iterdump pos                       !! builtins.TypeError: iterdump() takes no positional arguments
+getlimit                           -> [1000000000, 1000000000, 2000, 1000, 500, 250000000, 1000, 10, 50000, 32766, 1000, 0]
+getlimit 99                        !! sqlite3.ProgrammingError: 'category' is out of bounds
+getlimit -1                        !! sqlite3.ProgrammingError: 'category' is out of bounds
+getlimit str                       !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+setlimit                           -> (1000000000, 100, 100, 100)
+setlimit 99                        !! sqlite3.ProgrammingError: 'category' is out of bounds
+setlimit big                       !! builtins.OverflowError: Python int too large to convert to C int
+setlimit sql too long              !! sqlite3.DataError: query string is too large
+setlimit sql too long script       !! sqlite3.DataError: query string is too large
+setlimit sql too long call         !! sqlite3.DataError: query string is too large
+getconfig                          -> [('SQLITE_DBCONFIG_DEFENSIVE', False), ('SQLITE_DBCONFIG_DQS_DDL', True), ('SQLITE_DBCONFIG_DQS_DML', True), ('SQLITE_DBCONFIG_ENABLE_FKEY', False), ('SQLITE_DBCONFIG_ENABLE_FTS3_TOKENIZER', False), ('SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION', False), ('SQLITE_DBCONFIG_ENABLE_QPSG', False), ('SQLITE_DBCONFIG_ENABLE_TRIGGER', True), ('SQLITE_DBCONFIG_ENABLE_VIEW', True), ('SQLITE_DBCONFIG_LEGACY_ALTER_TABLE', False), ('SQLITE_DBCONFIG_LEGACY_FILE_FORMAT', False), ('SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE', False), ('SQLITE_DBCONFIG_RESET_DATABASE', False), ('SQLITE_DBCONFIG_TRIGGER_EQP', False), ('SQLITE_DBCONFIG_TRUSTED_SCHEMA', True), ('SQLITE_DBCONFIG_WRITABLE_SCHEMA', False)]
+setconfig                          -> (None, True, None, False)
+setconfig 9999                     !! builtins.ValueError: unknown config 'op': 9999
+getconfig 9999                     !! builtins.ValueError: unknown config 'op': 9999
+setconfig kw                       !! builtins.TypeError: Connection.setconfig() takes no keyword arguments
+load_extension disabled            !! sqlite3.OperationalError: not authorized
+enable_load_extension              -> (None, None)
+enable_load_extension str          -> None
+load_extension missing             !! sqlite3.OperationalError: n6-no-such-ext.so: cannot open shared object file: No such file or directory
+load_extension entrypoint pos      !! builtins.TypeError: load_extension() takes exactly 1 positional argument (2 given)
+load_extension int                 !! builtins.TypeError: load_extension() argument 1 must be str, not int
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x70e8b73f6890>
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x70e8b73f4130>

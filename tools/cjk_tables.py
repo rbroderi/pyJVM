@@ -30,6 +30,38 @@ class Reader:
         return out
 
 
+def parse_iso2022(blob: bytes) -> dict:
+    """Parse iso2022.bin (layout: see tools/cjk_gen.py, --iso2022 block). Returns
+    {"pairs": [(a, b)], "grids": [{"width", "cells"}], "codecs": {name: {"flags", "designations": [{"mark", "plane",
+    "width", "grid", "pair_only"}], "enc": {cp: (designation index, code)}, "pairenc": [(body, modifier, index, code)]}}}.
+    A cell is -1, a code point, or COMBO (0x200000) + pair index."""
+    r = Reader(zlib.decompress(blob))
+    assert r.u() == 1
+    t = {"pairs": [(r.u(), r.u()) for _ in range(r.u())]}
+    t["grids"] = []
+    for _ in range(r.u()):
+        width = r.u()
+        t["grids"].append({"width": width, "cells": r.row(96 if width == 1 else 94 * 94)})
+    t["codecs"] = {}
+    for _ in range(r.u()):
+        n = r.u()
+        name = r.b[r.i:r.i + n].decode()
+        r.i += n
+        c = {"flags": r.u(), "designations": []}
+        for _ in range(r.u()):
+            mark, plane, width, grid, po = r.u(), r.u(), r.u(), r.u(), r.u()
+            c["designations"].append({"mark": mark, "plane": plane, "width": width, "grid": grid, "pair_only": bool(po)})
+        enc, pc = {}, 0
+        for _ in range(r.u()):
+            pc += r.u()
+            enc[pc] = (r.u(), r.u())
+        c["enc"] = enc
+        c["pairenc"] = [(r.u(), r.u(), r.u(), r.u()) for _ in range(r.u())]
+        t["codecs"][name] = c
+    assert r.i == len(r.b)
+    return t
+
+
 def parse(blob: bytes) -> dict:
     r = Reader(zlib.decompress(blob))
     assert r.u() == 1

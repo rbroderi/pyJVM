@@ -1,0 +1,10 @@
+K-min at c627cd2 C1: plan (core defects found during N3) in /home/ubuntu/pyjvm-c1-A, steps: javac methodsize new core old lmin pytest, started 01:09:30
+javac: clean (436 classes)
+methodsize: 5459 methods checked, 0 over 8000 bytes
+new: no cases given
+core: 164 cases on 3.15
+core: 162 PASS, 0 FAIL, 2 SKIP (version-gated), 0 MISSING (no result: timeout or crash)
+old: 12 PASS, 0 FAIL, 0 SKIP (version-gated), 0 MISSING (no result: timeout or crash)
+lmin: 26 PASS, 0 FAIL, 1 SKIP (version-gated), 0 MISSING (no result: timeout or crash)
+pytest (selfhost, exec_backend): exit 0: 11 passed in 52.20s
+K-min done 01:30:58; pass list: /home/ubuntu/pyjvm-work/logs/kmin-pyjvm-c1-A-c627cd2/passlist.txt

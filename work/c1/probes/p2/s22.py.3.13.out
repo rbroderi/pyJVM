@@ -1,0 +1,13 @@
+22 bytes(Buf()) -> b'buf'
+22 bytearray(Buf()) -> bytearray(b'buf')
+22 memoryview(Buf()) -> b'buf'
+22 released after bytes() -> 1
+22 b'' + Buf() -> b'xbuf'
+22 b''.join([Buf()]) -> b'buf'
+22 bytes(BufBad()) -> EXC TypeError __buffer__ returned non-memoryview object
+22 flags seen -> None
+22 bytes.__buffer__ -> b'ab'
+22 collections.abc.Buffer -> (True, True)
+22 inspect.BufferFlags -> 0
+22 struct/binascii with Buf -> b'627566'
+22 open().write(Buf()) -> 3

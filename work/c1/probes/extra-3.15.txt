@@ -1,0 +1,45 @@
+flags plain -> ('0x3', 'plain', 'plain', 'plain')
+flags doc -> ('0x4000003', 'doc', 'doc', 'doc')
+flags gen -> ('0x23', 'gen', 'gen', 'gen')
+flags co -> ('0x83', 'co', 'co', 'co')
+flags agen -> ('0x203', 'agen', 'agen', 'agen')
+flags outer.inner -> ('0x4000013', 'inner', 'outer.<locals>.inner', 'outer.<locals>.inner')
+flags outer.K.m -> ('0x8000013', 'm', 'outer.<locals>.K.m', 'outer.<locals>.K.m')
+flags outer.lambda -> ('0x13', '<lambda>', 'outer.<locals>.<lambda>', 'outer.<locals>.<lambda>')
+flags C.m -> ('0x8000003', 'm', 'C.m', 'C.m')
+flags C.md -> ('0xc000003', 'md', 'C.md', 'C.md')
+flags C.am -> ('0x8000083', 'am', 'C.am', 'C.am')
+flags C.g -> ('0x8000023', 'g', 'C.g', 'C.g')
+flags C.s -> ('0x8000003', 's', 'C.s', 'C.s')
+flags C.c -> ('0x8000003', 'c', 'C.c', 'C.c')
+flags C.lam -> ('0x8000003', '<lambda>', 'C.<lambda>', 'C.<lambda>')
+flags C.Inner.m -> ('0x8000003', 'm', 'C.Inner.m', 'C.Inner.m')
+flags module lambda -> ('0x7', '<lambda>', '<lambda>', '<lambda>')
+code attrs -> ['co_argcount', 'co_branches', 'co_cellvars', 'co_code', 'co_consts', 'co_exceptiontable', 'co_filename', 'co_firstlineno', 'co_flags', 'co_freevars', 'co_kwonlyargcount', 'co_lines', 'co_linetable', 'co_name', 'co_names', 'co_nlocals', 'co_positions', 'co_posonlyargcount', 'co_qualname', 'co_stacksize', 'co_varnames']
+module code flags -> 0x0
+class body code flags -> ['0x0']
+co_varnames -> ('a', 'b', 'c', 'd', 'e', 'args', 'kw')
+gen expr / comprehension flags -> 0x33
+code repr -> <code object plain
+code eq/hash -> (True, False)
+cr_code is fn code -> True
+gi_code is fn code -> True
+ag_code is fn code -> True
+method __code__ via bound -> True
+set co_flags -> EXC AttributeError readonly attribute
+set __name__ -> ('M', "<class '__main__.N'>", 'N', False)
+set __qualname__ -> ('q.M', "<class '__main__.q.M'>", False)
+set __name__ int -> EXC TypeError can only assign string to M.__name__, not 'int'
+set __qualname__ int -> EXC TypeError can only assign string to M.__qualname__, not 'int'
+del __name__ -> EXC TypeError cannot delete '__name__' attribute of type 'M'
+set int.__name__ -> EXC TypeError cannot set '__name__' attribute of immutable type 'int'
+instance repr after rename -> <__main__.q.M
+class stmt __dict__ keys -> ['Inner', '__dict__', '__doc__', '__firstlineno__', '__module__', '__static_attributes__', '__weakref__', 'am', 'c', 'g', 'lam', 'm', 'md', 's']
+__dict__ type and writes -> ('mappingproxy', 'no __setitem__')
+vars(C) is mappingproxy -> mappingproxy
+__module__ set -> ('mm', "<class 'mm.q.M'>")
+int.foo = 1 -> EXC TypeError cannot set 'foo' attribute of immutable type 'int'
+del int.real -> EXC TypeError cannot set 'real' attribute of immutable type 'int'
+type.__setattr__(int) -> EXC TypeError cannot set 'foo' attribute of immutable type 'int'
+subclass of immutable is mutable -> ok
+(3, 15)

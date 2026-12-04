@@ -349,7 +349,7 @@ public final class BuiltinsExtra {
      * trimmed args tuple; subclasses that define __init__ or __new__ are left to them.
      */
     static void initOSErrorFields(PyInstance exc, Object[] args) {
-        if (args.length < 2 || args.length > 5 || !exceptionIsSubclass(exc.cls.exceptionBase, "OSError")) return;
+        if (args.length < 2 || args.length > 5 || exc.cls.excOsBase == null) return;
         Object errno = args[0];
         boolean mapped = false;
         if (ImportSupport.WINDOWS) {
@@ -513,8 +513,8 @@ public final class BuiltinsExtra {
             return inst.cls.mro.contains(cls);   // by identity: exception class names repeat across modules
         // Builtin exception types are never PyClass: a class that reuses a builtin's name (multiprocessing's
         // TimeoutError) matches its own instances only (above), not the builtin of the same name
-        if (type instanceof PyClass cls && PyRuntime.BUILTIN_EXCEPTION_NAMES.contains(cls.name)) return false;
-        return exceptionMatches(throwable, type instanceof PyClass cls ? cls.name : type);
+        if (type instanceof PyClass cls && PyRuntime.BUILTIN_EXCEPTION_NAMES.contains(cls.excKey)) return false;
+        return exceptionMatches(throwable, type instanceof PyClass cls ? cls.excKey : type);   // excKey: a rename never changes what is caught (C1 ticket 19)
     }
 
     private static void checkExceptionType(Object type) {

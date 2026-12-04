@@ -8,7 +8,7 @@ from .classfile import DEFAULT_TARGET, ClassFile, CodeBuilder, Field, Method
 from .stackmap import FrameError
 from .versions import feature_version, deferred_annotations
 from .patma import HELPERS as PATMA_HELPERS, PREFIX as PATMA_PREFIX, lower_match
-from .annot import lower_annotations, ANNOTATION_MARKERS, CLASSDICT_INTRINSIC
+from .annot import lower_annotations, ANNOTATION_MARKERS, CLASSDICT_INTRINSIC, MARK_ANNOTATE
 from .carets import build_caret_table
 from .excstar import check_except_star_flow, lower_try_star
 from .typeparams import lower_type_params, TP_PREFIX, HELPERS as TYPEPARAM_HELPERS
@@ -221,6 +221,8 @@ class Compiler:
         self.cf = ClassFile(self.class_name, target=target)
         self.functions: dict[str, FunctionInfo] = {}
         self.function_infos: dict[int, FunctionInfo] = {}
+        self.lambda_qualnames: dict[int, str] = {}
+        self.scope_facts: dict[int, int] = {}
         self.function_nodes: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
         self.classes: dict[str, ClassInfo] = {}
         self.class_infos: dict[int, ClassInfo] = {}
@@ -288,6 +290,7 @@ class Compiler:
         self.deleted_names.update(n.name for n in ast.walk(tree) if isinstance(n, ast.ExceptHandler) and n.name)
         self._register_module_globals(tree.body)
         self._register_definitions(tree.body, [], top_level=True)
+        self._collect_lambda_qualnames(tree, "", False, False)
 
         self._add_constructor()
         for node in self.function_nodes:
@@ -836,6 +839,61 @@ class Compiler:
         if node.name.startswith(TP_PREFIX): inner_qualname = qualname[:len(qualname) - len(node.name)]  # implicit type-parameter scope (typeparams.py)
         self._register_definitions(node.body, new_enclosing, qualname=inner_qualname)
 
+    def _collect_lambda_qualnames(self, node, prefix: str, nested: bool, in_class: bool) -> None:
+        """Record, keyed by node id, the qualified name of every lambda (`outer.<locals>.<lambda>`, `C.<lambda>`, `<genexpr>.<lambda>`)
+        and, for every def and lambda, the scope facts of co_flags: 2 = nested in a function, lambda, comprehension or type-parameter
+        scope (CO_NESTED), 4 = the immediately enclosing scope is a class body (the 3.14 method bit)."""
+        for child in ast.iter_child_nodes(node):
+            self._lambda_qualname_visit(child, prefix, nested, in_class)
+
+    def _lambda_qualname_visit(self, node, prefix: str, nested: bool, in_class: bool) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            self.scope_facts[id(node)] = (2 if nested else 0) | (4 if in_class else 0)
+            for expr in [*node.decorator_list, *node.args.defaults, *[d for d in node.args.kw_defaults if d is not None]]:
+                self._lambda_qualname_visit(expr, prefix, nested, in_class)
+            inner = prefix if node.name.startswith(TP_PREFIX) else prefix + node.name + ".<locals>."
+            for stmt in node.body: self._lambda_qualname_visit(stmt, inner, True, False)
+        elif isinstance(node, ast.ClassDef):
+            for expr in [*node.decorator_list, *node.bases, *[k.value for k in node.keywords]]:
+                self._lambda_qualname_visit(expr, prefix, nested, in_class)
+            for stmt in node.body: self._lambda_qualname_visit(stmt, prefix + node.name + ".", nested, True)
+        elif isinstance(node, ast.Lambda):
+            qualname = prefix + "<lambda>"
+            self.lambda_qualnames[id(node)] = qualname
+            self.scope_facts[id(node)] = (2 if nested else 0) | (4 if in_class else 0)
+            for expr in [*node.args.defaults, *[d for d in node.args.kw_defaults if d is not None]]:
+                self._lambda_qualname_visit(expr, prefix, nested, in_class)
+            self._lambda_qualname_visit(node.body, qualname + ".<locals>.", True, False)
+        elif isinstance(node, (ast.GeneratorExp, ast.ListComp, ast.SetComp, ast.DictComp)):
+            # a generator expression has its own qualified-name scope (`<genexpr>`); the other comprehensions are inlined
+            inner = prefix + "<genexpr>." if isinstance(node, ast.GeneratorExp) else prefix
+            if isinstance(node, ast.GeneratorExp): self.lambda_qualnames[id(node)] = prefix + "<genexpr>"
+            for index, generator in enumerate(node.generators):
+                if index == 0: self._lambda_qualname_visit(generator.iter, prefix, nested, in_class)
+                else: self._lambda_qualname_visit(generator.iter, inner, True, False)
+                self._lambda_qualname_visit(generator.target, inner, True, False)
+                for cond in generator.ifs: self._lambda_qualname_visit(cond, inner, True, False)
+            if isinstance(node, ast.DictComp):
+                self._lambda_qualname_visit(node.key, inner, True, False)
+                self._lambda_qualname_visit(node.value, inner, True, False)
+            else:
+                self._lambda_qualname_visit(node.elt, inner, True, False)
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in (MARK_ANNOTATE, "__pyjvm_class_annotate__") and node.args:
+            # annotation lowering (annot.py): the synthetic lambdas around the annotations are transparent for qualnames
+            self._annotation_scope_visit(node.args[0], prefix)
+        else:
+            self._collect_lambda_qualnames(node, prefix, nested, in_class)
+
+    def _annotation_scope_visit(self, node, prefix: str) -> None:
+        """Strip the synthetic `lambda format: ...` (and the `(lambda classdict: ...)(...)` wrapper) of lowered annotations; user lambdas
+        inside keep the enclosing prefix and are nested (CO_NESTED) but not methods."""
+        if isinstance(node, ast.Lambda):
+            self._annotation_scope_visit(node.body, prefix)
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Lambda):
+            self._annotation_scope_visit(node.func, prefix)
+        else:
+            self._lambda_qualname_visit(node, prefix, True, False)
+
     def _register_definitions(self, body, enclosing_locals, *, top_level=False, qualname=""):
         for stmt in body:
             if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -1282,9 +1340,11 @@ class Compiler:
 
                     setup_mgr=ast.Assign(targets=[mgr_store],value=self.visit(item.context_expr))
                     setup_exc=ast.Assign(targets=[exc_store],value=ast.Constant(None))
+                    # __aenter__/__aexit__ are implicit special-method calls: __py_special_internal skips a
+                    # __getattribute__ hook (C1 ticket 16), as CPython's type lookup does
                     enter_call=ast.Call(
-                        func=ast.Attribute(value=mgr_load,attr="__aenter__",ctx=ast.Load()),
-                        args=[],keywords=[],
+                        func=ast.Name(id="__py_special_internal",ctx=ast.Load()),
+                        args=[mgr_load,ast.Constant("__aenter__")],keywords=[],
                     )
                     enter_value=self.awaited(enter_call,n)
 
@@ -1297,8 +1357,10 @@ class Compiler:
                     protected.extend(inner)
 
                     exit_exc_call=ast.Call(
-                        func=ast.Attribute(value=ast.Name(id=mgr,ctx=ast.Load()),attr="__aexit__",ctx=ast.Load()),
+                        func=ast.Name(id="__py_special_internal",ctx=ast.Load()),
                         args=[
+                            ast.Name(id=mgr,ctx=ast.Load()),
+                            ast.Constant("__aexit__"),
                             ast.Call(func=ast.Name(id="type",ctx=ast.Load()),args=[caught_load],keywords=[]),
                             caught_load,
                             ast.Constant(None),
@@ -1323,8 +1385,8 @@ class Compiler:
                     )
 
                     exit_normal_call=ast.Call(
-                        func=ast.Attribute(value=ast.Name(id=mgr,ctx=ast.Load()),attr="__aexit__",ctx=ast.Load()),
-                        args=[ast.Constant(None),ast.Constant(None),ast.Constant(None)],
+                        func=ast.Name(id="__py_special_internal",ctx=ast.Load()),
+                        args=[ast.Name(id=mgr,ctx=ast.Load()),ast.Constant("__aexit__"),ast.Constant(None),ast.Constant(None),ast.Constant(None)],
                         keywords=[],
                     )
                     normal_exit=ast.Expr(value=self.awaited(exit_normal_call,n))
@@ -1405,8 +1467,9 @@ class Compiler:
         resume_name=info.java_name+"$resume"
         self._emit_owner(b); b.ldc_string(resume_name); b.aload(env_slot)
         b.ldc_string(info.name); b.ldc_string(self.filename); self._emit_int(node.lineno,b)
-        maker = "makeAsyncGeneratorEx" if as_async_generator else ("makeSuspendableCoroutineEx" if as_coroutine else "makeGeneratorEx")
-        b.invokestatic(RUNTIME,maker,f"({OBJ*6}){OBJ}"); b.areturn()
+        maker = "makeAsyncGeneratorQ" if as_async_generator else ("makeSuspendableCoroutineQ" if as_coroutine else "makeGeneratorQ")
+        b.ldc_string(info.qualname or info.name)   # the __qualname__ of the generator (T6's walker computed it when the def was registered)
+        b.invokestatic(RUNTIME,maker,f"({OBJ*7}){OBJ}"); b.areturn()
         code=b.finish()
         self.cf.add_method(Method(info.java_name,info.descriptor,code,max_locals=max(8,scope.next_slot+2),exception_table=b.exception_table))
         self._compile_generator_resume(node, info, resume_name, async_generator_mode=as_async_generator)
@@ -1777,6 +1840,72 @@ class Compiler:
             b.aload(exc_slot); b.athrow()
             b.mark(done)
 
+        def hoisted_name(name: str, origin: ast.AST) -> ast.Name:
+            return ast.copy_location(ast.Name(id=name,ctx=ast.Load()),origin)
+
+        def stmt_after_suspension(rewritten: ast.stmt, origin: ast.stmt, *, reload_exception: bool = False):
+            # Compile a statement whose suspending operands were already evaluated and
+            # persisted.  Inside an except handler the ordinary compiler reads the
+            # handled exception from a JVM local that a resume does not restore, so
+            # it is reloaded from the generator environment first.
+            if rewritten is not origin:
+                ast.copy_location(rewritten,origin); ast.fix_missing_locations(rewritten)
+            if not (reload_exception and gen_active_exception_env and self.exception_stack):
+                self._stmt(rewritten,b,scope,in_function=True); return
+            # The ordinary compiler may athrow this slot, so it carries the Throwable type.
+            fresh=scope.temp(); self._gen_env_load(gen_active_exception_env[-1],b,scope)
+            b.checkcast("java/lang/Throwable"); b.astore(fresh)
+            saved=self.exception_stack[-1]; self.exception_stack[-1]=fresh
+            try:
+                self._stmt(rewritten,b,scope,in_function=True)
+            finally:
+                self.exception_stack[-1]=saved
+
+        def gen_aug_assign(stmt: ast.AugAssign):
+            # CPython's order: target object, key, the old value, the right side,
+            # the in-place operation, the store.  Everything live across a suspension
+            # is persisted; only the right side and the result (used after the last
+            # suspension) are JVM locals.
+            target=stmt.target
+            if isinstance(target,ast.Name):
+                self._load_name(target.id,b,scope); old=persist_gen_value("aug_old")
+                gen_value(stmt.value); value_slot=scope.temp(); b.astore(value_slot)
+                self._gen_env_load(old,b,scope); b.aload(value_slot)
+                self._binary_runtime(stmt.op,b,inplace=True)
+                self._store_name(target.id,b,scope); return
+            if isinstance(target,ast.Attribute):
+                attr=self._class_attr_name(target.attr)
+                gen_value(target.value); obj=persist_gen_value("aug_obj")
+                self._gen_env_load(obj,b,scope); b.ldc_string(attr)
+                b.invokestatic(RUNTIME,"getattr",f"({OBJ}{OBJ}){OBJ}"); old=persist_gen_value("aug_old")
+                gen_value(stmt.value); value_slot=scope.temp(); b.astore(value_slot)
+                self._gen_env_load(old,b,scope); b.aload(value_slot)
+                self._binary_runtime(stmt.op,b,inplace=True); result_slot=scope.temp(); b.astore(result_slot)
+                self._gen_env_load(obj,b,scope); b.ldc_string(attr); b.aload(result_slot)
+                b.invokestatic(RUNTIME,"setattr",f"({OBJ}{OBJ}{OBJ})V"); return
+            if isinstance(target,ast.Subscript):
+                gen_value(target.value); obj=persist_gen_value("aug_obj")
+                if isinstance(target.slice,ast.Slice):
+                    parts={}
+                    for part in ("lower","upper","step"):
+                        expr=getattr(target.slice,part)
+                        if expr is not None:
+                            gen_value(expr); parts[part]=hoisted_name(persist_gen_value("gen_hoist"),expr)
+                    copied=ast.Slice(lower=parts.get("lower"),upper=parts.get("upper"),step=parts.get("step"))
+                    ast.copy_location(copied,target.slice); ast.fix_missing_locations(copied)
+                    self._expr(copied,b,scope)
+                else:
+                    gen_value(target.slice)
+                key=persist_gen_value("aug_key")
+                self._gen_env_load(obj,b,scope); self._gen_env_load(key,b,scope)
+                b.invokestatic(RUNTIME,"getitem",f"({OBJ}{OBJ}){OBJ}"); old=persist_gen_value("aug_old")
+                gen_value(stmt.value); value_slot=scope.temp(); b.astore(value_slot)
+                self._gen_env_load(old,b,scope); b.aload(value_slot)
+                self._binary_runtime(stmt.op,b,inplace=True); result_slot=scope.temp(); b.astore(result_slot)
+                self._gen_env_load(obj,b,scope); self._gen_env_load(key,b,scope); b.aload(result_slot)
+                b.invokestatic(RUNTIME,"setitem",f"({OBJ}{OBJ}{OBJ})V"); return
+            raise CompileError(f"yield inside {type(stmt).__name__} is not implemented yet")
+
         def gen_stmt(stmt: ast.stmt):
             if hasattr(stmt, "lineno"):
                 self._emit_stmt_line(stmt.lineno, b); self._line_emitted = stmt
@@ -1884,7 +2013,7 @@ class Compiler:
                         return
                     item, rest = items[0], items[1:]
                     mgr_name = f"$with_mgr_{synthetic_counter[0]}"; synthetic_counter[0] += 1
-                    self._expr(item.context_expr, b, scope)
+                    gen_value(item.context_expr)
                     mgr_slot = scope.temp(); b.astore(mgr_slot)
                     self._gen_env_store(mgr_name, mgr_slot, b, scope)
                     b.aload(mgr_slot); b.invokestatic(RUNTIME, "withEnter", f"({OBJ}){OBJ}")
@@ -2018,8 +2147,42 @@ class Compiler:
                 else:
                     gen_try_except(stmt.body, stmt.handlers, stmt.orelse)
                 return
+            if isinstance(stmt,ast.AugAssign) and self._contains_yield(stmt):
+                gen_aug_assign(stmt); return
+            if isinstance(stmt,ast.Raise) and self._contains_yield(stmt):
+                gen_value(stmt.exc); exc=hoisted_name(persist_gen_value("gen_hoist"),stmt.exc)
+                cause=None
+                if stmt.cause is not None:
+                    gen_value(stmt.cause); cause=hoisted_name(persist_gen_value("gen_hoist"),stmt.cause)
+                stmt_after_suspension(ast.Raise(exc=exc,cause=cause),stmt,reload_exception=True); return
+            if isinstance(stmt,ast.Assert) and self._contains_yield(stmt):
+                if self.optimize > 0:
+                    return
+                passed=b.label()
+                gen_truth(stmt.test); b.ifne(passed)
+                msg=None
+                if stmt.msg is not None:
+                    gen_value(stmt.msg); msg=hoisted_name(persist_gen_value("gen_hoist"),stmt.msg)
+                failing=ast.Assert(test=ast.copy_location(ast.Constant(False),stmt.test),msg=msg)
+                stmt_after_suspension(failing,stmt)
+                b.mark(passed); return
+            if isinstance(stmt,ast.Delete) and self._contains_yield(stmt):
+                # Targets are deleted one at a time, left to right, as CPython does.
+                for target in stmt.targets:
+                    node=target
+                    if self._contains_yield(target):
+                        node=hoist_apply(target)
+                        if node is None:
+                            raise CompileError(f"suspension inside deletion target {type(target).__name__} is not implemented yet")
+                    stmt_after_suspension(ast.Delete(targets=[node]),stmt)
+                return
             if not isinstance(stmt,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)) and self._contains_yield(stmt):
                 raise CompileError(f"yield inside {type(stmt).__name__} is not implemented yet")
+            if gen_active_exception_env:
+                # Inside a handler this statement may run after a resume: whatever it
+                # reads of the handled exception must not come from a JVM local written
+                # before the suspension.
+                stmt_after_suspension(stmt,stmt,reload_exception=True); return
             self._stmt(stmt,b,scope,in_function=True)
 
         for st in node.body: gen_stmt(st)
@@ -2123,6 +2286,8 @@ class Compiler:
             b.pop(); b.aload(marked_slot)
         if self.trace and (info.is_generator or info.is_async or info.is_async_generator):
             b.dup(); b.invokestatic(RUNTIME, "setFunctionGenerator", f"({OBJ})V")
+        b.dup(); self._emit_int((1 if info.is_generator else 0) | self.scope_facts.get(id(node), 0), b)
+        b.invokestatic(RUNTIME, "setFunctionCodeFacts", f"({OBJ * 2})V")
         if info.is_async_generator:
             b.dup(); b.invokestatic(RUNTIME, "setFunctionAsyncGenerator", f"({OBJ})V")
         elif info.is_async:
@@ -2224,12 +2389,14 @@ class Compiler:
         b.invokestatic(RUNTIME,"makeFunctionEx",f"({OBJ*10}){OBJ}")
         b.dup(); b.ldc_string("<lambda>"); b.ldc_string(self.filename); self._emit_int(node.lineno,b)
         b.invokestatic(RUNTIME,"setFunctionMeta",f"({OBJ*4})V")
-        b.dup(); self._emit_module_name(b); b.ldc_string("<lambda>"); b.aconst_null()
+        b.dup(); self._emit_module_name(b); b.ldc_string(self.lambda_qualnames.get(id(node), "<lambda>")); b.aconst_null()
         b.invokestatic(RUNTIME,"setFunctionAttributes",f"({OBJ*4})V")
         b.dup(); self._boxed_bool("__class__" in info.free_names, b)
         b.invokestatic(RUNTIME, "setFunctionClassCell", f"({OBJ * 2})V")
         b.dup(); b.ldc_string(",".join(sorted(info.free_names)))
         b.invokestatic(RUNTIME, "setFunctionFreeNames", f"({OBJ * 2})V")
+        b.dup(); self._emit_int((1 if info.is_generator else 0) | self.scope_facts.get(id(node), 0), b)
+        b.invokestatic(RUNTIME, "setFunctionCodeFacts", f"({OBJ * 2})V")
 
     def _emit_call_parts(self, args: list[ast.expr], keywords: list[ast.keyword], b: CodeBuilder, scope: Scope) -> None:
         b.invokestatic(RUNTIME, "list0", f"(){OBJ}")
@@ -2261,17 +2428,16 @@ class Compiler:
         refs={n.id for n in ast.walk(node) if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Load)}
         free_names={name for name in refs if name not in target_names and scope.has(name) and name not in scope.global_decl}
 
-        body: list[ast.stmt]=[ast.Expr(value=ast.Yield(value=node.elt))]
+        yield_node=ast.copy_location(ast.Yield(value=node.elt),node.elt)
+        body: list[ast.stmt]=[ast.copy_location(ast.Expr(value=yield_node),node.elt)]
         generators=list(node.generators)
         for index in range(len(generators)-1,-1,-1):
             gen=generators[index]
             inner=body
-            for cond in reversed(gen.ifs): inner=[ast.If(test=cond,body=inner,orelse=[])]
-            iterable=ast.Name(id=outer_name,ctx=ast.Load()) if index==0 else gen.iter
-            if gen.is_async:
-                body=[ast.AsyncFor(target=gen.target,iter=iterable,body=inner,orelse=[])]
-            else:
-                body=[ast.For(target=gen.target,iter=iterable,body=inner,orelse=[])]
+            for cond in reversed(gen.ifs): inner=[ast.copy_location(ast.If(test=cond,body=inner,orelse=[]),cond)]
+            iterable=ast.copy_location(ast.Name(id=outer_name,ctx=ast.Load()),gen.iter) if index==0 else gen.iter
+            loop_cls=ast.AsyncFor if gen.is_async else ast.For
+            body=[ast.copy_location(loop_cls(target=gen.target,iter=iterable,body=inner,orelse=[]),gen.iter)]
 
         if is_async:
             synthetic_async=ast.AsyncFunctionDef(
@@ -2279,7 +2445,7 @@ class Compiler:
                 args=ast.arguments(posonlyargs=[],args=[],kwonlyargs=[],kw_defaults=[],defaults=[]),
                 body=body,decorator_list=[],
             )
-            synthetic_async=ast.fix_missing_locations(synthetic_async)
+            synthetic_async=ast.fix_missing_locations(ast.copy_location(synthetic_async,node))
             lowered=self._lower_async_function(synthetic_async)
             local_names,_,_=self._function_locals(lowered)
             local_names.update(target_names)
@@ -2296,7 +2462,7 @@ class Compiler:
                 args=ast.arguments(posonlyargs=[],args=[],kwonlyargs=[],kw_defaults=[],defaults=[]),
                 body=body,decorator_list=[],
             )
-            synthetic=ast.fix_missing_locations(synthetic)
+            synthetic=ast.fix_missing_locations(ast.copy_location(synthetic,node))
             self.function_infos[id(synthetic)]=info
             resume_name=java_name+"$resume"
             self._compile_generator_resume(synthetic,info,resume_name)
@@ -2310,11 +2476,9 @@ class Compiler:
         b.aload(env_slot); b.ldc_string(outer_name); b.aload(value_slot)
         b.invokestatic(RUNTIME,"envSetLocal",f"({OBJ}{OBJ}{OBJ})V")
         self._emit_owner(b); b.ldc_string(resume_name); b.aload(env_slot)
-        if is_async:
-            b.ldc_string("<asyncgenexpr>"); b.ldc_string(self.filename); self._emit_int(getattr(node,"lineno",1),b)
-            b.invokestatic(RUNTIME,"makeAsyncGeneratorEx",f"({OBJ*6}){OBJ}")
-        else:
-            b.invokestatic(RUNTIME,"makeGenerator",f"({OBJ}{OBJ}{OBJ}){OBJ}")
+        b.ldc_string("<genexpr>"); b.ldc_string(self.filename); self._emit_int(getattr(node,"lineno",1),b)
+        b.ldc_string(self.lambda_qualnames.get(id(node), "<genexpr>"))   # `outer.<locals>.<genexpr>` from the qualname walker
+        b.invokestatic(RUNTIME,"makeAsyncGeneratorQ" if is_async else "makeGeneratorQ",f"({OBJ*7}){OBJ}")
         b.dup(); b.ldc_string(outer_name)
         b.invokestatic(RUNTIME, "setGeneratorFirstArgument", f"({OBJ * 2})V")
 
@@ -3340,6 +3504,12 @@ class Compiler:
                     return True
                 case ast.Call(func=ast.Name(id="__py_await_iter_internal"), args=[arg], keywords=[]):
                     self._expr(arg, b, scope); b.invokestatic(RUNTIME, "awaitIterator", f"({OBJ}){OBJ}")
+                    return True
+                case ast.Call(func=ast.Name(id="__py_special_internal"), args=[obj, ast.Constant(value=str() as special), *special_args], keywords=[]) if len(special_args) in (0, 3):
+                    # an implicit special-method call (async with): no __getattribute__ hook (C1 ticket 16)
+                    self._expr(obj, b, scope); b.ldc_string(special)
+                    for arg in special_args: self._expr(arg, b, scope)
+                    b.invokestatic(RUNTIME, f"callSpecial{len(special_args)}", f"({OBJ * (2 + len(special_args))}){OBJ}")
                     return True
                 case ast.Call(func=ast.Name(id="__py_async_comp_internal"), args=[ast.Constant(value=int() as token)], keywords=[]):
                     self._emit_async_comprehension_coroutine(token, b, scope)

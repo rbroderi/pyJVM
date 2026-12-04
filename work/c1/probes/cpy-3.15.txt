@@ -1,0 +1,237 @@
+1 bytes(B()) -> b'ok'
+1 bytes(BS()) -> EXC TypeError BS.__bytes__() must return a bytes, not str
+1 bytes(BI()) -> b'by'
+1 bytes(SB('x')) -> b'sb'
+1 bytes(BB(b'x')) -> b'sub'
+1 bytes(BR()) -> EXC KeyError 'boom'
+1 bytearray(B()) -> EXC TypeError cannot convert 'B' object to bytearray
+1 bytes(B(), 'utf-8') -> EXC TypeError encoding without a string argument
+1 b'%b' % B() -> b'ok'
+1 bytes(object()) -> EXC TypeError cannot convert 'object' object to bytes
+1 inst attr __bytes__ ignored -> EXC TypeError cannot convert 'O' object to bytes
+1 bytes.__new__(bytes, B()) -> b'ok'
+2 flags f0 -> ('0xf', 3, 2, 2)
+2 flags gen -> ('0x23', 0, 0, 0)
+2 flags co -> ('0x83', 0, 0, 0)
+2 flags agen -> ('0x203', 0, 0, 0)
+2 flags inner -> ('0x13', 0, 0, 0)
+2 flags lambda -> ('0x1f', 0, 0, 0)
+2 flags C.am -> ('0x83', 1, 0, 0)
+2 full co_flags f0/co/C.m -> ('0xf', '0x83', '0xc000003')
+2 co_varnames f0 -> ('a', 'b', 'c', 'd', 'e', 'args', 'kw', 'x')
+2 co_nlocals f0 -> 8
+2 co_freevars inner -> ('v',)
+2 __code__ identity -> True
+2 iscoroutinefunction -> (True, True, False)
+2 isgeneratorfunction -> (True, False)
+2 isasyncgenfunction -> (True, False)
+2 gi_code.co_flags -> 0x23
+2 functools.partial coroutine -> True
+2 signature f0 -> (a, b=1, /, c=2, *args, d, e=3, **kw)
+2 types.coroutine(gen) flags -> 0x123
+3 augassign await/yield -> ((b'x', b'ab', {'k': 3}, [1, 2, 9, 3], 9), ['value', 'target', 'value', 'target', 'key', 'value', 'key', 'key', 'value', 'value', 'value'], [1, 2, 50])
+3 augassign yield from -> EXC TypeError unsupported operand type(s) for +=: 'int' and 'NoneType'
+7 Foo mro -> ['Foo', 'ValueError', 'KeyError', 'LookupError', 'Exception', 'BaseException', 'object']
+7 Bar mro -> ['Bar', 'Foo', 'ValueError', 'KeyError', 'LookupError', 'OSError', 'Exception', 'BaseException', 'object']
+7 Baz mro -> ['Baz', 'KeyError', 'LookupError', 'ValueError', 'Exception', 'BaseException', 'object']
+7 issubclass -> (True, True, True, False)
+7 isinstance -> (True, True)
+7 Foo.mro() -> ['Foo', 'ValueError', 'KeyError', 'LookupError', 'Exception', 'BaseException', 'object']
+7 Foo str (KeyError repr rule) -> ("'k'", "'k'")
+7 bad mro -> EXC TypeError Cannot create a consistent method resolution order (MRO) for bases Exception, ValueError
+7 Foo bases -> ['ValueError', 'KeyError']
+8 type(int).__name__ -> ('type', 'type', 'type', 'type')
+8 type(int) is type -> (True, True, True, True)
+8 repr(type(int)) -> <class 'type'>
+8 type(C) is type -> (True, 'type')
+8 type(int).__qualname__/__module__ -> ('type', 'builtins')
+9 LTL args -> ('got more than 5 bytes when reading x',)
+9 HE.__init__ type -> wrapper_descriptor
+9 HE.__init__ is Exception.__init__ -> True
+9 HE.__new__ -> builtin_function_or_method
+9 Exception.__init__(e, 1, 2) -> (1, 2)
+9 HE.__str__/__repr__ -> ('s', "HE('s')")
+9 OSError sub __init__ -> wrapper_descriptor
+9 HE.__init__(None) -> EXC TypeError descriptor '__init__' requires a 'BaseException' object but received a 'NoneType'
+10 bytes += array -> b'ab'
+10 bytes + array -> b'xab'
+10 bytes + array('i') -> 5
+10 bytearray += array -> bytearray(b'xab')
+10 bytes + memoryview -> b'xab'
+10 bytes + list -> EXC TypeError can't concat list to bytes
+10 array + bytes -> EXC TypeError can only append array (not "bytes") to array
+10 bytes.__add__(b, array) -> b'xab'
+11 q[3] -> m3
+11 bound __getitem__ -> m3
+11 map bound -> ['m1', 'm2']
+11 dict.__getitem__(q, 3) -> m3
+11 Q.__getitem__(q, 3) -> m3
+11 q.get(3) -> None
+11 operator.getitem -> m3
+11 defaultdict bound -> 0
+11 urllib quote -> a%20b/c%C3%A9
+12 class __dict__ keys -> ['__dict__', '__doc__', '__module__', '__weakref__', 'a']
+12 C.__dict__ has __name__/__qualname__ -> (False, False)
+12 vars(C) has __name__ -> False
+12 type(C.__dict__) -> mappingproxy
+12 _test_simple_enum -> same
+  D.__delattr__ foo
+13 delattr() -> None
+  D.__delattr__ foo
+13 del stmt -> done
+  D.__setattr__ foo
+13 setattr() -> None
+  D.__setattr__ foo
+13 set stmt stored -> False
+13 __getattribute__ -> 42
+13 object.__delattr__ raw -> EXC AttributeError 'D' object has no attribute 'foo'
+  MD.__delattr__ zz
+13 metaclass delattr -> None
+  MD.__setattr__ zz
+13 metaclass setattr -> None
+  D.__delattr__ x
+13 D().__delattr__('x') -> None
+  D.__delattr__ bar
+13 inherited -> None
+  D3 a
+13 slots + __delattr__ -> None
+14 pickle int type p0 -> True
+14 pickle int type p1 -> True
+14 pickle int type p2 -> True
+14 pickle int type p3 -> True
+14 pickle int type p5 -> True
+14 pickle [dict, ValueError, type, object, bytearray] p0 -> [<class 'dict'>, <class 'ValueError'>, <class 'type'>, <class 'object'>, <class 'bytearray'>]
+14 pickle len p0 -> True
+14 pickle NoneType p2 -> True
+14 pickle exc p0/p2 -> ((1, 2), (1, 2))
+14 ValueError('x') p0 -> ('x',)
+14 int.__reduce_ex__(2) -> __newobj__
+14 copyreg bytearray p0 -> bytearray(b'ab')
+14 pickle dumps bytes p0 head -> b'c__builtin__\nlong\np0\n.'
+14 copy.copy(int) -> [<class 'int'>, <class 'ValueError'>]
+15 repr f0 -> <function f0 at 0xN>
+15 repr lambda -> <function <lambda>.<locals>.<lambda> at 0xN>
+15 repr inner -> <function outer.<locals>.inner at 0xN>
+15 repr C.m -> <function C.m at 0xN>
+15 repr bound -> <bound method C.m of <__main__.C object at 0xN>>
+15 repr gen/co/agen -> <generator object gen at 0xN><async_generator object agen at 0xN>
+15 repr staticmethod/classmethod -> <staticmethod(<function f0 at 0xN>)><classmethod(<function f0 at 0xN>)>
+15 repr partialmethod -> functools.partialmethod(<function f0 at 0xN>)
+15 str(f0) == repr(f0) -> True
+15 id in repr -> True
+15 repr len / str.upper / [].append -> <built-in function len><method 'upper' of 'str' objects><built-in method append of list object at 0xN>
+15 repr object() -> <object object at 0xN>
+15 repr C() -> <__main__.C object at 0xN>
+16 hasattr P() __ne__ -> (True, True, True)
+16 hasattr P() __eq__ -> (True, True, True)
+16 hasattr P() __lt__ -> (True, True, True)
+16 hasattr P() __le__ -> (True, True, True)
+16 hasattr P() __gt__ -> (True, True, True)
+16 hasattr P() __ge__ -> (True, True, True)
+16 hasattr P() __hash__ -> (True, True, True)
+16 hasattr P() __repr__ -> (True, True, True)
+16 hasattr P() __str__ -> (True, True, True)
+16 hasattr P() __sizeof__ -> (True, True, True)
+16 hasattr P() __reduce_ex__ -> (True, True, True)
+16 hasattr P() __reduce__ -> (True, True, True)
+16 hasattr P() __init_subclass__ -> (True, True, True)
+16 hasattr P() __subclasshook__ -> (True, True, True)
+16 hasattr P() __getattribute__ -> (True, True, True)
+16 hasattr P() __setattr__ -> (True, True, True)
+16 hasattr P() __delattr__ -> (True, True, True)
+16 hasattr P() __dir__ -> (True, True, True)
+16 hasattr P() __format__ -> (True, True, True)
+16 hasattr P() __init__ -> (True, True, True)
+16 hasattr P() __new__ -> (True, True, True)
+16 hasattr P() __class__ -> (True, True, True)
+16 hasattr P() __doc__ -> (True, True, True)
+16 hasattr P() __getstate__ -> (True, True, True)
+16 E().__ne__(E()) -> NotImplemented
+16 P().__ne__(P()) -> NotImplemented
+16 p.__ne__(p) -> (False, True)
+16 PE().__ne__(1) -> False
+16 P().__lt__(P()) -> NotImplemented
+16 type P().__ne__ -> method-wrapper
+16 (1).__ne__(2), 'a'.__ne__('a'), None.__ne__(None) -> (True, False, False)
+16 object().__ne__ -> NotImplemented
+16 P.__ne__ is object.__ne__ -> True
+17 coroutine names -> ('co', 'co')
+17 method coroutine names -> ('am', 'C.am')
+17 generator names -> ('gen', 'gen')
+17 asyncgen names -> ('agen', 'agen')
+17 set generator __name__ -> ('renamed', 'q.renamed', '<generator object q.renamed')
+17 set __name__ to int -> EXC TypeError __name__ must be set to a string object
+17 cr_code.co_name -> co
+18 warn stacklevel 1 via Context.run -> [('UserWarning', 'x', True)]
+18 warn stacklevel 2 via Context.run -> [('UserWarning', 'x', True)]
+18 warn stacklevel 3 via Context.run -> [('UserWarning', 'x', True)]
+18 warn stacklevel 50 via Context.run -> [('UserWarning', 'x', True)]
+18 warn via map -> [None]
+18 warn via sorted key -> [1, 2]
+19 S(len) -> 3
+19 type(S(len)) -> S
+19 Host.s / Host().s -> (2, 3)
+19 Host.c -> ('Host', 'Host')
+19 Host().p -> 7
+19 SI kw -> EXC TypeError staticmethod() takes no keyword arguments
+19 SI pos -> EXC TypeError staticmethod expected 1 argument, got 2
+19 S(fn=len) -> EXC TypeError staticmethod() takes no keyword arguments
+19 SN __new__ only -> EXC TypeError staticmethod expected 1 argument, got 2
+19 S() -> EXC TypeError staticmethod expected 1 argument, got 0
+19 S(len).__func__/__wrapped__ -> (True, True)
+19 isinstance -> (True, True)
+19 staticmethod() -> EXC TypeError staticmethod expected 1 argument, got 0
+19 S(len, 1) -> EXC TypeError staticmethod expected 1 argument, got 2
+20 MetaA('X',(),{},kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+20 type('X',(),{},kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+20 class X(kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+20 class X(metaclass=MetaA, kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+20 class X(metaclass=MetaK, kw=1) -> None
+20 class X(WithIS, flag=3) -> 3
+20 class X(WithIS, flag=3, other=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+20 object.__init_subclass__(a=1) -> EXC TypeError object.__init_subclass__() takes no keyword arguments
+20 class X(int, kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+20 class X(Exception, kw=1) -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+20 types.new_class kw -> EXC TypeError X.__init_subclass__() takes no keyword arguments
+22 bytes(Buf()) -> b'buf'
+22 bytearray(Buf()) -> bytearray(b'buf')
+22 memoryview(Buf()) -> b'buf'
+22 released after bytes() -> 1
+22 b'' + Buf() -> b'xbuf'
+22 b''.join([Buf()]) -> b'buf'
+22 bytes(BufBad()) -> EXC TypeError BufBad.__buffer__() must return a memoryview, not bytes
+22 flags seen -> None
+22 bytes.__buffer__ -> b'ab'
+22 collections.abc.Buffer -> (True, True)
+22 inspect.BufferFlags -> 0
+22 struct/binascii with Buf -> b'627566'
+22 open().write(Buf()) -> 3
+23 type(g.__next__) -> method-wrapper
+23 type(g).__next__ -> wrapper_descriptor
+23 type(g).__next__(g) -> 1
+23 type(g).send/close -> ('method_descriptor', 'method_descriptor')
+23 g.__next__.__self__ is g -> True
+23 type(g.send) -> builtin_function_or_method
+23 len.__call__ -> ('method-wrapper', True)
+23 f0.__call__ -> ('method-wrapper', True)
+23 C.__call__ / C().m.__call__ -> ('method-wrapper', 'method-wrapper')
+23 types.MethodWrapperType -> ('method-wrapper', True)
+23 finished stored next -> 1
+23 repr g.__next__ -> <method-wrapper '__next__' of generator object at 0xN>
+23 [].__len__ / (1).__add__ types -> ('method-wrapper', 'method-wrapper', 'method-wrapper')
+24 type.__call__(cls, **kw) -> (1, 2)
+24 type.__call__(cls, 1, b=2) -> (1, 2)
+24 super().__call__(**kw) -> 5
+24 MetaA(5) -> EXC TypeError type.__new__() takes exactly 3 arguments (1 given)
+24 MetaA(1,2,3) -> EXC TypeError type.__new__() argument 1 must be str, not int
+24 MetaA() -> EXC TypeError type.__new__() takes exactly 3 arguments (0 given)
+24 type(1,2) -> EXC TypeError type() takes 1 or 3 arguments
+24 type.__call__(int, '5') -> 5
+24 type.__call__(dict, a=1) -> {'a': 1}
+24 type.__call__(KW) -> EXC TypeError KW.__init__() missing 1 required positional argument: 'a'
+24 MetaA('X', (), {}, 1) -> EXC TypeError type.__new__() takes exactly 3 arguments (4 given)
+24 bad meta init -> EXC TypeError <lambda>.<locals>.<lambda>() takes 1 positional argument but 4 were given
+X repr(Mock) after __repr__ assigned -> <R>
+X pprint nested mappingproxy -> [mappingproxy({'a': {'b': [1,
+                           2]}})]
+X sys.version_info -> (3, 15)

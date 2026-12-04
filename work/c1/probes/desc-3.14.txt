@@ -1,0 +1,52 @@
+staticmethod Plain(len) -> Plain
+staticmethod Plain() -> EXC TypeError staticmethod expected 1 argument, got 0
+staticmethod Plain(len, 1) -> EXC TypeError staticmethod expected 1 argument, got 2
+staticmethod Plain(fn=len) -> EXC TypeError staticmethod() takes no keyword arguments
+staticmethod Plain(fget=len) -> EXC TypeError staticmethod() takes no keyword arguments
+staticmethod Init(len, 't') -> t
+staticmethod Init(len, tag='t') -> t
+staticmethod Init(len) -> None
+staticmethod New(len, 't') -> EXC TypeError staticmethod expected 1 argument, got 2
+staticmethod base.__new__(base) -> staticmethod
+staticmethod base.__new__(Plain, len) -> Plain
+staticmethod base(len).__init__(len) -> None
+staticmethod has own __new__ -> True
+staticmethod instance attr -> 1
+staticmethod callable(Plain(len)) -> True
+staticmethod repr -> <staticmethod(<built-in function len>)>
+classmethod Plain(len) -> Plain
+classmethod Plain() -> EXC TypeError classmethod expected 1 argument, got 0
+classmethod Plain(len, 1) -> EXC TypeError classmethod expected 1 argument, got 2
+classmethod Plain(fn=len) -> EXC TypeError classmethod() takes no keyword arguments
+classmethod Plain(fget=len) -> EXC TypeError classmethod() takes no keyword arguments
+classmethod Init(len, 't') -> t
+classmethod Init(len, tag='t') -> t
+classmethod Init(len) -> None
+classmethod New(len, 't') -> EXC TypeError classmethod expected 1 argument, got 2
+classmethod base.__new__(base) -> classmethod
+classmethod base.__new__(Plain, len) -> Plain
+classmethod base(len).__init__(len) -> None
+classmethod has own __new__ -> True
+classmethod instance attr -> 1
+classmethod callable(Plain(len)) -> False
+classmethod repr -> <classmethod(<built-in function len>)>
+property Plain(len) -> Plain
+property Plain() -> Plain
+property Plain(len, 1) -> Plain
+property Plain(fn=len) -> EXC TypeError property() got an unexpected keyword argument 'fn'
+property Plain(fget=len) -> Plain
+property Init(len, 't') -> t
+property Init(len, tag='t') -> t
+property Init(len) -> None
+property New(len, 't') -> New
+property base.__new__(base) -> property
+property base.__new__(Plain, len) -> Plain
+property base(len).__init__(len) -> None
+property has own __new__ -> True
+property instance attr -> 1
+property callable(Plain(len)) -> False
+property repr -> <__main__.Plain object
+call S(len) directly -> 3
+S in class -> (2, 3, 'S')
+__get__ on S -> True
+(3, 14)

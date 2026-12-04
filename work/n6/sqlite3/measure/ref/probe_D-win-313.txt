@@ -1,0 +1,28 @@
+version (3, 13, 18) win32 3.53.1
+== D adapters and converters
+conform                            -> ('P3',)
+adapt conform                      -> 'P4'
+adapt int                          !! sqlite3.ProgrammingError: can't adapt
+adapt Q                            !! sqlite3.ProgrammingError: can't adapt
+adapt Q alt                        -> 'alt'
+adapt proto                        !! sqlite3.ProgrammingError: can't adapt
+adapt no args                      !! builtins.TypeError: adapt expected at least 1 argument, got 0
+adapt kw                           !! builtins.TypeError: _sqlite3.adapt() takes no keyword arguments
+register_adapter                   -> (('QQ',), 'QQ', True)
+adapter raises                     !! builtins.ZeroDivisionError: division by zero
+adapter returns object             !! sqlite3.ProgrammingError: Error binding parameter 1: type 'object' is not supported
+register_adapter int               -> (None, ('10',), None, (5,))
+register_adapter bad               -> None
+register_converter                 -> (None, ['MYT'])
+register_converter int             !! builtins.TypeError: register_converter() argument 1 must be str, not int
+decltypes                          -> (('conv', b'x'), ('conv', b'5'), 6, ('conv', b'1.5'))
+decltypes date                     -> (datetime.date(2020, 1, 2), datetime.datetime(2020, 1, 2, 3, 4, 5, 500000)) | W DeprecationWarning: The default date converter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes | W DeprecationWarning: The default timestamp converter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes
+colnames                           -> ((('conv', b'6'), ('conv', b'6'), 6, ('conv', b'1'), None), (('x', None, None, None, None, None, None), ('y', None, None, None, None, None, None)))
+colnames desc no detect            -> (('x [myt]', None, None, None, None, None, None),)
+converter raises                   !! builtins.ZeroDivisionError: division by zero
+date adapters                      -> ('2020-01-02', '2020-01-02 03:04:05.000006') | W DeprecationWarning: The default date adapter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes | W DeprecationWarning: The default datetime adapter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes
+Binary etc                         -> (True, datetime.date(2020, 1, 2), '2.0', 'qmark', 3, 'tuple')
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000028CD951D4E0>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000028CD951D990>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
