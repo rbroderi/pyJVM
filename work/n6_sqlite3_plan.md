@@ -544,6 +544,19 @@ Ticket 8 (2026-12-03, done; Opus review one fix round, merge). Notes:
   - `blobError` reads the new connection's errmsg without its lock. CPython has the same race.
 - **Open, for ticket 10 or later:** a cursor of the old db after re-init. CPython still fetches from it; pyJVM raises "Cannot operate on a closed database".
 
+Ticket 10 (2026-12-04, done; Opus review one fix round, merge). Tests only, no runtime change. Notes:
+- `tests/test_sqlite3_threads.py` checks pyJVM-only guarantees. On CPython 3.15 the same programs deadlock with the GIL held (SHARED), segfault in re-init (LIFETIME) or hang (BACKUP file variant), so its expected values are not CPython's. The case `sqlite3_threads` is CPython-equal on 3 lanes.
+- **Old cursor after re-init (strict xfail, lead declined the fix):** CPython 3.13-3.15 keep fetching from the zombie db (rowcount and errors come from the new db); pyJVM raises closed. The fix outline needs three steps:
+  1. `StmtState.survivesReinit` while a cursor or Statement holds it, with a zombie flag in `live()` / `releaseLocked`.
+  2. `closeNative(reinit)` releases the cache holds and keeps the survivors.
+  3. `Cursor.nextRow` and `Hold.reap` step under the old `s.db.lock`, nested inside the new lock.
+- **Re-init message race (accepted, test takes exactly two texts):** a thread can get "Cannot operate on a closed database." where CPython says "Base Connection.__init__ not called."
+  - Cause: it reads `conn(self)` before taking the lock, at Sqlite3Blob.java blobopen (~300) and checkConnection (~176), with the same pattern in `Sqlite3Callbacks.locked` and the Connection/Cursor entries.
+  - Fix outline: re-read after `lock()` and raise NOT_INIT if the state changed.
+- A blob whose `close()` failed in the re-init window keeps its RESERVED lock on the old handle until GC (plan 1.8 late finalization). CPython frees it at once by refcount. Close it later. While it is held, a thread retrying `blobopen` can starve others on the non-fair lock; a fair lock is not advised.
+- `in_transaction` and `total_changes` wait for the connection lock during a long step; CPython returns at once. Possible fix: read them under `closeGate`, as `interrupt` does.
+- `interrupt()` stress from another thread passes. Backup with a writer thread passes, apart from the accepted row_factory gap (strict xfail).
+
 ## 8. Questions for the owner
 - **Q1 (blocks tickets 3 and 12).** The SQLite 3.53.1 amalgamation is not on this machine and tickets may not use the network. Either (a) the owner downloads `sqlite-amalgamation-3530100.zip` from sqlite.org and places `sqlite3.c` and `sqlite3.h` (with the page's SHA3-256), or (b) the owner approves one download by the lead of exactly that archive. Confirm also: commit the source (about 9 MB, decided 2026-11-16) and never the binary.
 - **Q2.** Fallback policy: the decisions of 2026-11-16 say no automatic system fallback; the N6 brief says the system library is the fallback. This plan builds the automatic fallback (with the 3.15.2 floor) and forbids it in gates through `PYJVM_SQLITE3_REQUIRE=vendored`. Alternative: make `REQUIRE=vendored` the default and the fallback opt-in (`PYJVM_SQLITE3=system`). Which?

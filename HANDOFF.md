@@ -2301,3 +2301,30 @@ The lead approved the edits to the ticket 4 files (`Sqlite3Statement`, `Sqlite3C
   - bare "Blob" appears in two messages.
 
 **Open:** a cursor of the old db after re-init raises "closed database" on pyJVM. CPython still fetches from it.
+
+### 2026-12-04 N6 sqlite3 ticket 10: threads, lifetime, stress
+
+**What changed:** tests only, no runtime change.
+- `tests/test_sqlite3_threads.py` runs four JVM programs: shared, backup, lifetime and workers. They have bounded joins, a watchdog and per-run limits. Stress counts are behind `PYJVM_SQLITE3_STRESS=1`.
+- New case `sqlite3_threads`: the `check_same_thread` matrix, the message format and connections made by worker threads.
+
+**Results** (vendored 3.53.1):
+- The case equals CPython on 3.15, 3.14 and 3.13 on Linux and passes on all three on Windows.
+- The pytest gives 21 passed and 2 strict xfails:
+  - 3.15 default runs: 10 of 10 on each OS, 55 s on Windows and 70 s on Linux;
+  - stress runs: 3 of 3 on each OS, about 180 s on Windows and 270 s on Linux;
+  - 3.13 and 3.14 pass.
+- W-min and N6-min pass, and no `hs_err*` file appeared.
+
+**Review:** fresh Opus, one fix round, then merge.
+- The gap hang path leaked mkdtemp directories into the system temp, about 38 on Windows and 35 in WSL. All are removed, and the test now keeps its files under the pytest root.
+- The "as in CPython" claims were false: CPython deadlocks or crashes on these programs. They are removed.
+- The gap xfail was made strict, with an Event so the hang no longer depends on timing.
+
+**Documented (plan section 7):**
+- An old cursor after re-init raises "closed" on pyJVM, where CPython keeps fetching. The lead declined the fix; its outline is recorded.
+- The re-init message race.
+- A blob whose close failed keeps its write lock until GC.
+- `in_transaction` and `total_changes` wait for the lock during a long step.
+
+**Housekeeping:** stale `run.lock` and `run.lock.2` entries left by T8 were removed.
