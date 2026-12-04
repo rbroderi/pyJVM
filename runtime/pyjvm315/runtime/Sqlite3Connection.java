@@ -59,6 +59,12 @@ final class Sqlite3Connection {
     /** A native object owned by a connection (statements, blobs): released by {@code close()}, under the connection lock. */
     interface Live {
         void closeNative();
+
+        /**
+         * True for a blob: {@code Connection.__init__} on an open connection clears the statement cache and {@code sqlite3_close_v2}s the
+         * old handle (CPython's {@code tp_clear} and {@code connection_close}), which lives on as a zombie until its blobs close.
+         */
+        default boolean survivesReinit() { return false; }
     }
 
     /** The native side of a connection; no Python objects (the Cleaner action holds it). */
@@ -94,10 +100,15 @@ final class Sqlite3Connection {
         }
 
         /** Finalizes every statement and blob, closes the handle, tells the callbacks. Under the lock; idempotent. */
-        void closeNative() {
+        void closeNative() { closeNative(false); }
+
+        /** {@code reinit}: the blobs stay open (they close themselves, under this lock, and the zombie handle goes with the last one). */
+        void closeNative(boolean reinit) {
             if (db == null) return;
-            for (Live l : live.toArray(new Live[0])) l.closeNative();
-            live.clear();
+            for (Live l : live.toArray(new Live[0])) {
+                if (!(reinit && l.survivesReinit())) l.closeNative();
+            }
+            if (!reinit) live.clear();
             cache.clear();
             synchronized (closeGate) {
                 MemorySegment p = db;
@@ -294,7 +305,7 @@ final class Sqlite3Connection {
             try {
                 if (old.d.callbackDepth.get() > 0) throw withinCallback();
                 NativeTypes.setState(self, null);
-                close(old);
+                close(old, true);
             } finally {
                 old.d.lock.unlock();
             }
@@ -430,11 +441,14 @@ final class Sqlite3Connection {
      * CPython's {@code connection_close}: hook {@code Sqlite3Txn.beforeClose} (the ROLLBACK of {@code autocommit=False};
      * its error is raised after the close), then close everything. Under the lock.
      */
-    static void close(ConnState c) {
+    static void close(ConnState c) { close(c, false); }
+
+    /** {@code reinit}: the close {@code Connection.__init__} makes of the previous database; its blobs survive it. */
+    static void close(ConnState c, boolean reinit) {
         DbState d = c.d;
         if (d.db == null) return;
         PyException failure = Sqlite3Txn.beforeClose(c);
-        d.closeNative();
+        d.closeNative(reinit);
         if (failure != null) throw failure;
     }
 
