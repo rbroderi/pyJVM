@@ -2430,3 +2430,27 @@ The lead approved the edits to the ticket 4 files (`Sqlite3Statement`, `Sqlite3C
 **Review:** fresh Opus, one fix round on `pty_run.py`. It fixed a feed that could block forever, a drain with no deadline, the missing controlling tty, and feed timing. Two low notes are recorded in plan section 8.
 
 No `hs_err*` file appeared. Next: curses ticket 1, the JVM spike.
+
+### 2026-12-04 N6 curses ticket 1: JVM spike (scratch only)
+
+A throwaway `_cursesx` FFM toolbox ran on Linux 3.15 in slot B, which is reset and clean. The evidence is in `work/n6/curses/spike.md` and `spike/` (scripts, logs and the throwaway diff). No stop condition fired and no `hs_err*` file appeared.
+
+**Findings:**
+- All three libraries and every data symbol resolve. `getsyx` and `setsyx` are macros.
+- The JVM follows `LANG`. In the C locale non-ASCII text is dropped, and the plan's 1.5 coercion fixes it.
+- The pty prologue works under pyJVM. ncurses takes only `TSTP` and `WINCH`.
+- The slice loop works:
+  - `KeyboardInterrupt` arrives, once a SIGINT handler is installed;
+  - `KEY_RESIZE` arrives;
+  - there is no spin at end of input;
+  - a second thread's draw waits about 50 ms at most.
+- A late shutdown step in `AtexitModule.shutdown()` restores the terminal after an uncaught exception, `sys.exit`, SIGTERM and a held lock.
+- The `setupterm` pre-check stops ncurses from exiting the JVM.
+- `addch` costs about 5 times CPython's (640 ns against 135 ns).
+
+**Lead decision:** with no `signal.signal(SIGINT, ...)` call, Ctrl-C ends pyJVM with status 130 instead of raising `KeyboardInterrupt`. This is a pre-existing core gap and is not fixed in N6. Curses tests install `signal.default_int_handler` first, and ticket 10 documents the gap.
+
+**Other notes:**
+- `os.kill(own pid)` sends no OS signal, so tests send from outside.
+- Tests of the C-locale branch need `PYTHONCOERCECLOCALE=0`.
+- This was a spike with no merged code, so it had no Opus review. Ticket 2's review checks the spike claims that ticket 2 relies on.

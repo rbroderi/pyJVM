@@ -1,0 +1,3 @@
+CPython 3.14 python loop of scr.addch(y, x, ch) + scr.noutrefresh() per 1000, rep 0: 13.6 ms = 136 ns/call
+CPython 3.14 python loop of scr.addch(y, x, ch) + scr.noutrefresh() per 1000, rep 1: 13.3 ms = 133 ns/call
+CPython 3.14 python loop of scr.addch(y, x, ch) + scr.noutrefresh() per 1000, rep 2: 13.3 ms = 133 ns/call

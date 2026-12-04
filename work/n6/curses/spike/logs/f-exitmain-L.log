@@ -1,0 +1,3 @@
+[?1049h[22;0;0t[1;24r(B[m[4l[?7h[?1h=EVT READY exit_main late-step-registered
+EVT atexit callback ran
+[24;1H[?1049l[23;0;0t[?1l>late step: endwin -> 0 lock=true

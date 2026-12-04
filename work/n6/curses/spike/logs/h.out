@@ -1,0 +1,32 @@
+type(X.__dict__).__name__ -> 'dict'
+non-dunder names of X.__dict__ -> ['ERR', 'alloc', 'bench_loop', 'call', 'cstr', 'dl', 'error', 'getch', 'late_endwin', 'lock', 'mkwin', 'ncurses_version', 'peek', 'poke', 'publish', 'slices', 'sym', 'unlock', 'version', 'window']
+from _cursesx import * (before publish) -> ['ERR', 'alloc', 'bench_loop', 'call', 'cstr', 'dl', 'error', 'getch', 'late_endwin', 'lock', 'mkwin', 'ncurses_version', 'peek', 'poke', 'publish', 'slices', 'sym', 'unlock', 'version', 'window']
+curses/__init__ loop over X.__dict__.items() (before publish) -> []
+X.publish() (module-level put of LINES, COLS, ACS_ULCORNER from Java) -> None
+X.LINES, X.COLS, X.ACS_ULCORNER -> (24, 80, 4194412)
+'LINES' in X.__dict__ -> True
+curses/__init__ loop over X.__dict__.items() (after publish) -> ['ACS_ULCORNER', 'COLS', 'LINES']
+from _cursesx import * (after publish) -> ['ACS_ULCORNER', 'COLS', 'ERR', 'LINES', 'alloc', 'bench_loop', 'call', 'cstr', 'dl', 'error', 'getch', 'late_endwin', 'lock', 'mkwin', 'ncurses_version', 'peek', 'poke', 'publish', 'slices', 'sym', 'unlock', 'version', 'window']
+fake.LINES, fake.COLS -> (24, 80)
+X.window() !! TypeError: cannot create '_cursesx.window' instances
+class S(X.window) !! TypeError: type '_cursesx.window' is not an acceptable base type
+X.window.zzz = 1 !! TypeError: cannot set 'zzz' attribute of immutable type '_cursesx.window'
+del X.window.addch !! TypeError: cannot set 'addch' attribute of immutable type '_cursesx.window'
+type(w) is X.window, __name__, __module__ -> (True, 'window', '_cursesx')
+w.zzz = 1 !! AttributeError: '_cursesx.window' object has no attribute 'zzz' and no __dict__ for setting new attributes
+w.__dict__ !! AttributeError: 'window' object has no attribute '__dict__'
+repr(w) with address masked -> '<_cursesx.window object at 0xADDR>'
+'__module__' in X.window.__dict__ -> True
+type(X.window.addch).__name__ -> 'function'
+type(w.addch).__name__ -> 'method'
+pickle copy w !! TypeError: cannot pickle '_cursesx.window' object
+type(v).__module__, __name__ -> ('curses', 'ncurses_version')
+repr(v) -> 'curses.ncurses_version(major=6, minor=4, patch=20240113)'
+v[0], v.minor, tuple(v), v == (6, 4, 20240113) -> (6, 4, (6, 4, 20240113), True)
+isinstance(v, tuple) -> True
+type(v)((1,2,3)) -> 'curses.ncurses_version(major=1, minor=2, patch=3)'
+type(v).n_fields -> 3
+X.error.__module__, issubclass Exception -> ('_cursesx', True)
+X.version -> b'2.2'
+str(X) -> "<module '_cursesx' (built-in)>"
+X.__name__ -> '_cursesx'

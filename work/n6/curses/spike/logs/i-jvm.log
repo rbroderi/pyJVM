@@ -1,0 +1,7 @@
+java loop (mvwaddch + lock, no Python dispatch), rep 0: 10.3 ms for 100000 calls = 103 ns/call
+java loop (mvwaddch + lock, no Python dispatch), rep 1: 5.4 ms for 100000 calls = 54 ns/call
+java loop (mvwaddch + lock, no Python dispatch), rep 2: 5.1 ms for 100000 calls = 51 ns/call
+python loop of w.addch(y, x, ch) + w.noutrefresh() per 1000, rep 0: 139.9 ms = 1399 ns/call
+python loop of w.addch(y, x, ch) + w.noutrefresh() per 1000, rep 1: 73.4 ms = 734 ns/call
+python loop of w.addch(y, x, ch) + w.noutrefresh() per 1000, rep 2: 68.3 ms = 683 ns/call
+generic X.call path (string-keyed handle, boxed args), 20000 calls: 1672 ns/call (not representative of the planned code)

@@ -432,6 +432,19 @@ Ticket 0 (2026-12-04, done; Opus review one fix round, merge). Evidence is in `w
   - A child that exits normally exactly at the deadline can report 124 and lose its tail, a narrow race at `pty_run.py` ~116-118. Fix it if a ticket hits it.
 - **Windows:** pyJVM already matches CPython there (`ModuleNotFoundError` for `_curses`, `_curses_panel` and `curses` on 3 lanes).
 
+Ticket 1 (2026-12-04, done; spike, scratch only, no code merged; evidence in `work/n6/curses/spike.md` and `spike/`). All nine questions were answered on Linux 3.15, no stop condition fired, and no `hs_err*` file appeared. Facts and decisions for later tickets:
+- **FFM:** finding the libraries ncursesw-first resolves every symbol, and `libtinfo` is reached through it. `tparm` works with `firstVariadicArg(1)`. `setcchar` and `getmouse` write 28 and 20 bytes. `getsyx` and `setsyx` are macros (implement them in Java from `getyx` / `wmove` on `newscr`, as ncurses' macros do).
+- **Locale:** the JVM follows `LANG`. The 1.5 coercion fixes `LANG` unset and `POSIX`. `LC_ALL=C` is not coerced, as in CPython. Pytest tests of the C-locale branch must set `PYTHONCOERCECLOCALE=0`, because the lane Python exports `LC_CTYPE=C.UTF-8`.
+- **Signals:** HotSpot owns HUP, INT, QUIT and TERM. `initscr` takes only TSTP and WINCH.
+  - `os.kill(os.getpid(), sig)` is an in-process emulation, so SIGWINCH tests must send the signal from outside (`pty_run --signal`).
+  - **Lead decision:** with no `signal.signal(SIGINT, ...)` call, Ctrl-C ends the pyJVM process with status 130 instead of raising `KeyboardInterrupt`. This is a pre-existing core gap in `_signal` and is not fixed in N6. Curses cases and tests that check Ctrl-C first install `signal.signal(signal.SIGINT, signal.default_int_handler)`. `JVM_BACKEND.md` documents the gap in ticket 10.
+- **Slice loop:** `KeyboardInterrupt` arrives in under 0.1 s. Blocking `getch` at end of input returns -1 without spinning. `KEY_RESIZE` updates `LINES` and `COLS`. A second thread's draw waits about 50 ms at most.
+- **Shutdown step** (ticket 3): it goes in `AtexitModule.shutdown()`, after `runExitFuncs()` and before `IoStd.flushAtExit()`. It runs once, takes `tryLock(500 ms)`, then calls `endwin` either way. It restores termios after an uncaught exception, `sys.exit`, SIGTERM and a held lock. The SIGINT, SIGHUP and `os._exit` paths are unverified, and ticket 8 checks them.
+- **Bad TERM:** the `setupterm` pre-check returns -1 with errret 0, so `initscr` is never reached. A raw `initscr` would exit the JVM with status 1.
+- **Cost:** about 640 ns per `addch` against CPython's 135 ns, from dispatch; the native call itself is 35-55 ns. This is not a blocker.
+- **Core differences, not fixed here:** the `w.__dict__` text lacks the module name, and `window.addch` is a `function`, not a `method_descriptor`.
+- **Not verified in the spike:** the 3.13, 3.14 and Windows lanes under pyJVM, and a real terminal.
+
 ## 9. Questions for the owner
 - Q1. `getstr` is one unsliced library call under the lock: Ctrl-C acts only when the line ends, and other threads cannot draw meanwhile. Accept, or pay for a Java port of ncurses' line editor on the sliced `getch` (about 200 lines, hand-rolled library logic)?
 - Q2. May `import _curses` set libc's `LC_CTYPE` to `C.UTF-8` when the JVM process is in the `C` locale (CPython's start-up coercion, 1.5)? The alternative is to leave the locale alone and document that non-ASCII text needs a UTF-8 `LANG`.

@@ -1,0 +1,53 @@
+[?1049h[22;0;0t[1;24r(B[m[4l[?7h[39;49m[?1006;1000h[39;49m[37m[40m[H[2Jhi[?1006;1000l[39;49m[24d[K[24;1H[?1049l[23;0;0t[?1l>
+===ROWS===
+ROW libs 0 1 2
+ROW fn waddwstr in ncursesw - in panelw found-by-search True
+ROW fn wgetdelay in ncursesw - in panelw found-by-search True
+ROW fn curses_version in ncursesw in tinfo in panelw found-by-search True
+ROW fn setupterm in ncursesw in tinfo in panelw found-by-search True
+ROW fn tigetstr in ncursesw in tinfo in panelw found-by-search True
+ROW fn tparm in ncursesw in tinfo in panelw found-by-search True
+ROW fn update_panels - - in panelw found-by-search True
+ROW fn new_panel - - in panelw found-by-search True
+ROW curses_version b'ncurses 6.4.20240113'
+ROW data LINES ncursesw tinfo
+ROW data COLS ncursesw tinfo
+ROW data TABSIZE ncursesw tinfo
+ROW data stdscr ncursesw tinfo
+ROW data acs_map ncursesw tinfo
+ROW data ttytype ncursesw tinfo
+ROW data cur_term ncursesw tinfo
+ROW data newscr ncursesw tinfo
+ROW data curscr ncursesw tinfo
+ROW data COLORS ncursesw -
+ROW data COLOR_PAIRS ncursesw -
+ROW data ESCDELAY ncursesw -
+ROW macro? getsyx absent
+ROW macro? setsyx absent
+ROW macro? getmaxy found
+ROW macro? getcurx found
+ROW setcchar before-init e-acute rc 0 guard_intact True last_nonzero_byte 4 attr 0 chars (233, 0, 0, 0, 0) ext 0
+ROW setcchar before-init 5 chars rc 0 guard_intact True last_nonzero_byte 24 attr 768 chars (97, 0, 0, 0, 0) ext 3
+ROW setupterm rc 0 err 1
+ROW tigetstr cup b'\x1b[%i%p1%d;%p2%dH'
+ROW tigetstr colors (non-string) -1
+ROW tigetstr bogus -1
+ROW tigetstr absent (NULL) examples [b'pln']
+ROW tigetnum colors 8 tigetflag am 1
+ROW tparm cup 3 5 b'\x1b[4;6H'
+ROW initscr nonnull
+ROW setcchar after-init e-acute rc 0 guard_intact True last_nonzero_byte 4 attr 0 chars (233, 0, 0, 0, 0) ext 0
+ROW setcchar after-init 1 char attr rc 0 guard_intact True last_nonzero_byte 24 attr 2097664 chars (65, 0, 0, 0, 0) ext 2
+ROW data after initscr LINES COLS TABSIZE 24 80 8
+ROW stdscr data == initscr True
+ROW newscr nonnull True curscr nonnull True
+ROW acs_map[ord('l')] (ULCORNER) 4194412
+ROW ESCDELAY 1000
+ROW start_color 0 COLORS 8 COLOR_PAIRS 64
+ROW cchar_t size check ok (28) True
+ROW mousemask 268435455
+ROW ungetmouse rc 0
+ROW getmouse rc 0 guard_intact True id,x,y,z,bstate (7, 5, 6, 0, 1)
+ROW getmouse again (no event) rc -1
+ROW endwin 0
+===END===

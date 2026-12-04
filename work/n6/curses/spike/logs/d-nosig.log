@@ -1,0 +1,8 @@
+[?1049h[22;0;0t[1;24r(B[m[4l[?7h[24;1H[?1049l[23;0;0t[?1l>
+===ROWS===
+ROW before initscr (nosig) HUP=handler@7798c84eb090/flags=0x14000004 INT=handler@7798c84eb090/flags=0x14000004 QUIT=handler@7798c84eb090/flags=0x14000004 TERM=handler@7798c84eb090/flags=0x14000004 TSTP=DFL/flags=0x0 WINCH=DFL/flags=0x0
+ROW after initscr (nosig) HUP=handler@7798c84eb090/flags=0x14000004 INT=handler@7798c84eb090/flags=0x14000004 QUIT=handler@7798c84eb090/flags=0x14000004 TERM=handler@7798c84eb090/flags=0x14000004 TSTP=handler@7798980cf300/flags=0x14000000 WINCH=handler@7798980c51e0/flags=0x4000000
+ROW changed by initscr: ['TSTP', 'WINCH']
+ROW endwin 0
+ROW after endwin HUP=handler@7798c84eb090/flags=0x14000004 INT=handler@7798c84eb090/flags=0x14000004 QUIT=handler@7798c84eb090/flags=0x14000004 TERM=handler@7798c84eb090/flags=0x14000004 TSTP=handler@7798980cf300/flags=0x14000000 WINCH=handler@7798980c51e0/flags=0x4000000
+===END===

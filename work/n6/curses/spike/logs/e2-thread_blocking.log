@@ -1,0 +1,5 @@
+thread_blocking: main getch returned 120 (x is 120) at 2.51s
+  feed key at 2.50s
+  draw0 started 0.50s took 2.012s
+  draw1 started 2.81s took 0.000s
+  draw2 started 3.12s took 0.000s
