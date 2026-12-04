@@ -24,9 +24,9 @@ The manifest below was measured on a POSIX host (Linux, Ubuntu 24.04 in WSL, gli
 
 | Status | 3.13 | 3.15 |
 |---|---|---|
-| smoke | 441 | 456 |
+| smoke | 446 | 462 |
 | imports | 29 | 33 |
-| compiles | 78 | 120 |
+| compiles | 73 | 114 |
 | unsupported | 0 | 0 |
 | **total** | **548** | **609** |
 
@@ -41,7 +41,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 14 | missing-native: _tkinter | `tkinter`, `tkinter.__main__`, `tkinter.colorchooser`, `tkinter.commondialog`, `tkinter.constants`, ... |
 | 9 | missing-native: unicodedata | `_pyrepl.completing_reader`, `_pyrepl.historical_reader`, `_pyrepl.input`, `_pyrepl.reader`, `_pyrepl.readline`, ... |
 | 5 | missing-native: _curses | `curses`, `curses.ascii`, `curses.has_key`, `curses.panel`, `curses.textpad` |
-| 5 | missing-native: _sqlite3 | `dbm.sqlite3`, `sqlite3`, `sqlite3.__main__`, `sqlite3.dbapi2`, `sqlite3.dump` |
 | 5 | missing-native: pyexpat | `plistlib`, `xml.dom.expatbuilder`, `xml.parsers.expat`, `xmlrpc.client`, `xmlrpc.server` |
 | 4 | missing-native: _multiprocessing | `multiprocessing.forkserver`, `multiprocessing.popen_forkserver`, `multiprocessing.resource_tracker`, `multiprocessing.synchronize` |
 | 2 | missing-native: _bz2 | `bz2`, `encodings.bz2_codec` |
@@ -61,7 +60,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 1 | runtime-error: AttributeError: module 'codecs' has no attribute 'utf_7_encode' | `encodings.utf_7` |
 | 1 | runtime-error: SAXReaderNotAvailable: expat not supported | `xml.sax.expatreader` |
 | 1 | runtime-error: SystemExit: 2 | `venv.__main__` |
-| 1 | 1 further reasons | |
+| 1 | runtime-error: SystemExit: 5 | `unittest.__main__` |
 
 ## Top blockers, lane 3.15
 
@@ -74,7 +73,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 11 | missing-native: _curses | `curses`, `curses.ascii`, `curses.has_key`, `curses.panel`, `curses.textpad`, ... |
 | 10 | runtime-error: AttributeError: function has no attribute '__builtins__' | `importlib.metadata`, `importlib.metadata._adapters`, `importlib.metadata._collections`, `importlib.metadata._context`, `importlib.metadata._functools`, ... |
 | 8 | missing-native: _remote_debugging | `asyncio.__main__`, `asyncio.tools`, `profiling.sampling.__main__`, `profiling.sampling._child_monitor`, `profiling.sampling.binary_collector`, ... |
-| 6 | missing-native: _sqlite3 | `dbm.sqlite3`, `sqlite3`, `sqlite3.__main__`, `sqlite3._completer`, `sqlite3.dbapi2`, ... |
 | 5 | missing-native: pyexpat | `plistlib`, `xml.dom.expatbuilder`, `xml.parsers.expat`, `xmlrpc.client`, `xmlrpc.server` |
 | 4 | missing-native: _interpreters | `concurrent.futures.interpreter`, `concurrent.interpreters`, `concurrent.interpreters._crossinterp`, `concurrent.interpreters._queues` |
 | 4 | missing-native: _lsprof | `cProfile`, `profiling.tracing`, `profiling.tracing.__main__`, `profiling.tracing._utils` |
@@ -92,11 +90,12 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 1 | missing-native: _tracemalloc | `tracemalloc` |
 | 1 | missing-native: codecs.mbcs_encode | `encodings.mbcs` |
 | 1 | missing-native: codecs.oem_encode | `encodings.oem` |
-| 5 | 5 further reasons | |
+| 1 | missing-native: msvcrt | `multiprocessing.popen_spawn_win32` |
+| 4 | 4 further reasons | |
 
 ## Modules that are not at `smoke`
 
-<details><summary>Lane 3.13: 107 modules</summary>
+<details><summary>Lane 3.13: 102 modules</summary>
 
 | Module | Status | Reason |
 |---|---|---|
@@ -141,7 +140,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `curses.textpad` | compiles | missing-native: _curses |
 | `dbm.gnu` | compiles | missing-native: _gdbm |
 | `dbm.ndbm` | compiles | missing-native: _dbm |
-| `dbm.sqlite3` | compiles | missing-native: _sqlite3 |
 | `encodings.bz2_codec` | compiles | missing-native: _bz2 |
 | `encodings.idna` | compiles | missing-native: unicodedata |
 | `encodings.mbcs` | compiles | missing-native: codecs.mbcs_encode |
@@ -174,10 +172,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `smtplib` | imports | smoke-mismatch: names differ: missing SMTP_SSL; extra none |
 | `socket` | imports | smoke-mismatch: names differ: missing CAPI; extra none |
 | `socketserver` | imports | smoke-mismatch: names differ: missing ForkingMixIn,ForkingTCPServer,ForkingUDPServer,ForkingUnixDatagramServer,ForkingUnixStreamServer; extra none |
-| `sqlite3` | compiles | missing-native: _sqlite3 |
-| `sqlite3.__main__` | compiles | missing-native: _sqlite3 |
-| `sqlite3.dbapi2` | compiles | missing-native: _sqlite3 |
-| `sqlite3.dump` | compiles | missing-native: _sqlite3 |
 | `ssl` | compiles | missing-native: _ssl |
 | `stringprep` | compiles | missing-native: unicodedata |
 | `symtable` | compiles | missing-native: _symtable |
@@ -210,7 +204,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 
 </details>
 
-<details><summary>Lane 3.15: 153 modules</summary>
+<details><summary>Lane 3.15: 147 modules</summary>
 
 | Module | Status | Reason |
 |---|---|---|
@@ -274,7 +268,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `curses.textpad` | compiles | missing-native: _curses |
 | `dbm.gnu` | compiles | missing-native: _gdbm |
 | `dbm.ndbm` | compiles | missing-native: _dbm |
-| `dbm.sqlite3` | compiles | missing-native: _sqlite3 |
 | `encodings.bz2_codec` | compiles | missing-native: _bz2 |
 | `encodings.idna` | compiles | missing-native: unicodedata |
 | `encodings.mbcs` | compiles | missing-native: codecs.mbcs_encode |
@@ -333,11 +326,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `smtplib` | imports | smoke-mismatch: names differ: missing SMTP_SSL; extra none |
 | `socket` | imports | smoke-mismatch: names differ: missing CAPI; extra none |
 | `socketserver` | imports | smoke-mismatch: names differ: missing ForkingMixIn,ForkingTCPServer,ForkingUDPServer,ForkingUnixDatagramServer,ForkingUnixStreamServer; extra none |
-| `sqlite3` | compiles | missing-native: _sqlite3 |
-| `sqlite3.__main__` | compiles | missing-native: _sqlite3 |
-| `sqlite3._completer` | compiles | missing-native: _sqlite3 |
-| `sqlite3.dbapi2` | compiles | missing-native: _sqlite3 |
-| `sqlite3.dump` | compiles | missing-native: _sqlite3 |
 | `ssl` | compiles | missing-native: _ssl |
 | `stringprep` | compiles | missing-native: unicodedata |
 | `symtable` | compiles | missing-native: _symtable |

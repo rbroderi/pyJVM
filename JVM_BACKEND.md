@@ -160,7 +160,7 @@ Counts are modules affected in the manifest probe (approximate where one cause h
 | `object.__init__` rejected extra args when called as a bound method (3.15 enum `__set_name__`) | ~3 | runtime bug | fixed (`class_doc_and_type_descriptors`) |
 | `sys.abiflags`, `sys.copyright`, `getrecursionlimit` | several | stale manifest entries (already present) | not a bug |
 | `sitecustomize`, `site` | 2 | harness artifact (sandbox sitecustomize needs `_imp.extension_suffixes()`) | not fixed |
-| missing native modules (`_socket`, `_typing`, `_ctypes`, `_posixsubprocess`, `_curses`, `_sqlite3`, `_codecs_*`) | many | unimplemented native modules (out of scope) | not fixed; `pprint`, `inspect`, `unittest` still stop at `_typing` on the 3.13 lane |
+| missing native modules (`_socket`, `_typing`, `_ctypes`, `_posixsubprocess`, `_curses`, `_sqlite3`, `_codecs_*`) | many | unimplemented native modules (out of scope) | not fixed when this table was written. Since then `_typing` exists (it is in `NATIVE_NAMES`, and `typing` is `smoke` in `STDLIB_STATUS.md`, so `pprint`, `inspect` and `unittest` no longer stop there), and `_sqlite3` has been implemented (N6; see "sqlite3 (N6: `_sqlite3` over FFM)" below: `sqlite3`, `sqlite3.dbapi2`, `sqlite3.dump`, `sqlite3.__main__` and `dbm.sqlite3` no longer stop at it), as have `_socket`, `_posixsubprocess` and the CJK `_codecs_*` modules (N1, N3, N5). Of this list `_ctypes` and `_curses` are still missing |
 | `encodings.utf_7` codec | 1 | runtime gap (no utf-7 codec) | not fixed |
 | dict view types are not named `dict_keys`/`dict_values`/`dict_items`; `str()` of an `IntEnum` member after `global_enum` | small | runtime divergences | not fixed |
 
@@ -952,6 +952,180 @@ match on the 3.15 lane (`work/n5/cpython_tests.md`).
 - Minor: `CjkCodec.java` compares the codec name per character in the pair path; `CjkIso2022.bodyCode` would silently drop a body that is
   missing from the pairs-only grid (none is today); the stateless pair sweep has no NUL or D800 followers (`existing_check` and the edge
   rows cover them); the table generator's output-directory guard is an `assert`, so it must not run under `python -O`.
+
+## sqlite3 (N6: `_sqlite3` over FFM)
+
+`_sqlite3` is a Java module (`runtime/pyjvm315/runtime/Sqlite3*.java`, no `Posix*` or `Windows*` file, the same classes on both OSes) that binds a
+vendored SQLite 3.53.1 through the Java 25 FFM API. It tracks CPython 3.13, 3.14 and 3.15 per lane (the lane differences of the plan are version
+gates in `Sqlite3Module`). The design and every measurement are in `work/n6_sqlite3_plan.md`; per-ticket notes are in its section 7, the
+CPython test runs in `work/n6/sqlite3/cpython_tests.md`, the cost measurement in `work/n6/sqlite3/perf.md`. `sqlite3`, `sqlite3.dbapi2`,
+`sqlite3.dump`, `sqlite3.__main__` and `dbm.sqlite3` import and run; `sqlite3._completer` imports (manifest: smoke), but completion in the CLI
+needs `readline`, which pyJVM lacks.
+
+**Classes.**
+- `Sqlite3Native`: library lookup and checks, the linker, `fn(name, descriptor)` / `has(name)`, upcall-stub factory, UTF-8 and byte helpers.
+- `Sqlite3Module`: the module object, the ten exception classes (module `sqlite3`, mutable, picklable by name; `sqlite_errorcode` and
+  `sqlite_errorname` only on exceptions built from a SQLite result code), `adapters` / `converters`, `connect`, `PrepareProtocol`, lane gates.
+  `Sqlite3Consts` holds 171 of the module's 172 integer constants (`threadsafety` is computed in `Sqlite3Module`) and the result-code table as one text block; `Sqlite3Args` words the argument errors
+  `NativeArgs.parse` does not (including `Did you mean 'x'?`).
+- `Sqlite3Connection` (`Connection`, `DbState`, the lock, thread check, close, finalization, statement cache), `Sqlite3Cursor` (`Cursor`),
+  `Sqlite3Statement` (`Statement`, prepare, bind, column read), `Sqlite3Txn` (legacy implicit `BEGIN`, `autocommit`, `isolation_level`,
+  `commit` / `rollback`), `Sqlite3Types` (adapters, converters, `detect_types`, `text_factory`, `row_factory`), `Sqlite3Row` (`Row`),
+  `Sqlite3Callbacks` (functions, aggregates, window functions, collations, authorizer, progress handler, trace), `Sqlite3Blob` (`Blob`),
+  `Sqlite3Extras` (`backup`, `serialize` / `deserialize`, `getlimit` / `setlimit`, `getconfig` / `setconfig`, `enable_load_extension` /
+  `load_extension`, `iterdump`, `interrupt`).
+- `Connection`, `Cursor` and `Row` are subclassable with immutable class attributes and no instance `__dict__` (Python subclasses get one);
+  `Blob`, `PrepareProtocol` and `Statement` are sealed. State lives in `NativeTypes.STATE`; an instance whose base `__init__` did not run raises
+  `ProgrammingError("Base Connection.__init__ not called.")` (likewise `Cursor`). Optional methods are installed only when the library exports
+  them (`serialize` / `deserialize`, the load-extension pair, window functions, `SQLITE_KEYWORDS`); a method that does not exist is absent.
+- `_sqlite3` is one cached module: a second import returns the same object (CPython builds a new module with its own state).
+
+**The vendored library.**
+- Source: the unmodified SQLite 3.53.1 amalgamation, `third_party/sqlite/sqlite3.c` and `sqlite3.h` (committed, about 9 MB, `.gitattributes` `* -text`
+  keeps it byte-exact on Windows), with `VERSION` (archive name and hashes, and why the source id is the verification: sqlite.org no longer
+  publishes a hash for 3.53.1, and the source id equals `sqlite_source_id()` of the 3.13.18 and 3.15.2 references) and `README`. All six lane
+  references (Windows and Linux, 3.13.18 / 3.14.10 / 3.15.2) report SQLite 3.53.1, so one pinned version serves every lane. The compiled library is
+  never committed. `THIRD_PARTY_LICENSES` has the entry (public domain).
+- Options (both OSes): `SQLITE_ENABLE_DBSTAT_VTAB`, `FTS3`, `FTS3_PARENTHESIS`, `FTS4`, `FTS5`, `GEOPOLY`, `MATH_FUNCTIONS`, `PERCENTILE`, `RTREE`,
+  `SQLITE_THREADSAFE=1`, `SQLITE_OMIT_AUTOINIT` (the binding calls `sqlite3_initialize()`); load-extension support stays in. `pragma compile_options`
+  equals the references except `COMPILER` and, on Linux only, `OMIT_AUTOINIT` (accepted), and `ENABLE_PERCENTILE`: the Windows 3.13 and 3.14
+  references lack it, the single vendored build has it, so `percentile()` works on those two pyJVM lanes where CPython raises (known difference).
+- Build: `tools/vendor_sqlite.py` compiles into a cache outside the repository, `~/.cache/pyjvm-native/sqlite-3.53.1-<key>/` (`PYJVM_NATIVE_CACHE`
+  names another root; `<key>` covers the two source files, the options and the compiler's version line; built in a temporary directory and renamed
+  into place). Linux uses `cc -O2 -fPIC -shared -fvisibility=hidden -Wl,-Bsymbolic` and exports only `sqlite3_*`
+  (`libpyjvm_sqlite3.so`); Windows finds MSVC through `vswhere` and `vcvars64.bat`, never from `PATH` (`pyjvm_sqlite3.dll`). The compile has a 900 s
+  timeout. `pyjvm315/cli.py: build_runtime` copies the library to `pyjvm315/runtime/native/<os>-<arch>/` (`windows-x86_64`, `linux-x86_64`);
+  with no source or no compiler it prints one line on stderr and the import then fails. `selfhost.build_key()` includes the library state
+  (`built:` / `unavailable:` / `failed:`), the version file and the option list. The library is found only beside class files in a directory (a
+  runtime packed into a jar is not handled; extraction is R2-01's job). Only x86-64 Linux and Windows were built and tested; on any other
+  host the plan expects the `ImportError` of step 3 below (not tried).
+- Lookup at `import _sqlite3` (nothing loads earlier; a failure is an `ImportError` and the next import tries again):
+  1. `PYJVM_SQLITE3` set: `system` loads the system library (Linux `libsqlite3.so.0`; Windows `%SystemRoot%\System32\winsqlite3.dll` by full path);
+     any other value is a path or a bare library name, loaded as given. A failure is an `ImportError`, with no fall-through.
+  2. Otherwise the vendored library beside `Sqlite3Native.class`.
+  3. Otherwise `ImportError("_sqlite3: vendored SQLite library not found (looked for ...)")` naming `PYJVM_SQLITE3=system`. **The system library is never
+     an automatic fallback.**
+  Then a version floor of 3.15.2 (CPython's), `sqlite3_threadsafe() == 1` (the lock design needs serialized mode) and `sqlite3_initialize()`.
+- The three environment switches: `PYJVM_SQLITE3` (above); `PYJVM_SQLITE3_REQUIRE=vendored` (a set `PYJVM_SQLITE3` is then itself an `ImportError`,
+  so no gate can be redirected; every gate sets it); `PYJVM_SQLITE3_TRACE=1` (one stderr line,
+  `pyjvm: _sqlite3 library <path> <version> <vendored|system|override>`). Case `sqlite3_library_text` is the canary: it prints SQLite-worded
+  messages only when `sqlite_version_info[:2] == (3, 53)` and fails when pyJVM runs on another library.
+- The opt-in system library differs from the references: Ubuntu 24.04's `libsqlite3.so.0` is 3.45.1 with `MAX_VARIABLE_NUMBER=250000`, so SQLite-worded
+  texts and limits can differ (when this was measured, only the canary case was expected to fail there); `winsqlite3.dll` (3.53.4 when measured)
+  has `OMIT_LOCALTIME`, no `ENABLE_MATH_FUNCTIONS` and `MAX_TRIGGER_DEPTH=100`. Both change with OS updates, which is why the system library
+  is opt-in. The gates never use it.
+
+**Locks and threads.** pyJVM has no GIL, so the binding serialises itself.
+- One `ReentrantLock` per connection (`DbState.lock`) is held for the whole of every `Connection`, `Cursor`, `Blob` and `Statement` operation,
+  native calls included; reentrant because callbacks, row factories and converters run Python that may use the same connection. Two connections
+  never share a lock. Attribute accessors that only read Java fields (`row_factory`, `description`, ...) do not take it. `in_transaction` and
+  `total_changes` do, so they wait during a long step (CPython returns at once; possible fix: read under `closeGate`).
+- `Connection.interrupt()` takes no connection lock: it holds `DbState.closeGate` (innermost lock, nothing is taken inside it) while it reads the
+  handle and calls `sqlite3_interrupt`, and `close()` holds it while it nulls the handle and calls `sqlite3_close_v2`. So an interrupt either runs
+  before the close or raises the closed-database error. `interrupt` was stress-tested from another thread (ticket 10: passes).
+- `backup` takes both locks in ascending `DbState.serial` order, releases them around `sqlite3_sleep` on BUSY / LOCKED, retakes them in the same
+  order and rechecks both states; `backup_finish` runs exactly once on every path (a close during the unlocked sleep leaves a zombie `close_v2`
+  until then). When a lock is held more than once (a backup started inside a callback) the locks are kept, not released.
+- `check_same_thread` follows CPython's list of checking operations and its message; finalization never checks.
+- A Python collation can run on SQLite's own worker threads (`PRAGMA threads=N`: about 82% of calls of a large sort were seen on 60-100 native
+  threads). Python then runs on that thread, calls are **not serialised** (CPython's GIL serialises them), and a worker thread never takes the
+  connection lock. A collation that uses its own connection from a worker thread deadlocks in SQLite's connection mutex or the binding's lock, as
+  in CPython (not guarded). The first exception wins (`DbState.pending`, an `AtomicReference`) and is re-raised on the stepping thread when the
+  native call returns; SQLite's background merge threads keep calling the collation between steps, so `step` resets on a pending exception and
+  every reset and finalize goes through `resetDiscard`. **Difference (measured on CPython 3.13-3.15):** when only worker-thread calls raise, CPython
+  drops the exception and ORDER BY returns the rows unsorted; pyJVM raises. `pending` is per connection, so a function that queries its own
+  connection during a threaded sort can drop a worker exception at the inner query's reset (accepted).
+- Signals: a Python signal handler cannot run while a thread is inside `sqlite3_step`; it runs when the call returns (CPython's main thread behaves
+  the same).
+
+**Callbacks and their ownership.**
+- Ten global upcall stubs (`xFunc`, `xStep`, `xFinal`, `xValue`, `xInverse`, `xDestroy`, collation, authorizer, progress, trace), created once on
+  first use in `Arena.global()` and never freed. The user data is an integer id (`MemorySegment.ofAddress(id)`) into a `ConcurrentHashMap<Long,
+  Slot>` whose `Slot` holds a `WeakReference<Ctx>` and the `DbState`; ids are never reused, so a stale id is a map miss that reports an error to SQLite and cannot dangle. The map holds weak
+  references and the per-connection registry the strong ones, so a callable that refers to its own connection does not keep it alive.
+- Ownership: SQLite calls `xDestroy(id)` for functions, aggregates, window functions and collations on replace, delete and close, and the stub
+  removes the entry; `create_collation_v2` does not call it on failure, so the binding removes the entry itself. Authorizer, progress and trace
+  have no destructor: `DbState` holds the current id of each, removes the old one on replacement and all three on close; `onClose` removes any
+  id still registered for the connection. An aggregate instance id lives in 8 bytes of `sqlite3_aggregate_context`; `xFinal` always removes it.
+- No throwable leaves an upcall (it would end the JVM): every stub body is a catch-all and the catch block calls nothing that can raise a
+  Python exception. What SQLite sees is CPython's table (`user-defined function raised exception`, deny, interrupt); with
+  `enable_callback_tracebacks(True)` the original goes to `sys.unraisablehook` in the lane's form. `KeyboardInterrupt` and `SystemExit` in a
+  callback are swallowed as in CPython. Unbounded Python recursion in an upcall becomes `RecursionError`; the JVM and the connection survive.
+  Collation (and the `backup` progress callback, a plain call) are the cases where the Python exception is passed through.
+- Python never runs on the `Cleaner` thread (`Sqlite3Callbacks.withoutPython`): an abandoned aggregate's or window function's `finalize` is
+  not called when its cursor is collected (difference).
+- **Closing from inside a callback.** CPython segfaults when a function closes its own connection during `sqlite3_step` (measured on all six lane
+  runs). pyJVM keeps `DbState.callbackDepth` (callbacks on the thread that holds the lock only); `close()` and re-`__init__` with a depth above
+  zero raise `ProgrammingError("Cannot close the database connection from within a callback")` and leave the connection open. pyJVM-only text,
+  tested in pytest, never in a case. A worker thread that calls `close()` from a collation would deadlock (documented, not guarded);
+  a `close()` from another thread while a worker is inside a collation succeeds after waiting for that call. `close()` inside a backup
+  progress callback raises the same error for both connections (CPython allows it for the source; `dst.close()` there crashes CPython 3.15).
+
+**Finalization and its documented differences.**
+- `close()` rolls back an open transaction in `autocommit=False` mode, finalizes every statement and closes every blob of the connection, then
+  `sqlite3_close_v2`. `Connection` has a Java `__del__` (so it is `GcFinalizable`): a collected connection does what `connection_dealloc` does
+  and emits `ResourceWarning("unclosed database in ...")`. `gc.collect()` delivers what is plainly unreachable; an object in a reference cycle
+  is delivered late (not after five quick collections, within 5 s when polled). A `Cleaner` on `DbState` closes a connection whose finalizer
+  was never delivered, without a warning. Cursors and blobs have no `__del__`: a shared daemon `Cleaner` releases them (it takes the connection
+  lock first and does nothing when the connection is closed); `gc.collect()` does not drain the Cleaner.
+- So a connection or cursor dropped without `close()` is released at a later collection: (a) a file database stays open (on Windows the file
+  cannot be deleted or replaced; locks and an open read transaction stay), (b) an uncommitted transaction of a dropped connection is rolled
+  back late, (c) the `ResourceWarning` comes late and never at interpreter exit (process exit releases the locks, SQLite's recovery rolls back
+  on the next open). Dropped cursors of readonly statements (SELECT, read PRAGMA) hold their read locks until the Cleaner runs, which can make
+  `drop table` fail with "database table is locked" for a while (3 `gc-timing` ids in CPython's tests); no data is lost. Under an error
+  filter the unraisable hook gets `err_msg=None` and the bound `__del__` (CPython's form differs; not matched). Tests and cases that wait for
+  finalization poll (`gc.collect()`, 50 ms sleep, bound 10 s); conformance cases close everything.
+- **Write statements are buffered.** A write PRAGMA or DML with `RETURNING` that returns rows has its rows copied out raw and the statement
+  reset at once, so a dropped cursor cannot hold the write lock or lose the write (found through `dbm.sqlite3`'s `PRAGMA journal_mode = wal`: a
+  data-loss bug, fixed in ticket 11). Rows are converted at fetch time (peek, convert, then poll, so a row whose conversion fails stays the
+  current row), `lastrowid` is final at `execute`, `rowcount` is set when the last row is returned, as in CPython 3.13-3.15. `executemany` with
+  RETURNING and more than one parameter set is `InterfaceError` on all three lanes, as in CPython.
+
+**Other documented differences** (all in `work/n6_sqlite3_plan.md` section 7):
+- A cursor whose statement was finalized by `close()` or by `Connection.__init__` re-initialisation raises `ProgrammingError("Cannot operate on a
+  closed database.")` on fetch; CPython keeps fetching from the zombie database (strict xfail in `tests/test_sqlite3_threads.py`; the fix was
+  declined, its outline is in section 7, ticket 10). Old blobs stay usable after re-init, as in CPython.
+- Re-init message race (accepted): a thread can get "Cannot operate on a closed database." where CPython says "Base Connection.__init__ not
+  called." A blob whose `close()` failed in that window keeps its lock until the next collection.
+- Legacy-mode `commit()` with a partly fetched write cursor (write PRAGMA or RETURNING) commits; CPython raises "cannot commit transaction - SQL
+  statements in progress". A huge RETURNING is held on the Java heap; running out of heap raises after the write was applied.
+- 3.13 / 3.14 only: the statement forms `b[0] = 1` and `b[0:2] = ...` on a readonly blob after re-init succeed silently, where CPython raises
+  `SystemError`; the method forms match. The core ignores `__iter__ = None`, so `Blob.__iter__`, `__reversed__`, `__bytes__` and `__contains__` are
+  refusing stubs (they show in `dir()`, `isinstance(b, Iterable)` is True, the `bytearray(b)` text differs); some messages say bare "Blob".
+- `deserialize(name="nope")` raises `OperationalError` where CPython raises `SystemError`. `serialize`, `deserialize` and the load-extension
+  methods exist only when the library exports them; no real extension library has been built or loaded under test.
+- **Accepted gap:** `backup()` started from Python code that pyJVM runs under the connection lock (`row_factory`, converter, adapter) still hangs
+  while another thread holds a write on the source; CPython completes (strict xfail).
+- The `_sqlite3.Error` and `Warning` classes lack `__weakref__` in `__dict__`. `iter(cursor) is cursor` is False (core `iter` wraps class
+  instances). CPython 3.13 / 3.14 segfault on a `Cursor` of an uninitialised `Connection`; the case rows for it are guarded to 3.15+. The core
+  texts for `Row` ordering and setattr errors say `Row`, not `sqlite3.Row`.
+- Core gaps found, not fixed here: `native` methods carry no `__text_signature__` (`inspect.signature(connection.execute)` fails); a pair of
+  surrogate halves written as `chr(0xD803) + chr(0xDE6D)` is one code point in a Java string, so it binds instead of raising
+  `UnicodeEncodeError` (lone surrogates do raise); `float(b"5")` raises (it breaks the `float` converter of a CPython test); `warnings.warn(...,
+  stacklevel=2)` in a callback is attributed to `<native>`; a lambda called with a wrong argument count names `__py_lambda_N`;
+  `list` has no `__setitem__` attribute; `object() + object()` raises "numeric operand required: object" (CPython: "unsupported operand type(s)
+  for +"), which `Blob` shares; a method patched onto a class after creation (`patch.object(A, "__init__", ...)`) is ignored on instantiation
+  (`test_win_exception_in_method`, subtest `__init__`); the unhashable-dict-key text is older than CPython 3.15's; `Row.__dict__` lists
+  `__reduce__` and `__reduce_ex__`; `True.__repr__()` raises `AttributeError`; the `memoryview(b)` text lacks ", not 'sqlite3.Blob'".
+- Other pyJVM gaps seen in CPython's tests, not sqlite-related: `_imp._override_frozen_modules_for_tests` is missing (3 `test_dbm` whichdb ids),
+  there is no `dbm.ndbm` / `_dbm` (18 `test_dbm` ids), and `sys.executable` is `pyjvm`, which `subprocess` cannot run (2 ids that start a child
+  interpreter).
+- Smaller points: `isolation_level` set to a valid string on an uninitialised `Connection` is accepted and dropped (CPython's `connection.c`
+  runs only the converter, and there is no state to keep it in); the NULL path of `expanded_sql` (a statement over the SQL length limit) was
+  not covered by the ticket 7 case and no later ticket recorded covering it.
+- Cost (`work/n6/sqlite3/perf.md`, 3.15, `:memory:`, best of 3): `fetchall` of 1,000,000 x 4 is faster than CPython (0.31 s against 0.49 s on
+  Windows, 0.36 s against 0.51 s on Linux); `executemany` of 100,000 rows is 6.6x (Windows) and 8.4x (Linux) CPython's time, 100,000 Python
+  function calls 3.3x and 5.4x. No optimisation work was done.
+
+**Tests.** Cases `sqlite3_basic`, `sqlite3_module_surface`, `sqlite3_errors`, `sqlite3_transactions`, `sqlite3_types`, `sqlite3_row`,
+`sqlite3_callbacks`, `sqlite3_callbacks_tracebacks`, `sqlite3_blob`, `sqlite3_backup_serialize`, `sqlite3_dump_limits`, `sqlite3_threads`,
+`sqlite3_pragma_write`, `sqlite3_library_text` and `dbm_sqlite3_basic` (conformance, three lanes, both OSes, `:memory:` or a `tempfile`
+directory); `tests/test_sqlite3_loader.py`, `test_sqlite3_vendor.py`, `test_sqlite3_core.py`, `test_sqlite3_callbacks.py` and
+`test_sqlite3_threads.py` (pyJVM-only guarantees; the stress counts of the last one run with `PYJVM_SQLITE3_STRESS=1`). CPython's own tests
+ran on the Linux 3.15 lane only (the sqlite3 modules, `test_dbm_sqlite3` and `test_dbm`: 597 ids on CPython): 36 ids differ from CPython (core 12, `gc-timing` 3, `subprocess` 2, other 19; `test_dbm_sqlite3`
+is 30/30, `test_cli` 19 run and 1 skipped); nothing was run on 3.13, 3.14 or Windows because the corpus imports only on 3.15 and the Windows
+venvs have no `test` package. Not verified: concurrent use under a free-threaded CPython reference (none exists), a runtime packed into a jar,
+aarch64, musl and macOS, and the interactive completer (`readline` is missing).
 
 ## unittest and CPython's test modules
 
