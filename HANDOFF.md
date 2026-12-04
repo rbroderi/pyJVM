@@ -2357,3 +2357,44 @@ The lead approved the edits to the ticket 4 files (`Sqlite3Statement`, `Sqlite3C
 - Dropped readonly cursors hold read locks until the Cleaner runs. This affects 3 gc-timing ids.
 
 **Pushing:** the owner now wants `n6` pushed after each ticket, and a PR merged to `main` after each group (sqlite3, curses, ctypes).
+
+### 2026-12-04 N6 sqlite3 ticket 12: documentation and final gates (`_sqlite3` done)
+
+**What changed:**
+- `JVM_BACKEND.md` has a new section, "sqlite3 (N6: `_sqlite3` over FFM)". It covers the classes, the vendored 3.53.1 build and how it is found, the three switches, the lock and thread rules, callbacks and who owns them, finalization, the close-in-callback rule, the opt-in system library, and every documented difference and gap. The "missing native modules" row is updated.
+- `ROADMAP.md` and the N6 status bullet in `work/native_modules_plan.md` mark `_sqlite3` done. `_curses` and `_ctypes` are still to come.
+- `STDLIB_STATUS.md` and the manifest were regenerated in WSL with full runs (3.13 9 min, 3.15 11 min). Only six rows changed, from compiles to smoke: `sqlite3`, `sqlite3.dbapi2`, `sqlite3.dump`, `sqlite3.__main__`, `dbm.sqlite3`, and `sqlite3._completer` on 3.15.
+- New: `work/n6/sqlite3_checkpoint_final.md`.
+
+**N6-full on n6 `c56620e`** (cold caches, exclusive lock; `compare.py` gives `problems: 0` on all six lane runs):
+
+| OS | pytest (passed / skipped / xfailed) | 3.15 | 3.14 | 3.13 |
+|---|---|---|---|---|
+| Linux | 327 / 28 / 2 | 468/3/3 | 454/2/18 | 445/2/27 |
+| Windows | 221 / 137 / 2 | 471/0/3 | 456/0/18 | 447/0/27 |
+
+- Every lane is N5 final plus the 15 new sqlite3 cases. Nothing else changed.
+- Linux strict lane: PASS 808. The gate's own strict step reused N5's units, so it was rerun fresh afterwards with all 32 units.
+- methodsize: 6235 methods, 0 over 8000 bytes.
+- Trace runs on both OSes show `3.53.1 vendored`.
+
+**Review:** fresh Opus, one fix round. The checkpoint claimed `REQUIRE=vendored` was set in every gate step; that was corrected, and the gap list was completed.
+
+**Not done:**
+- The N6-full scripts did not set `PYJVM_SQLITE3_REQUIRE=vendored`. Future gate scripts must set it.
+- CPython's tests ran only on Linux 3.15, where 36 ids differ.
+- The `PYJVM_SQLITE3_STRESS` runs were not repeated.
+- There is no `readline`, so the CLI has no completion.
+- The fix for an old cursor after re-init was declined.
+- Accepted differences:
+  - a backup() started from row_factory hangs;
+  - the re-init message race;
+  - `in_transaction` and `total_changes` wait for the lock;
+  - a blob whose close failed keeps its lock until GC;
+  - legacy commit() succeeds while a write cursor is partly fetched;
+  - a huge RETURNING is held on the Java heap.
+- Collation calls under `PRAGMA threads` are not serialised.
+- No real extension library was tested.
+- A runtime packed into a jar, aarch64, musl and macOS are untried.
+
+**Next:** a PR from `n6` to `main` for the sqlite3 group (owner rule). Then `_curses`, then `_ctypes`.
