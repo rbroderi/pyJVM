@@ -2328,3 +2328,32 @@ The lead approved the edits to the ticket 4 files (`Sqlite3Statement`, `Sqlite3C
 - `in_transaction` and `total_changes` wait for the lock during a long step.
 
 **Housekeeping:** stale `run.lock` and `run.lock.2` entries left by T8 were removed.
+
+### 2026-12-04 N6 sqlite3 ticket 11: CPython test runs, dbm.sqlite3, write-statement buffering
+
+**What changed:**
+- The review found data loss. A write statement that returns rows kept its statement active until the Cleaner ran. This covers a write PRAGMA, or DML with RETURNING. So a dropped cursor held the write lock, and the write was lost on exit. `dbm.sqlite3` hit this through `PRAGMA journal_mode = wal`.
+- Fix in `Sqlite3Cursor.execute`: such statements are buffered raw and reset at once.
+  - Rows are converted at fetch time: peek, convert, then poll, so a failed conversion keeps its row.
+  - rowcount is set when the last row is returned, as in CPython 3.13-3.15.
+  - Small helpers were added in `Sqlite3Statement` and `Sqlite3Types`, with lead approval.
+- New cases: `dbm_sqlite3_basic` and `sqlite3_pragma_write`.
+- New docs: `work/n6/sqlite3/cpython_tests.md` and `perf.md`.
+
+**Results** (vendored 3.53.1):
+- The cases pass on 3.15, 3.14 and 3.13 on both OSes.
+- `sqlite3_basic`, `sqlite3_transactions` and `sqlite3_types` pass on 3.15 on both OSes.
+- `test_sqlite3_threads.py` gives 21 passed and 2 xfailed on both OSes.
+- Linux 3.15 CPython test runs: differing ids went from 41 to 36, and `test_dbm_sqlite3` is 30/30.
+- W-min and N6-min pass, and no `hs_err*` file appeared.
+
+**Review:** fresh Opus, two fix rounds, then merge.
+- Round 1 added the DML RETURNING loss, which the implementer measured.
+- Round 2 fixed a row lost when its conversion raised, and made the doc consistent.
+
+**Accepted differences:**
+- Legacy `commit()` with a partly fetched write cursor commits. CPython raises "SQL statements in progress".
+- A huge RETURNING is buffered on the Java heap. If the heap runs out, execute raises after the write is applied.
+- Dropped readonly cursors hold read locks until the Cleaner runs. This affects 3 gc-timing ids.
+
+**Pushing:** the owner now wants `n6` pushed after each ticket, and a PR merged to `main` after each group (sqlite3, curses, ctypes).

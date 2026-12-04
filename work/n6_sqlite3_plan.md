@@ -557,6 +557,14 @@ Ticket 10 (2026-12-04, done; Opus review one fix round, merge). Tests only, no r
 - `in_transaction` and `total_changes` wait for the connection lock during a long step; CPython returns at once. Possible fix: read them under `closeGate`, as `interrupt` does.
 - `interrupt()` stress from another thread passes. Backup with a writer thread passes, apart from the accepted row_factory gap (strict xfail).
 
+Ticket 11 (2026-12-04, done; Opus review two fix rounds, merge). Notes:
+- **Data loss found and fixed:** a write statement (write PRAGMA, or DML with RETURNING) that returned a row kept its statement active until the Cleaner ran, so a dropped cursor held the write lock and lost the write on exit. `dbm.sqlite3` hit this through `PRAGMA journal_mode = wal`. Now such statements are buffered raw and reset at execute. Rows are converted at fetch time (peek, convert, then poll), and rowcount is set when the last row is returned, as in CPython 3.13-3.15. Lead-approved edits to Sqlite3Statement and Sqlite3Types.
+- Linux 3.15 CPython test runs: differing ids went from 41 to 36; test_dbm_sqlite3 is 30/30. Details are in `work/n6/sqlite3/cpython_tests.md`.
+- **Accepted differences:**
+  - legacy `commit()` with a partly fetched write cursor commits, where CPython raises "SQL statements in progress";
+  - a huge RETURNING is held on the Java heap, and running out of heap raises after the write is applied;
+  - dropped readonly cursors still hold read locks until the Cleaner runs (3 gc-timing ids; `gc.collect` does not drain the Cleaner).
+
 ## 8. Questions for the owner
 - **Q1 (blocks tickets 3 and 12).** The SQLite 3.53.1 amalgamation is not on this machine and tickets may not use the network. Either (a) the owner downloads `sqlite-amalgamation-3530100.zip` from sqlite.org and places `sqlite3.c` and `sqlite3.h` (with the page's SHA3-256), or (b) the owner approves one download by the lead of exactly that archive. Confirm also: commit the source (about 9 MB, decided 2026-11-16) and never the binary.
 - **Q2.** Fallback policy: the decisions of 2026-11-16 say no automatic system fallback; the N6 brief says the system library is the fallback. This plan builds the automatic fallback (with the 3.15.2 floor) and forbids it in gates through `PYJVM_SQLITE3_REQUIRE=vendored`. Alternative: make `REQUIRE=vendored` the default and the fallback opt-in (`PYJVM_SQLITE3=system`). Which?
