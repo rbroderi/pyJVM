@@ -2270,3 +2270,34 @@ The lead approved the edits to the ticket 4 files (`Sqlite3Statement`, `Sqlite3C
 **Accepted gap:** a `backup()` started from a `row_factory`, converter or adapter, while another thread holds a write on the source, still hangs. CPython completes that case.
 
 **Not verified:** no real extension is loaded, and `interrupt` is not stress-tested.
+
+### 2026-12-03 N6 sqlite3 ticket 8: Blob
+
+**What changed:**
+- `Sqlite3Blob` adds:
+  - `blobopen`;
+  - the Blob methods: close, read, write, seek, tell, enter and exit;
+  - len, getitem, setitem and delitem, with each version's rules for negative steps and negative sizes;
+  - expiry;
+  - `BlobState` in `DbState.live`, with a Cleaner reap that runs no Python.
+- `Sqlite3Connection`: a re-init of a connection now keeps its old blobs usable, as CPython does. The old db stays open as a `close_v2` zombie until its last blob closes. The lead approved this change to a file the ticket did not own.
+- New case `sqlite3_blob`.
+
+**Results** (vendored 3.53.1):
+- `sqlite3_blob` passes on 3.15, 3.14 and 3.13 on both OSes.
+- `sqlite3_basic` and `sqlite3_transactions` pass on 3.15 on both OSes. The reviewer also ran them on all three versions on Windows.
+- Probe G is identical to CPython on 3 lanes and both OSes. It was run before the fix round.
+- W-min and N6-min pass, methodsize has 0 methods over 8000 bytes, and no `hs_err*` file appeared.
+
+**Review:** fresh Opus, one fix round, then merge.
+- Re-init closed old blobs, where CPython keeps them. Fixed as above.
+- On the recheck, a rename probe showed the old file handle closes exactly once on every path, the same as in CPython.
+
+**Documented differences:**
+- **3.13/3.14 only:** `b[0] = 1` on a readonly blob after re-init succeeds silently. CPython raises SystemError.
+- Core limits:
+  - refusing `__iter__`, `__contains__`, `__bytes__` and `__reversed__` stubs make `isinstance(b, Iterable)` True;
+  - the `bytearray` and `memoryview` texts differ;
+  - bare "Blob" appears in two messages.
+
+**Open:** a cursor of the old db after re-init raises "closed database" on pyJVM. CPython still fetches from it.

@@ -528,6 +528,22 @@ Ticket 9 (2026-12-03, done; Opus review two rounds, merge). Notes:
 - `serialize`, `deserialize` and the load-extension methods are installed only when the library exports them. No real extension is built or loaded.
 - `interrupt` takes no connection lock; it uses `closeGate`. It was not stress-tested; ticket 10 covers that.
 
+Ticket 8 (2026-12-03, done; Opus review one fix round, merge). Notes:
+- `Connection.__init__` re-init keeps old blobs usable, as in CPython. That needed a change in `Sqlite3Connection`, which the lead approved:
+  - `closeNative(reinit)` skips blobs, so `close_v2` leaves a zombie db that closes with its last blob.
+  - `BlobState.reap` no longer returns early on a null db.
+  - A rename probe matched CPython on every close path.
+- On 3.13/3.14, a write after re-init on a readonly blob reproduces CPython's SystemError ("returned NULL without setting an exception"). Explicit `b.__setitem__(...)` returns None, as measured.
+- Documented differences:
+  - **3.13/3.14 only:** the statement forms `b[0] = 1` and `b[0:2] = b'ab'` on a readonly blob after re-init succeed silently. CPython raises "SystemError: error return without exception set". A native method cannot tell the statement form from the method call.
+  - The core ignores `__iter__ = None`, so `__iter__`, `__reversed__`, `__bytes__` and `__contains__` are refusing stubs. As a result:
+    - they show in `dir()`;
+    - `isinstance(b, Iterable)` and `isinstance(b, Container)` are True;
+    - the `bytearray(b)` text differs.
+  - `memoryview(b)` text lacks ", not 'sqlite3.Blob'". The core `__dict__` message and the statement-binding message say bare "Blob".
+  - `blobError` reads the new connection's errmsg without its lock. CPython has the same race.
+- **Open, for ticket 10 or later:** a cursor of the old db after re-init. CPython still fetches from it; pyJVM raises "Cannot operate on a closed database".
+
 ## 8. Questions for the owner
 - **Q1 (blocks tickets 3 and 12).** The SQLite 3.53.1 amalgamation is not on this machine and tickets may not use the network. Either (a) the owner downloads `sqlite-amalgamation-3530100.zip` from sqlite.org and places `sqlite3.c` and `sqlite3.h` (with the page's SHA3-256), or (b) the owner approves one download by the lead of exactly that archive. Confirm also: commit the source (about 9 MB, decided 2026-11-16) and never the binary.
 - **Q2.** Fallback policy: the decisions of 2026-11-16 say no automatic system fallback; the N6 brief says the system library is the fallback. This plan builds the automatic fallback (with the 3.15.2 floor) and forbids it in gates through `PYJVM_SQLITE3_REQUIRE=vendored`. Alternative: make `REQUIRE=vendored` the default and the fallback opt-in (`PYJVM_SQLITE3=system`). Which?
