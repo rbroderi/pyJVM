@@ -551,13 +551,24 @@ final class Sqlite3Statement {
      * text '<text>'")}, formatted into a 199-byte buffer and decoded as ASCII with errors="replace".
      */
     static String decodeText(StmtState s, int i, byte[] text) {
+        return decodeText(s, i, text, null);
+    }
+
+    /** The raw bytes of column {@code i}'s name, for a cursor that buffers rows after resetting its statement. */
+    static byte[] columnNameBytes(StmtState s, int i) {
+        byte[] name = cstr(ptr(COLUMN_NAME, live(s), i));
+        if (name == null) throw new PyException("MemoryError", null);
+        return name;
+    }
+
+    /** As above; {@code names} (when not null, and {@code s} is then not used) are the copied column names of a buffered row. */
+    static String decodeText(StmtState s, int i, byte[] text, byte[][] names) {
         try {
             return CodecsCore.decodeUtf8(text, "strict", true, new int[1]);
         } catch (PyException e) {
             if (!PyRuntime.exceptionMatches(e, "UnicodeDecodeError")) throw e;
         }
-        byte[] name = cstr(ptr(COLUMN_NAME, live(s), i));   // a converter or text_factory may have closed the connection
-        if (name == null) throw new PyException("MemoryError", null);
+        byte[] name = names != null ? names[i] : columnNameBytes(s, i);   // a converter or text_factory may have closed the connection
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         out.writeBytes("Could not decode to UTF-8 column '".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
         out.writeBytes(name);

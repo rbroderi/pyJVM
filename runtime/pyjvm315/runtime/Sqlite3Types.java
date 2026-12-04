@@ -145,6 +145,14 @@ final class Sqlite3Types {
      * give None without a call); the others follow {@code text_factory}.
      */
     static Object convertRow(Sqlite3Cursor.CursorState cs, Sqlite3Statement.StmtState s, Object[] raw) {
+        return convertRow(cs, s, raw, null, null);
+    }
+
+    /**
+     * As above for a row the cursor buffered after resetting its statement ({@code s} is null): {@code blobs[i]} is what
+     * a converter receives, {@code names[i]} the column name for the decode error.
+     */
+    static Object convertRow(Sqlite3Cursor.CursorState cs, Sqlite3Statement.StmtState s, Object[] raw, byte[][] blobs, byte[][] names) {
         Sqlite3Connection.ConnState c = Sqlite3Connection.conn(cs.connection);
         Object[] cast = cs.castMap;
         PyTuple t = new PyTuple();
@@ -152,11 +160,11 @@ final class Sqlite3Types {
             Object conv = cast != null && i < cast.length ? cast[i] : null;
             Object v = raw[i];
             if (conv != null) {
-                byte[] b = Sqlite3Statement.columnBlob(s, i);
+                byte[] b = blobs != null ? blobs[i] : Sqlite3Statement.columnBlob(s, i);
                 t.items.add(b.length == 0 ? null : call(conv, new PyBytes(b)));
             } else if (v instanceof byte[] b) {
                 Object tf = c.textFactory;
-                if (tf == STR) t.items.add(Sqlite3Statement.decodeText(s, i, b));
+                if (tf == STR) t.items.add(Sqlite3Statement.decodeText(s, i, b, names));
                 else if (tf == BYTES) t.items.add(new PyBytes(b));
                 else if (tf == BYTEARRAY) t.items.add(new PyByteArray(b));
                 else t.items.add(call(tf, new PyBytes(b)));

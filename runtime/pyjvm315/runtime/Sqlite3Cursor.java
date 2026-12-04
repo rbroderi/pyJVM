@@ -63,7 +63,20 @@ final class Sqlite3Cursor {
         Object rowFactory;
         boolean closed;
         boolean locked;
+        /**
+         * Raw rows of a non-readonly, non-DML statement (a write PRAGMA) copied out at execute so the statement could be reset
+         * at once: a write statement holds its autocommit until reset, and a dropped cursor is reset only by the Cleaner.
+         * Null otherwise. {@code nextRow} converts them at fetch time.
+         */
+        java.util.ArrayDeque<Buffered> pending;
+        /** The column names for the decode error of a buffered row. */
+        byte[][] pendingNames;
+        /** For a buffered DML: the changes count that becomes {@code rowcount} when the last buffered row is fetched, else -1. */
+        long pendingChanges = -1;
     }
+
+    /** One buffered row: raw values, and what a converter receives for each column that has one. */
+    record Buffered(Object[] raw, byte[][] blobs) {}
 
     /** The state of an initialised cursor, else {@code ProgrammingError("Base Cursor.__init__ not called.")}. */
     static CursorState state(Object self) {
@@ -162,6 +175,7 @@ final class Sqlite3Cursor {
             Sqlite3Connection.CLEANER.register(self, cs.hold::reap);
         }
         cs.connection = con;
+        cs.pending = null;
         setStmt(cs, null);
         cs.description = null;
         cs.lastrowid = null;
@@ -224,6 +238,7 @@ final class Sqlite3Cursor {
                 Iterator<?> params = multiple ? (Iterator<?>) PyRuntime.iter(second)
                     : java.util.Collections.singletonList(second == Sqlite3Args.MISSING ? new PyTuple() : second).iterator();
                 cs.description = null;
+                cs.pending = null;
                 Sqlite3Statement.StmtState held = cs.hold.stmt;
                 if (held != null && Sqlite3Statement.resetDiscard(held) != SQLITE_OK && strictReset()) return resetFailure(cs);
                 setStmt(cs, null);
@@ -252,8 +267,15 @@ final class Sqlite3Cursor {
                     }
                     cs.castMap = Sqlite3Types.buildCastMap(c, s);
                     if (cs.description == null) describe(c, cs, s);
+                    boolean buffered = false;
+                    // the last (or only) parameter set left a row in a write statement: copy the rows out and reset now. A further
+                    // parameter set is not buffered for: CPython's bind on the still-active statement is the InterfaceError.
+                    if (rc == SQLITE_ROW && !params.hasNext() && (s.isDml || !Sqlite3Statement.readonly(s))) {
+                        rc = bufferRows(cs, d, s);
+                        buffered = rc == SQLITE_DONE;
+                    }
                     if (rc == SQLITE_DONE) {
-                        if (s.isDml) cs.rowcount += Sqlite3Statement.changes(d.db);
+                        if (s.isDml && !buffered) cs.rowcount += Sqlite3Statement.changes(d.db);
                         if (Sqlite3Statement.resetDiscard(s) != SQLITE_OK && strictReset()) return resetFailure(cs);
                     }
                 }
@@ -275,8 +297,45 @@ final class Sqlite3Cursor {
         }
     }
 
+    /**
+     * A write statement (DML with RETURNING, or a write PRAGMA such as {@code journal_mode=wal}) returned a row: copy that row
+     * and the rest out, so the caller can reset the statement now. SQLite does not autocommit a write statement until it is
+     * reset, and a cursor the program drops is reset only by the Cleaner, which would leave a later write uncommitted (lost
+     * at exit, SQLITE_BUSY for other connections). Returns the final step code.
+     */
+    private static int bufferRows(CursorState cs, Sqlite3Connection.DbState d, Sqlite3Statement.StmtState s) {
+        java.util.ArrayDeque<Buffered> rows = new java.util.ArrayDeque<>();
+        int n = Sqlite3Statement.columnCount(s);
+        byte[][] names = new byte[n][];
+        for (int i = 0; i < n; i++) names[i] = Sqlite3Statement.columnNameBytes(s, i);
+        int rc = SQLITE_ROW;
+        while (rc == SQLITE_ROW) {
+            Object[] raw = Sqlite3Statement.readRow(s);
+            byte[][] blobs = null;
+            Object[] cast = cs.castMap;
+            for (int i = 0; cast != null && i < cast.length && i < raw.length; i++) {
+                if (cast[i] == null) continue;
+                if (blobs == null) blobs = new byte[raw.length][];
+                blobs[i] = Sqlite3Statement.columnBlob(s, i);
+            }
+            rows.add(new Buffered(raw, blobs));
+            rc = Sqlite3Statement.step(s);
+        }
+        if (rc != SQLITE_DONE) {
+            PyException e = Sqlite3Module.raiseFromDb(d.db);
+            if (e != null) throw e;
+            return rc;
+        }
+        cs.pending = rows;
+        cs.pendingNames = names;
+        // CPython sets rowcount (= sqlite3_changes) when the fetch of the last row steps to DONE, not at execute
+        cs.pendingChanges = s.isDml ? Sqlite3Statement.changes(d.db) : -1;
+        return rc;
+    }
+
     /** The error path of {@code _pysqlite_query_execute}: reset and drop the statement, rowcount -1. */
     private static RuntimeException failed(CursorState cs, Sqlite3Connection.DbState d, RuntimeException e) {
+        cs.pending = null;
         Sqlite3Statement.StmtState s = cs.hold.stmt;
         if (s != null) {
             int state = d.db == null ? SQLITE_OK : Sqlite3Statement.errcode(d.db);
@@ -371,6 +430,23 @@ final class Sqlite3Cursor {
         Sqlite3Connection.ConnState c = enter(cs);
         Sqlite3Connection.DbState d = c.d;
         try {
+            if (cs.pending != null) {
+                Buffered b = cs.pending.peek();   // stays the current row if its conversion raises (CPython steps after converting)
+                if (b == null) {
+                    cs.pending = null;
+                    return null;
+                }
+                Object row;
+                cs.locked = true;
+                try {
+                    row = Sqlite3Types.convertRow(cs, null, b.raw(), b.blobs(), cs.pendingNames);
+                } finally {
+                    cs.locked = false;
+                }
+                cs.pending.poll();
+                if (cs.pending.isEmpty() && cs.pendingChanges >= 0) cs.rowcount = cs.pendingChanges;
+                return new Object[]{Sqlite3Types.applyRowFactory(self, cs, row)};
+            }
             Sqlite3Statement.StmtState s = cs.hold.stmt;
             if (s == null) return null;
             if (s.st == null || s.db != d) {
@@ -470,6 +546,7 @@ final class Sqlite3Cursor {
         try {
             c.checkThread();
             c.checkOpen();
+            cs.pending = null;
             Sqlite3Statement.StmtState s = cs.hold.stmt;
             if (s != null) {
                 int rc = Sqlite3Statement.resetDiscard(s);
