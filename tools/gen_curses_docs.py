@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Generate runtime/pyjvm315/runtime/curses/docs_<lane>.bin from the running CPython's _curses and _curses_panel.
 
 Run it once per lane with that lane's CPython (3.13, 3.14, 3.15):
