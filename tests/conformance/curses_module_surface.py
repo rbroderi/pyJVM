@@ -121,8 +121,8 @@ if os.name == "posix":
         row("_curses.tparm('x')")
         row("_curses.tparm()")
         # the stdlib package on top of it. 3.13 and 3.14's Lib/curses/__init__.py only does `from _curses import *` at
-        # import; 3.15's also reads _curses.initscr.__doc__ and _curses.start_color.__doc__, which arrive with ticket 3,
-        # so on 3.15 these rows wait for it.
+        # import; 3.15's also reads _curses.initscr.__doc__ and _curses.start_color.__doc__. Ticket 3 provides initscr;
+        # start_color comes with ticket 6, so on 3.15 these rows arrive with ticket 6.
         if sys.version_info < (3, 15):
             row("import curses")
             row("(curses.ERR, curses.OK, curses.A_BOLD, curses.KEY_LEFT, curses.version, curses.error is _curses.error)")

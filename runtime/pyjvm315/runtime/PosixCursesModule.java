@@ -17,7 +17,8 @@ import java.util.Map;
  * {@code __version__}, {@code ncurses_version}, the error helpers every {@code PosixCurses*} class raises through, and
  * the terminfo functions {@code setupterm}, {@code tigetflag}, {@code tigetnum}, {@code tigetstr}, {@code tparm},
  * {@code putp}. One module per process: a second import returns the same object. {@code _C_API} is absent (there is no
- * C API); the {@code window} type and the screen functions come with ticket 3.
+ * C API). {@link #create} also builds the {@code window} type ({@link PosixCursesWindow}) and runs each part's
+ * {@code install}: the screen functions ({@link PosixCursesScreen}), then tickets 4-6's classes.
  */
 final class PosixCursesModule {
     private PosixCursesModule() {}
@@ -61,6 +62,13 @@ final class PosixCursesModule {
         function(m, "putp", PosixCursesModule::putp);
         PosixCursesConsts.installFixed(m);
         PosixCursesConsts.installKeys(m);
+        PyClass window = PosixCursesWindow.define();
+        PosixCursesScreen.install(m, window);
+        PosixCursesWinOut.install(m, window);
+        PosixCursesInput.install(m, window);
+        PosixCursesTerm.install(m, window);
+        PosixCursesWindow.finish(window);
+        m.attrs.put("window", window);
         module = m;
         return m;
     }

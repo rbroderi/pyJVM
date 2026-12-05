@@ -75,9 +75,47 @@ final class AtexitModule {
         synchronized (CALLBACKS) { CALLBACKS.clear(); }
     }
 
+    /** Late steps (N6 curses plan 1.8): Java actions run once, after the Python callbacks, before the stream flush. */
+    private static final ArrayList<Runnable> LATE = new ArrayList<>();
+
+    /**
+     * Registers {@code step} to run once at shutdown, after the {@code atexit} callbacks and before the stream flush, and
+     * installs the shutdown hook when it is not installed yet. A step must not run Python code; one that throws is
+     * reported on stderr and does not stop the others.
+     */
+    static void atShutdownLate(Runnable step) {
+        synchronized (LATE) { LATE.add(step); }
+        synchronized (CALLBACKS) {
+            if (!hookInstalled) {
+                hookInstalled = true;
+                Runtime.getRuntime().addShutdownHook(new Thread(AtexitModule::orderedShutdown, "pyjvm-atexit"));
+            }
+        }
+    }
+
+    private static void runLateSteps() {
+        ArrayList<Runnable> steps;
+        synchronized (LATE) {
+            if (LATE.isEmpty()) return;
+            steps = new ArrayList<>(LATE);
+            LATE.clear();
+        }
+        for (Runnable step : steps) {
+            try {
+                step.run();
+            } catch (Throwable t) {
+                System.err.println("Error in a shutdown step: " + t);
+            }
+        }
+    }
+
     private static void shutdown() {
         try {
-            runExitFuncs();
+            try {
+                runExitFuncs();
+            } finally {
+                runLateSteps();
+            }
         } catch (Throwable t) {
             System.err.println("Error in atexit._run_exitfuncs: " + t);
         } finally {
