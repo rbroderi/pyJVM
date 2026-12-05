@@ -171,6 +171,7 @@ final class PosixCursesPanel {
         function(m, "new_panel", PosixCursesPanel::newPanel);
         function(m, "top_panel", PosixCursesPanel::topPanel);
         function(m, "update_panels", PosixCursesPanel::updatePanels);
+        PosixCursesDocs.functions(m, "_curses_panel");
         module = m;
         return m;
     }
@@ -213,6 +214,7 @@ final class PosixCursesPanel {
         PyRuntime.classAddAttr(c, "__new__", c.methods.get("__new__").function);
         for (String n : new String[]{"above", "below", "bottom", "hidden", "hide", "move", "replace", "set_userptr", "show", "top", "userptr", "window"}) {
             NativeTypes.methodVarKw(c, o, n, n, "self", "args", "kwargs", new PyDict());
+            PosixCursesDocs.method(c, "panel", n);
         }
         NativeTypes.finish(c);
         NativeTypes.seal(c);

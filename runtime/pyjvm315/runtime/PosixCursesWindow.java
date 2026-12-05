@@ -217,6 +217,7 @@ final class PosixCursesWindow {
     /** {@code def name(self, *args, **kwargs)} bound to the public static method {@code javaName} of this class. */
     static void method(PyClass c, String name, String javaName) {
         NativeTypes.methodVarKw(c, PosixCursesWindow.class, name, javaName, "self", "args", "kwargs", new PyDict());
+        PosixCursesDocs.method(c, "window", name);
     }
 
     /** Finalizes and seals the type (after every install); on 3.13 the type dict has no {@code __module__} entry (3.4). */

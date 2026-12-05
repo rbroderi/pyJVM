@@ -54,6 +54,7 @@ final class PosixCursesScreen {
 
     private static final class Libc {
         static final MethodHandle GETENV = PosixNative.fnNoCapture("getenv", FunctionDescriptor.of(ADDRESS, ADDRESS));
+        static final MethodHandle ISATTY = PosixNative.fnNoCapture("isatty", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
     }
 
     /** Registers the screen functions in {@code m} (the window type is {@code window}). */
@@ -228,7 +229,11 @@ final class PosixCursesScreen {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            if ((byte) H.ISENDWIN.invokeExact() == 0) {
+            // ticket 9: ncurses restores termios through fd 0/2 when fd 1 is no terminal, and writes the restore bytes to fd 1;
+            // endwin is skipped only when none of fds 0, 1 and 2 is a tty (nothing to restore, the bytes would only corrupt a pipe)
+            boolean anyTty = (int) Libc.ISATTY.invokeExact(0) != 0 || (int) Libc.ISATTY.invokeExact(1) != 0
+                || (int) Libc.ISATTY.invokeExact(2) != 0;
+            if (anyTty && (byte) H.ISENDWIN.invokeExact() == 0) {
                 int rc = (int) H.ENDWIN.invokeExact();
             }
         } catch (Throwable t) {

@@ -47,7 +47,10 @@ final class PosixCursesWinOut {
 
     /** Adds the 46 methods to the window type (before {@link PosixCursesWindow#finish}). */
     static void install(PyModule module, PyClass window) {
-        for (String n : NAMES) NativeTypes.methodVarKw(window, PosixCursesWinOut.class, n, n, "self", "args", "kwargs", new PyDict());
+        for (String n : NAMES) {
+            NativeTypes.methodVarKw(window, PosixCursesWinOut.class, n, n, "self", "args", "kwargs", new PyDict());
+            PosixCursesDocs.method(window, "window", n);
+        }
     }
 
     /** The ncursesw functions of this file; resolved when the first method runs. */

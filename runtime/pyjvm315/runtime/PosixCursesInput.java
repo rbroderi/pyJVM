@@ -86,6 +86,7 @@ final class PosixCursesInput {
     static void install(PyModule module, PyClass window) {
         for (String m : new String[]{"get_wch", "getch", "getkey", "getstr", "keypad", "nodelay", "notimeout", "timeout", "enclose"}) {
             NativeTypes.methodVarKw(window, PosixCursesInput.class, m, m, "self", "args", "kwargs", new PyDict());
+            PosixCursesDocs.method(window, "window", m);
         }
         function(module, "ungetch", PosixCursesInput::ungetch);
         function(module, "unget_wch", PosixCursesInput::ungetWch);

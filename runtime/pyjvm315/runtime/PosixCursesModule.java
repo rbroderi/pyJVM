@@ -69,6 +69,7 @@ final class PosixCursesModule {
         PosixCursesTerm.install(m, window);
         PosixCursesWindow.finish(window);
         m.attrs.put("window", window);
+        PosixCursesDocs.functions(m, "_curses");
         module = m;
         return m;
     }
