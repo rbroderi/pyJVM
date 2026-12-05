@@ -504,6 +504,16 @@ Ticket 1 (2026-12-04, done; spike, scratch only, no code merged; evidence in `wo
     - pyJVM restores the terminal on sys.exit, SIGINT and SIGHUP, where CPython does not.
     - SIGTERM exits 143 where CPython exits 1, and SIGINT/SIGHUP give 130/129 where CPython gives -2/-1.
     - **Accepted residual risks:** a tight drawing loop can rarely out-barge the 500 ms tryLock (LOCK is non-fair). A curses-backed Python stream dirtied during exit can draw after endwin. After SIG_DFL, or after os.kill of its own pid with the default action, the terminal is not restored, the same as CPython.
+- **Ticket 9 (2026-12-05, f98ccf6, done after 2 review rounds):**
+  - **test_curses on 3.15:** without a terminal pyJVM gives 107 ok / 5 skipped against CPython's 108/4; with `--pty` it gives 110/2 against 111/1. The only differing id is the `@cpython_only` test_disallow_instantiation (label `other`).
+  - **Docs:** window and panel methods get `__qualname__` and CPython's `__doc__` from per-lane `curses/docs_31x.bin` resources (made by tools/gen_curses_docs.py).
+  - **Shutdown step:** it skips endwin only when none of fds 0-2 is a tty. Round 1's `isatty(1)` lost the restore when the terminal was on fds 0/2.
+  - **perf:** addch is about 9.5x CPython (still warming up), and every other ratio is 2x or less.
+  - **For JVM_BACKEND.md (ticket 10):**
+    - bound panel methods return the docstring on 3.13/3.14, where CPython returns None (all 12 panel methods);
+    - with fd 1 a pipe and fd 0/2 a tty, exit restores the terminal and writes about 71 endwin bytes into the pipe, where CPython writes none and does not restore;
+    - a method call evaluates its arguments before looking up the attribute, a core runtime trait;
+    - the old non-pty parser of run_cpython_test.py takes the first status match on a line.
 - **Method registration:** `PosixCursesWindow.method` binds the window class's own methods. T5 and T6 register theirs with `NativeTypes.methodVarKw(window, <their class>.class, ...)`.
 
 ## 9. Questions for the owner

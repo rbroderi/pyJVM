@@ -2666,3 +2666,30 @@ Commit 192e4a8 on `n6`, made in slot A on branch n6-c8.
   - after SIG_DFL there is no restore, as in CPython.
 
 manual.md was skipped (Q8). Next: ticket 9 (CPython's test_curses).
+
+### 2026-12-05 N6 curses ticket 9: CPython's test_curses, the stdlib layer, cost
+
+Commit f98ccf6 on `n6`, made in slot A on branch n6-c9.
+
+**What it adds:**
+- `tools/run_cpython_test.py --pty` (POSIX only). The non-pty path is unchanged, and a sqlite3 rerun gave 15 match.
+- `__qualname__` (`window.<name>`, `panel.<name>`) and CPython's `__doc__` on window and panel methods, and `__doc__` on the `_curses`/`_curses_panel` functions. The texts come from per-lane resources `runtime/pyjvm315/runtime/curses/docs_31x.bin`, made by `tools/gen_curses_docs.py`; bytecode does not grow.
+- A new case, `curses_stdlib`, and `tests/test_posix_curses_stdlib.py`.
+- `work/n6/curses/cpython_tests.md` and `perf.md`.
+
+**Results:**
+- test_curses on 3.15 through the guard: without a terminal 107 ok / 5 skipped (CPython 108/4); with `--pty` 110/2 (CPython 111/1). The only differing id is the `@cpython_only` test_disallow_instantiation.
+- The case passes on 3 lanes and on Windows.
+- N6c-min and W-min are clean, with 6728 methods and 0 over 8000.
+- perf: addch is about 9.5x CPython, and everything else is 2x or less.
+
+**Review:** fresh Opus, two fix rounds.
+- **Round 1:** the three "core" failures turned out to be fixable inside PosixCurses* (function metadata), so they were fixed. The old `JVM=None` was not a parse artifact: ticket 8's shutdown endwin wrote terminal bytes into a stdout pipe.
+- **Round 2:** round 1's `isatty(1)` gate lost the terminal restore when the terminal was on fds 0/2. The rule is now to skip endwin only when none of fds 0-2 is a tty. A dropped row for bound panel `__doc__` was restored, gated to 3.15.
+
+**For JVM_BACKEND.md (ticket 10):**
+- bound panel methods return the docstring on 3.13/3.14, where CPython returns None;
+- with stdout a pipe and the terminal on fd 0/2, exit restores the terminal and writes endwin bytes into the pipe;
+- a method call evaluates its arguments before the attribute lookup (core).
+
+Next: ticket 10 (documentation and N6c-full), then the PR from n6 to main.
