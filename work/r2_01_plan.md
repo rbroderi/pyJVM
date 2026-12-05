@@ -352,6 +352,16 @@ Depends on: T5, T6.
     - two processes rebuilding the same damaged entry at once can leave a short window with no entry (one failed load, then a retry works);
     - a `.damaged-*` directory that `rmtree` could not remove is not cleaned later (`_remove_stale` matches only `.rust-*.tmp`).
   - **Not rerun after the fixes:** W-min (14 cases) and K-min javac/methodsize ran on the first version; nothing under `runtime/` changed.
+- **Ticket 3 (2026-12-05).** Done in 61a0e61 after one Opus review round. **The loader slice is done, so `_ctypes` step 0 may start.**
+  - **Files:** `NativeLoader.java`, `tests/native/NativeLoaderProbe.java` and `tests/test_native_loader.py` (17 tests, three runs alone per OS).
+  - **Gates:** W-min (14 cases) and K-min (javac, methodsize, lmin) pass. methodsize is 6742 with 0 over 8000. `test_import_runtime` took 304 s (ticket 0's 870 s did not recur).
+  - **Five low review findings fixed:**
+    - `unloadable` is private;
+    - `expected()` falls back to the resource name like `Sqlite3Native.expectedPath`, so ticket 5 keeps every message (lead decision);
+    - `twice` mode no longer throws an NPE;
+    - every flagged probe run asserts no `WARNING:`;
+    - `open` mode no longer strips the path.
+  - **Not exercised:** linux-aarch64 and macos-aarch64 (ticket 6's CI).
 
 ## 9. Questions for the owner
 1. **Branch.** New branch `r2` cut from `main` after the `n6` pull request merges (assumed), or continue on `n6` so `_ctypes` follows directly?

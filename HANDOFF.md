@@ -2798,3 +2798,32 @@ Commit 20e8d79 on `r2`, after two Opus review rounds.
 **Accepted residuals:**
 - a short window with no entry when two processes rebuild the same damaged entry at once;
 - an un-removable `.damaged-*` directory is not cleaned later.
+
+### 2026-12-05 R2-01 ticket 3: NativeLoader core and probe (the loader slice is done)
+
+Commit 61a0e61 on `r2`, after one Opus review round.
+
+**What it adds:**
+- **`runtime/pyjvm315/runtime/NativeLoader.java`** (JDK imports only):
+  - the platform tag with the `os.name` prefix rule;
+  - `locate`, which returns `null` only for an absent resource;
+  - `open` through `Arena.global()`, where the native-access deny case becomes a `Failure`;
+  - the A1 code-page check on Windows;
+  - a memo that never stores a failure;
+  - `PYJVM_NATIVE_TRACE=1`.
+- **Probe:** `tests/native/NativeLoaderProbe.java`.
+- **Tests:** `tests/test_native_loader.py` has 17 tests and passes 3 runs alone on Windows and WSL.
+
+**Gates:**
+- W-min (14 cases) and K-min (javac, methodsize, lmin) pass.
+- methodsize is 6742 with 0 over 8000.
+- `test_import_runtime` took 304 s on Windows.
+
+**Review fixes:** five low findings were fixed.
+- `unloadable` is private.
+- `expected()` falls back to the resource name like `Sqlite3Native`.
+- The probe's `twice` mode no longer throws an NPE.
+- Every flagged probe run checks for no `WARNING:` line.
+- The probe's `open` mode no longer strips the path.
+
+**Status:** no hs_err file appeared. linux-aarch64 and macos-aarch64 are not exercised. `_ctypes` step 0 may start from here.
