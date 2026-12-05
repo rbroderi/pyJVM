@@ -2522,3 +2522,31 @@ Commit c505177 on `n6`, made in slot A on branch n6-c3.
 **Rule slip:** the implementer twice wrote scratch files through a Bash redirect. No repo file was affected, and it stopped after a reminder.
 
 Plan section 8 is updated. Next: curses tickets 4-7, which can run in parallel.
+
+### 2026-12-04 N6 curses ticket 4: window output and attributes
+
+Commit 7360376 on `n6`, made in slot A on branch n6-c4.
+
+**What it adds:**
+- `PosixCursesWinOut`: 46 window output methods, per lane, with `[y, x,]` groups and chtype/cchar conversion. No Python code runs under the lock; putwin's `file.write` runs after unlock.
+- A new case, `curses_window_output`, with 935 rows.
+
+**Results:**
+- The case passes on 3 lanes on Linux.
+- `tests/test_posix_curses_output.py` passed 4 out of 4 runs.
+- N6c-min and W-min are clean. No method is over 8000 bytes, and no hs_err file appeared.
+- The probe C replay differs only on ticket 5 and 6 rows and the known `w.__dict__` text.
+
+**Review:** fresh Opus, one fix round. The finding was that count arguments went to ncurses unchecked:
+- `hline` at ±INT_MAX and `scroll`/`insdelln` at INT_MIN segfault inside ncurses, and `insdelln(INT_MAX)` also crashes CPython;
+- `hline(-1)` at x=0 corrupts the heap, and glibc then aborts at delwin with no traceback.
+
+CPython 3.15 crashes on the same inputs. The implementer had first dropped the `-1` rows without saying why.
+
+**Lead decision:** pyJVM clamps the hline/vline/scroll/insdelln counts. Every non-crashing input still gives CPython's result; the reviewer compared them row by row. The crashing inputs run in the new pty pytest, which checks rc 0, no hs_err and the terminal restored. Ticket 10 records this as a JVM_BACKEND.md difference.
+
+**Other notes:**
+- `is_linetouched` range-checks the line first, because the system library returns false where the reference builds raise.
+- The reviewer's "one less" claim about `is_linetouched` was wrong and has been withdrawn.
+
+Plan section 8 is updated. Ticket 5 (input and mouse) is still running in slot B.

@@ -466,6 +466,17 @@ Ticket 1 (2026-12-04, done; spike, scratch only, no code merged; evidence in `wo
   - native windows are freed only when the GC runs (plan 1.8), and the no-collect test covers only about 16 MB;
   - the 1x1 derwin test became 1x2, because `addch` into a window's last cell returns ERR in ncurses.
 
+**Ticket 4 (2026-12-04, 7360376, done after 1 review round).**
+- **Lead decision, count guards:** ncurses 6.4, and therefore CPython, crashes or corrupts the heap on some count arguments, so pyJVM clamps them.
+  - The crashes: `hline` with ±INT_MAX or INT_MIN gives SIGSEGV in whline. `hline(-1)` at x=0 corrupts the heap, and glibc aborts at the later delwin. `scroll(INT_MIN)`, `insdelln(INT_MIN)` and `insdelln(INT_MAX)` crash in wscrl.
+  - The clamps: hline/vline n to [0, cells from the cursor to the edge]; scroll/insdelln n to [-height, height], keeping the scrollok-off ERR.
+  - The reviewer compared them row by row against CPython 3.15 on non-crashing inputs, and they are exact.
+  - `tests/test_posix_curses_output.py` (lead-approved) runs the crashing inputs.
+  - Ticket 10 lists this as a JVM_BACKEND.md difference.
+- **`is_linetouched`:** the line is range-checked first, erroring for `line < 0 || line > getmaxy`, which matches CPython. The system ncurses returns false where the reference builds raise. `line == height` reads False on CPython too.
+- **Not guarded:** chgat, touchline, redrawln, insnstr and setscrreg survived every crash input tried.
+- **Method registration:** `PosixCursesWindow.method` binds the window class's own methods. T5 and T6 register theirs with `NativeTypes.methodVarKw(window, <their class>.class, ...)`.
+
 ## 9. Questions for the owner
 - Q1. `getstr` is one unsliced library call under the lock: Ctrl-C acts only when the line ends, and other threads cannot draw meanwhile. Accept, or pay for a Java port of ncurses' line editor on the sliced `getch` (about 200 lines, hand-rolled library logic)?
 - Q2. May `import _curses` set libc's `LC_CTYPE` to `C.UTF-8` when the JVM process is in the `C` locale (CPython's start-up coercion, 1.5)? The alternative is to leave the locale alone and document that non-ASCII text needs a UTF-8 `LANG`.
