@@ -11,10 +11,8 @@ import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.invoke.MethodHandle;
-import java.net.URL;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 
 /**
  * The SQLite library behind {@code _sqlite3} (N6 plan 1.2): finding and loading it, and the FFM helpers every
@@ -27,8 +25,9 @@ import java.util.Locale;
  *     {@code winsqlite3} on Windows); any other value is a path (it contains a slash or backslash) or a bare library
  *     name, loaded as given. A failure is an ImportError, with no fall-through. With {@code PYJVM_SQLITE3_REQUIRE=vendored}
  *     a set {@code PYJVM_SQLITE3} is itself an ImportError.</li>
- * <li>The vendored library {@code native/<os>-<arch>/pyjvm_sqlite3.dll} or {@code libpyjvm_sqlite3.so} beside this
- *     class, used only when it is a plain file.</li>
+ * <li>The vendored library {@code native/<platform>/pyjvm_sqlite3.dll}, {@code libpyjvm_sqlite3.so} or
+ *     {@code libpyjvm_sqlite3.dylib} beside this class, found by {@link NativeLoader#locate}: used in place when it is
+ *     a plain file, and from the verified extraction cache when the runtime is inside a jar (R2-01).</li>
  * <li>Otherwise an ImportError naming the vendored path and the {@code PYJVM_SQLITE3=system} switch.</li>
  * </ol>
  * Then the version floor (CPython's 3.15.2), serialized mode ({@code sqlite3_threadsafe() == 1}) and
@@ -75,11 +74,16 @@ final class Sqlite3Native {
             }
             found = open(name, byPath);
         } else {
-            String relative = "native/" + osName() + "-" + archName() + "/" + (ImportSupport.WINDOWS ? "pyjvm_sqlite3.dll" : "libpyjvm_sqlite3.so");
-            Path vendored = vendoredFile(relative);
-            if (vendored == null) {
-                throw importError("_sqlite3: vendored SQLite library not found (looked for " + expectedPath(relative)
-                    + "); build it with a C compiler, or set PYJVM_SQLITE3=system to use the system library");
+            Path vendored;
+            try {
+                vendored = NativeLoader.locate(Sqlite3Native.class, "native", "pyjvm_sqlite3");
+                if (vendored == null) {
+                    throw importError("_sqlite3: vendored SQLite library not found (looked for "
+                        + NativeLoader.expected(Sqlite3Native.class, "native", "pyjvm_sqlite3")
+                        + "); build it with a C compiler, or set PYJVM_SQLITE3=system to use the system library");
+                }
+            } catch (NativeLoader.Failure e) {
+                throw importError("_sqlite3: " + e.getMessage());
             }
             name = vendored.toString();
             kind = "vendored";
@@ -146,40 +150,6 @@ final class Sqlite3Native {
     private static MethodHandle handle(SymbolLookup in, String libName, String symbol, FunctionDescriptor d) {
         MemorySegment address = in.find(symbol).orElseThrow(() -> new UnsatisfiedLinkError(symbol + " not found in " + libName));
         return LINKER.downcallHandle(address, d);
-    }
-
-    private static Path vendoredFile(String relative) {
-        URL url = Sqlite3Native.class.getResource(relative);
-        if (url == null || !"file".equals(url.getProtocol())) return null;
-        try {
-            return Path.of(url.toURI());
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    /** Where the vendored library was looked for: beside this class file when that is a file, else the resource name. */
-    private static String expectedPath(String relative) {
-        URL self = Sqlite3Native.class.getResource("Sqlite3Native.class");
-        if (self != null && "file".equals(self.getProtocol())) {
-            try {
-                return Path.of(self.toURI()).resolveSibling(relative).toString();
-            } catch (Exception e) {
-                // fall through to the resource name
-            }
-        }
-        return "pyjvm315/runtime/" + relative;
-    }
-
-    private static String osName() {
-        if (ImportSupport.WINDOWS) return "windows";
-        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-        return os.startsWith("linux") ? "linux" : os.replace(" ", "");
-    }
-
-    private static String archName() {
-        String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
-        return arch.equals("amd64") || arch.equals("x86_64") ? "x86_64" : arch;
     }
 
     private static PyException importError(String message) {
