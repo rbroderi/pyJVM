@@ -2599,3 +2599,34 @@ Commit f21e837 on `n6`, made in slot B on branch n6-c5 and rebased onto ticket 6
 - A draw from another thread waits about 55 ms while getch waits.
 
 Ticket 7 (`_curses_panel`) is still running in slot A.
+
+### 2026-12-05 N6 curses ticket 7: _curses_panel
+
+Commit 6cddcc0 on `n6`, made in slot A on branch n6-c7.
+
+**What it adds:**
+- `PosixCursesPanel`, with its own libpanelw loader. A panel keeps its window alive until `del_panel` has run.
+- A weak map from panel pointer to object serves `above`, `below`, `top_panel` and `bottom_panel`. A dead entry met during a walk is freed at once.
+- `userptr` is kept on the Java side.
+- A new case, `curses_panel_pty`, and `tests/test_posix_curses_panel.py`.
+
+**Results:**
+- The case passes on 3 lanes on Linux and Windows.
+- The pytest passes 10 of 10 runs on 3.15 and once each on 3.13 and 3.14.
+- Full K-min and W-min are clean.
+- After the merge, the whole of n6 was verified again with tickets 2-7 together.
+
+**Review:** fresh Opus, one fix round.
+- **Panel type mutability:** the type was sealed on all lanes, but CPython 3.13/3.14 allow setting and deleting attributes on `_curses_panel.panel`.
+- **Lead decision:** a new field, `PyClass.mutableType`, relaxes only the class setattr/delattr check. Subclassing stays refused, and `_curses.window` stays immutable. Only the panel type sets the field, on 3.13/3.14.
+- The reviewer confirmed that no other class is affected, and found no crash, lifetime or locking bug.
+
+**Runtime-wide differences found (rows dropped from the case, for JVM_BACKEND.md in ticket 10):**
+- `__flags__` bit 10 is set on every PyClass;
+- there is no `__basicsize__`;
+- AttributeError texts use the short type name, and `del` of a missing class attribute says "attribute not found";
+- there are no docstrings on panel functions;
+- after `__name__` is changed, the base-type error keeps the module prefix;
+- the temporary from an `is` comparison keeps its object alive for the rest of the frame, so `if top_panel() is p:` can keep a dropped panel on screen until that frame ends.
+
+Ticket 8 (threads, exits, signals) has started in slot A.

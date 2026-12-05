@@ -486,6 +486,16 @@ Ticket 1 (2026-12-04, done; spike, scratch only, no code merged; evidence in `wo
   - **Draws during getch:** a draw from another thread waits about 55 ms while getch waits (100 draws take 6-9 s, against 0.5 s on CPython). This is within plan 1.7, and ticket 10 documents it.
   - **Delay changes:** a running read keeps its starting delay. A timeout/nodelay set by another thread applies from the next read, as in CPython. A `halfdelay`/`cbreak` from another thread during a read is not picked up by the running read; that race is unsynchronised in CPython too.
   - **Test loaders:** the T3 and T4 tests now register pty_run in `sys.modules`, so they collect on 3.13/3.14.
+- **Ticket 7 (2026-12-05, 6cddcc0, done after 1 review round):**
+  - **Mutable panel type:** the panel type is a mutable type on 3.13/3.14 (CPython lacks Py_TPFLAGS_IMMUTABLETYPE there) and immutable on 3.15. It cannot be subclassed on any lane.
+  - **New runtime field:** the new `PyClass.mutableType` field relaxes only the class setattr/delattr checks. Only PosixCursesPanel sets it. Plan line 89's "sealed" is superseded for 3.13/3.14.
+  - **Runtime-wide differences:** the following rows were dropped from the case as runtime-wide differences, for JVM_BACKEND.md in ticket 10:
+    - `__flags__` bit 10 is set on every PyClass;
+    - there is no `__basicsize__`;
+    - AttributeError texts use the short type name, and `del` of a missing class attribute says "attribute not found";
+    - panel functions have no docstrings;
+    - after a rename, the base-type error says `_curses_panel.q` where CPython says `q`.
+  - **Q6 caveat:** the temporary from an `is` comparison keeps its object alive for the rest of the frame, so `if top_panel() is p:` can keep a dropped panel on screen until that frame ends.
 - **Method registration:** `PosixCursesWindow.method` binds the window class's own methods. T5 and T6 register theirs with `NativeTypes.methodVarKw(window, <their class>.class, ...)`.
 
 ## 9. Questions for the owner
