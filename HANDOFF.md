@@ -2861,3 +2861,22 @@ Commit e01520f on `r2`, after one Opus review round. New file `runtime/pyjvm315/
 **Gates:** W-min and K-min pass. methodsize is 6764 with 0 over 8000. No hs_err file appeared.
 
 **Push blocked:** pushing `r2` (from ticket 6 on) is rejected because the GitHub login lacks the `workflow` scope. It waits for the owner to grant that scope (`gh auth refresh -h github.com -s workflow`, then `gh auth setup-git`).
+
+### 2026-12-05 R2-01 ticket 5: `_sqlite3` on the shared loader
+
+Commit 79a80e5 on `r2`. The Opus review found no defects.
+
+**Change:** the vendored branch of `Sqlite3Native.load` now goes through `NativeLoader.locate` and `expected`, and the four private path helpers are deleted. A `NativeLoader.Failure` becomes `_sqlite3: <text>`. Every other message and trace text is unchanged, and the `PYJVM_SQLITE3` override still bypasses the loader.
+
+**Tests:**
+- New `test_vendored_from_jar`: a jar build extracts to the cache, a second run reuses the same path, and a bad `PYJVM_NATIVE_CACHE` gives an ImportError. The before-import and in-place tests are extended.
+- The loader file passed three runs alone on each OS (Windows 15 passed; Linux 14 passed, 1 Windows-only skip).
+- Core, callbacks and threads: 55 passed and 2 xfailed on each OS.
+
+**Gates:** W-min 36/36 and K-min pass, methodsize 6760 with 0 over 8000. No hs_err file appeared.
+
+**Review notes left as is:**
+- No test checks a vendored run's class-load log for `Posix*` on Windows.
+- An unusual class-tree URL now gets the loader's "cannot use <url> as a file" text.
+
+**Push still blocked:** `r2` waits for the `workflow` scope on the owner's GitHub login.

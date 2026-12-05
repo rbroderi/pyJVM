@@ -382,6 +382,15 @@ Depends on: T5, T6.
     - the temp root passes the trust check.
   - **Rejected:** a Windows `losers > 0` assertion, since it could be flaky.
   - **Note for ticket 7's docs:** with umask 002, an existing group-writable `~/.cache/pyjvm-native` makes the loader use `/tmp/pyjvm-native-<user>` without saying so.
+- **Ticket 5 (2026-12-05).** Done; the Opus review found no defects.
+  - **Change:** the vendored branch of `Sqlite3Native.load` goes through `NativeLoader.locate` and `expected`. The four private path helpers are deleted. A `NativeLoader.Failure` becomes `_sqlite3: <text>`. Every other message and trace text is unchanged, and the `PYJVM_SQLITE3` override still bypasses the loader.
+  - **Tests:** new `test_vendored_from_jar` (jar to cache, second run reuses the same path, bad `PYJVM_NATIVE_CACHE` gives an ImportError); the before-import and vendored-in-place tests are extended. The loader file passed three runs alone on each OS (Windows 15 passed; Linux 14 passed, 1 Windows-only skip). Core, callbacks and threads: 55 passed and 2 xfailed on each OS.
+  - **Gates:** W-min 36/36 (3.15 lane); K-min new 66 + 22 + 22 PASS, lmin 26 PASS and 1 version skip; methodsize 6760 with 0 over 8000. No hs_err.
+  - **Review notes (not defects, left as is):**
+    - no test checks a vendored run's class-load log for `Posix*` on Windows; reading the code shows none load;
+    - a class-tree `file:` URL that cannot become a path now gives the `NativeLoader` "cannot use <url> as a file" text, as D8's wrapping rule allows;
+    - `_run` does not clear `PYJVM_NATIVE_*` from the outer environment, which is harmless for directory-mode runs.
+  - **Not captured:** a sample trace line per OS.
 
 ## 9. Questions for the owner
 1. **Branch.** New branch `r2` cut from `main` after the `n6` pull request merges (assumed), or continue on `n6` so `_ctypes` follows directly?
