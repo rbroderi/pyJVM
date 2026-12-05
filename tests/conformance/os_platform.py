@@ -74,7 +74,7 @@ if os.name == "nt":
         print(type(s).__name__, bool(s), str(s).startswith("<PyHKEY:0x"))
     print(bool(s))
     # the POSIX-only libc modules and the os terminal functions do not exist on Windows (N2)
-    for name in ("fcntl", "termios", "resource", "pwd", "grp"):
+    for name in ("fcntl", "termios", "resource", "pwd", "grp", "_curses", "curses"):
         try:
             __import__(name)
         except ImportError as e:

@@ -141,6 +141,11 @@ os.close(w)
 print(os.strerror(2))
 os.remove(p)
 os.rmdir(d)
+for name in ("_curses", "curses"):
+    try:
+        __import__(name)
+    except ImportError as e:
+        print(name, type(e).__name__, e.name)
 '''
 
 POSIX_FFM_CLASSES = (
@@ -152,6 +157,9 @@ POSIX_FFM_CLASSES = (
     # N3: the POSIX _socket classes (SocketCommon is pure Java, but it too is only reached from the POSIX module)
     "PosixSocketConsts", "SocketCommon", "PosixSockets", "PosixSocketModule", "PosixSockAddr", "PosixSocketIo",
     "PosixSocketOpts", "PosixSocketMsg", "PosixNetDb", "PosixResolver",
+    # N6 curses: the ten _curses / _curses_panel classes (those of later tickets are simply not in the log until then)
+    "PosixCursesNative", "PosixCursesConsts", "PosixCursesArgs", "PosixCursesModule", "PosixCursesScreen",
+    "PosixCursesWindow", "PosixCursesWinOut", "PosixCursesInput", "PosixCursesTerm", "PosixCursesPanel",
 )
 
 
