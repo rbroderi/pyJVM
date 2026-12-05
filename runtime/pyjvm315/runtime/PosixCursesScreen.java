@@ -23,7 +23,8 @@ import java.util.concurrent.TimeUnit;
  * <p>The shutdown step is registered with {@link AtexitModule#atShutdownLate} at the first successful {@code initscr}:
  * after the {@code atexit} callbacks, when the screen is not ended, it calls {@code endwin} (after waiting at most 500 ms
  * for the lock, and also when the lock was not obtained), so that {@code sys.exit}, an uncaught exception and
- * {@code SIGTERM} leave the terminal in its saved mode. It never throws.
+ * {@code SIGTERM}, {@code SIGINT} and {@code SIGHUP} leave the terminal in its saved mode. A lock it obtained is kept
+ * until the halt, so no other thread can draw after the {@code endwin}. It never throws.
  */
 final class PosixCursesScreen {
     private PosixCursesScreen() {}
@@ -210,24 +211,25 @@ final class PosixCursesScreen {
         AtexitModule.atShutdownLate(PosixCursesScreen::shutdownStep);
     }
 
-    /** Runs endwin once the atexit callbacks ran. The lock is waited for at most 500 ms; without it (timeout or an
-     *  interrupt, whose flag is restored) endwin is still called, as 1.8 asks. */
+    /**
+     * Runs endwin once the atexit callbacks ran. The lock is waited for at most 500 ms; without it (timeout or an
+     * interrupt, whose flag is restored) endwin is still called, as 1.8 asks. When the lock was obtained it is never
+     * released: a thread that is still running (a daemon thread, or any thread after SIGTERM, SIGINT or SIGHUP, which skip
+     * the join of non-daemon threads) would otherwise draw again after endwin, and its refresh would put the terminal
+     * back into program mode before the halt (ticket 8). Such a thread then blocks in its next curses call until the
+     * halt, which waits for shutdown hooks only. Nothing later in the shutdown takes the lock: this is the only late step,
+     * the stream flush does not use it, and the Cleaner threads are daemons.
+     */
     private static void shutdownStep() {
         try {
             if (!PosixCursesNative.initscrCalled) return;
-            boolean locked;
             try {
-                locked = PosixCursesNative.LOCK.tryLock(500, TimeUnit.MILLISECONDS);
+                PosixCursesNative.LOCK.tryLock(500, TimeUnit.MILLISECONDS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                locked = false;
             }
-            try {
-                if ((byte) H.ISENDWIN.invokeExact() == 0) {
-                    int rc = (int) H.ENDWIN.invokeExact();
-                }
-            } finally {
-                if (locked) PosixCursesNative.LOCK.unlock();
+            if ((byte) H.ISENDWIN.invokeExact() == 0) {
+                int rc = (int) H.ENDWIN.invokeExact();
             }
         } catch (Throwable t) {
             // the process is leaving; nothing can be reported reliably here
