@@ -1,0 +1,11 @@
+[?1049h[22;0;0t[1;24r(B[m[4l[?7h[24;1H[?1049l[23;0;0t[?1l>
+===ROWS===
+ROW signal imported; SIGINT py handler <built-in function default_int_handler> SIGWINCH 0
+ROW before initscr (winch_after) HUP=handler@758680eeb090/flags=0x14000004 INT=handler@758680eeb090/flags=0x14000004 QUIT=handler@758680eeb090/flags=0x14000004 TERM=handler@758680eeb090/flags=0x14000004 TSTP=DFL/flags=0x0 WINCH=DFL/flags=0x0
+ROW after initscr (winch_after) HUP=handler@758680eeb090/flags=0x14000004 INT=handler@758680eeb090/flags=0x14000004 QUIT=handler@758680eeb090/flags=0x14000004 TERM=handler@758680eeb090/flags=0x14000004 TSTP=handler@7585b7ae1300/flags=0x14000000 WINCH=handler@7585b7ad71e0/flags=0x4000000
+ROW changed by initscr: ['TSTP', 'WINCH']
+ROW after signal.signal(SIGWINCH) (after initscr) HUP=handler@758680eeb090/flags=0x14000004 INT=handler@758680eeb090/flags=0x14000004 QUIT=handler@758680eeb090/flags=0x14000004 TERM=handler@758680eeb090/flags=0x14000004 TSTP=handler@7585b7ae1300/flags=0x14000000 WINCH=handler@758680eeb090/flags=0x14000004
+ROW python handler ran for self-sent SIGWINCH: [28]
+ROW endwin 0
+ROW after endwin HUP=handler@758680eeb090/flags=0x14000004 INT=handler@758680eeb090/flags=0x14000004 QUIT=handler@758680eeb090/flags=0x14000004 TERM=handler@758680eeb090/flags=0x14000004 TSTP=handler@7585b7ae1300/flags=0x14000000 WINCH=handler@758680eeb090/flags=0x14000004
+===END===

@@ -1,0 +1,303 @@
+diff --git a/runtime/pyjvm315/runtime/AtexitModule.java b/runtime/pyjvm315/runtime/AtexitModule.java
+index 05c925d..767acc9 100644
+--- a/runtime/pyjvm315/runtime/AtexitModule.java
++++ b/runtime/pyjvm315/runtime/AtexitModule.java
+@@ -75,9 +75,25 @@ final class AtexitModule {
+         synchronized (CALLBACKS) { CALLBACKS.clear(); }
+     }
+ 
++    private static final ArrayList<Runnable> LATE = new ArrayList<>();
++
++    /** SPIKE of plan 1.8: a step that runs after the atexit callbacks (once), before the stream flush. */
++    static void atShutdownLate(Runnable step) {
++        synchronized (LATE) { LATE.add(step); }
++        synchronized (CALLBACKS) {
++            if (!hookInstalled) {
++                hookInstalled = true;
++                Runtime.getRuntime().addShutdownHook(new Thread(AtexitModule::orderedShutdown, "pyjvm-atexit"));
++            }
++        }
++    }
++
+     private static void shutdown() {
+         try {
+             runExitFuncs();
++            ArrayList<Runnable> steps;
++            synchronized (LATE) { steps = new ArrayList<>(LATE); LATE.clear(); }
++            for (Runnable r : steps) { try { r.run(); } catch (Throwable t) { System.err.println("late step: " + t); } }
+         } catch (Throwable t) {
+             System.err.println("Error in atexit._run_exitfuncs: " + t);
+         } finally {
+diff --git a/runtime/pyjvm315/runtime/ImportSupport.java b/runtime/pyjvm315/runtime/ImportSupport.java
+index d498570..e18aca5 100644
+--- a/runtime/pyjvm315/runtime/ImportSupport.java
++++ b/runtime/pyjvm315/runtime/ImportSupport.java
+@@ -34,7 +34,7 @@ public final class ImportSupport {
+     private static final Set<String> WINDOWS_ONLY = Set.of("nt", "winreg", "_winapi", "msvcrt", "_overlapped");
+     /** Modules implemented in Java: importlib's BuiltinImporter serves exactly these. */
+     static final Set<String> NATIVE_NAMES = platformNames("_string", "ast","_ast", "sys", "builtins", "jvm_io", "_imp", "_thread", "_warnings",
+-        "_weakref", "_io", "marshal", "itertools", "_collections", "errno", "math", "time", "_contextvars", "_codecs", "_locale", "gc", "atexit", "_sre", "_queue", "_struct", "binascii", "_random", "_md5", "_sha1", "_sha2", "_sha3", "_blake2", "_operator", "array", "zlib", "_signal", "select", "_opcode", "_tokenize", "_socket", "_typing", "_cjkcore", "_multibytecodec", "_codecs_cn", "_codecs_hk", "_codecs_iso2022", "_codecs_jp", "_codecs_kr", "_codecs_tw", "_sqlite3");
++        "_weakref", "_io", "marshal", "itertools", "_collections", "errno", "math", "time", "_contextvars", "_codecs", "_locale", "gc", "atexit", "_sre", "_queue", "_struct", "binascii", "_random", "_md5", "_sha1", "_sha2", "_sha3", "_blake2", "_operator", "array", "zlib", "_signal", "select", "_opcode", "_tokenize", "_socket", "_typing", "_cjkcore", "_multibytecodec", "_codecs_cn", "_codecs_hk", "_codecs_iso2022", "_codecs_jp", "_codecs_kr", "_codecs_tw", "_sqlite3", "_cursesx");
+     /** The OS module importlib and os.py are built on. */
+     static final String OS_MODULE = WINDOWS ? "nt" : "posix";
+     private static final String[] BOOT_ORDER = {"sys", "builtins", "_imp", "_thread", "_warnings", "_weakref", OS_MODULE, "_io", "marshal"};
+@@ -85,6 +85,7 @@ public final class ImportSupport {
+             case "_tokenize" -> TokenizeModule.create(); case "termios" -> PosixTermiosModule.create();
+             case "_posixsubprocess" -> PosixSubprocessModule.create(); case "fcntl" -> PosixFcntlModule.create(); case "pwd" -> PosixAccounts.pwd(); case "grp" -> PosixAccounts.grp(); case "resource" -> PosixResourceModule.create(); case "_socket" -> WINDOWS ? WindowsSocketModule.create() : PosixSocketModule.create(); case "_typing" -> typingModule(); case "_cjkcore" -> CjkModule.create(); case "_multibytecodec", "_codecs_cn", "_codecs_hk", "_codecs_iso2022", "_codecs_jp", "_codecs_kr", "_codecs_tw" -> CjkSource.module(name);
+             case "_sqlite3" -> Sqlite3Module.create();
++            case "_cursesx" -> PosixCursesX.create();
+             case "nt" -> WindowsNtModule.create();
+             case "winreg" -> WindowsRegModule.create(); case "_winapi" -> WindowsWinApiModule.create(); case "msvcrt" -> WindowsMsvcrtModule.create(); case "_overlapped" -> WindowsOverlappedModule.create();
+             default -> throw notFound(name);
+diff --git a/runtime/pyjvm315/runtime/PosixCursesX.java b/runtime/pyjvm315/runtime/PosixCursesX.java
+new file mode 100644
+index 0000000..d3a8029
+--- /dev/null
++++ b/runtime/pyjvm315/runtime/PosixCursesX.java
+@@ -0,0 +1,246 @@
++// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-pyJVM-Linking-Exception
++package pyjvm315.runtime;
++
++import static pyjvm315.runtime.NativeTypes.fn;
++
++import java.lang.foreign.Arena;
++import java.lang.foreign.FunctionDescriptor;
++import java.lang.foreign.Linker;
++import java.lang.foreign.MemoryLayout;
++import java.lang.foreign.MemorySegment;
++import java.lang.foreign.SymbolLookup;
++import java.lang.foreign.ValueLayout;
++import java.lang.invoke.MethodHandle;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.locks.ReentrantLock;
++
++/** THROWAWAY spike module _cursesx (curses ticket 1): a generic FFM toolbox driven from Python, plus the slice loop and the late shutdown step. */
++final class PosixCursesX {
++    private PosixCursesX() {}
++
++    private static final Linker L = Linker.nativeLinker();
++    static final ReentrantLock LOCK = new ReentrantLock();
++    private static final List<SymbolLookup> LIBS = new ArrayList<>();
++    private static final HashMap<String, MethodHandle> HANDLES = new HashMap<>();
++    private static PyClass windowCls;
++    static volatile long slices;
++
++    static PyModule create() {
++        PyModule m = new PyModule("_cursesx", PosixCursesX.class.getName());
++        fn(m, "dl", (a, k) -> dl((String) a.get(0)));
++        fn(m, "sym", (a, k) -> {
++            MemorySegment s = find((String) a.get(0), a.size() > 1 ? (int) IoUtil.asLong(a.get(1)) : -1);
++            return s == null ? null : (Object) s.address();
++        });
++        fn(m, "call", (a, k) -> {
++            LOCK.lock();
++            try { return c((String) a.get(0), (String) a.get(1), a.subList(2, a.size()).toArray()); } finally { LOCK.unlock(); }
++        });
++        fn(m, "alloc", (a, k) -> Arena.global().allocate(IoUtil.asLong(a.get(0)), 16).address());
++        fn(m, "peek", (a, k) -> new PyBytes(MemorySegment.ofAddress(IoUtil.asLong(a.get(0))).reinterpret(IoUtil.asLong(a.get(1))).toArray(ValueLayout.JAVA_BYTE)));
++        fn(m, "poke", (a, k) -> {
++            byte[] b = ((PyBytes) a.get(1)).toByteArray();
++            MemorySegment.copy(b, 0, MemorySegment.ofAddress(IoUtil.asLong(a.get(0))).reinterpret(b.length), ValueLayout.JAVA_BYTE, 0, b.length);
++            return null;
++        });
++        fn(m, "cstr", (a, k) -> {
++            long p = IoUtil.asLong(a.get(0));
++            if (p == 0 || p == -1) return null;
++            MemorySegment s = MemorySegment.ofAddress(p).reinterpret(1 << 20);
++            int n = 0;
++            while (n < (1 << 20) && s.get(ValueLayout.JAVA_BYTE, n) != 0) n++;
++            return new PyBytes(s.asSlice(0, n).toArray(ValueLayout.JAVA_BYTE));
++        });
++        fn(m, "getch", (a, k) -> getch(IoUtil.asLong(a.get(0)), a.size() > 1 ? IoUtil.asLong(a.get(1)) : 0));
++        fn(m, "slices", (a, k) -> slices);
++        fn(m, "lock", (a, k) -> { LOCK.lock(); return null; });
++        fn(m, "unlock", (a, k) -> { LOCK.unlock(); return null; });
++        fn(m, "late_endwin", (a, k) -> {
++            AtexitModule.atShutdownLate(() -> {
++                boolean got = false;
++                try { got = LOCK.tryLock(500, TimeUnit.MILLISECONDS); } catch (InterruptedException e) { /* leaving */ }
++                try {
++                    Object r = c("endwin", "i|", new Object[0]);
++                    System.err.println("late step: endwin -> " + r + " lock=" + got);
++                } catch (Throwable t) {
++                    System.err.println("late step failed: " + t);
++                } finally { if (got) LOCK.unlock(); }
++            });
++            return null;
++        });
++        windowCls = NativeTypes.define("_cursesx", "window", null);
++        PyRuntime.classAddMethodEx(windowCls, "__new__", PosixCursesX.class, "windowNew", "static", "", "cls", "", "args", "kwargs", new PyDict(), "<native>", 0L);
++        PyRuntime.classAddAttr(windowCls, "__new__", windowCls.methods.get("__new__").function);
++        NativeTypes.method(windowCls, PosixCursesX.class, "addch", "winAddch", "self,y,x,ch");
++        NativeTypes.method(windowCls, PosixCursesX.class, "noutrefresh", "winNoutrefresh", "self");
++        NativeTypes.finish(windowCls);
++        NativeTypes.seal(windowCls);
++        m.attrs.put("window", windowCls);
++        fn(m, "mkwin", (a, k) -> NativeTypes.newInstance(windowCls, IoUtil.asLong(a.get(0))));
++        PyClass err = (PyClass) PyRuntime.classCreate("error", "_cursesx");
++        PyRuntime.classAddBase(err, PyRuntime.builtinType("Exception"));
++        NativeTypes.finish(err);
++        m.attrs.put("error", err);
++        PyClass ver = PosixStructSeq.define("curses", "ncurses_version", new String[]{"major", "minor", "patch"});
++        m.attrs.put("ncurses_version", PosixStructSeq.make(ver, 6L, 4L, 20240113L));
++        m.attrs.put("version", new PyBytes("2.2".getBytes()));
++        m.attrs.put("ERR", -1L);
++        // item (h): a later publication into the module dict (LINES, COLS, ACS_*) as initscr would do
++        fn(m, "publish", (a, k) -> { m.attrs.put("LINES", 24L); m.attrs.put("COLS", 80L); m.attrs.put("ACS_ULCORNER", 4194412L); return null; });
++        // item (i): window methods through the normal class machinery, static final handles, the lock around each call
++        fn(m, "bench_loop", (a, k) -> benchLoop(IoUtil.asLong(a.get(0)), (int) IoUtil.asLong(a.get(1)), (int) IoUtil.asLong(a.get(2))));
++        return m;
++    }
++
++    private static final class Fast {
++        static final MethodHandle MVWADDCH = L.downcallHandle(find("mvwaddch", -1), FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
++        static final MethodHandle WNOUT = L.downcallHandle(find("wnoutrefresh", -1), FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS));
++    }
++
++    public static Object winAddch(Object self, Object y, Object x, Object ch) {
++        long win = NativeTypes.state(self, Long.class, "_cursesx.window");
++        LOCK.lock();
++        try {
++            return (long) (int) Fast.MVWADDCH.invokeExact(MemorySegment.ofAddress(win), (int) IoUtil.asLong(y), (int) IoUtil.asLong(x), (int) IoUtil.asLong(ch));
++        } catch (Throwable t) { throw new IllegalStateException(t); } finally { LOCK.unlock(); }
++    }
++
++    public static Object winNoutrefresh(Object self) {
++        long win = NativeTypes.state(self, Long.class, "_cursesx.window");
++        LOCK.lock();
++        try {
++            return (long) (int) Fast.WNOUT.invokeExact(MemorySegment.ofAddress(win));
++        } catch (Throwable t) { throw new IllegalStateException(t); } finally { LOCK.unlock(); }
++    }
++
++    /** n mvwaddch calls (rows 24 x cols 80 cycle) and one wnoutrefresh per {@code every}; returns nanoseconds. No Python dispatch. */
++    private static Object benchLoop(long win, int n, int every) {
++        MemorySegment w = MemorySegment.ofAddress(win);
++        long t0 = System.nanoTime();
++        try {
++            for (int i = 0; i < n; i++) {
++                LOCK.lock();
++                try { int rc = (int) Fast.MVWADDCH.invokeExact(w, (i / 80) % 24, i % 80, 65 + (i & 15)); } finally { LOCK.unlock(); }
++                if (i % every == every - 1) { LOCK.lock(); try { int rc = (int) Fast.WNOUT.invokeExact(w); } finally { LOCK.unlock(); } }
++            }
++        } catch (Throwable t) { throw new IllegalStateException(t); }
++        return System.nanoTime() - t0;
++    }
++
++    public static Object windowNew(Object cls, Object args, Object kwargs) {
++        throw new PyException("TypeError", "cannot create '_cursesx.window' instances");
++    }
++
++    private static Object dl(String name) {
++        try {
++            LIBS.add(SymbolLookup.libraryLookup(name, Arena.global()));
++            return (long) (LIBS.size() - 1);
++        } catch (IllegalArgumentException e) {
++            throw new PyException("ImportError", "cannot load " + name + " (" + e.getMessage() + ")");
++        }
++    }
++
++    private static MemorySegment find(String name, int lib) {
++        if (lib >= 0) return LIBS.get(lib).find(name).orElse(null);
++        for (SymbolLookup s : LIBS) { MemorySegment r = s.find(name).orElse(null); if (r != null) return r; }
++        return L.defaultLookup().find(name).orElse(null);
++    }
++
++    private static MemoryLayout layout(char t) {
++        return switch (t) { case 'i' -> ValueLayout.JAVA_INT; case 's' -> ValueLayout.JAVA_SHORT; case 'l', 'p' -> ValueLayout.JAVA_LONG; default -> throw new PyException("ValueError", "type " + t); };
++    }
++
++    /** sig = "r|args" or "r|args|n" (n = first variadic argument index). r in i l s p v; args in i l s p (p as an address, bytes, str or None). */
++    static Object c(String name, String sig, Object[] args) {
++        String[] parts = sig.split("\\|", -1);
++        String key = name + "/" + sig;
++        MethodHandle h;
++        synchronized (HANDLES) {
++            h = HANDLES.get(key);
++            if (h == null) {
++                MemorySegment sym = find(name, -1);
++                if (sym == null) throw new PyException("AttributeError", "no symbol " + name);
++                MemoryLayout[] al = new MemoryLayout[parts[1].length()];
++                for (int i = 0; i < al.length; i++) al[i] = parts[1].charAt(i) == 'p' ? ValueLayout.ADDRESS : layout(parts[1].charAt(i));
++                char r = parts[0].charAt(0);
++                MemoryLayout rl = r == 'p' ? ValueLayout.ADDRESS : r == 'v' ? null : layout(r);
++                FunctionDescriptor d = rl == null ? FunctionDescriptor.ofVoid(al) : FunctionDescriptor.of(rl, al);
++                h = parts.length > 2 ? L.downcallHandle(sym, d, Linker.Option.firstVariadicArg(Integer.parseInt(parts[2]))) : L.downcallHandle(sym, d);
++                HANDLES.put(key, h);
++            }
++        }
++        try (Arena ar = Arena.ofConfined()) {
++            Object[] j = new Object[args.length];
++            for (int i = 0; i < args.length; i++) {
++                char t = parts[1].charAt(i);
++                Object v = args[i];
++                j[i] = switch (t) {
++                    case 'i' -> (int) IoUtil.asLong(v);
++                    case 's' -> (short) IoUtil.asLong(v);
++                    case 'l' -> IoUtil.asLong(v);
++                    default -> v == null ? MemorySegment.NULL
++                        : v instanceof PyBytes b ? ar.allocateFrom(ValueLayout.JAVA_BYTE, appendNul(b.toByteArray()))
++                        : v instanceof String s ? ar.allocateFrom(s)
++                        : MemorySegment.ofAddress(IoUtil.asLong(v));
++                };
++            }
++            Object r = h.invokeWithArguments(j);
++            if (r == null) return null;
++            if (r instanceof Integer n) return (long) n;
++            if (r instanceof Short n) return (long) n;
++            if (r instanceof MemorySegment s) return s.address();
++            return r;
++        } catch (RuntimeException e) { throw e; } catch (Error e) { throw e; } catch (Throwable t) { throw new IllegalStateException(t); }
++    }
++
++    private static byte[] appendNul(byte[] b) { byte[] r = java.util.Arrays.copyOf(b, b.length + 1); return r; }
++
++    /** The slice loop of plan 1.7 for wgetch: budget from wgetdelay / halfdelay tenths, 50 ms slices, the lock released between them, EOF rule. */
++    static Object getch(long win, long halfTenths) {
++        long d;
++        LOCK.lock();
++        try { d = (Long) c("wgetdelay", "i|p", new Object[]{win}); } finally { LOCK.unlock(); }
++        if (d == 0) {
++            LOCK.lock();
++            try { slices++; return c("wgetch", "i|p", new Object[]{win}); } finally { LOCK.unlock(); }
++        }
++        long budget = Long.MAX_VALUE;
++        if (d > 0) budget = d;
++        if (halfTenths > 0) budget = Math.min(budget, halfTenths * 100);
++        long start = System.nanoTime();
++        while (true) {
++            long remaining = budget == Long.MAX_VALUE ? 50 : budget - (System.nanoTime() - start) / 1_000_000;
++            if (remaining <= 0) return -1L;
++            long r;
++            LOCK.lock();
++            try {
++                c("wtimeout", "v|pi", new Object[]{win, (long) Math.min(50, remaining)});
++                try { slices++; r = (Long) c("wgetch", "i|p", new Object[]{win}); }
++                finally { c("wtimeout", "v|pi", new Object[]{win, d}); }
++            } finally { LOCK.unlock(); }
++            if (r != -1) return r;
++            if (SignalModule.active && SignalModule.isMain()) SignalModule.dispatchPending();
++            // EOF rule: poll(0, POLLIN, 0) on fd 0; anything reported -> one more call, a second ERR is returned
++            try (Arena ar = Arena.ofConfined()) {
++                MemorySegment pfd = ar.allocate(8);
++                pfd.set(ValueLayout.JAVA_INT, 0, 0);
++                pfd.set(ValueLayout.JAVA_SHORT, 4, (short) 1);
++                long n = (Long) c("poll", "i|pli", new Object[]{pfd.address(), 1L, 0L});
++                if (n > 0) {
++                    LOCK.lock();
++                    try {
++                        c("wtimeout", "v|pi", new Object[]{win, 0L});
++                        try { slices++; r = (Long) c("wgetch", "i|p", new Object[]{win}); }
++                        finally { c("wtimeout", "v|pi", new Object[]{win, d}); }
++                    } finally { LOCK.unlock(); }
++                    if (r != -1) return r;
++                    return -1L;
++                }
++            }
++        }
++    }
++}

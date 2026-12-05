@@ -1,0 +1,3 @@
+exit=143 signal_sent=True elapsed=3.05s
+lflag before 0x8a3b after 0x8a31; ICANON True->False ECHO True->False
+termios identical (iflag oflag cflag lflag cc): False

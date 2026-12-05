@@ -1,0 +1,6 @@
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+stage 1: 12 class files in /home/ubuntu/pyjvm-work/bc-n6c0-315/.e9b4c69c59693761.selfhosted.2486.tmp/stage1
+test_curses              CPython: -
+                         JVM:     -
+{"skipped-module No module named '_curses'": 1}

@@ -1,0 +1,5 @@
+thread_sliced: main getch returned 120 (x is 120) at 1.87s
+  draw0 started 0.50s took 0.012s
+  draw1 started 0.82s took 0.042s
+  draw2 started 1.17s took 0.001s
+  feed key at 1.87s

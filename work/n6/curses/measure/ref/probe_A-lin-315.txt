@@ -1,0 +1,165 @@
+posix
+== A1 names before setupterm
+len(dir(_curses)) -> 307
+integer count -> 216
+len(FIXED) -> 60
+T2 functions present 6 missing []
+T3 functions present 7 missing []
+T5 functions present 12 missing []
+T6 functions present 55 missing []
+window T3 methods present 19 missing []
+window T4 methods present 46 missing []
+window T5 methods present 9 missing []
+function list length -> 80
+window method list length -> 74
+window other names -> ['encoding']
+non-callable non-int names -> ['_C_API', 'ncurses_version', 'version']
+other callables -> ['error', 'window']
+_C_API -> True
+assume_default_colors -> True
+fixed integers -> {'ERR': -1, 'OK': 0, 'A_ALTCHARSET': 4194304, 'A_ATTRIBUTES': 4294967040, 'A_BLINK': 524288, 'A_BOLD': 2097152, 'A_CHARTEXT': 255, 'A_COLOR': 65280, 'A_DIM': 1048576, 'A_HORIZONTAL': 33554432, 'A_INVIS': 8388608, 'A_ITALIC': 2147483648, 'A_LEFT': 67108864, 'A_LOW': 134217728, 'A_NORMAL': 0, 'A_PROTECT': 16777216, 'A_REVERSE': 262144, 'A_RIGHT': 268435456, 'A_STANDOUT': 65536, 'A_TOP': 536870912, 'A_UNDERLINE': 131072, 'A_VERTICAL': 1073741824, 'COLOR_BLACK': 0, 'COLOR_RED': 1, 'COLOR_GREEN': 2, 'COLOR_YELLOW': 3, 'COLOR_BLUE': 4, 'COLOR_MAGENTA': 5, 'COLOR_CYAN': 6, 'COLOR_WHITE': 7, 'BUTTON1_PRESSED': 2, 'BUTTON1_RELEASED': 1, 'BUTTON1_CLICKED': 4, 'BUTTON1_DOUBLE_CLICKED': 8, 'BUTTON1_TRIPLE_CLICKED': 16, 'BUTTON2_PRESSED': 64, 'BUTTON2_RELEASED': 32, 'BUTTON2_CLICKED': 128, 'BUTTON2_DOUBLE_CLICKED': 256, 'BUTTON2_TRIPLE_CLICKED': 512, 'BUTTON3_PRESSED': 2048, 'BUTTON3_RELEASED': 1024, 'BUTTON3_CLICKED': 4096, 'BUTTON3_DOUBLE_CLICKED': 8192, 'BUTTON3_TRIPLE_CLICKED': 16384, 'BUTTON4_PRESSED': 65536, 'BUTTON4_RELEASED': 32768, 'BUTTON4_CLICKED': 131072, 'BUTTON4_DOUBLE_CLICKED': 262144, 'BUTTON4_TRIPLE_CLICKED': 524288, 'BUTTON5_PRESSED': 2097152, 'BUTTON5_RELEASED': 1048576, 'BUTTON5_CLICKED': 4194304, 'BUTTON5_DOUBLE_CLICKED': 8388608, 'BUTTON5_TRIPLE_CLICKED': 16777216, 'BUTTON_SHIFT': 67108864, 'BUTTON_CTRL': 33554432, 'BUTTON_ALT': 134217728, 'ALL_MOUSE_EVENTS': 268435455, 'REPORT_MOUSE_POSITION': 268435456}
+integers outside FIXED and KEY_ -> []
+(_curses.KEY_MIN, _curses.KEY_MAX) -> (257, 511)
+KEY_ names -> 154
+KEY_ dictionary -> [('KEY_A1', 348), ('KEY_A3', 349), ('KEY_B2', 350), ('KEY_BACKSPACE', 263), ('KEY_BEG', 354), ('KEY_BREAK', 257), ('KEY_BTAB', 353), ('KEY_C1', 351), ('KEY_C3', 352), ('KEY_CANCEL', 355), ('KEY_CATAB', 342), ('KEY_CLEAR', 333), ('KEY_CLOSE', 356), ('KEY_COMMAND', 357), ('KEY_COPY', 358), ('KEY_CREATE', 359), ('KEY_CTAB', 341), ('KEY_DC', 330), ('KEY_DL', 328), ('KEY_DOWN', 258), ('KEY_EIC', 332), ('KEY_END', 360), ('KEY_ENTER', 343), ('KEY_EOL', 335), ('KEY_EOS', 334), ('KEY_EXIT', 361), ('KEY_F0', 264), ('KEY_F1', 265), ('KEY_F10', 274), ('KEY_F11', 275), ('KEY_F12', 276), ('KEY_F13', 277), ('KEY_F14', 278), ('KEY_F15', 279), ('KEY_F16', 280), ('KEY_F17', 281), ('KEY_F18', 282), ('KEY_F19', 283), ('KEY_F2', 266), ('KEY_F20', 284), ('KEY_F21', 285), ('KEY_F22', 286), ('KEY_F23', 287), ('KEY_F24', 288), ('KEY_F25', 289), ('KEY_F26', 290), ('KEY_F27', 291), ('KEY_F28', 292), ('KEY_F29', 293), ('KEY_F3', 267), ('KEY_F30', 294), ('KEY_F31', 295), ('KEY_F32', 296), ('KEY_F33', 297), ('KEY_F34', 298), ('KEY_F35', 299), ('KEY_F36', 300), ('KEY_F37', 301), ('KEY_F38', 302), ('KEY_F39', 303), ('KEY_F4', 268), ('KEY_F40', 304), ('KEY_F41', 305), ('KEY_F42', 306), ('KEY_F43', 307), ('KEY_F44', 308), ('KEY_F45', 309), ('KEY_F46', 310), ('KEY_F47', 311), ('KEY_F48', 312), ('KEY_F49', 313), ('KEY_F5', 269), ('KEY_F50', 314), ('KEY_F51', 315), ('KEY_F52', 316), ('KEY_F53', 317), ('KEY_F54', 318), ('KEY_F55', 319), ('KEY_F56', 320), ('KEY_F57', 321), ('KEY_F58', 322), ('KEY_F59', 323), ('KEY_F6', 270), ('KEY_F60', 324), ('KEY_F61', 325), ('KEY_F62', 326), ('KEY_F63', 327), ('KEY_F7', 271), ('KEY_F8', 272), ('KEY_F9', 273), ('KEY_FIND', 362), ('KEY_HELP', 363), ('KEY_HOME', 262), ('KEY_IC', 331), ('KEY_IL', 329), ('KEY_LEFT', 260), ('KEY_LL', 347), ('KEY_MARK', 364), ('KEY_MAX', 511), ('KEY_MESSAGE', 365), ('KEY_MIN', 257), ('KEY_MOUSE', 409), ('KEY_MOVE', 366), ('KEY_NEXT', 367), ('KEY_NPAGE', 338), ('KEY_OPEN', 368), ('KEY_OPTIONS', 369), ('KEY_PPAGE', 339), ('KEY_PREVIOUS', 370), ('KEY_PRINT', 346), ('KEY_REDO', 371), ('KEY_REFERENCE', 372), ('KEY_REFRESH', 373), ('KEY_REPLACE', 374), ('KEY_RESET', 345), ('KEY_RESIZE', 410), ('KEY_RESTART', 375), ('KEY_RESUME', 376), ('KEY_RIGHT', 261), ('KEY_SAVE', 377), ('KEY_SBEG', 378), ('KEY_SCANCEL', 379), ('KEY_SCOMMAND', 380), ('KEY_SCOPY', 381), ('KEY_SCREATE', 382), ('KEY_SDC', 383), ('KEY_SDL', 384), ('KEY_SELECT', 385), ('KEY_SEND', 386), ('KEY_SEOL', 387), ('KEY_SEXIT', 388), ('KEY_SF', 336), ('KEY_SFIND', 389), ('KEY_SHELP', 390), ('KEY_SHOME', 391), ('KEY_SIC', 392), ('KEY_SLEFT', 393), ('KEY_SMESSAGE', 394), ('KEY_SMOVE', 395), ('KEY_SNEXT', 396), ('KEY_SOPTIONS', 397), ('KEY_SPREVIOUS', 398), ('KEY_SPRINT', 399), ('KEY_SR', 337), ('KEY_SREDO', 400), ('KEY_SREPLACE', 401), ('KEY_SRESET', 344), ('KEY_SRIGHT', 402), ('KEY_SRSUME', 403), ('KEY_SSAVE', 404), ('KEY_SSUSPEND', 405), ('KEY_STAB', 340), ('KEY_SUNDO', 406), ('KEY_SUSPEND', 407), ('KEY_UNDO', 408), ('KEY_UP', 259)]
+published names before initscr -> [False, False, False, False, False]
+== A2 type rules
+(_curses.window.__name__, _curses.window.__module__, _curses.window.__qualname__) -> ('window', '_curses', 'window')
+'__module__' in _curses.window.__dict__ -> True
+repr(_curses.window) -> "<class '_curses.window'>"
+_curses.window() !! builtins.TypeError: cannot create '_curses.window' instances
+class W(_curses.window): pass !! builtins.TypeError: type '_curses.window' is not an acceptable base type
+_curses.window.zzz = 1 !! builtins.TypeError: cannot set 'zzz' attribute of immutable type '_curses.window'
+encoding descriptor type -> 'getset_descriptor'
+(_curses.error.__name__, _curses.error.__module__, _curses.error.__mro__ == (_curses.error, Exception, BaseException, object)) -> ('error', '_curses', True)
+_curses.error('x').args -> ('x',)
+(_curses.version, _curses.__version__, type(_curses.version).__name__) -> (b'2.2', b'2.2', 'bytes')
+ncurses_version type -> ('ncurses_version', 'curses', 3, ['int', 'int', 'int'])
+ncurses_version base -> 'tuple'
+_curses.ncurses_version.__class__.__name__ -> 'ncurses_version'
+tuple(_curses.ncurses_version) == (_curses.ncurses_version.major, _curses.ncurses_version.minor, _curses.ncurses_version.patch) -> True
+(type(_curses.initscr).__name__, _curses.initscr.__module__, _curses.initscr.__name__, _curses.initscr.__qualname__) -> ('builtin_function_or_method', '_curses', 'initscr', 'initscr')
+(type(_curses.setupterm).__name__, _curses.setupterm.__module__) -> ('builtin_function_or_method', '_curses')
+functions with another __module__ -> {}
+_curses.initscr.__text_signature__ -> '($module, /)'
+_curses.newwin.__text_signature__ -> None
+_curses.tigetstr.__text_signature__ -> '($module, capname, /)'
+_curses.setupterm.__text_signature__ -> '($module, /, term=None, fd=-1)'
+_curses.__name__ -> '_curses'
+_curses.__spec__.name -> '_curses'
+_curses.__spec__.origin -> 'built-in'
+'_curses' in sys.builtin_module_names -> True
+'_curses' in sys.stdlib_module_names -> True
+'_curses_panel' in sys.stdlib_module_names -> True
+__import__('_curses') is _curses -> True
+type(_curses) -> <class 'module'>
+== A3 must-call rows before setupterm and initscr
+_curses.tigetstr('cup') !! _curses.error: must call setupterm() first
+_curses.tigetflag('am') !! _curses.error: must call setupterm() first
+_curses.tigetnum('colors') !! _curses.error: must call setupterm() first
+_curses.tparm(b'x') !! _curses.error: must call setupterm() first
+_curses.newwin(5, 5) !! _curses.error: must call initscr() first
+_curses.newwin(5, 5, 1, 1) !! _curses.error: must call initscr() first
+_curses.newpad(5, 5) !! _curses.error: must call initscr() first
+_curses.color_pair(1) !! _curses.error: must call initscr() first
+_curses.endwin() !! _curses.error: must call initscr() first
+_curses.isendwin() !! _curses.error: must call initscr() first
+_curses.termname() !! _curses.error: must call initscr() first
+_curses.baudrate() !! _curses.error: must call initscr() first
+_curses.has_colors() !! _curses.error: must call initscr() first
+_curses.keyname(65) !! _curses.error: must call initscr() first
+_curses.unctrl(65) !! _curses.error: must call initscr() first
+_curses.napms(1) !! _curses.error: must call initscr() first
+_curses.getwin(None) !! _curses.error: must call initscr() first
+_curses.doupdate() !! _curses.error: must call initscr() first
+_curses.beep() !! _curses.error: must call initscr() first
+_curses.flash() !! _curses.error: must call initscr() first
+_curses.cbreak() !! _curses.error: must call initscr() first
+_curses.cbreak(False) !! _curses.error: must call initscr() first
+_curses.nocbreak() !! _curses.error: must call initscr() first
+_curses.echo() !! _curses.error: must call initscr() first
+_curses.echo(False) !! _curses.error: must call initscr() first
+_curses.noecho() !! _curses.error: must call initscr() first
+_curses.nl() !! _curses.error: must call initscr() first
+_curses.nl(False) !! _curses.error: must call initscr() first
+_curses.nonl() !! _curses.error: must call initscr() first
+_curses.raw() !! _curses.error: must call initscr() first
+_curses.raw(False) !! _curses.error: must call initscr() first
+_curses.noraw() !! _curses.error: must call initscr() first
+_curses.curs_set(1) !! _curses.error: must call initscr() first
+_curses.def_prog_mode() !! _curses.error: must call initscr() first
+_curses.def_shell_mode() !! _curses.error: must call initscr() first
+_curses.reset_prog_mode() !! _curses.error: must call initscr() first
+_curses.reset_shell_mode() !! _curses.error: must call initscr() first
+_curses.savetty() !! _curses.error: must call initscr() first
+_curses.resetty() !! _curses.error: must call initscr() first
+_curses.delay_output(1) !! _curses.error: must call initscr() first
+_curses.erasechar() !! _curses.error: must call initscr() first
+_curses.flushinp() !! _curses.error: must call initscr() first
+_curses.getmouse() !! _curses.error: must call initscr() first
+_curses.getsyx() !! _curses.error: must call initscr() first
+_curses.halfdelay(1) !! _curses.error: must call initscr() first
+_curses.has_ic() !! _curses.error: must call initscr() first
+_curses.has_il() !! _curses.error: must call initscr() first
+_curses.has_key(65) !! _curses.error: must call initscr() first
+_curses.intrflush(True) !! _curses.error: must call initscr() first
+_curses.is_term_resized(24, 80) !! _curses.error: must call initscr() first
+_curses.longname() !! _curses.error: must call initscr() first
+_curses.meta(True) !! _curses.error: must call initscr() first
+_curses.mouseinterval(10) !! _curses.error: must call initscr() first
+_curses.mousemask(0) !! _curses.error: must call initscr() first
+_curses.noqiflush() !! _curses.error: must call initscr() first
+_curses.qiflush() !! _curses.error: must call initscr() first
+_curses.qiflush(False) !! _curses.error: must call initscr() first
+_curses.pair_content(1) !! _curses.error: must call initscr() first
+_curses.pair_number(1) !! _curses.error: must call initscr() first
+_curses.resize_term(24, 80) !! _curses.error: must call initscr() first
+_curses.resizeterm(24, 80) !! _curses.error: must call initscr() first
+_curses.setsyx(0, 0) !! _curses.error: must call initscr() first
+_curses.start_color() !! _curses.error: must call initscr() first
+_curses.termattrs() !! _curses.error: must call initscr() first
+_curses.typeahead(0) !! _curses.error: must call initscr() first
+_curses.unget_wch('a') !! _curses.error: must call initscr() first
+_curses.ungetch(65) !! _curses.error: must call initscr() first
+_curses.ungetmouse(0, 0, 0, 0, 0) !! _curses.error: must call initscr() first
+_curses.use_default_colors() !! _curses.error: must call initscr() first
+_curses.can_change_color() !! _curses.error: must call initscr() first
+_curses.color_content(1) !! builtins.ValueError: Color number is greater than COLORS-1 (-1).
+_curses.init_color(1, 0, 0, 0) !! builtins.ValueError: Color number is greater than COLORS-1 (-1).
+_curses.init_pair(1, 1, 1) !! builtins.ValueError: Color number is greater than COLORS-1 (-1).
+_curses.assume_default_colors(-1, -1) !! _curses.error: must call initscr() first
+== A4 locale of the process (reference: LC_CTYPE only)
+LC_CTYPE -> 'C.UTF-8'
+other categories -> ['C', 'C', 'C', 'C', 'C']
+CODESET -> 'UTF-8'
+== A5 after initscr
+stdscr = _curses.initscr() -> None
+type(stdscr).__name__ -> 'window'
+(_curses.LINES, _curses.COLS) -> (24, 80)
+len(dir(_curses)) after initscr -> 352
+integer count after initscr -> 261
+integers outside FIXED and KEY_ after initscr -> ['ACS_BBSS', 'ACS_BLOCK', 'ACS_BOARD', 'ACS_BSBS', 'ACS_BSSB', 'ACS_BSSS', 'ACS_BTEE', 'ACS_BULLET', 'ACS_CKBOARD', 'ACS_DARROW', 'ACS_DEGREE', 'ACS_DIAMOND', 'ACS_GEQUAL', 'ACS_HLINE', 'ACS_LANTERN', 'ACS_LARROW', 'ACS_LEQUAL', 'ACS_LLCORNER', 'ACS_LRCORNER', 'ACS_LTEE', 'ACS_NEQUAL', 'ACS_PI', 'ACS_PLMINUS', 'ACS_PLUS', 'ACS_RARROW', 'ACS_RTEE', 'ACS_S1', 'ACS_S3', 'ACS_S7', 'ACS_S9', 'ACS_SBBS', 'ACS_SBSB', 'ACS_SBSS', 'ACS_SSBB', 'ACS_SSBS', 'ACS_SSSB', 'ACS_SSSS', 'ACS_STERLING', 'ACS_TTEE', 'ACS_UARROW', 'ACS_ULCORNER', 'ACS_URCORNER', 'ACS_VLINE', 'COLS', 'LINES']
+every ACS_ is an int -> True
+ACS_ names -> 43
+ACS_ list -> ['ACS_BBSS', 'ACS_BLOCK', 'ACS_BOARD', 'ACS_BSBS', 'ACS_BSSB', 'ACS_BSSS', 'ACS_BTEE', 'ACS_BULLET', 'ACS_CKBOARD', 'ACS_DARROW', 'ACS_DEGREE', 'ACS_DIAMOND', 'ACS_GEQUAL', 'ACS_HLINE', 'ACS_LANTERN', 'ACS_LARROW', 'ACS_LEQUAL', 'ACS_LLCORNER', 'ACS_LRCORNER', 'ACS_LTEE', 'ACS_NEQUAL', 'ACS_PI', 'ACS_PLMINUS', 'ACS_PLUS', 'ACS_RARROW', 'ACS_RTEE', 'ACS_S1', 'ACS_S3', 'ACS_S7', 'ACS_S9', 'ACS_SBBS', 'ACS_SBSB', 'ACS_SBSS', 'ACS_SSBB', 'ACS_SSBS', 'ACS_SSSB', 'ACS_SSSS', 'ACS_STERLING', 'ACS_TTEE', 'ACS_UARROW', 'ACS_ULCORNER', 'ACS_URCORNER', 'ACS_VLINE']
+ACS_ values -> {'ACS_ULCORNER': 4194412, 'ACS_LLCORNER': 4194413, 'ACS_URCORNER': 4194411, 'ACS_LRCORNER': 4194410, 'ACS_LTEE': 4194420, 'ACS_RTEE': 4194421, 'ACS_BTEE': 4194422, 'ACS_TTEE': 4194423, 'ACS_HLINE': 4194417, 'ACS_VLINE': 4194424, 'ACS_PLUS': 4194414, 'ACS_S1': 4194415, 'ACS_S9': 4194419, 'ACS_DIAMOND': 4194400, 'ACS_CKBOARD': 4194401, 'ACS_DEGREE': 4194406, 'ACS_PLMINUS': 4194407, 'ACS_BULLET': 4194430, 'ACS_LARROW': 4194348, 'ACS_RARROW': 4194347, 'ACS_DARROW': 4194350, 'ACS_UARROW': 4194349, 'ACS_BOARD': 4194408, 'ACS_LANTERN': 4194409, 'ACS_BLOCK': 4194352, 'ACS_BSSB': 4194412, 'ACS_SSBB': 4194413, 'ACS_BBSS': 4194411, 'ACS_SBBS': 4194410, 'ACS_SBSS': 4194421, 'ACS_SSSB': 4194420, 'ACS_SSBS': 4194422, 'ACS_BSSS': 4194423, 'ACS_BSBS': 4194417, 'ACS_SBSB': 4194424, 'ACS_SSSS': 4194414, 'ACS_S3': 4194416, 'ACS_S7': 4194418, 'ACS_LEQUAL': 4194425, 'ACS_GEQUAL': 4194426, 'ACS_PI': 4194427, 'ACS_NEQUAL': 4194428, 'ACS_STERLING': 4194429}
+(_curses.ACS_ULCORNER, _curses.ACS_HLINE) -> (4194412, 4194417)
+COLORS before start_color -> [False, False]
+stdscr.encoding -> 'UTF-8'
+_curses.termname() -> b'xterm'
+_curses.longname() -> b'xterm terminal emulator (X Window System)'
+stdscr2 = _curses.initscr() -> None
+second initscr is the same object -> False
+stdscr2.getmaxyx() == stdscr.getmaxyx() -> True
+len(dir(curses)) before curses.initscr -> 312
+stdscr3 = curses.initscr() -> None
+curses.initscr() is stdscr -> False
+(curses.LINES, curses.COLS) -> (24, 80)
+len(dir(curses)) after curses.initscr -> 357
+curses.ACS_ names -> 43
+curses.ACS_ULCORNER == _curses.ACS_ULCORNER -> True
+_curses.start_color() -> None
+(_curses.COLORS, _curses.COLOR_PAIRS) -> (8, 64)
+len(dir(_curses)) after start_color -> 354
+_curses.endwin() -> None
+_curses.isendwin() -> True

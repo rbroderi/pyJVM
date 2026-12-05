@@ -1,0 +1,12 @@
+posix
+pre-prologue line, not flushed by the script
+ttyname(0)==ttyname(1): True
+isatty(0), isatty(1): True True
+setupterm 0
+initscr nonnull True
+mvwaddwstr 0
+wrefresh 0
+LINES COLS 24 80
+endwin 0
+after-prologue line
+stdout restored: not a tty

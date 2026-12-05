@@ -1,0 +1,4 @@
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+stage 1: 12 class files in /home/ubuntu/pyjvm-work/bc-n6c1-B-315/.0ff3db7a0994d008.selfhosted.647.tmp/stage1
+(PosixPath('/home/ubuntu/pyjvm-work/bc-n6c1-B-315/0ff3db7a0994d008'), PosixPath('/home/ubuntu/pyjvm-work/bc-n6c1-B-315/0ff3db7a0994d008/selfhosted/stage1'))

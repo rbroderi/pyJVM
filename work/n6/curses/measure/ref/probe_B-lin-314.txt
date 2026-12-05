@@ -1,0 +1,95 @@
+posix
+== B1 setupterm
+_curses.setupterm('no-such-term-xyz', fd) !! _curses.error: setupterm: could not find terminal
+_curses.setupterm(5, fd) !! builtins.TypeError: setupterm() argument 'term' must be str or None, not int
+_curses.setupterm(b'xterm', fd) !! builtins.TypeError: setupterm() argument 'term' must be str or None, not bytes
+_curses.setupterm('xterm', 'x') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.setupterm('xterm', fd, 1) !! builtins.TypeError: setupterm() takes at most 2 arguments (3 given)
+_curses.setupterm('xte\0rm', fd) !! builtins.ValueError: embedded null character
+_curses.setupterm(bogus=1) !! builtins.TypeError: setupterm() got an unexpected keyword argument 'bogus'
+_curses.setupterm('xterm', 99999) -> None
+_curses.setupterm('xterm', -2) -> None
+_curses.setupterm('xterm', 2**40) !! builtins.OverflowError: Python int too large to convert to C int
+tigetstr after failed setupterm calls -> b'\x1b[%i%p1%d;%p2%dH'
+_curses.setupterm('xterm', fd) -> None
+setupterm second call -> None
+setupterm keywords -> None
+setupterm with defaults (stdout is the pty) -> None
+_curses.setupterm(None, fd) -> None
+unknown terminal after a success -> None
+== B2 tigetflag tigetnum tigetstr
+tigetstr by capability -> {'cup': b'\x1b[%i%p1%d;%p2%dH', 'clear': b'\x1b[H\x1b[2J', 'bold': b'\x1b[1m', 'sgr0': b'\x1b(B\x1b[m', 'kcuu1': b'\x1bOA', 'kcud1': b'\x1bOB', 'kf1': b'\x1bOP', 'smkx': b'\x1b[?1h\x1b=', 'rmkx': b'\x1b[?1l\x1b>', 'setaf': b'\x1b[3%p1%dm', 'setab': b'\x1b[4%p1%dm', 'colors': None, 'am': None, 'xenl': None, 'bce': None, 'cols': None, 'lines': None, 'it': None, 'pairs': None, 'ccc': None, 'km': None, 'no-such-cap': None, 'mc5i': None, 'u9': b'\x1b[c'}
+tigetnum by capability -> {'cup': -2, 'clear': -2, 'bold': -2, 'sgr0': -2, 'kcuu1': -2, 'kcud1': -2, 'kf1': -2, 'smkx': -2, 'rmkx': -2, 'setaf': -2, 'setab': -2, 'colors': 8, 'am': -2, 'xenl': -2, 'bce': -2, 'cols': 80, 'lines': 24, 'it': 8, 'pairs': 64, 'ccc': -2, 'km': -2, 'no-such-cap': -2, 'mc5i': -2, 'u9': -2}
+tigetflag by capability -> {'cup': -1, 'clear': -1, 'bold': -1, 'sgr0': -1, 'kcuu1': -1, 'kcud1': -1, 'kf1': -1, 'smkx': -1, 'rmkx': -1, 'setaf': -1, 'setab': -1, 'colors': -1, 'am': 1, 'xenl': 1, 'bce': 1, 'cols': -1, 'lines': -1, 'it': -1, 'pairs': -1, 'ccc': 0, 'km': 1, 'no-such-cap': -1, 'mc5i': 1, 'u9': -1}
+_curses.tigetstr('cup') == b'\x1b[%i%p1%d;%p2%dH' -> True
+_curses.tigetnum('colors') -> 8
+_curses.tigetflag('am') -> 1
+tigetstr result types -> ['bytes', 'NoneType', 'NoneType', 'NoneType']
+tigetnum result types -> ['int', 'int', 'int', 'int']
+tigetflag result types -> ['int', 'int', 'int', 'int']
+_curses.tigetstr(5) !! builtins.TypeError: tigetstr() argument must be str, not int
+_curses.tigetstr(b'cup') !! builtins.TypeError: tigetstr() argument must be str, not bytes
+_curses.tigetstr('cup', 1) !! builtins.TypeError: _curses.tigetstr() takes exactly one argument (2 given)
+_curses.tigetstr() !! builtins.TypeError: _curses.tigetstr() takes exactly one argument (0 given)
+_curses.tigetstr('') -> None
+_curses.tigetstr('a\0b') !! builtins.ValueError: embedded null character
+_curses.tigetnum(None) !! builtins.TypeError: tigetnum() argument must be str, not None
+_curses.tigetnum('') -> -2
+_curses.tigetnum('colors', 1) !! builtins.TypeError: _curses.tigetnum() takes exactly one argument (2 given)
+_curses.tigetflag(None) !! builtins.TypeError: tigetflag() argument must be str, not None
+_curses.tigetflag('') -> -1
+_curses.tigetflag(1.5) !! builtins.TypeError: tigetflag() argument must be str, not float
+_curses.tigetstr(capname='cup') !! builtins.TypeError: _curses.tigetstr() takes no keyword arguments
+_curses.tigetstr('\u00e9') -> None
+== B3 tparm
+_curses.tparm(_curses.tigetstr('cup'), 3, 5) -> b'\x1b[4;6H'
+_curses.tparm(_curses.tigetstr('cup')) -> b'\x1b[1;1H'
+_curses.tparm(_curses.tigetstr('cup'), 3) -> b'\x1b[4;1H'
+_curses.tparm(_curses.tigetstr('setaf'), 1) -> b'\x1b[31m'
+_curses.tparm(_curses.tigetstr('setab'), 7) -> b'\x1b[47m'
+_curses.tparm(_curses.tigetstr('sgr0')) -> b'\x1b(B\x1b[m'
+_curses.tparm(b'%p1%d', 7) -> b'7'
+_curses.tparm(b'%p1%d%p2%d', 7, 8) -> b'78'
+_curses.tparm(b'%p1%p2%+%d', 7, 8) -> b'15'
+_curses.tparm(b'%p1%d', -1) -> b'-1'
+_curses.tparm(b'%p1%d', True) -> b'1'
+_curses.tparm(b'x') -> b'x'
+_curses.tparm('x') !! builtins.TypeError: a bytes-like object is required, not 'str'
+_curses.tparm() !! builtins.TypeError: tparm() takes at least 1 argument (0 given)
+_curses.tparm(None) !! builtins.TypeError: a bytes-like object is required, not 'NoneType'
+_curses.tparm(bytearray(b'%p1%d'), 4) !! builtins.TypeError: tparm() argument 1 must be read-only bytes-like object, not bytearray
+_curses.tparm(memoryview(b'%p1%d'), 4) !! builtins.TypeError: tparm() argument 1 must be read-only bytes-like object, not memoryview
+_curses.tparm(b'%p1%d', 'x') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.tparm(b'%p1%d', 1.5) !! builtins.TypeError: 'float' object cannot be interpreted as an integer
+_curses.tparm(b'%p1%d', None) !! builtins.TypeError: 'NoneType' object cannot be interpreted as an integer
+_curses.tparm(b'%p1%d', 2**31) !! builtins.OverflowError: signed integer is greater than maximum
+_curses.tparm(b'%p1%d', 2**40) !! builtins.OverflowError: signed integer is greater than maximum
+_curses.tparm(b'%p1%d', 2**70) !! builtins.OverflowError: Python int too large to convert to C long
+_curses.tparm(b'%p1%d', -2**31 - 1) !! builtins.OverflowError: signed integer is less than minimum
+_curses.tparm(b'%p1%d%p2%d%p3%d%p4%d%p5%d%p6%d%p7%d%p8%d%p9%d', 1, 2, 3, 4, 5, 6, 7, 8, 9) -> b'123456789'
+_curses.tparm(b'x', 1, 2, 3, 4, 5, 6, 7, 8, 9) -> b'x'
+_curses.tparm(b'x', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10) !! builtins.TypeError: tparm() takes at most 10 arguments (11 given)
+_curses.tparm(b'a\0b') !! builtins.ValueError: embedded null byte
+_curses.tparm(str=b'x') !! builtins.TypeError: _curses.tparm() takes no keyword arguments
+_curses.tparm(b'%p1%s', 5) !! _curses.error: tparm() returned NULL
+== B4 putp and the state after endwin
+_curses.putp() !! builtins.TypeError: _curses.putp() takes exactly one argument (0 given)
+_curses.putp(5) !! builtins.TypeError: a bytes-like object is required, not 'int'
+_curses.putp('x') !! builtins.TypeError: a bytes-like object is required, not 'str'
+_curses.putp(b'') -> None
+_curses.putp(b'a\0b') !! builtins.ValueError: embedded null byte
+_curses.initscr() -> <_curses.window object at 0xADDR>
+_curses.putp(_curses.tigetstr('sgr0')) -> None
+putp empty bytes -> None
+_curses.doupdate() -> None
+_curses.endwin() -> None
+tigetstr after endwin -> b'\x1b[%i%p1%d;%p2%dH'
+tigetnum after endwin -> 8
+tparm after endwin -> b'\x1b[2;2H'
+== B5 a second setupterm with another terminal (every lane skips the library once the flag is set)
+_curses.setupterm('vt100', fd) -> None
+colors after setupterm('vt100') -> 8
+cup after setupterm('vt100') -> b'\x1b[%i%p1%d;%p2%dH'
+kcuu1 after setupterm('vt100') -> b'\x1bOA'
+_curses.setupterm('dumb', fd) -> None
+cup after setupterm('dumb') -> b'\x1b[%i%p1%d;%p2%dH'

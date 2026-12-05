@@ -1,0 +1,15 @@
+Reference copies of CPython's _curses and _curses_panel sources, for reading only. They are not part of pyJVM and nothing builds them.
+
+Taken unedited with `git show <tag>:<path>` from a CPython checkout (see ../getsrc.sh):
+
+  v3.13.18  0d4bd512fc429e3d4eacdd113c975e161f21644d
+  v3.14.10  b703b2c5e704341d61e367b9b940b77ed11dded0
+  v3.15.2   5e58eaad7c58df58dfa8ea549c87996e01dd1077
+
+Per tag directory (same layout as the CPython tree): Modules/_cursesmodule.c, Modules/_curses_panel.c,
+Modules/clinic/_cursesmodule.c.h, Modules/clinic/_curses_panel.c.h, Include/py_curses.h, Lib/curses/*.py,
+Lib/test/test_curses.py.
+
+Licence: these files are CPython's and are under the Python Software Foundation License Version 2 (text in LICENSE-CPython,
+from the v3.15.2 tag), not pyJVM's GPL-3.0-or-later. Do not copy code from here into runtime/, pyjvm315/ or tools/; the
+SPDX test (tests/test_licenses.py) scans only those trees, plus tests/, and does not look under work/.

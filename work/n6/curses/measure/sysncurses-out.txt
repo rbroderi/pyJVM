@@ -1,0 +1,114 @@
+== S1 libraries
+curses_version() -> 'ncurses 6.4.20240113'
+library ncursesw -> 'libtinfo.so.6'
+library tinfo -> 'libtinfo.so.6'
+library panelw -> 'libpanelw.so.6'
+function initscr from ncursesw lib is in -> 'libncursesw.so.6'
+function newterm from ncursesw lib is in -> 'libncursesw.so.6'
+function waddwstr from ncursesw lib is in -> 'libncursesw.so.6'
+function wget_wch from ncursesw lib is in -> 'libncursesw.so.6'
+function setcchar from ncursesw lib is in -> 'libncursesw.so.6'
+function getcchar from ncursesw lib is in -> 'libncursesw.so.6'
+function keyname from ncursesw lib is in -> 'libtinfo.so.6'
+function tigetstr from ncursesw lib is in -> 'libtinfo.so.6'
+function tparm from ncursesw lib is in -> 'libtinfo.so.6'
+function setupterm from ncursesw lib is in -> 'libtinfo.so.6'
+function tigetstr from tinfo lib is in -> 'libtinfo.so.6'
+function tparm from tinfo lib is in -> 'libtinfo.so.6'
+function setupterm from tinfo lib is in -> 'libtinfo.so.6'
+function curses_version from ncursesw lib is in -> 'libtinfo.so.6'
+function wgetdelay from ncursesw lib is in -> 'libncursesw.so.6'
+function init_extended_pair from ncursesw lib is in -> 'libncursesw.so.6'
+function update_panels from panelw lib is in -> 'libpanelw.so.6'
+function panel_userptr from panelw lib is in -> 'libpanelw.so.6'
+function getmouse from ncursesw lib is in -> 'libncursesw.so.6'
+function ungetmouse from ncursesw lib is in -> 'libncursesw.so.6'
+function mousemask from ncursesw lib is in -> 'libncursesw.so.6'
+function resize_term from ncursesw lib is in -> 'libncursesw.so.6'
+function assume_default_colors from ncursesw lib is in -> 'libncursesw.so.6'
+function get_escdelay from ncursesw lib is in -> 'libncursesw.so.6'
+function set_escdelay from ncursesw lib is in -> 'libncursesw.so.6'
+function key_defined from ncursesw lib is in -> 'libtinfo.so.6'
+function has_key from ncursesw lib is in -> 'libtinfo.so.6'
+function slk_init from ncursesw lib is in -> 'libncursesw.so.6'
+== S2 data symbols (U4)
+data symbol stdscr -> ['ncursesw:libtinfo.so.6', 'tinfo:libtinfo.so.6', 'panelw:libtinfo.so.6']
+data symbol curscr -> ['ncursesw:libtinfo.so.6', 'tinfo:libtinfo.so.6', 'panelw:libtinfo.so.6']
+data symbol newscr -> ['ncursesw:libtinfo.so.6', 'tinfo:libtinfo.so.6', 'panelw:libtinfo.so.6']
+data symbol LINES -> ['ncursesw:libtinfo.so.6', 'tinfo:libtinfo.so.6', 'panelw:libtinfo.so.6']
+data symbol COLS -> ['ncursesw:libtinfo.so.6', 'tinfo:libtinfo.so.6', 'panelw:libtinfo.so.6']
+data symbol TABSIZE -> ['ncursesw:libtinfo.so.6', 'tinfo:libtinfo.so.6', 'panelw:libtinfo.so.6']
+data symbol ESCDELAY -> ['ncursesw:libncursesw.so.6', 'panelw:libncursesw.so.6']
+data symbol COLORS -> ['ncursesw:libncursesw.so.6', 'panelw:libncursesw.so.6']
+data symbol COLOR_PAIRS -> ['ncursesw:libncursesw.so.6', 'panelw:libncursesw.so.6']
+data symbol acs_map -> ['ncursesw:libtinfo.so.6', 'tinfo:libtinfo.so.6', 'panelw:libtinfo.so.6']
+data symbol ttytype -> ['ncursesw:libtinfo.so.6', 'tinfo:libtinfo.so.6', 'panelw:libtinfo.so.6']
+data symbol cur_term -> ['ncursesw:libtinfo.so.6', 'tinfo:libtinfo.so.6', 'panelw:libtinfo.so.6']
+data symbol SP -> ['ncursesw:libtinfo.so.6', 'tinfo:libtinfo.so.6', 'panelw:libtinfo.so.6']
+data symbol _nc_screen_chain -> ['ncursesw:libtinfo.so.6', 'tinfo:libtinfo.so.6', 'panelw:libtinfo.so.6']
+== S3 setcchar and signals before newterm
+setcchar(buf, 'a', 0, 0, NULL) before newterm: (return, bytes written) -> (0, 28)
+setcchar(buf, 'e-acute', 0, 0, NULL) before newterm -> (0, 28)
+disposition SIGHUP before newterm -> 'SIG_DFL'
+disposition SIGINT before newterm -> 'handler'
+disposition SIGQUIT before newterm -> 'SIG_DFL'
+disposition SIGTERM before newterm -> 'SIG_DFL'
+disposition SIGTSTP before newterm -> 'SIG_DFL'
+disposition SIGWINCH before newterm -> 'SIG_DFL'
+== S4 after newterm
+newterm returned a screen -> True
+stdscr, curscr, newscr are non-NULL -> [True, True, True]
+stdscr, curscr, newscr are distinct -> True
+LINES, COLS -> (24, 80)
+TABSIZE, ESCDELAY -> (8, 1000)
+get_escdelay() -> 1000
+termname(), longname() -> (b'xterm', b'xterm terminal emulator (X Window System)')
+baudrate() -> 38400
+erasechar(), killchar() -> (b'\x7f', b'\x15')
+termattrs() as unsigned and as signed 32 bit -> (2164195328, -2130771968)
+disposition SIGHUP after newterm -> 'SIG_DFL'
+disposition SIGINT after newterm -> 'handler'
+disposition SIGQUIT after newterm -> 'SIG_DFL'
+disposition SIGTERM after newterm -> 'handler'
+disposition SIGTSTP after newterm -> 'handler'
+disposition SIGWINCH after newterm -> 'handler'
+== S5 ACS table against the reference (U11)
+table size (32 base names + 11 aliases) -> 43
+reference rows read from probe_A-lin-315.txt: ACS_ values
+names in the reference not in the table -> []
+names in the table not in the reference -> []
+values that differ (name, system, reference) -> []
+values that agree -> 43
+A_ALTCHARSET bit in the ACS values -> [4194304]
+== S6 KEY names against the reference
+KEY_* names read: 156; keyname(value) differs from the constant's name: total, of the form KEY_Fn -> KEY_F(n) -> (66, 64)
+every other difference (name, value, keyname) -> [('KEY_MAX', 511, None), ('KEY_MIN', 257, 'KEY_BREAK')]
+keyname(KEY_F(1)), keyname(KEY_LEFT), keyname(1), keyname(-1), keyname(300000) -> [b'KEY_F(1)', b'KEY_LEFT', b'^A', b'-1', None]
+== S7 terminfo and tparm
+tigetstr('cup') text -> b'\x1b[%i%p1%d;%p2%dH'
+tigetstr('colors') is (char*)-1 -> True
+tigetstr('zzz') raw (None is NULL, 18446744073709551615 is (char*)-1) -> 18446744073709551615
+tigetstr('mc5i'), tigetstr('u9'), tigetstr('kcuu1') are strings or NULL -> [False, True, True]
+tigetnum('colors'), tigetnum('zzz'), tigetnum('cup'), tigetflag('am'), tigetflag('zzz'), tigetflag('cols') -> [8, -2, -2, 1, -1, -1]
+tparm(cup, 3, 5) with long arguments -> b'\x1b[4;6H'
+tparm(cup, 3) one argument -> b'\x1b[4;3174637H'
+tparm('%p1%d', -1) -> b'-1'
+== S8 structure sizes by guard bytes
+mousemask(ALL_MOUSE_EVENTS 0xfffffff, NULL) -> 268435455
+sizeof(MEVENT) as modelled -> 20
+ungetmouse(&ev) -> 0
+getmouse(buf): (return, bytes written) -> (0, 20)
+ungetmouse then getmouse into MEvent: fields -> (0, (0, 5, 11, 12, 13, 2))
+setcchar(buf, 'a', A_BOLD, 0, NULL) after newterm: (return, bytes written) -> (0, 28)
+setcchar(buf, 'e-acute') after newterm -> (0, 28)
+setcchar with a combining pair 'e' + U+0301 -> (0, 28)
+setcchar with six wide characters -> (0, 28)
+getcchar length query (wch NULL) -> 2
+getcchar fields: (return, text, attrs, pair) -> (0, 'é', 2097152, 0)
+setcchar attribute bits are kept: attrs == A_BOLD -> True
+== S9 panels over the system libpanelw
+new_panel(win) not NULL, panel_window(p) == win -> (True, True)
+panel_userptr(p) when unset -> None
+panel_above(p) when alone -> None
+del_panel(p) -> 0
+delwin(win) -> 0

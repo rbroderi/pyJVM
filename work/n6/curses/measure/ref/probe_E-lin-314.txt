@@ -1,0 +1,357 @@
+posix
+stdscr = _curses.initscr() -> None
+== E1 colours before start_color
+_curses.has_colors() -> True
+_curses.can_change_color() -> False
+_curses.has_extended_color_support() -> True
+_curses.color_pair(1) !! _curses.error: must call start_color() first
+_curses.color_pair(0) !! _curses.error: must call start_color() first
+_curses.pair_number(256) !! _curses.error: must call start_color() first
+_curses.pair_content(1) !! _curses.error: must call start_color() first
+_curses.color_content(1) !! builtins.ValueError: Color number is greater than COLORS-1 (-1).
+_curses.init_pair(1, 1, 2) !! builtins.ValueError: Color number is greater than COLORS-1 (-1).
+_curses.init_color(1, 0, 0, 0) !! builtins.ValueError: Color number is greater than COLORS-1 (-1).
+_curses.use_default_colors() !! _curses.error: must call start_color() first
+[hasattr(_curses, n) for n in ('COLORS', 'COLOR_PAIRS')] -> [False, False]
+_curses.assume_default_colors(-1, -1) !! _curses.error: must call start_color() first
+== E2 start_color and pairs
+_curses.start_color() -> None
+(_curses.COLORS, _curses.COLOR_PAIRS) -> (8, 64)
+_curses.start_color() -> None
+_curses.has_colors() -> True
+_curses.can_change_color() -> False
+_curses.has_extended_color_support() -> True
+_curses.init_pair(1, 1, 2) -> None
+_curses.pair_content(1) -> (1, 2)
+_curses.color_pair(1) -> 256
+_curses.pair_number(256) -> 1
+_curses.color_pair(0) -> 0
+_curses.color_pair(63) -> 16128
+_curses.color_pair(64) -> 16384
+_curses.color_pair(255) -> 65280
+_curses.color_pair(256) -> 0
+_curses.color_pair(-1) -> 65280
+_curses.color_pair(2**20) -> 0
+_curses.color_pair(2**31) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.color_pair(2**40) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.color_pair('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.color_pair() !! builtins.TypeError: _curses.color_pair() takes exactly one argument (0 given)
+_curses.color_pair(1, 2) !! builtins.TypeError: _curses.color_pair() takes exactly one argument (2 given)
+_curses.pair_number(0) -> 0
+_curses.pair_number(256 | _curses.A_BOLD) -> 1
+_curses.pair_number(2**20) -> 0
+_curses.pair_number(-1) -> 255
+_curses.pair_number('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.pair_number(2**40) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.init_pair(99999999, 1, 2) !! builtins.ValueError: Color pair is greater than COLOR_PAIRS-1 (63).
+_curses.init_pair(64, 1, 2) -> None
+_curses.init_pair(63, 1, 2) -> None
+_curses.pair_content(63) -> (1, 2)
+_curses.init_pair(0, 1, 2) !! _curses.error: init_extended_pair() returned ERR
+_curses.init_pair(-1, 1, 2) !! builtins.ValueError: Color pair is less than 0.
+_curses.init_pair(1, -2, 2) !! _curses.error: init_extended_pair() returned ERR
+_curses.init_pair(1, 8, 2) !! builtins.ValueError: Color number is greater than COLORS-1 (7).
+_curses.init_pair(1, 100, 2) !! builtins.ValueError: Color number is greater than COLORS-1 (7).
+_curses.init_pair(1, 1, 8) !! builtins.ValueError: Color number is greater than COLORS-1 (7).
+_curses.init_pair(1, 1, -2) !! _curses.error: init_extended_pair() returned ERR
+_curses.init_pair(1, -1, -1) !! _curses.error: init_extended_pair() returned ERR
+_curses.init_pair(1, 1) !! builtins.TypeError: init_pair expected 3 arguments, got 2
+_curses.init_pair(1) !! builtins.TypeError: init_pair expected 3 arguments, got 1
+_curses.init_pair('a', 1, 1) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.init_pair(1, 2**40, 1) !! builtins.ValueError: Color number is greater than COLORS-1 (7).
+_curses.init_pair(2**40, 1, 1) !! builtins.ValueError: Color pair is greater than maximum (2147483647).
+_curses.init_pair(1, 1, 1, 1) !! builtins.TypeError: init_pair expected 3 arguments, got 4
+_curses.pair_content(0) -> (7, 0)
+_curses.pair_content(64) -> (1, 2)
+_curses.pair_content(-1) !! builtins.ValueError: Color pair is less than 0.
+_curses.pair_content(99999999) !! builtins.ValueError: Color pair is greater than COLOR_PAIRS-1 (63).
+_curses.pair_content(2**40) !! builtins.ValueError: Color pair is greater than maximum (2147483647).
+_curses.pair_content('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.pair_content() !! builtins.TypeError: _curses.pair_content() takes exactly one argument (0 given)
+_curses.pair_content(1, 2) !! builtins.TypeError: _curses.pair_content() takes exactly one argument (2 given)
+_curses.pair_content(5) -> (0, 0)
+_curses.use_default_colors() -> None
+_curses.init_pair(1, -1, -1) -> None
+_curses.pair_content(1) -> (-1, -1)
+_curses.init_pair(2, -1, 3) -> None
+_curses.pair_content(2) -> (-1, 3)
+_curses.init_pair(3, 4, -1) -> None
+_curses.pair_content(3) -> (4, -1)
+_curses.init_pair(4, -2, 1) -> None
+_curses.use_default_colors(1) !! builtins.TypeError: _curses.use_default_colors() takes no arguments (1 given)
+_curses.assume_default_colors(7, 0) -> None
+_curses.pair_content(0) -> (7, 0)
+_curses.assume_default_colors(-1, -1) -> None
+_curses.pair_content(0) -> (-1, -1)
+_curses.assume_default_colors(100, 100) -> None
+_curses.assume_default_colors(-2, 0) -> None
+_curses.assume_default_colors(0, -2) -> None
+_curses.assume_default_colors(1) !! builtins.TypeError: assume_default_colors expected 2 arguments, got 1
+_curses.assume_default_colors('a', 1) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.assume_default_colors(2**40, 1) !! builtins.OverflowError: Python int too large to convert to C int
+== E3 colour content
+{i: _curses.color_content(i) for i in range(8)} -> {0: (0, 0, 0), 1: (680, 0, 0), 2: (0, 680, 0), 3: (680, 680, 0), 4: (0, 0, 680), 5: (680, 0, 680), 6: (0, 680, 680), 7: (680, 680, 680)}
+_curses.color_content(8) !! builtins.ValueError: Color number is greater than COLORS-1 (7).
+_curses.color_content(-1) !! builtins.ValueError: Color number is less than 0.
+_curses.color_content(99999999) !! builtins.ValueError: Color number is greater than COLORS-1 (7).
+_curses.color_content(2**40) !! builtins.ValueError: Color number is greater than COLORS-1 (7).
+_curses.color_content('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.color_content() !! builtins.TypeError: _curses.color_content() takes exactly one argument (0 given)
+_curses.color_content(1, 2) !! builtins.TypeError: _curses.color_content() takes exactly one argument (2 given)
+_curses.init_color(1, 1000, 0, 0) !! _curses.error: init_extended_color() returned ERR
+_curses.init_color(1, 0, 0, 0) !! _curses.error: init_extended_color() returned ERR
+_curses.init_color(1, 1001, 0, 0) !! builtins.ValueError: Color component is greater than 1000
+_curses.init_color(1, -1, 0, 0) !! builtins.ValueError: Color component is less than 0
+_curses.init_color(8, 0, 0, 0) !! builtins.ValueError: Color number is greater than COLORS-1 (7).
+_curses.init_color(-1, 0, 0, 0) !! builtins.ValueError: Color number is less than 0.
+_curses.init_color(1, 0, 0) !! builtins.TypeError: init_color expected 4 arguments, got 3
+_curses.init_color(1, 'a', 0, 0) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.init_color(1, 2**40, 0, 0) !! builtins.ValueError: Color component is greater than 1000
+_curses.init_color(2**40, 0, 0, 0) !! builtins.ValueError: Color number is greater than COLORS-1 (7).
+_curses.init_color(1, 1, 2, 3, 4) !! builtins.TypeError: init_color expected 4 arguments, got 5
+stdscr.addstr(5, 0, 'col', _curses.color_pair(1)) -> None
+stdscr.inch(5, 0) & _curses.A_COLOR == _curses.color_pair(1) -> True
+stdscr.chgat(5, 0, 3, _curses.color_pair(2)) -> None
+stdscr.inch(5, 0) & _curses.A_COLOR == _curses.color_pair(2) -> True
+stdscr.attron(_curses.color_pair(3)) -> None
+stdscr.addstr(6, 0, 'x') -> None
+stdscr.inch(6, 0) & _curses.A_COLOR == _curses.color_pair(3) -> True
+stdscr.attroff(_curses.color_pair(3)) -> None
+stdscr.bkgd(' ', _curses.color_pair(1)) -> None
+stdscr.getbkgd() & _curses.A_COLOR == _curses.color_pair(1) -> True
+== E4 mode functions and their flag forms
+_curses.cbreak() -> None
+_curses.cbreak(True) -> None
+_curses.cbreak(False) -> None
+_curses.cbreak(0) -> None
+_curses.cbreak(1) -> None
+_curses.cbreak(1, 2) !! builtins.TypeError: cbreak expected at most 1 argument, got 2
+_curses.cbreak('a') -> None
+_curses.cbreak(None) -> None
+_curses.cbreak(-1) -> None
+_curses.nocbreak() -> None
+_curses.nocbreak(1) !! builtins.TypeError: _curses.nocbreak() takes no arguments (1 given)
+_curses.echo() -> None
+_curses.echo(False) -> None
+_curses.echo(True) -> None
+_curses.echo(1, 2) !! builtins.TypeError: echo expected at most 1 argument, got 2
+_curses.echo('a') -> None
+_curses.noecho() -> None
+_curses.noecho(1) !! builtins.TypeError: _curses.noecho() takes no arguments (1 given)
+_curses.nl() -> None
+_curses.nl(False) -> None
+_curses.nl(True) -> None
+_curses.nl(1, 2) !! builtins.TypeError: nl expected at most 1 argument, got 2
+_curses.nonl() -> None
+_curses.nonl(1) !! builtins.TypeError: _curses.nonl() takes no arguments (1 given)
+_curses.raw() -> None
+_curses.raw(False) -> None
+_curses.raw(True) -> None
+_curses.raw('a') -> None
+_curses.noraw() -> None
+_curses.noraw(1) !! builtins.TypeError: _curses.noraw() takes no arguments (1 given)
+_curses.qiflush() -> None
+_curses.qiflush(False) -> None
+_curses.qiflush(True) -> None
+_curses.qiflush(1, 2) !! builtins.TypeError: qiflush expected at most 1 argument, got 2
+_curses.noqiflush() -> None
+_curses.noqiflush(1) !! builtins.TypeError: _curses.noqiflush() takes no arguments (1 given)
+_curses.intrflush(True) -> None
+_curses.intrflush(False) -> None
+_curses.intrflush() !! builtins.TypeError: _curses.intrflush() takes exactly one argument (0 given)
+_curses.intrflush(1, 2) !! builtins.TypeError: _curses.intrflush() takes exactly one argument (2 given)
+_curses.intrflush('a') -> None
+_curses.meta(True) -> None
+_curses.meta(False) -> None
+_curses.meta() !! builtins.TypeError: _curses.meta() takes exactly one argument (0 given)
+_curses.meta('a') -> None
+_curses.meta(1, 2) !! builtins.TypeError: _curses.meta() takes exactly one argument (2 given)
+_curses.curs_set(0) -> 1
+_curses.curs_set(1) -> 0
+_curses.curs_set(2) -> 1
+_curses.curs_set(3) !! _curses.error: curs_set() returned ERR
+_curses.curs_set(-1) !! _curses.error: curs_set() returned ERR
+_curses.curs_set(1) -> 2
+_curses.curs_set('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.curs_set() !! builtins.TypeError: _curses.curs_set() takes exactly one argument (0 given)
+_curses.curs_set(2**40) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.curs_set(1, 2) !! builtins.TypeError: _curses.curs_set() takes exactly one argument (2 given)
+_curses.has_ic() -> True
+_curses.has_il() -> True
+_curses.has_ic(1) !! builtins.TypeError: _curses.has_ic() takes no arguments (1 given)
+_curses.baudrate() -> 38400
+_curses.baudrate(1) !! builtins.TypeError: _curses.baudrate() takes no arguments (1 given)
+_curses.erasechar() -> b'\x7f'
+_curses.killchar() -> b'\x15'
+_curses.erasechar(1) !! builtins.TypeError: _curses.erasechar() takes no arguments (1 given)
+_curses.killchar(1) !! builtins.TypeError: _curses.killchar() takes no arguments (1 given)
+type(_curses.erasechar()).__name__ -> 'bytes'
+_curses.longname() -> b'xterm terminal emulator (X Window System)'
+_curses.termname() -> b'xterm'
+_curses.longname(1) !! builtins.TypeError: _curses.longname() takes no arguments (1 given)
+_curses.termname(1) !! builtins.TypeError: _curses.termname() takes no arguments (1 given)
+_curses.termattrs() -> 2164260608
+type(_curses.termattrs()).__name__ -> 'int'
+_curses.termattrs(1) !! builtins.TypeError: _curses.termattrs() takes no arguments (1 given)
+_curses.termattrs() & _curses.A_BOLD != 0 -> True
+_curses.termattrs() & _curses.A_UNDERLINE != 0 -> True
+== E5 saved modes, beeps, delays
+_curses.def_prog_mode() -> None
+_curses.reset_prog_mode() -> None
+_curses.def_shell_mode() -> None
+_curses.reset_shell_mode() -> None
+_curses.savetty() -> None
+_curses.resetty() -> None
+_curses.def_prog_mode(1) !! builtins.TypeError: _curses.def_prog_mode() takes no arguments (1 given)
+_curses.reset_prog_mode(1) !! builtins.TypeError: _curses.reset_prog_mode() takes no arguments (1 given)
+_curses.def_shell_mode(1) !! builtins.TypeError: _curses.def_shell_mode() takes no arguments (1 given)
+_curses.reset_shell_mode(1) !! builtins.TypeError: _curses.reset_shell_mode() takes no arguments (1 given)
+_curses.savetty(1) !! builtins.TypeError: _curses.savetty() takes no arguments (1 given)
+_curses.resetty(1) !! builtins.TypeError: _curses.resetty() takes no arguments (1 given)
+_curses.beep() -> None
+_curses.flash() -> None
+_curses.beep(1) !! builtins.TypeError: _curses.beep() takes no arguments (1 given)
+_curses.flash(1) !! builtins.TypeError: _curses.flash() takes no arguments (1 given)
+_curses.delay_output(1) -> None
+_curses.delay_output(0) -> None
+_curses.delay_output(-1) -> None
+_curses.delay_output('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.delay_output() !! builtins.TypeError: _curses.delay_output() takes exactly one argument (0 given)
+_curses.delay_output(2**40) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.napms(1) -> 0
+_curses.napms(0) -> 0
+_curses.napms(-1) -> 0
+_curses.napms('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.napms() !! builtins.TypeError: _curses.napms() takes exactly one argument (0 given)
+_curses.napms(2**40) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.napms(1, 2) !! builtins.TypeError: _curses.napms() takes exactly one argument (2 given)
+_curses.doupdate() -> None
+_curses.endwin() -> None
+_curses.isendwin() -> True
+_curses.reset_shell_mode() -> None
+_curses.reset_prog_mode() -> None
+_curses.isendwin() -> True
+stdscr.refresh() -> None
+_curses.isendwin() -> False
+== E6 getsyx setsyx
+stdscr.move(3, 4) -> None
+_curses.getsyx() -> (6, 0)
+stdscr.refresh() -> None
+_curses.getsyx() -> (3, 4)
+_curses.setsyx(5, 6) -> None
+_curses.getsyx() -> (5, 6)
+stdscr.getyx() -> (3, 4)
+_curses.setsyx(-1, -1) -> None
+_curses.getsyx() -> (-1, -1)
+stdscr.leaveok(True) -> None
+_curses.getsyx() -> (-1, -1)
+stdscr.leaveok(False) -> None
+_curses.getsyx() -> (-1, -1)
+_curses.setsyx(100, 100) -> None
+_curses.getsyx() -> (5, 6)
+_curses.setsyx(1) !! builtins.TypeError: setsyx expected 2 arguments, got 1
+_curses.setsyx() !! builtins.TypeError: setsyx expected 2 arguments, got 0
+_curses.setsyx('a', 1) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.setsyx(2**40, 1) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.getsyx(1) !! builtins.TypeError: _curses.getsyx() takes no arguments (1 given)
+_curses.setsyx(1, 2, 3) !! builtins.TypeError: setsyx expected 2 arguments, got 3
+== E7 escdelay tabsize resize
+_curses.get_escdelay() -> 1000
+_curses.set_escdelay(50) -> None
+_curses.get_escdelay() -> 50
+_curses.set_escdelay(0) !! builtins.ValueError: ms must be > 0
+_curses.set_escdelay(-1) !! builtins.ValueError: ms must be > 0
+_curses.set_escdelay(2**40) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.set_escdelay('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.set_escdelay() !! builtins.TypeError: _curses.set_escdelay() takes exactly one argument (0 given)
+_curses.get_escdelay(1) !! builtins.TypeError: _curses.get_escdelay() takes no arguments (1 given)
+_curses.set_escdelay(1000) -> None
+_curses.get_escdelay() -> 1000
+_curses.get_tabsize() -> 8
+_curses.set_tabsize(4) -> None
+_curses.get_tabsize() -> 4
+_curses.set_tabsize(0) !! builtins.ValueError: size must be > 0
+_curses.set_tabsize(-1) !! builtins.ValueError: size must be > 0
+_curses.set_tabsize(2**40) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.set_tabsize('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.set_tabsize() !! builtins.TypeError: _curses.set_tabsize() takes exactly one argument (0 given)
+_curses.get_tabsize(1) !! builtins.TypeError: _curses.get_tabsize() takes no arguments (1 given)
+stdscr.addstr(8, 0, '\tx') -> None
+stdscr.getyx() -> (8, 5)
+_curses.set_tabsize(8) -> None
+_curses.get_tabsize() -> 8
+_curses.is_term_resized(24, 80) -> False
+_curses.is_term_resized(25, 80) -> True
+_curses.is_term_resized(24, 81) -> True
+_curses.is_term_resized(0, 0) -> False
+_curses.is_term_resized(-1, -1) -> False
+_curses.is_term_resized('a', 1) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.is_term_resized(1) !! builtins.TypeError: is_term_resized expected 2 arguments, got 1
+_curses.is_term_resized(2**40, 1) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.is_term_resized() !! builtins.TypeError: is_term_resized expected 2 arguments, got 0
+_curses.resize_term(30, 100) -> None
+(_curses.LINES, _curses.COLS) -> (30, 100)
+stdscr.getmaxyx() -> (30, 100)
+_curses.is_term_resized(30, 100) -> False
+_curses.is_term_resized(24, 80) -> True
+(curses.LINES, curses.COLS) -> (30, 100)
+_curses.resizeterm(20, 60) -> None
+(_curses.LINES, _curses.COLS) -> (20, 60)
+stdscr.getmaxyx() -> (20, 60)
+(curses.LINES, curses.COLS) -> (20, 60)
+_curses.resizeterm(24, 80) -> None
+(_curses.LINES, _curses.COLS) -> (24, 80)
+stdscr.getmaxyx() -> (24, 80)
+_curses.resize_term(24, 80) -> None
+_curses.resize_term(0, 0) !! _curses.error: resize_term() returned ERR
+_curses.resizeterm(0, 0) !! _curses.error: resizeterm() returned ERR
+_curses.resize_term(-1, 5) !! _curses.error: resize_term() returned ERR
+_curses.resizeterm(5, -1) !! _curses.error: resizeterm() returned ERR
+_curses.resize_term(1) !! builtins.TypeError: resize_term expected 2 arguments, got 1
+_curses.resizeterm() !! builtins.TypeError: resizeterm expected 2 arguments, got 0
+_curses.resize_term('a', 1) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.resizeterm(2**40, 1) !! builtins.OverflowError: signed short integer is greater than maximum
+(_curses.LINES, _curses.COLS) -> (24, 80)
+_curses.update_lines_cols() -> None
+(_curses.LINES, _curses.COLS) -> (24, 80)
+_curses.update_lines_cols(1) !! builtins.TypeError: _curses.update_lines_cols() takes no arguments (1 given)
+_curses.resize_term(10, 20) -> None
+stdscr.getmaxyx() -> (10, 20)
+w = _curses.newwin(5, 5) -> None
+w.getmaxyx() -> (5, 5)
+_curses.resize_term(24, 80) -> None
+w.getmaxyx() -> (5, 5)
+stdscr.getmaxyx() -> (24, 80)
+== E8 getwin putwin round trip
+w = _curses.newwin(4, 12, 1, 2) -> None
+w.addstr(0, 0, 'abc', _curses.A_BOLD) -> None
+w.addstr(1, 0, 'x\u00e9\u4e2d') -> None
+w.addch(2, 0, _curses.ACS_ULCORNER) -> None
+w.move(3, 5) -> None
+bio = io.BytesIO() -> None
+w.putwin(bio) -> 281
+len(bio.getvalue()) > 0 -> True
+c = _curses.getwin(io.BytesIO(bio.getvalue())) -> None
+c.getmaxyx() -> (4, 12)
+c.getbegyx() -> (1, 2)
+c.getyx() -> (3, 5)
+[c.instr(y, 0, 12) for y in range(4)] == [w.instr(y, 0, 12) for y in range(4)] -> True
+c.inch(0, 0) == w.inch(0, 0) -> True
+c.inch(2, 0) == w.inch(2, 0) -> True
+c.encoding -> 'UTF-8'
+type(c) is type(w) -> True
+c.addstr(0, 0, 'zz') -> None
+c.instr(0, 0, 3) -> b'zzc'
+w.instr(0, 0, 3) -> b'abc'
+c.refresh() -> None
+w.refresh() -> None
+== E9 filter use_env
+_curses.use_env(False) -> None
+_curses.use_env(True) -> None
+_curses.use_env() !! builtins.TypeError: _curses.use_env() takes exactly one argument (0 given)
+_curses.use_env('a') -> None
+_curses.use_env(1, 2) !! builtins.TypeError: _curses.use_env() takes exactly one argument (2 given)
+_curses.filter() -> None
+_curses.filter(1) !! builtins.TypeError: _curses.filter() takes no arguments (1 given)
+_curses.endwin() -> None
+_curses.isendwin() -> True

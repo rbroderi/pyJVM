@@ -1,0 +1,339 @@
+regrtest_guard: use_resources=audio,console,curses,largefile,decimal,subprocess,gui,walltime
+ncurses_version = curses.ncurses_version(major=6, minor=5, patch=20240427)
+TERM=xterm
+
+[?1049h[22;0;0t[1;24r(B[m[4l[?7h[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r(B[m[4l[?7h[H[2J[39;49m[39;49m(B[m[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[39;49m(B[m[4l[?7h[H[2J[?25l[?12;25h[?12l[?25h[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[H[2J[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[H[2J[?5h[?5l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[H[2J[9;4H   [24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[H[2J[?1006;1000h[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[9;4HLo[10;3H[9;8Hipsum[10;3H[7;8Hdolor[8;3H[Asi[8d[Aamet[8;3H[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1l>[?1034h[?1034l[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[5;10H[HAAAAé¤€є(B[0;1mA[2;3H(B[mA[3d(B[0;1mA(B[m[HAAAA(B[0;1mA(B[m[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2JAAAA(B[0;1mA(B[m¤€є(B[0;1mA[2;3H(B[mA[3d(B[0;1mA[1dA(B[m[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J(B[0;1m123(B[m1234дякcafcaf١٢٣caf1231231234(B[0;1m123(B[mуюsoupçon €soupçon ¤àßçđsoupçon(B[0;1mabcd(B[mюon €[2;3H123123dabcd[3;4H(B[0;1m123123dabcd(B[mabcdabcd   [?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2JPADTEXT[2dsub[H[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J (B[0;1mABCD[3d(B[mA[4d[J[3;6H[K[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[4;8Haa[H[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2JCOLORS = 8
+COLOR_PAIRS = 64
+[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[2Babc
+[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=Hi[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=aXc[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1h=[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[39;49m(B[m[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>
+[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1h=[?1l>[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>[?1049h[22;0;0t[1;24r[?12l[?25h[39;49m(B[m[4l[?7h[?1006;1000h[H[2J[?1006;1000l[24;1H[?1049l[23;0;0t[?1l>RESULT test.test_curses.MiscTests.test_has_extended_color_support ok
+RESULT test.test_curses.MiscTests.test_ncurses_version ok
+RESULT test.test_curses.MiscTests.test_update_lines_cols ok
+RESULT test.test_curses.TestAscii.test_alt ok
+RESULT test.test_curses.TestAscii.test_ascii ok
+RESULT test.test_curses.TestAscii.test_controlnames ok
+RESULT test.test_curses.TestAscii.test_ctrl ok
+RESULT test.test_curses.TestAscii.test_ctypes ok
+RESULT test.test_curses.TestAscii.test_unctrl ok
+RESULT test.test_curses.TestCurses.test_add_string_behavior ok
+RESULT test.test_curses.TestCurses.test_argument_errors ok
+RESULT test.test_curses.TestCurses.test_assume_default_colors ok
+RESULT test.test_curses.TestCurses.test_attributes ok
+RESULT test.test_curses.TestCurses.test_background ok
+RESULT test.test_curses.TestCurses.test_beep ok
+RESULT test.test_curses.TestCurses.test_borders_and_lines ok
+RESULT test.test_curses.TestCurses.test_chgat ok
+RESULT test.test_curses.TestCurses.test_clear ok
+RESULT test.test_curses.TestCurses.test_color_attrs ok
+RESULT test.test_curses.TestCurses.test_color_content ok
+RESULT test.test_curses.TestCurses.test_coordinate_errors ok
+RESULT test.test_curses.TestCurses.test_create_windows ok
+RESULT test.test_curses.TestCurses.test_curs_set ok
+RESULT test.test_curses.TestCurses.test_disallow_instantiation ok
+RESULT test.test_curses.TestCurses.test_enclose ok
+RESULT test.test_curses.TestCurses.test_encoding ok
+RESULT test.test_curses.TestCurses.test_endwin ok
+RESULT test.test_curses.TestCurses.test_env_queries ok
+RESULT test.test_curses.TestCurses.test_error ok
+RESULT test.test_curses.TestCurses.test_escdelay ok
+RESULT test.test_curses.TestCurses.test_filter ok
+RESULT test.test_curses.TestCurses.test_flash ok
+RESULT test.test_curses.TestCurses.test_getch ok
+RESULT test.test_curses.TestCurses.test_getmouse ok
+RESULT test.test_curses.TestCurses.test_getstr ok
+RESULT test.test_curses.TestCurses.test_getsyx ok
+RESULT test.test_curses.TestCurses.test_has_colors ok
+RESULT test.test_curses.TestCurses.test_has_key ok
+RESULT test.test_curses.TestCurses.test_init_color skipped
+RESULT test.test_curses.TestCurses.test_init_pair ok
+RESULT test.test_curses.TestCurses.test_input_options ok
+RESULT test.test_curses.TestCurses.test_insch ok
+RESULT test.test_curses.TestCurses.test_insert_delete ok
+RESULT test.test_curses.TestCurses.test_insert_string_behavior ok
+RESULT test.test_curses.TestCurses.test_is_term_resized ok
+RESULT test.test_curses.TestCurses.test_issue13051 ok
+RESULT test.test_curses.TestCurses.test_issue21088 ok
+RESULT test.test_curses.TestCurses.test_issue6243 ok
+RESULT test.test_curses.TestCurses.test_keyname ok
+RESULT test.test_curses.TestCurses.test_misc_module_funcs ok
+RESULT test.test_curses.TestCurses.test_move_cursor ok
+RESULT test.test_curses.TestCurses.test_output_character ok
+RESULT test.test_curses.TestCurses.test_output_options ok
+RESULT test.test_curses.TestCurses.test_output_string ok
+RESULT test.test_curses.TestCurses.test_output_string_attr_restored ok
+RESULT test.test_curses.TestCurses.test_output_string_embedded_null_chars ok
+RESULT test.test_curses.TestCurses.test_overlay ok
+RESULT test.test_curses.TestCurses.test_pad ok
+RESULT test.test_curses.TestCurses.test_pair_content ok
+RESULT test.test_curses.TestCurses.test_panel_hide_show ok
+RESULT test.test_curses.TestCurses.test_panel_move ok
+RESULT test.test_curses.TestCurses.test_panel_replace ok
+RESULT test.test_curses.TestCurses.test_panel_stack ok
+RESULT test.test_curses.TestCurses.test_panel_userptr ok
+RESULT test.test_curses.TestCurses.test_prog_mode ok
+RESULT test.test_curses.TestCurses.test_putwin ok
+RESULT test.test_curses.TestCurses.test_read_from_window ok
+RESULT test.test_curses.TestCurses.test_refresh ok
+RESULT test.test_curses.TestCurses.test_refresh_control ok
+RESULT test.test_curses.TestCurses.test_resize ok
+RESULT test.test_curses.TestCurses.test_resize_term ok
+RESULT test.test_curses.TestCurses.test_resizeterm ok
+RESULT test.test_curses.TestCurses.test_scroll ok
+RESULT test.test_curses.TestCurses.test_start_color ok
+RESULT test.test_curses.TestCurses.test_subwindows_references ok
+RESULT test.test_curses.TestCurses.test_tabsize ok
+RESULT test.test_curses.TestCurses.test_terminfo ok
+RESULT test.test_curses.TestCurses.test_textbox_8bit ok
+RESULT test.test_curses.TestCurses.test_textbox_8bit_fill_last_cell ok
+RESULT test.test_curses.TestCurses.test_textbox_8bit_insert ok
+RESULT test.test_curses.TestCurses.test_textbox_backspace ok
+RESULT test.test_curses.TestCurses.test_textbox_edit ok
+RESULT test.test_curses.TestCurses.test_textbox_edit_validate ok
+RESULT test.test_curses.TestCurses.test_textbox_fill_last_cell ok
+RESULT test.test_curses.TestCurses.test_textbox_fill_last_cell_insert_mode ok
+RESULT test.test_curses.TestCurses.test_textbox_fill_last_cell_multiline ok
+RESULT test.test_curses.TestCurses.test_textbox_fill_last_cell_scrollok ok
+RESULT test.test_curses.TestCurses.test_textbox_gather ok
+RESULT test.test_curses.TestCurses.test_textbox_gather_multiline ok
+RESULT test.test_curses.TestCurses.test_textbox_insert_mode ok
+RESULT test.test_curses.TestCurses.test_textbox_kill_to_eol ok
+RESULT test.test_curses.TestCurses.test_textbox_movement ok
+RESULT test.test_curses.TestCurses.test_textbox_stripspaces ok
+RESULT test.test_curses.TestCurses.test_textpad_rectangle ok
+RESULT test.test_curses.TestCurses.test_typeahead ok
+RESULT test.test_curses.TestCurses.test_unctrl ok
+RESULT test.test_curses.TestCurses.test_unget_wch ok
+RESULT test.test_curses.TestCurses.test_ungetch ok
+RESULT test.test_curses.TestCurses.test_use_default_colors ok
+RESULT test.test_curses.TestCurses.test_use_env ok
+RESULT test.test_curses.TestCurses.test_userptr_memory_leak ok
+RESULT test.test_curses.TestCurses.test_userptr_segfault ok
+RESULT test.test_curses.TestCurses.test_userptr_without_set ok
+RESULT test.test_curses.TestCurses.test_wrapper ok
+RESULT test.test_curses.TextboxTest.test_delete ok
+RESULT test.test_curses.TextboxTest.test_init ok
+RESULT test.test_curses.TextboxTest.test_insert ok
+RESULT test.test_curses.TextboxTest.test_move_down ok
+RESULT test.test_curses.TextboxTest.test_move_left ok
+RESULT test.test_curses.TextboxTest.test_move_left_and_right ok
+RESULT test.test_curses.TextboxTest.test_move_right ok
+RESULT test.test_curses.TextboxTest.test_move_up ok
+SUMMARY test.test_curses run=112 failures=0 errors=0 skipped=1 xfail=0 xpass=0
+test_has_extended_color_support (test.test_curses.MiscTests.test_has_extended_color_support) ... ok
+test_ncurses_version (test.test_curses.MiscTests.test_ncurses_version) ... ok
+test_update_lines_cols (test.test_curses.MiscTests.test_update_lines_cols) ... ok
+test_alt (test.test_curses.TestAscii.test_alt) ... ok
+test_ascii (test.test_curses.TestAscii.test_ascii) ... ok
+test_controlnames (test.test_curses.TestAscii.test_controlnames) ... ok
+test_ctrl (test.test_curses.TestAscii.test_ctrl) ... ok
+test_ctypes (test.test_curses.TestAscii.test_ctypes) ... ok
+test_unctrl (test.test_curses.TestAscii.test_unctrl) ... ok
+test_add_string_behavior (test.test_curses.TestCurses.test_add_string_behavior) ... ok
+test_argument_errors (test.test_curses.TestCurses.test_argument_errors) ... ok
+test_assume_default_colors (test.test_curses.TestCurses.test_assume_default_colors) ... ok
+test_attributes (test.test_curses.TestCurses.test_attributes) ... ok
+test_background (test.test_curses.TestCurses.test_background) ... ok
+test_beep (test.test_curses.TestCurses.test_beep) ... ok
+test_borders_and_lines (test.test_curses.TestCurses.test_borders_and_lines) ... ok
+test_chgat (test.test_curses.TestCurses.test_chgat) ... ok
+test_clear (test.test_curses.TestCurses.test_clear) ... ok
+test_color_attrs (test.test_curses.TestCurses.test_color_attrs) ... ok
+test_color_content (test.test_curses.TestCurses.test_color_content) ... ok
+test_coordinate_errors (test.test_curses.TestCurses.test_coordinate_errors) ... ok
+test_create_windows (test.test_curses.TestCurses.test_create_windows) ... ok
+test_curs_set (test.test_curses.TestCurses.test_curs_set) ... ok
+test_disallow_instantiation (test.test_curses.TestCurses.test_disallow_instantiation) ... ok
+test_enclose (test.test_curses.TestCurses.test_enclose) ... ok
+test_encoding (test.test_curses.TestCurses.test_encoding) ... ok
+test_endwin (test.test_curses.TestCurses.test_endwin) ... ok
+test_env_queries (test.test_curses.TestCurses.test_env_queries) ... ok
+test_error (test.test_curses.TestCurses.test_error) ... ok
+test_escdelay (test.test_curses.TestCurses.test_escdelay) ... ok
+test_filter (test.test_curses.TestCurses.test_filter) ... ok
+test_flash (test.test_curses.TestCurses.test_flash) ... ok
+test_getch (test.test_curses.TestCurses.test_getch) ... ok
+test_getmouse (test.test_curses.TestCurses.test_getmouse) ... ok
+test_getstr (test.test_curses.TestCurses.test_getstr) ... ok
+test_getsyx (test.test_curses.TestCurses.test_getsyx) ... ok
+test_has_colors (test.test_curses.TestCurses.test_has_colors) ... ok
+test_has_key (test.test_curses.TestCurses.test_has_key) ... ok
+test_init_color (test.test_curses.TestCurses.test_init_color) ... skipped 'cannot change color'
+test_init_pair (test.test_curses.TestCurses.test_init_pair) ... ok
+test_input_options (test.test_curses.TestCurses.test_input_options) ... ok
+test_insch (test.test_curses.TestCurses.test_insch) ... ok
+test_insert_delete (test.test_curses.TestCurses.test_insert_delete) ... ok
+test_insert_string_behavior (test.test_curses.TestCurses.test_insert_string_behavior) ... ok
+test_is_term_resized (test.test_curses.TestCurses.test_is_term_resized) ... ok
+test_issue13051 (test.test_curses.TestCurses.test_issue13051) ... ok
+test_issue21088 (test.test_curses.TestCurses.test_issue21088) ... ok
+test_issue6243 (test.test_curses.TestCurses.test_issue6243) ... ok
+test_keyname (test.test_curses.TestCurses.test_keyname) ... ok
+test_misc_module_funcs (test.test_curses.TestCurses.test_misc_module_funcs) ... ok
+test_move_cursor (test.test_curses.TestCurses.test_move_cursor) ... ok
+test_output_character (test.test_curses.TestCurses.test_output_character) ... ok
+test_output_options (test.test_curses.TestCurses.test_output_options) ... ok
+test_output_string (test.test_curses.TestCurses.test_output_string) ... ok
+test_output_string_attr_restored (test.test_curses.TestCurses.test_output_string_attr_restored) ... ok
+test_output_string_embedded_null_chars (test.test_curses.TestCurses.test_output_string_embedded_null_chars) ... ok
+test_overlay (test.test_curses.TestCurses.test_overlay) ... ok
+test_pad (test.test_curses.TestCurses.test_pad) ... ok
+test_pair_content (test.test_curses.TestCurses.test_pair_content) ... ok
+test_panel_hide_show (test.test_curses.TestCurses.test_panel_hide_show) ... ok
+test_panel_move (test.test_curses.TestCurses.test_panel_move) ... ok
+test_panel_replace (test.test_curses.TestCurses.test_panel_replace) ... ok
+test_panel_stack (test.test_curses.TestCurses.test_panel_stack) ... ok
+test_panel_userptr (test.test_curses.TestCurses.test_panel_userptr) ... ok
+test_prog_mode (test.test_curses.TestCurses.test_prog_mode) ... ok
+test_putwin (test.test_curses.TestCurses.test_putwin) ... ok
+test_read_from_window (test.test_curses.TestCurses.test_read_from_window) ... ok
+test_refresh (test.test_curses.TestCurses.test_refresh) ... ok
+test_refresh_control (test.test_curses.TestCurses.test_refresh_control) ... ok
+test_resize (test.test_curses.TestCurses.test_resize) ... ok
+test_resize_term (test.test_curses.TestCurses.test_resize_term) ... ok
+test_resizeterm (test.test_curses.TestCurses.test_resizeterm) ... ok
+test_scroll (test.test_curses.TestCurses.test_scroll) ... ok
+test_start_color (test.test_curses.TestCurses.test_start_color) ... ok
+test_subwindows_references (test.test_curses.TestCurses.test_subwindows_references) ... ok
+test_tabsize (test.test_curses.TestCurses.test_tabsize) ... ok
+test_terminfo (test.test_curses.TestCurses.test_terminfo) ... ok
+test_textbox_8bit (test.test_curses.TestCurses.test_textbox_8bit) ... ok
+test_textbox_8bit_fill_last_cell (test.test_curses.TestCurses.test_textbox_8bit_fill_last_cell) ... ok
+test_textbox_8bit_insert (test.test_curses.TestCurses.test_textbox_8bit_insert) ... ok
+test_textbox_backspace (test.test_curses.TestCurses.test_textbox_backspace) ... ok
+test_textbox_edit (test.test_curses.TestCurses.test_textbox_edit) ... ok
+test_textbox_edit_validate (test.test_curses.TestCurses.test_textbox_edit_validate) ... ok
+test_textbox_fill_last_cell (test.test_curses.TestCurses.test_textbox_fill_last_cell) ... ok
+test_textbox_fill_last_cell_insert_mode (test.test_curses.TestCurses.test_textbox_fill_last_cell_insert_mode) ... ok
+test_textbox_fill_last_cell_multiline (test.test_curses.TestCurses.test_textbox_fill_last_cell_multiline) ... ok
+test_textbox_fill_last_cell_scrollok (test.test_curses.TestCurses.test_textbox_fill_last_cell_scrollok) ... ok
+test_textbox_gather (test.test_curses.TestCurses.test_textbox_gather) ... ok
+test_textbox_gather_multiline (test.test_curses.TestCurses.test_textbox_gather_multiline) ... ok
+test_textbox_insert_mode (test.test_curses.TestCurses.test_textbox_insert_mode) ... ok
+test_textbox_kill_to_eol (test.test_curses.TestCurses.test_textbox_kill_to_eol) ... ok
+test_textbox_movement (test.test_curses.TestCurses.test_textbox_movement) ... ok
+test_textbox_stripspaces (test.test_curses.TestCurses.test_textbox_stripspaces) ... ok
+test_textpad_rectangle (test.test_curses.TestCurses.test_textpad_rectangle) ... ok
+test_typeahead (test.test_curses.TestCurses.test_typeahead) ... ok
+test_unctrl (test.test_curses.TestCurses.test_unctrl) ... ok
+test_unget_wch (test.test_curses.TestCurses.test_unget_wch) ... ok
+test_ungetch (test.test_curses.TestCurses.test_ungetch) ... ok
+test_use_default_colors (test.test_curses.TestCurses.test_use_default_colors) ... ok
+test_use_env (test.test_curses.TestCurses.test_use_env) ... ok
+test_userptr_memory_leak (test.test_curses.TestCurses.test_userptr_memory_leak) ... ok
+test_userptr_segfault (test.test_curses.TestCurses.test_userptr_segfault) ... ok
+test_userptr_without_set (test.test_curses.TestCurses.test_userptr_without_set) ... ok
+test_wrapper (test.test_curses.TestCurses.test_wrapper) ... ok
+test_delete (test.test_curses.TextboxTest.test_delete)
+Test deleting a character. ... ok
+test_init (test.test_curses.TextboxTest.test_init)
+Test textbox initialization. ... ok
+test_insert (test.test_curses.TextboxTest.test_insert)
+Test inserting a printable character. ... ok
+test_move_down (test.test_curses.TextboxTest.test_move_down)
+Test moving the cursor down. ... ok
+test_move_left (test.test_curses.TextboxTest.test_move_left)
+Test moving the cursor left. ... ok
+test_move_left_and_right (test.test_curses.TextboxTest.test_move_left_and_right)
+Test moving the cursor left and then right. ... ok
+test_move_right (test.test_curses.TextboxTest.test_move_right)
+Test moving the cursor right. ... ok
+test_move_up (test.test_curses.TextboxTest.test_move_up)
+Test moving the cursor up. ... ok
+
+----------------------------------------------------------------------
+Ran 112 tests in 0.649s
+
+OK (skipped=1)

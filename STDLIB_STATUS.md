@@ -24,9 +24,9 @@ The manifest below was measured on a POSIX host (Linux, Ubuntu 24.04 in WSL, gli
 
 | Status | 3.13 | 3.15 |
 |---|---|---|
-| smoke | 446 | 462 |
+| smoke | 453 | 473 |
 | imports | 29 | 33 |
-| compiles | 73 | 114 |
+| compiles | 66 | 103 |
 | unsupported | 0 | 0 |
 | **total** | **548** | **609** |
 
@@ -37,10 +37,9 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | Modules | Blocker | Examples |
 |---|---|---|
 | 29 | smoke-mismatch | `_colorize`, `_pyrepl._threading_handler`, `_pyrepl.commands`, `_pyrepl.console`, `_pyrepl.pager`, ... |
-| 14 | missing-native: _ctypes | `_pyrepl._minimal_curses`, `_pyrepl.curses`, `_pyrepl.unix_console`, `_pyrepl.unix_eventqueue`, `ctypes`, ... |
 | 14 | missing-native: _tkinter | `tkinter`, `tkinter.__main__`, `tkinter.colorchooser`, `tkinter.commondialog`, `tkinter.constants`, ... |
-| 9 | missing-native: unicodedata | `_pyrepl.completing_reader`, `_pyrepl.historical_reader`, `_pyrepl.input`, `_pyrepl.reader`, `_pyrepl.readline`, ... |
-| 5 | missing-native: _curses | `curses`, `curses.ascii`, `curses.has_key`, `curses.panel`, `curses.textpad` |
+| 11 | missing-native: _ctypes | `_pyrepl._minimal_curses`, `ctypes`, `ctypes._aix`, `ctypes._endian`, `ctypes.macholib`, ... |
+| 10 | missing-native: unicodedata | `_pyrepl.completing_reader`, `_pyrepl.historical_reader`, `_pyrepl.input`, `_pyrepl.reader`, `_pyrepl.readline`, ... |
 | 5 | missing-native: pyexpat | `plistlib`, `xml.dom.expatbuilder`, `xml.parsers.expat`, `xmlrpc.client`, `xmlrpc.server` |
 | 4 | missing-native: _multiprocessing | `multiprocessing.forkserver`, `multiprocessing.popen_forkserver`, `multiprocessing.resource_tracker`, `multiprocessing.synchronize` |
 | 2 | missing-native: _bz2 | `bz2`, `encodings.bz2_codec` |
@@ -70,7 +69,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 18 | missing-native: unicodedata | `_pyrepl.base_eventqueue`, `_pyrepl.commands`, `_pyrepl.completing_reader`, `_pyrepl.console`, `_pyrepl.content`, ... |
 | 14 | missing-native: _tkinter | `tkinter`, `tkinter.__main__`, `tkinter.colorchooser`, `tkinter.commondialog`, `tkinter.constants`, ... |
 | 12 | missing-native: _ctypes | `_pyrepl.windows_console`, `ctypes`, `ctypes._aix`, `ctypes._endian`, `ctypes._layout`, ... |
-| 11 | missing-native: _curses | `curses`, `curses.ascii`, `curses.has_key`, `curses.panel`, `curses.textpad`, ... |
 | 10 | runtime-error: AttributeError: function has no attribute '__builtins__' | `importlib.metadata`, `importlib.metadata._adapters`, `importlib.metadata._collections`, `importlib.metadata._context`, `importlib.metadata._functools`, ... |
 | 8 | missing-native: _remote_debugging | `asyncio.__main__`, `asyncio.tools`, `profiling.sampling.__main__`, `profiling.sampling._child_monitor`, `profiling.sampling.binary_collector`, ... |
 | 5 | missing-native: pyexpat | `plistlib`, `xml.dom.expatbuilder`, `xml.parsers.expat`, `xmlrpc.client`, `xmlrpc.server` |
@@ -91,11 +89,12 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 1 | missing-native: codecs.mbcs_encode | `encodings.mbcs` |
 | 1 | missing-native: codecs.oem_encode | `encodings.oem` |
 | 1 | missing-native: msvcrt | `multiprocessing.popen_spawn_win32` |
-| 4 | 4 further reasons | |
+| 1 | runtime-error: AttributeError: module 'codecs' has no attribute 'utf_7_encode' | `encodings.utf_7` |
+| 3 | 3 further reasons | |
 
 ## Modules that are not at `smoke`
 
-<details><summary>Lane 3.13: 102 modules</summary>
+<details><summary>Lane 3.13: 95 modules</summary>
 
 | Module | Status | Reason |
 |---|---|---|
@@ -105,7 +104,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `_pyrepl.commands` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl.completing_reader` | compiles | missing-native: unicodedata |
 | `_pyrepl.console` | imports | smoke-mismatch: names differ: missing annotations; extra none |
-| `_pyrepl.curses` | compiles | missing-native: _ctypes |
 | `_pyrepl.historical_reader` | compiles | missing-native: unicodedata |
 | `_pyrepl.input` | compiles | missing-native: unicodedata |
 | `_pyrepl.pager` | imports | smoke-mismatch: names differ: missing annotations; extra none |
@@ -113,8 +111,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `_pyrepl.readline` | compiles | missing-native: unicodedata |
 | `_pyrepl.simple_interact` | compiles | missing-native: unicodedata |
 | `_pyrepl.trace` | imports | smoke-mismatch: names differ: missing annotations; extra none |
-| `_pyrepl.unix_console` | compiles | missing-native: _ctypes |
-| `_pyrepl.unix_eventqueue` | compiles | missing-native: _ctypes |
+| `_pyrepl.unix_console` | compiles | missing-native: unicodedata |
 | `_pyrepl.utils` | compiles | missing-native: unicodedata |
 | `_pyrepl.windows_console` | compiles | missing-native: msvcrt |
 | `ast` | imports | smoke-mismatch: names differ: missing IntEnum,auto,contextmanager,main,nullcontext,unparse; extra Interpolation,TemplateStr,compare |
@@ -133,11 +130,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `ctypes.macholib.framework` | compiles | missing-native: _ctypes |
 | `ctypes.util` | compiles | missing-native: _ctypes |
 | `ctypes.wintypes` | compiles | missing-native: _ctypes |
-| `curses` | compiles | missing-native: _curses |
-| `curses.ascii` | compiles | missing-native: _curses |
-| `curses.has_key` | compiles | missing-native: _curses |
-| `curses.panel` | compiles | missing-native: _curses |
-| `curses.textpad` | compiles | missing-native: _curses |
 | `dbm.gnu` | compiles | missing-native: _gdbm |
 | `dbm.ndbm` | compiles | missing-native: _dbm |
 | `encodings.bz2_codec` | compiles | missing-native: _bz2 |
@@ -204,7 +196,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 
 </details>
 
-<details><summary>Lane 3.15: 147 modules</summary>
+<details><summary>Lane 3.15: 136 modules</summary>
 
 | Module | Status | Reason |
 |---|---|---|
@@ -261,11 +253,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `ctypes.macholib.framework` | compiles | missing-native: _ctypes |
 | `ctypes.util` | compiles | missing-native: _ctypes |
 | `ctypes.wintypes` | compiles | missing-native: _ctypes |
-| `curses` | compiles | missing-native: _curses |
-| `curses.ascii` | compiles | missing-native: _curses |
-| `curses.has_key` | compiles | missing-native: _curses |
-| `curses.panel` | compiles | missing-native: _curses |
-| `curses.textpad` | compiles | missing-native: _curses |
 | `dbm.gnu` | compiles | missing-native: _gdbm |
 | `dbm.ndbm` | compiles | missing-native: _dbm |
 | `encodings.bz2_codec` | compiles | missing-native: _bz2 |
@@ -310,12 +297,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `profiling.sampling.binary_collector` | compiles | missing-native: _remote_debugging |
 | `profiling.sampling.binary_reader` | compiles | missing-native: _remote_debugging |
 | `profiling.sampling.cli` | compiles | missing-native: _remote_debugging |
-| `profiling.sampling.live_collector` | compiles | missing-native: _curses |
-| `profiling.sampling.live_collector.collector` | compiles | missing-native: _curses |
-| `profiling.sampling.live_collector.constants` | compiles | missing-native: _curses |
-| `profiling.sampling.live_collector.display` | compiles | missing-native: _curses |
-| `profiling.sampling.live_collector.trend_tracker` | compiles | missing-native: _curses |
-| `profiling.sampling.live_collector.widgets` | compiles | missing-native: _curses |
 | `profiling.sampling.sample` | compiles | missing-native: _remote_debugging |
 | `profiling.tracing` | compiles | missing-native: _lsprof |
 | `profiling.tracing.__main__` | compiles | missing-native: _lsprof |

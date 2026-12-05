@@ -160,7 +160,7 @@ Counts are modules affected in the manifest probe (approximate where one cause h
 | `object.__init__` rejected extra args when called as a bound method (3.15 enum `__set_name__`) | ~3 | runtime bug | fixed (`class_doc_and_type_descriptors`) |
 | `sys.abiflags`, `sys.copyright`, `getrecursionlimit` | several | stale manifest entries (already present) | not a bug |
 | `sitecustomize`, `site` | 2 | harness artifact (sandbox sitecustomize needs `_imp.extension_suffixes()`) | not fixed |
-| missing native modules (`_socket`, `_typing`, `_ctypes`, `_posixsubprocess`, `_curses`, `_sqlite3`, `_codecs_*`) | many | unimplemented native modules (out of scope) | not fixed when this table was written. Since then `_typing` exists (it is in `NATIVE_NAMES`, and `typing` is `smoke` in `STDLIB_STATUS.md`, so `pprint`, `inspect` and `unittest` no longer stop there), and `_sqlite3` has been implemented (N6; see "sqlite3 (N6: `_sqlite3` over FFM)" below: `sqlite3`, `sqlite3.dbapi2`, `sqlite3.dump`, `sqlite3.__main__` and `dbm.sqlite3` no longer stop at it), as have `_socket`, `_posixsubprocess` and the CJK `_codecs_*` modules (N1, N3, N5). Of this list `_ctypes` and `_curses` are still missing |
+| missing native modules (`_socket`, `_typing`, `_ctypes`, `_posixsubprocess`, `_curses`, `_sqlite3`, `_codecs_*`) | many | unimplemented native modules (out of scope) | not fixed when this table was written. Since then `_typing` exists (it is in `NATIVE_NAMES`, and `typing` is `smoke` in `STDLIB_STATUS.md`, so `pprint`, `inspect` and `unittest` no longer stop there), and `_sqlite3` has been implemented (N6; see "sqlite3 (N6: `_sqlite3` over FFM)" below: `sqlite3`, `sqlite3.dbapi2`, `sqlite3.dump`, `sqlite3.__main__` and `dbm.sqlite3` no longer stop at it), as have `_socket`, `_posixsubprocess` and the CJK `_codecs_*` modules (N1, N3, N5), and `_curses` and `_curses_panel` (N6; see "curses (N6: `_curses` and `_curses_panel` over FFM)" below: `curses`, `curses.ascii`, `curses.has_key`, `curses.panel` and `curses.textpad` no longer stop at it on Linux; on Windows `_curses` is absent as in CPython). Of this list only `_ctypes` is still missing |
 | `encodings.utf_7` codec | 1 | runtime gap (no utf-7 codec) | not fixed |
 | dict view types are not named `dict_keys`/`dict_values`/`dict_items`; `str()` of an `IntEnum` member after `global_enum` | small | runtime divergences | not fixed |
 
@@ -1126,6 +1126,194 @@ ran on the Linux 3.15 lane only (the sqlite3 modules, `test_dbm_sqlite3` and `te
 is 30/30, `test_cli` 19 run and 1 skipped); nothing was run on 3.13, 3.14 or Windows because the corpus imports only on 3.15 and the Windows
 venvs have no `test` package. Not verified: concurrent use under a free-threaded CPython reference (none exists), a runtime packed into a jar,
 aarch64, musl and macOS, and the interactive completer (`readline` is missing).
+
+## curses (N6: `_curses` and `_curses_panel` over FFM)
+
+`_curses` and `_curses_panel` are Java modules (`runtime/pyjvm315/runtime/PosixCurses*.java`; every class is `Posix*`, so Windows never loads one) that bind the
+**system** ncursesw through the Java 25 FFM API. They track CPython 3.13, 3.14 and 3.15 per lane. Linux x86-64 (glibc) only: on Windows `import _curses`,
+`_curses_panel`, `curses`, `curses.panel` and the rest raise `ModuleNotFoundError` with `name == '_curses'`, exactly as CPython does there, and
+`tests/test_import_runtime.py::test_windows_never_loads_posix_ffm` proves no `Posix*` class loads. `curses`, `curses.ascii`, `curses.has_key`,
+`curses.textpad` and `curses.panel` import and run on the three lanes. The design and every measurement are in `work/n6_curses_plan.md` (design in sections
+1-2, per-ticket notes in section 8), the evidence in `work/n6/curses/` (`baseline.md`, `spike.md`, `cpython_tests.md`, `perf.md`, the probes in `measure/`).
+
+**Classes.**
+- `PosixCursesNative`: library lookup and checks, `fn` / `has` / data-symbol readers, the global lock, the state flags, the locale step, the trace line.
+  `PosixCursesConsts` (the 60 fixed integers as a text block, the `ACS_*` table, `KEY_*` generated from `keyname()`; made by `tools/gen_curses_consts.py`),
+  `PosixCursesArgs` (CPython's argument forms: the optional `[y, x,]` group, `chtype` / `cchar_t` / string converters, `;message` texts).
+- `PosixCursesModule` (module object, `error`, `version`, `ncurses_version`, the six terminfo functions), `PosixCursesScreen` (`initscr`, `endwin`, `newwin`,
+  `newpad`, the shutdown step), `PosixCursesWindow` (the `window` type, lifetime), `PosixCursesWinOut` (46 output and attribute methods), `PosixCursesInput`
+  (input, keys, mouse, the slice loop), `PosixCursesTerm` (55 colour, mode and terminal functions; 54 on 3.13), `PosixCursesPanel` (`_curses_panel`),
+  `PosixCursesDocs` (docstrings from the per-lane resources `runtime/curses/docs_313.bin`, `docs_314.bin`, `docs_315.bin`, made by `tools/gen_curses_docs.py`).
+- Surface per lane: 79 module functions on 3.13 and 80 on 3.14 and 3.15, 74 window methods plus `encoding`, 4 panel functions and 12 panel methods. Optional
+  functions are installed only when the library has them; a method that does not exist is absent. `ImportSupport` has `_curses` and `_curses_panel` in
+  `POSIX_ONLY` and one `createNative` case each; `AtexitModule` has the late-step registry (inert without a registered step).
+- Window and panel methods carry `__qualname__` (`window.<name>`, `panel.<name>`) and CPython's `__doc__`; the module functions carry `__doc__`.
+- `_curses` and `_curses_panel` are each one cached module: a second import returns the same object (3.14+ CPython raises
+  `ImportError: module 'curses' can only be loaded once per process`; not reproduced).
+
+**The system libraries and their errors.** Nothing is vendored and nothing of ncurses is distributed (`THIRD_PARTY_LICENSES` has no entry); the dependency
+is run-time only. Three libraries, all ABI 6 and wide-character: `libncursesw.so.6`, `libtinfo.so.6` (a symbol is searched in that order) and, for
+`_curses_panel`, `libpanelw.so.6`. There is no path override and no fallback (`libncurses.so.6`, ABI 5 and `libncursesw.so.5` are never tried), so there
+is no `REQUIRE` switch either. Loading happens at `import _curses` (and `import _curses_panel` for the panel library), never earlier, in a synchronized
+`PosixCursesNative.load()` that is retried at each import; every failure is an `ImportError` with `name='_curses'` (`'_curses_panel'`):
+- the host is not Linux x86-64 glibc (`PosixNative.requireSupportedHost()`);
+- `_curses: cannot load libncursesw.so.6 (<loader message>); install the package that provides it (Debian/Ubuntu: libncursesw6)`, and the same for
+  `libpanelw.so.6` at `import _curses_panel`;
+- `_curses: libncursesw.so.6 has no data symbol LINES (a reentrant ncurses build, which pyJVM does not support)`;
+- `_curses: ncurses 6.1 or higher required (<name> is <version>)`.
+A missing `libtinfo.so.6` is not an error (some distributions build one library). Each failed import keeps one `Arena.global()` library reference
+(accepted). These texts are pyJVM's own and are tested in pytest (`tests/test_posix_curses_loader.py`, through two system-property hooks that only that file
+sets), never in a case.
+- `PYJVM_CURSES_TRACE=1` prints one line on stderr at load: `pyjvm: _curses libraries <soname> <curses_version()> tinfo=<yes|no>` (for example
+  `pyjvm: _curses libraries libncursesw.so.6 ncurses 6.4.20240113 tinfo=yes`). There is no switch that selects or requires a library, so the gates have no
+  curses switch to set; they set `TERM=xterm` and `LANG=C.UTF-8` because the case outcomes of `test_curses` depend on them (below).
+- Not tried: any host other than Ubuntu 24.04 with ncurses 6.4.20240113 (a distribution without a separate `libtinfo`, an ABI-5 or a reentrant library).
+  Another host fails at import with one of the errors above or behaves differently in ways no gate here saw.
+
+**ncurses 6.4 (pyJVM) against 6.5 (the reference interpreters).** CPython's reference builds link their own static ncurses 6.5.20240427 over the system
+terminfo; pyJVM uses the system 6.4.20240113 over the same files. Measured equal: the 154 `KEY_*` names and values, all 43 `ACS_*` values, the structure
+sizes (`cchar_t` 28 bytes, `MEVENT` 20 bytes), the terminfo database. The rows that differ for this reason alone (label `library`) are `ncurses_version`
+(never printed) and the number `termattrs()` returns (6.4: 2164195328 / -2130771968 on 3.15; the 6.5 reference: 2164260608 / -2130706688), so the cases
+print `termattrs() & A_BOLD` and similar flags, not the number. `work/n6/curses/measure/sysncurses.py` (`ctypes` against the system library) is the
+proof for any `library` label.
+
+**Locale.** ncursesw draws non-ASCII text only when libc's `LC_CTYPE` is a UTF-8 locale, and the JVM follows `LANG`. At load, when libc's `LC_CTYPE` is `C`
+or `POSIX`, `LC_ALL` is unset or empty and `PYTHONCOERCECLOCALE` is not `0`, `LC_CTYPE` alone is set to the first of `C.UTF-8`, `C.utf8`, `UTF-8` that
+libc accepts (CPython's PEP 538 coercion; owner answer Q2). Only `LC_CTYPE`, only then, only once. `LC_ALL=C` is not coerced, as in CPython.
+`locale.setlocale(LC_CTYPE)` still returns `'C'` where CPython returns `'C.UTF-8'`, because `_locale` never reaches libc (core). `window.encoding`
+defaults to libc's `nl_langinfo(CODESET)`. Tests of the C-locale branch must run with `PYTHONCOERCECLOCALE=0` (the lane Python exports `LC_CTYPE=C.UTF-8`).
+
+**The lock, the slice loop and `getstr`.**
+- ncurses has global state and is not thread-safe. One global `ReentrantLock` (`PosixCursesNative.LOCK`) is held around every curses and panel call; no
+  Python code runs under it (the `file.read` / `file.write` of `getwin` / `putwin` run outside). The lock is not fair.
+- CPython releases the GIL around `wgetch`, `wget_wch`, `wgetnstr`, `napms` and the refresh calls. pyJVM releases the lock only between the slices of a blocking
+  read and in `napms`; refreshes stay under it.
+- **Slice loop** for `getch`, `getkey`, `get_wch`: under the lock read `wgetdelay`; `0` is one call. Otherwise the loop takes the lock, sets `wtimeout` to at
+  most 50 ms, calls, restores the delay in a `finally`, releases the lock, and (on the main thread with `_signal` active) runs pending Python signal handlers,
+  so `KeyboardInterrupt` arrives in under 0.1 s. The budget is the window delay, `halfdelay` tenths * 100 ms, or the smaller of the two. After an `ERR`, a
+  `poll(0, POLLIN, 0)` on descriptor 0 decides end of file: when it reports anything, one more call is made and a second `ERR` is returned (so a blocking
+  `getch` on `/dev/null` returns -1 at once, as in CPython, instead of spinning). A running read keeps the delay it started with; a `timeout` / `nodelay` set
+  by another thread applies from the next read, as in CPython; a `halfdelay` / `cbreak` from another thread during a read is not picked up (unsynchronised in
+  CPython too). `KEY_RESIZE`, the escape timer and the `ungetch` queue work inside each call as ncurses implements them.
+- **Accepted costs.** (a) In half-delay mode ncurses ignores `wtimeout` / `nodelay`, so one slice holds the lock for up to `tenths * 100` ms instead of 50 ms
+  (CPython also blocks in C for that long). (b) A draw from another thread waits about 55 ms while `getch` waits: 100 draws take 6-9 s against 0.5 s on
+  CPython. (c) Idle wake-ups every 50 ms in a blocking read.
+- **`getstr` is unsliced** (owner answer Q1): one `wgetnstr` call under the lock. Until the line ends no other thread can call curses and a Python signal
+  handler does not run; Ctrl-C acts when the call returns. A Java port of ncurses' line editor was rejected as hand-rolled library logic.
+- `napms` runs outside the lock in slices of at most 50 ms with signal dispatch on the main thread. There is no thread check (CPython has none).
+
+**`initscr` and `_curses.error`.** ncurses' own `initscr` calls `exit()` when the terminal cannot be used, which would end the JVM with no traceback. So
+`initscr` first calls `setupterm(getenv("TERM") or "unknown", 1, &err)` with an `errret` pointer; on failure it raises `_curses.error` with the `setupterm`
+text (`setupterm: could not find terminal` and the like) and never calls `initscr`. CPython's process exits there instead (owner default Q3: accepted;
+`curses.initscr()` of the stdlib calls `setupterm` first, so ordinary programs see no difference). A second `initscr` calls `wrefresh(stdscr)` and returns a
+**new** window object for the same `WINDOW*` (as CPython). The `cchar_t` layout is checked at the first `initscr` (a `setcchar` round trip into 28 bytes with
+guard bytes). `getsyx` / `setsyx` are macros in `curses.h`; they are Java ports over `newscr`. `tparm` always gets nine integer arguments (with fewer it
+reads garbage). `setupterm` always passes an `errret` pointer.
+
+**`_C_API` is absent** (no C API; owner default Q4), so `_curses._C_API` and `_curses_panel._C_API` raise `AttributeError`; cases print names from a list, never a
+whole `dir()`.
+
+**Count clamps (where ncurses 6.4 and CPython crash).** CPython 3.15 and the system library crash on some count arguments, so pyJVM clamps them; every
+non-crashing input gives CPython's result (compared row by row). The crash inputs run in `tests/test_posix_curses_output.py` and `test_posix_curses_term.py`.
+- `hline(n)` / `vline(n)`: `n` is clamped to `[0, cells from the cursor to the edge]` (`hline` with +-INT_MAX or INT_MIN is a SIGSEGV in `whline`; `hline(-1)` at
+  x = 0 corrupts the heap and glibc aborts later, at `delwin`, with no traceback).
+- `scroll(n)` and `insdelln(n)`: `n` is clamped to `[-height, height]`, keeping the scrollok-off `ERR` (`scroll(INT_MIN)`, `insdelln(INT_MIN)` and
+  `insdelln(INT_MAX)` crash in `wscrl`, also in CPython).
+- `set_tabsize(n)`: ncurses computes the tab column as `(short)n`, so a size with bit 15 set crashes `wnoutrefresh` (also in CPython). pyJVM replaces **only**
+  those sizes with 32767; every other size reaches ncurses unchanged (65536 and 65544 match CPython), and `get_tabsize()` returns the size asked for.
+- Not guarded because every crash input tried survived: `chgat`, `touchline`, `redrawln`, `insnstr`, `setscrreg`. `resize_term` with huge sizes only uses memory
+  (the clinic `short` caps sizes at 32767), so it is unclamped, as in CPython. `is_linetouched` range-checks the line first (`line < 0 || line > getmaxy`
+  raises, as in CPython), because the system library returns false where the reference builds raise.
+
+**Lifetime.**
+- A window's Python object holds a Java `WinState` (the `WINDOW*`, the parent, the child count). A sub-window holds a strong reference to its parent Python
+  object. A shared daemon `Cleaner` frees the window with `delwin` under the lock (children before parents; `delwin` errors are ignored, 3.15 reports them
+  to `sys.unraisablehook`; `stdscr` is never freed; windows are never freed at exit). CPython frees at reference count zero; pyJVM at a later collection, so
+  **native windows are freed only when the GC runs** (the no-collect test covers about 16 MB; 10,000 windows were tested). Tests that wait for it poll
+  (`gc.collect()`, 50 ms sleep, bound 10 s); cases never depend on it.
+- **Panels** (`_curses_panel`): the panel instance holds the `PANEL*`, the window object and the user object; `userptr` is kept on the Java side. A weak map
+  from the panel pointer to the object serves `above`, `below`, `top_panel`, `bottom_panel`; a dead entry met during a walk is `del_panel`ed at once and
+  skipped. **Late removal (owner default Q6):** CPython removes a panel from the stack the moment its last reference goes; pyJVM at a collection, so a dropped
+  panel can stay on screen until then (no forced collection in `update_panels()`). **The `is`-temporary:** the temporary of `top_panel() is p` keeps its
+  object alive for the rest of the frame, so in `if top_panel() is p:` a dropped panel can stay on screen until that frame ends.
+- **The panel type is mutable on 3.13 and 3.14** (CPython lacks `Py_TPFLAGS_IMMUTABLETYPE` there: attributes can be set and deleted on `_curses_panel.panel`)
+  **and immutable on 3.15.** It cannot be subclassed on any lane, and `_curses.window` is immutable everywhere. The mechanism is the new `PyClass.mutableType`
+  field, which relaxes only the class setattr / delattr checks; only `PosixCursesPanel` sets it (3.13 and 3.14), so no other class is affected.
+- Bound panel methods return their docstring on 3.13 and 3.14, where CPython returns `None` (all 12 methods; on 3.15 they are equal, and window methods are
+  equal on every lane).
+
+**Exit, the shutdown step and signals.**
+- `PosixCursesScreen` registers one step at the first `initscr` with `AtexitModule.atShutdownLate`. It runs once, after the Python `atexit` callbacks and
+  after `ThreadModule.mainExit` (the non-daemon join) on every Python exit path, and before `IoStd.flushAtExit()`. It takes `LOCK.tryLock(500 ms)` and calls
+  `endwin` when `initscr` was called and `isendwin()` is false, also when the lock was not obtained (a terminal left raw is the worse outcome). **When
+  `tryLock` succeeds the step keeps `LOCK` after `endwin`**: before this, a drawing daemon thread's next refresh put the terminal back in program mode
+  before the halt (3 of 3 failures on SIGTERM-while-drawing and `sys.exit`-while-drawing). It cannot hang, because nothing after the step takes `LOCK`.
+  `AtexitModule` references no `Posix*` class, and exits without a registered step are unchanged.
+- **The step skips `endwin` only when none of fds 0, 1 and 2 is a tty.** ncurses restores termios through fd 0 or 2 when stdout is a pipe, so a test of
+  `isatty(1)` alone loses the restore when the terminal is on fds 0/2. With stdout a pipe and the terminal on fd 0 or 2, exit therefore restores the terminal
+  and writes about 71 `endwin` bytes into the pipe, where CPython writes none and does not restore.
+- Restoring is better than CPython: pyJVM restores the terminal on `sys.exit`, on SIGINT and on SIGHUP, where CPython does not (it also restores after an uncaught
+  exception and a held lock). **SIGTERM** exits 143 where CPython exits 1; SIGINT and SIGHUP give 130 and 129 where CPython
+  gives -2 and -1 (a signal death). HotSpot owns SIGHUP, SIGINT, SIGQUIT and SIGTERM; `initscr` takes only SIGTSTP and SIGWINCH, and
+  `signal.signal(SIGWINCH, h)` replaces ncurses' handler as in CPython.
+- **SIGINT, a core gap.** With no `signal.signal(SIGINT, ...)` call, Ctrl-C ends the pyJVM process with status 130 instead of raising `KeyboardInterrupt`
+  (pre-existing in `_signal`, not fixed in N6; lead decision). Programs and tests that need `KeyboardInterrupt` install `signal.default_int_handler` first.
+  Also, `os.kill(os.getpid(), sig)` is an in-process emulation, so SIGWINCH tests send the signal from outside (`pty_run --signal`).
+- **Accepted residual risks:** (a) a tight drawing loop can rarely out-barge the 500 ms `tryLock` (the lock is not fair), and the step then runs `endwin`
+  without it; (b) a curses-backed Python stream (for example `sys.stdout` replaced by one that draws) dirtied during exit can draw after `endwin`;
+  (c) after `SIG_DFL`, or after `os.kill` of its own pid with the default action, or `os._exit`, the terminal is not restored, the same as CPython;
+  `kill -9` and a JVM crash are not covered.
+
+**Runtime-wide differences seen through curses** (core, not specific to the modules, not fixed here):
+- `__flags__` has bit 10 set on every `PyClass`; there is no `__basicsize__`.
+- AttributeError texts use the short type name (`'window' object ...`, not `'_curses.window'`), and `del` of a missing class attribute says "attribute not found".
+- After `__name__` is changed on the panel type, the base-type error says `_curses_panel.q` where CPython says `q`.
+- A method call evaluates its arguments before looking up the attribute (CPython looks up first).
+- Native functions have no `__text_signature__` (`inspect.signature` fails). `w.__dict__` shows no module name in some texts, and on 3.13 `classDictView`
+  adds `__module__` to the type dict where CPython has none (case row on 3.14+ only); `window.addch` is a `function`, not a `method_descriptor`.
+- `_curses` is in `sys.builtin_module_names` on Linux (as `_sqlite3` is).
+- `tools/run_cpython_test.py` without `--pty` takes the first status match on a line (unchanged, old parser); `--pty` is for POSIX only.
+
+**Differences in behaviour that are decisions, not gaps:** unsliced `getstr`; the LC_CTYPE coercion only for the C/POSIX locale; `_curses.error` from `initscr`
+with an unusable `TERM`; no `_C_API`; late panel removal; `ncurses_version` showing the system library.
+
+**Cost** (`work/n6/curses/perf.md`, Linux 3.15, a private pty, best of 3): `addch` is about 9.5x CPython (530-560 ns against 56-57 ns a call; the first
+repetition, while the JIT warms up, costs 0.25 s per 100,000), `addstr` of 40 characters 2.0x, `refresh` with one `addch` 1.3x, `getch` under `nodelay` 1.8x.
+No optimisation was done.
+
+**CPython's `test_curses`** (3.15, `tools/run_cpython_test.py` through `work/n5/baseline/run_t0.py` with the guard, `setsid -w`, stdin `/dev/null`;
+`work/n6/curses/cpython_tests.md`): with no terminal CPython 108 ok / 4 skipped, pyJVM 107 / 5; with `--pty` 111 / 1 and 110 / 2. The only differing id is
+`TestCurses.test_disallow_instantiation` (`@cpython_only`, skipped by the decorator under pyJVM). Not run: 3.13, 3.14 (the corpus imports only on 3.15).
+
+**Rules for anyone writing curses tests** (plan 2.2 and 2.3; they bind every ticket, probe, case and test).
+- **Safety.** Signals only to your own pid and to children you created (never pid <= 1, 0, negative, or the runner's process group); every child sleeps <= 30 s
+  and is reaped; subprocess calls get timeouts; never touch the runner's tty or fds 0-2; ptys only with `O_NOCTTY` (`os.openpty()`, `tools/pty_run.py`; no
+  `pty.fork`, `pty.spawn`, `os.login_tty`, `script(1)`); never lower a hard limit; no network; files only in an own `mkdtemp`, removed in a `finally`.
+- **Nothing opens `/dev/tty`**, and a `wsl -e` shell has a controlling terminal, so every WSL command that can reach curses runs as a script under
+  `setsid -w timeout ...` with stdin from `/dev/null`. CPython's `test_curses` opens `/dev/tty` and writes to descriptor 1, so it runs only that way, through
+  `tools/run_cpython_test.py` (`--pty` for the terminal modes).
+- **Conformance cases** (`tests/conformance/curses_*.py`) start with `import os` and `print(os.name)`, keep the body under `if os.name == "posix":` and otherwise
+  print the class and `name` of the `ImportError` of `import curses`, so they pass on Windows. The pty prologue (first written in `curses_window_pty.py`, copied
+  unchanged): `TERM=xterm`; remove `LINES`, `COLUMNS`, `TERMINFO`, `TERMINFO_DIRS`; `os.openpty()`, `tcsetwinsize(s, (24, 80))`, a daemon drain thread, `dup2` of
+  the slave onto 0 and 1 with the saved descriptors, a check `os.ttyname(0) == os.ttyname(1) == os.ttyname(s)` before curses starts, the curses part in `try`,
+  descriptors restored in `finally`, then the collected rows printed. Input is written to the master before the read it feeds, after `cbreak()` and `noecho()`;
+  every read is bounded with `win.timeout(2000)`. A case that dies between `dup2` and the restore loses its output and fails, loudly.
+- **Print rules.** Never print terminal bytes, `ncurses_version` values, addresses or a whole `dir()`; print return values, queried state and exception class
+  and text. A row that differs only because of the library moves to pytest and is listed above.
+- **pytest** for pyJVM-only behaviour starts the JVM on a private pty through `tools/pty_run.py` (`feed_after` / `feed_delay` so input arrives after the child
+  set cbreak or raw); callers must not call `run()` while other threads run (`preexec_fn`). The test files are `tests/test_posix_curses_core.py`,
+  `_loader.py`, `_output.py`, `_input.py`, `_term.py`, `_panel.py`, `_stdlib.py` and `_stress.py` (14 tests; time limits 120 / 135 / 150 s, 240 / 270 / 290 s
+  with `PYJVM_CURSES_STRESS=1`); all skip on Windows. The gates set `TERM=xterm` and `LANG=C.UTF-8` themselves, because `test_curses` counts depend on `TERM`
+  (xterm 108 / 4 and 111 / 1; xterm-256color 109 / 3 and 112 / 0).
+- **Host crashes.** A wrong `FunctionDescriptor`, a freed `WINDOW*` or ncurses calling `exit()` ends the JVM with no Python traceback; every report says whether
+  an `hs_err*` file is in the tree or scratch. A new function checks its descriptor against the library, takes `errret` where there is one, and states its
+  preconditions the way CPython's C code does.
+
+**Tests.** Cases `curses_module_surface`, `curses_terminfo`, `curses_window_pty`, `curses_window_output`, `curses_input_pty`, `curses_colors_modes`,
+`curses_panel_pty` and `curses_stdlib` (conformance, three lanes, both OSes); the pytest files above; `tests/conformance/os_platform.py` imports `_curses` and
+`_curses_panel`. Not done and not verified: the by-hand checklist on a real terminal (owner answer Q8 skipped it: resize by a window manager, Ctrl-Z, the mouse),
+any host other than Ubuntu 24.04 with ncurses 6.4.20240113, CPython's `test_curses` on 3.13 and 3.14, other `TERM` values than `xterm` / `xterm-256color`, and
+non-UTF-8 locales other than C and POSIX.
 
 ## unittest and CPython's test modules
 

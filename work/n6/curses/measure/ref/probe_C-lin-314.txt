@@ -1,0 +1,673 @@
+posix
+stdscr = _curses.initscr() -> None
+_curses.start_color() -> None
+== C1 geometry
+stdscr.getmaxyx() -> (24, 80)
+stdscr.getyx() -> (0, 0)
+stdscr.getbegyx() -> (0, 0)
+stdscr.getparyx() -> (-1, -1)
+w = _curses.newwin(10, 30, 2, 3) -> None
+w.getmaxyx() -> (10, 30)
+w.getbegyx() -> (2, 3)
+w.getparyx() -> (-1, -1)
+w.getyx() -> (0, 0)
+_curses.newwin(500, 500, 2, 3).getmaxyx() -> (500, 500)
+_curses.newwin(0, 0).getmaxyx() -> (24, 80)
+_curses.newwin(0, 5, 2, 2).getmaxyx() -> (22, 5)
+_curses.newwin(5, 0, 2, 2).getmaxyx() -> (5, 78)
+_curses.newwin(5, 5, 100, 100) -> <_curses.window object at 0xADDR>
+_curses.newwin(-1, 5) !! _curses.error: curses function returned NULL
+_curses.newwin(5, -1) !! _curses.error: curses function returned NULL
+_curses.newwin() !! builtins.TypeError: _curses.newwin requires 2 to 4 arguments
+_curses.newwin(1) !! builtins.TypeError: _curses.newwin requires 2 to 4 arguments
+_curses.newwin(1, 2, 3) !! builtins.TypeError: _curses.newwin requires 2 to 4 arguments
+_curses.newwin(1, 2, 3, 4, 5) !! builtins.TypeError: _curses.newwin requires 2 to 4 arguments
+_curses.newwin('a', 1) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.newwin(1, 2, 3, 4).getbegyx() -> (3, 4)
+_curses.newwin(1, 2, -1, 0) !! _curses.error: curses function returned NULL
+_curses.newwin(2**40, 1) !! builtins.OverflowError: signed integer is greater than maximum
+p = _curses.newpad(10, 40) -> None
+p.getmaxyx() -> (10, 40)
+p.getbegyx() -> (0, 0)
+_curses.newpad(0, 0) !! _curses.error: curses function returned NULL
+_curses.newpad(-1, 5) !! _curses.error: curses function returned NULL
+_curses.newpad(500, 500).getmaxyx() -> (500, 500)
+_curses.newpad(1) !! builtins.TypeError: newpad expected 2 arguments, got 1
+_curses.newpad(1, 2, 3) !! builtins.TypeError: newpad expected 2 arguments, got 3
+s = w.subwin(4, 10, 3, 5) -> None
+s.getbegyx() -> (3, 5)
+s.getparyx() -> (1, 2)
+s.getmaxyx() -> (4, 10)
+s2 = w.subwin(2, 3) -> None
+s2.getbegyx() -> (2, 3)
+s2.getparyx() -> (0, 0)
+s2.getmaxyx() -> (10, 30)
+d = w.derwin(4, 10, 1, 2) -> None
+d.getbegyx() -> (3, 5)
+d.getparyx() -> (1, 2)
+d.getmaxyx() -> (4, 10)
+d2 = w.derwin(1, 2) -> None
+d2.getbegyx() -> (3, 5)
+d2.getparyx() -> (1, 2)
+d2.getmaxyx() -> (9, 28)
+w.subwin(100, 100, 0, 0) !! _curses.error: curses function returned NULL
+w.derwin(100, 100, 0, 0) !! _curses.error: curses function returned NULL
+w.subwin(1) !! builtins.TypeError: _curses.window.subwin requires 2 to 4 arguments
+w.subwin(1, 2, 3) !! builtins.TypeError: _curses.window.subwin requires 2 to 4 arguments
+w.derwin(1, 2, 3) !! builtins.TypeError: _curses.window.derwin requires 2 to 4 arguments
+w.derwin(1, 2, 3, 4, 5) !! builtins.TypeError: _curses.window.derwin requires 2 to 4 arguments
+sp = p.subpad(3, 5, 1, 1) -> None
+sp.getbegyx() -> (1, 1)
+sp.getmaxyx() -> (3, 5)
+p.subpad(100, 100, 0, 0) !! _curses.error: curses function returned NULL
+type(w).__name__ -> 'window'
+w.encoding -> 'UTF-8'
+w.encoding = 'ascii' -> None
+w.encoding -> 'ascii'
+w.encoding = 5 !! builtins.TypeError: setting encoding to a non-string
+del w.encoding !! builtins.TypeError: encoding may not be deleted
+w.encoding = 'utf-8' -> None
+w.zzz = 1 !! builtins.AttributeError: '_curses.window' object has no attribute 'zzz' and no __dict__ for setting new attributes
+w.__dict__ !! builtins.AttributeError: '_curses.window' object has no attribute '__dict__'
+repr(w)[:24] -> '<_curses.window object a'
+w == w -> True
+hash(w) == hash(w) -> True
+bool(w) -> True
+w.__class__.__name__ -> 'window'
+== C2 addstr addnstr addch
+w = _curses.newwin(10, 30, 2, 3) -> None
+w.addstr('hello') -> None
+w.getyx() -> (0, 5)
+w.instr(0, 0, 5) -> b'hello'
+w.inch(0, 0) -> 104
+w.addstr(1, 2, 'abc\u00e9\u4e2d') -> None
+w.getyx() -> (1, 8)
+w.instr(1, 2, 6) -> b'abc\xc3\xa9'
+w.inch(1, 2) -> 97
+w.inch(1, 5) -> 0
+w.inch(1, 6) -> 0
+w.instr(1, 0, 12) -> b'  abc\xc3\xa9\xe4\xb8\xad  '
+w.addstr(2, 0, b'bytes') -> None
+w.instr(2, 0, 5) -> b'bytes'
+w.addstr(3, 0, 'attr', _curses.A_BOLD) -> None
+w.inch(3, 0) == (ord('a') | _curses.A_BOLD) -> True
+w.addstr(4, 0, 'x', _curses.A_UNDERLINE | _curses.A_REVERSE) -> None
+w.inch(4, 0) & _curses.A_ATTRIBUTES == _curses.A_UNDERLINE | _curses.A_REVERSE -> True
+w.addstr(1, 1, 5) !! builtins.TypeError: expect bytes or str, got int
+w.addstr(1, 1, None) !! builtins.TypeError: expect bytes or str, got NoneType
+w.addstr(1, 1, 'a\0b') !! builtins.ValueError: embedded null character
+w.addstr(1, 1, b'a\0b') !! builtins.ValueError: embedded null byte
+w.addstr() !! builtins.TypeError: _curses.window.addstr requires 1 to 4 arguments
+w.addstr(1) !! builtins.TypeError: expect bytes or str, got int
+w.addstr(1, 2) !! builtins.TypeError: expect bytes or str, got int
+w.addstr(1, 2, 'a', 1, 2) !! builtins.TypeError: _curses.window.addstr requires 1 to 4 arguments
+w.addstr(999, 0, 'x') !! _curses.error: addwstr() returned ERR
+w.addstr(-1, 0, 'x') !! _curses.error: addwstr() returned ERR
+w.addstr(0, 999, 'x') !! _curses.error: addwstr() returned ERR
+w.addstr(0, 0, 'x' * 500) !! _curses.error: addwstr() returned ERR
+w.getyx() -> (9, 29)
+w.addstr(9, 0, 'y' * 29) -> None
+w.addstr(9, 29, 'z') !! _curses.error: addwstr() returned ERR
+w.addstr(9, 28, 'zz') !! _curses.error: addwstr() returned ERR
+w.addstr(0, 0, '\ud800') -> None
+w.addstr(0, 0, 'a', 2**40) -> None
+w.addstr('q', 1.5) !! builtins.TypeError: 'float' object cannot be interpreted as an integer
+w.addnstr('hello', 3) -> None
+w.addnstr(1, 1, 'hello', 2) -> None
+w.instr(1, 1, 3) -> b'hex'
+w.addnstr('x', -1) -> None
+w.addnstr(b'bytes', 2) -> None
+w.addnstr('x') !! builtins.TypeError: _curses.window.addnstr requires 2 to 5 arguments
+w.addnstr('x', 'y') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.addnstr(1, 1, 'abc', 0) !! _curses.error: addnwstr() returned ERR
+w.addnstr(999, 0, 'x', 1) !! _curses.error: addnwstr() returned ERR
+w.addnstr(0, 0, 'a\0b', 3) !! builtins.ValueError: embedded null character
+w.addch(5, 5, 65 | _curses.A_BOLD) -> None
+w.inch(5, 5) == (65 | _curses.A_BOLD) -> True
+w.addch('a') -> None
+w.addch(b'a') -> None
+w.addch(66) -> None
+w.addch(5, 6, 'c') -> None
+w.instr(5, 5, 3) -> b'acB'
+w.addch('ab') !! builtins.TypeError: expect int or bytes or str of length 1, got a str of length 2
+w.addch(b'ab') !! builtins.TypeError: expect int or bytes or str of length 1, got a bytes of length 2
+w.addch('') !! builtins.TypeError: expect int or bytes or str of length 1, got a str of length 0
+w.addch(1.5) !! builtins.TypeError: expect int or bytes or str of length 1, got float
+w.addch(None) !! builtins.TypeError: expect int or bytes or str of length 1, got NoneType
+w.addch(2**40) !! builtins.OverflowError: byte doesn't fit in chtype
+w.addch(-1) !! builtins.OverflowError: byte doesn't fit in chtype
+w.addch(5, 7, '\u00e9') -> None
+w.addch(5, 8, '\u4e2d') -> None
+w.getyx() -> (5, 10)
+w.addch(5, 9, 'a', _curses.A_BOLD) -> None
+w.inch(5, 9) == (97 | _curses.A_BOLD) -> True
+w.addch(999, 0, 'x') !! _curses.error: add_wch() returned ERR
+w.addch(0, 999, 'x') !! _curses.error: add_wch() returned ERR
+w.addch() !! builtins.TypeError: _curses.window.addch requires 1 to 4 arguments
+w.addch(1, 2) -> None
+w.addch(1, 2, 'a', 1, 2) !! builtins.TypeError: _curses.window.addch requires 1 to 4 arguments
+w.addch(5, 10, 'a', 'b') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.addch(0, 0, _curses.ACS_ULCORNER) -> None
+w.inch(0, 0) == _curses.ACS_ULCORNER -> True
+w.addch(0, 1, 0xADDR) -> None
+w.inch(0, 1) -> 126
+w.addch(0, 2, 255) -> None
+w.addch(0, 3, 256) -> None
+w.addch(0, 4, '\n') -> None
+w.addch(0, 5, '\t') -> None
+w.getyx() -> (0, 8)
+w.addch(0, 6, '\x01') -> None
+w.inch(0, 6) -> 94
+w.echochar('e') -> None
+w.echochar(65 | _curses.A_BOLD) -> None
+w.echochar('ab') !! builtins.TypeError: expect int or bytes or str of length 1, got a str of length 2
+w.echochar() !! builtins.TypeError: echochar expected at least 1 argument, got 0
+w.echochar(b'z') -> None
+w.echochar('\u00e9') !! builtins.OverflowError: byte doesn't fit in chtype
+w.echochar(1, 2, 'a') !! builtins.TypeError: echochar expected at most 2 arguments, got 3
+== C3 move getyx erase family
+w = _curses.newwin(6, 20, 1, 2) -> None
+fill(w) -> None
+dump(w) -> ['00000000000000000000', '11111111111111111111', '22222222222222222222', '33333333333333333333', '44444444444444444444', '5555555555555555555 ']
+w.move(3, 4) -> None
+w.getyx() -> (3, 4)
+w.move(-1, -1) !! _curses.error: wmove() returned ERR
+w.move(100, 100) !! _curses.error: wmove() returned ERR
+w.move(6, 0) !! _curses.error: wmove() returned ERR
+w.move(5, 19) -> None
+w.move(0, 20) !! _curses.error: wmove() returned ERR
+w.move('a', 1) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.move(1) !! builtins.TypeError: y,x
+w.move() !! builtins.TypeError: y,x
+w.move(1, 2, 3) !! builtins.TypeError: y,x
+w.move(1.5, 2) !! builtins.TypeError: 'float' object cannot be interpreted as an integer
+w.move(2**40, 0) !! builtins.OverflowError: signed integer is greater than maximum
+w.move(1, 5) -> None
+w.clrtoeol() -> None
+dump(w) -> ['00000000000000000000', '11111               ', '22222222222222222222', '33333333333333333333', '44444444444444444444', '5555555555555555555 ']
+w.getyx() -> (5, 0)
+w.move(3, 10) -> None
+w.clrtobot() -> None
+dump(w) -> ['00000000000000000000', '11111               ', '22222222222222222222', '3333333333          ', '                    ', '                    ']
+w.erase() -> None
+dump(w) -> ['                    ', '                    ', '                    ', '                    ', '                    ', '                    ']
+w.getyx() -> (5, 0)
+fill(w) -> None
+w.clear() -> None
+dump(w) -> ['                    ', '                    ', '                    ', '                    ', '                    ', '                    ']
+w.getyx() -> (5, 0)
+w.erase(1) !! builtins.TypeError: window.erase() takes no arguments (1 given)
+w.clear(1) !! builtins.TypeError: window.clear() takes no arguments (1 given)
+w.clrtobot(1) !! builtins.TypeError: window.clrtobot() takes no arguments (1 given)
+w.clrtoeol(1) !! builtins.TypeError: window.clrtoeol() takes no arguments (1 given)
+fill(w) -> None
+w.move(0, 0) -> None
+w.deleteln() -> None
+dump(w) -> ['11111111111111111111', '22222222222222222222', '33333333333333333333', '44444444444444444444', '5555555555555555555 ', '                    ']
+w.insertln() -> None
+dump(w) -> ['11111111111111111111', '22222222222222222222', '33333333333333333333', '44444444444444444444', '5555555555555555555 ', '                    ']
+w.insdelln(2) -> None
+dump(w) -> ['11111111111111111111', '22222222222222222222', '33333333333333333333', '44444444444444444444', '5555555555555555555 ', '                    ']
+w.insdelln(-2) -> None
+dump(w) -> ['11111111111111111111', '22222222222222222222', '33333333333333333333', '44444444444444444444', '5555555555555555555 ', '                    ']
+w.insdelln(0) -> None
+w.insdelln('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.insdelln() !! builtins.TypeError: nlines
+w.deleteln(1) !! builtins.TypeError: window.deleteln() takes no arguments (1 given)
+w.insertln(1) !! builtins.TypeError: window.insertln() takes no arguments (1 given)
+fill(w) -> None
+w.move(1, 3) -> None
+w.delch() -> None
+w.instr(1, 0, 8) -> b'11111111'
+w.delch(2, 2) -> None
+w.instr(2, 0, 8) -> b'22222222'
+w.delch(100, 100) !! _curses.error: mvwdelch() returned ERR
+w.delch(1, 2, 3) !! builtins.TypeError: _curses.window.delch requires 0 to 2 arguments
+w.delch('a') !! builtins.TypeError: _curses.window.delch requires 0 to 2 arguments
+w.insch('X') -> None
+w.instr(1, 0, 8) -> b'11111111'
+w.insch(2, 2, 'Y', _curses.A_BOLD) -> None
+w.inch(2, 2) == (89 | _curses.A_BOLD) -> True
+w.insch(b'b') -> None
+w.insch(66) -> None
+w.insch('\u00e9') !! builtins.OverflowError: byte doesn't fit in chtype
+w.insch(100, 100, 'x') !! _curses.error: insch() returned ERR
+w.insch() !! builtins.TypeError: _curses.window.insch requires 1 to 4 arguments
+w.insch('ab') !! builtins.TypeError: expect int or bytes or str of length 1, got a str of length 2
+w.insch(1, 2) -> None
+w.insch(1, 2, 'a', 1, 2) !! builtins.TypeError: _curses.window.insch requires 1 to 4 arguments
+w.insstr('abc') -> None
+w.insstr(3, 0, 'xyz') -> None
+w.instr(3, 0, 6) -> b'xyz333'
+w.insstr(3, 0, 'xyz', _curses.A_BOLD) -> None
+w.insstr(b'by') -> None
+w.insstr(5) !! builtins.TypeError: expect bytes or str, got int
+w.insstr('a\0b') !! builtins.ValueError: embedded null character
+w.insstr() !! builtins.TypeError: _curses.window.insstr requires 1 to 4 arguments
+w.insstr(100, 0, 'x') !! _curses.error: inswstr() returned ERR
+w.insstr(1, 2) !! builtins.TypeError: expect bytes or str, got int
+w.insstr('\u4e2d') -> None
+w.insnstr('abcdef', 3) -> None
+w.insnstr(4, 0, 'abcdef', 2) -> None
+w.instr(4, 0, 4) -> b'ab44'
+w.insnstr(4, 0, 'abcdef', 2, _curses.A_BOLD) -> None
+w.insnstr('x', -1) -> None
+w.insnstr('x') !! builtins.TypeError: _curses.window.insnstr requires 2 to 5 arguments
+w.insnstr() !! builtins.TypeError: _curses.window.insnstr requires 2 to 5 arguments
+w.insnstr(100, 0, 'x', 1) !! _curses.error: insn_wstr() returned ERR
+w.insnstr(b'xy', 1) -> None
+== C4 inch instr
+w = _curses.newwin(6, 20, 1, 2) -> None
+fill(w) -> None
+w.inch() -> 32
+w.inch(1, 1) -> 49
+w.inch(1) !! builtins.TypeError: _curses.window.inch requires 0 to 2 arguments
+w.inch(100, 100) -> 4294967295
+w.inch(-1, 0) -> 4294967295
+w.inch(1, 2, 3) !! builtins.TypeError: _curses.window.inch requires 0 to 2 arguments
+w.inch('a', 1) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.instr() -> b'1111111111111111111'
+w.instr(3) -> b'111'
+w.instr(1, 1) -> b'1111111111111111111'
+w.instr(1, 1, 3) -> b'111'
+w.instr(1, 1, 0) -> b''
+w.instr(1, 1, -1) !! builtins.ValueError: Cannot convert negative int
+w.instr(1, 1, 1000) -> b'1111111111111111111'
+w.instr(100, 100) -> b''
+w.instr(-1, 0) -> b''
+w.instr(1, 1, 3, 4) !! builtins.TypeError: _curses.window.instr requires 0 to 3 arguments
+w.instr('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.instr(2**40) !! builtins.OverflowError: Python int too large for C unsigned int
+w.instr(1, 'a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.move(2, 3) -> None
+w.instr(4) -> b'2222'
+w.inch() -> 50
+type(w.instr(0, 0, 3)).__name__ -> 'bytes'
+w.addstr(0, 0, 'a\u00e9z') -> None
+w.instr(0, 0, 4) -> b'a\xc3\xa9z'
+w.instr(0, 0, 3) -> b'a\xc3\xa9'
+w.instr(0, 0, 2) -> b'a'
+w.instr(0, 0, 1) -> b'a'
+w.addstr(1, 0, '\u4e2d\u6587') -> None
+w.instr(1, 0, 4) -> b'\xe4\xb8\xad'
+w.instr(1, 0, 3) -> b'\xe4\xb8\xad'
+w.inch(1, 0) -> 0
+w.inch(1, 1) -> 0
+w.inch(1, 2) -> 0
+== C5 refresh noutrefresh pads doupdate
+w = _curses.newwin(6, 20, 1, 2) -> None
+p = _curses.newpad(10, 40) -> None
+fill(w) -> None
+w.refresh() -> None
+w.noutrefresh() -> None
+_curses.doupdate() -> None
+w.refresh(0, 0, 0, 0, 3, 3) !! builtins.TypeError: refresh() takes no arguments (6 given)
+w.noutrefresh(0, 0, 0, 0, 3, 3) !! builtins.TypeError: noutrefresh() takes no arguments (6 given)
+w.refresh(1) !! builtins.TypeError: _curses.window.refresh requires 0 to 6 arguments
+w.refresh(1, 2) !! builtins.TypeError: _curses.window.refresh requires 0 to 6 arguments
+w.noutrefresh(1) !! builtins.TypeError: _curses.window.noutrefresh requires 0 to 6 arguments
+stdscr.refresh() -> None
+stdscr.noutrefresh() -> None
+p.refresh() !! _curses.error: refresh() for a pad requires 6 arguments
+p.noutrefresh() !! _curses.error: noutrefresh() called for a pad requires 6 arguments
+p.refresh(0, 0, 0, 0, 3, 3) -> None
+p.noutrefresh(0, 0, 0, 0, 3, 3) -> None
+p.refresh(0, 0, 0, 0, 50, 50) -> None
+p.refresh(0, 0, 0, 0, 3) !! builtins.TypeError: _curses.window.refresh requires 0 to 6 arguments
+p.refresh(0, 0, 0, 0, 3, 3, 3) !! builtins.TypeError: _curses.window.refresh requires 0 to 6 arguments
+p.refresh(0, 0, 0, 0, 'a', 3) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+p.refresh(-1, 0, 0, 0, 3, 3) -> None
+p.noutrefresh(0, 0, 0, 0, 50, 50) -> None
+p.noutrefresh(0, 0, 0, 0, 3) !! builtins.TypeError: _curses.window.noutrefresh requires 0 to 6 arguments
+p.refresh(0, 0, 5, 5, 3, 3) !! _curses.error: prefresh() returned ERR
+sp = p.subpad(3, 5, 1, 1) -> None
+sp.refresh(0, 0, 0, 0, 2, 2) -> None
+sp.refresh() !! _curses.error: refresh() for a pad requires 6 arguments
+w.redrawwin() -> None
+w.redrawln(0, 2) -> None
+w.redrawln(0) !! builtins.TypeError: redrawln expected 2 arguments, got 1
+w.redrawln(0, 100) -> None
+w.redrawln(-1, 2) -> None
+w.redrawln('a', 2) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.redrawwin(1) !! builtins.TypeError: window.redrawwin() takes no arguments (1 given)
+_curses.doupdate(1) !! builtins.TypeError: _curses.doupdate() takes no arguments (1 given)
+w.touchwin() -> None
+w.is_wintouched() -> True
+w.untouchwin() -> None
+w.is_wintouched() -> False
+w.touchline(0, 2) -> None
+w.is_linetouched(0) -> True
+w.is_linetouched(5) -> False
+w.is_linetouched(3) -> False
+w.is_linetouched(100) !! builtins.TypeError: is_linetouched: line number outside of boundaries
+w.is_linetouched(-1) !! builtins.TypeError: is_linetouched: line number outside of boundaries
+w.is_linetouched() !! builtins.TypeError: window.is_linetouched() takes exactly one argument (0 given)
+w.is_linetouched('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.touchline(0, 2, False) -> None
+w.is_linetouched(0) -> False
+w.touchline(0, 2, True) -> None
+w.is_linetouched(1) -> True
+w.touchline(0) !! builtins.TypeError: _curses.window.touchline requires 2 to 3 arguments
+w.touchline(100, 2) !! _curses.error: touchline() returned ERR
+w.touchline(0, 100) -> None
+w.touchline() !! builtins.TypeError: _curses.window.touchline requires 2 to 3 arguments
+w.touchline(0, 1, 2, 3) !! builtins.TypeError: _curses.window.touchline requires 2 to 3 arguments
+w.touchwin(1) !! builtins.TypeError: window.touchwin() takes no arguments (1 given)
+w.untouchwin(1) !! builtins.TypeError: window.untouchwin() takes no arguments (1 given)
+w.is_wintouched(1) !! builtins.TypeError: window.is_wintouched() takes no arguments (1 given)
+w.refresh() -> None
+w.is_wintouched() -> False
+w.is_linetouched(0) -> False
+== C6 attributes and background
+w = _curses.newwin(6, 20, 1, 2) -> None
+w.attron(_curses.A_BOLD) -> None
+w.addch(0, 0, 'a') -> None
+w.inch(0, 0) == (97 | _curses.A_BOLD) -> True
+w.attroff(_curses.A_BOLD) -> None
+w.addch(0, 1, 'b') -> None
+w.inch(0, 1) -> 98
+w.attrset(_curses.A_UNDERLINE) -> None
+w.addch(0, 2, 'c') -> None
+w.inch(0, 2) == (99 | _curses.A_UNDERLINE) -> True
+w.attrset(0) -> None
+w.attrset(2**40) -> None
+w.attron('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.attroff() !! builtins.TypeError: window.attroff() takes exactly one argument (0 given)
+w.attron(1.5) !! builtins.TypeError: 'float' object cannot be interpreted as an integer
+w.attrset(_curses.A_BOLD, 1) !! builtins.TypeError: window.attrset() takes exactly one argument (2 given)
+w.attron(-1) -> None
+w.attroff(2**70) !! builtins.OverflowError: Python int too large to convert to C long
+w.standout() -> None
+w.addch(1, 0, 'a') -> None
+w.inch(1, 0) == (97 | _curses.A_STANDOUT) -> True
+w.standend() -> None
+w.addch(1, 1, 'b') -> None
+w.inch(1, 1) -> 98
+w.standout(1) !! builtins.TypeError: window.standout() takes no arguments (1 given)
+w.standend(1) !! builtins.TypeError: window.standend() takes no arguments (1 given)
+w.bkgd(' ', _curses.A_BOLD) -> None
+w.getbkgd() == (32 | _curses.A_BOLD) -> True
+w.bkgd('x') -> None
+w.getbkgd() -> 120
+w.bkgd(b'y') -> None
+w.getbkgd() -> 121
+w.bkgd(65, _curses.A_REVERSE) -> None
+w.getbkgd() == (65 | _curses.A_REVERSE) -> True
+w.bkgd('\u00e9') !! builtins.OverflowError: byte doesn't fit in chtype
+w.getbkgd() -> 262209
+w.bkgd('ab') !! builtins.TypeError: expect int or bytes or str of length 1, got a str of length 2
+w.bkgd() !! builtins.TypeError: bkgd expected at least 1 argument, got 0
+w.bkgd(1.5) !! builtins.TypeError: expect int or bytes or str of length 1, got float
+w.bkgd(' ', 'a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.bkgd(' ', 1, 2) !! builtins.TypeError: bkgd expected at most 2 arguments, got 3
+w.bkgdset(' ', _curses.A_BOLD) -> None
+w.getbkgd() == (32 | _curses.A_BOLD) -> True
+w.bkgdset('z') -> None
+w.getbkgd() -> 122
+w.bkgdset(b'q') -> None
+w.getbkgd() -> 113
+w.bkgdset('\u00e9') !! builtins.OverflowError: byte doesn't fit in chtype
+w.getbkgd() -> 113
+w.bkgdset('ab') !! builtins.TypeError: expect int or bytes or str of length 1, got a str of length 2
+w.bkgdset() !! builtins.TypeError: bkgdset expected at least 1 argument, got 0
+w.bkgdset(1.5) !! builtins.TypeError: expect int or bytes or str of length 1, got float
+w.bkgd(0) -> None
+w.getbkgd() -> 32
+w.getbkgd(1) !! builtins.TypeError: window.getbkgd() takes no arguments (1 given)
+w.addstr(2, 0, 'chgat test') -> None
+w.chgat(2, 0, 4, _curses.A_BOLD) -> None
+w.inch(2, 0) == (ord('c') | _curses.A_BOLD) -> True
+w.inch(2, 4) -> 116
+w.chgat(_curses.A_UNDERLINE) -> None
+w.chgat(2, 0, _curses.A_REVERSE) -> None
+w.chgat(2, 0, 3, _curses.A_BOLD, 7) !! builtins.TypeError: _curses.window.chgat requires 1 to 4 arguments
+w.chgat(2, 0, 3, _curses.A_BOLD | _curses.color_pair(1)) -> None
+w.chgat(3, 0, 3) -> None
+w.chgat() !! builtins.TypeError: _curses.window.chgat requires 1 to 4 arguments
+w.chgat(1, 2, 3, 4, 5) !! builtins.TypeError: _curses.window.chgat requires 1 to 4 arguments
+w.chgat(100, 0, 3, 1) !! _curses.error: chgat() returned ERR
+w.chgat('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.chgat(2, 0, -1, _curses.A_BOLD) -> None
+w.chgat(2, 0, 1000, _curses.A_BOLD) -> None
+w.chgat(1, 2, 3, 4, 5, 6) !! builtins.TypeError: _curses.window.chgat requires 1 to 4 arguments
+w.chgat(1, 2) -> None
+w.border() -> None
+w.border(0, 0, 0, 0, 0, 0, 0, 0) -> None
+w.border('|', '|', '-', '-', '+', '+', '+', '+') -> None
+w.inch(0, 0) -> 43
+w.inch(0, 5) -> 45
+w.inch(3, 0) -> 124
+w.border(b'|') -> None
+w.border(_curses.ACS_VLINE, _curses.ACS_VLINE, _curses.ACS_HLINE, _curses.ACS_HLINE) -> None
+w.inch(0, 0) -> 4194412
+w.inch(0, 5) == _curses.ACS_HLINE -> True
+w.border('ab') !! builtins.TypeError: expect int or bytes or str of length 1, got a str of length 2
+w.border(1.5) !! builtins.TypeError: expect int or bytes or str of length 1, got float
+w.border(1, 2, 3, 4, 5, 6, 7, 8, 9) !! builtins.TypeError: border expected at most 8 arguments, got 9
+w.border('\u00e9') !! builtins.OverflowError: byte doesn't fit in chtype
+w.inch(0, 0) -> 4194412
+w.border(None) !! builtins.TypeError: expect int or bytes or str of length 1, got NoneType
+w.box() -> None
+w.box(0, 0) -> None
+w.box('|', '-') -> None
+w.inch(0, 0) -> 4194412
+w.box('ab', '-') !! builtins.TypeError: expect int or bytes or str of length 1, got a str of length 2
+w.box(1) !! builtins.TypeError: _curses.window.box requires 0 to 2 arguments
+w.box(1, 2, 3) !! builtins.TypeError: _curses.window.box requires 0 to 2 arguments
+w.box(b'|', b'-') -> None
+w.box('\u00e9', '\u00e9') !! builtins.OverflowError: byte doesn't fit in chtype
+w.hline('-', 5) -> None
+w.hline(1, 1, '-', 5) -> None
+w.instr(1, 0, 8) -> b'|-----AA'
+w.hline(2, 1, _curses.ACS_HLINE, 3) -> None
+w.inch(2, 1) == _curses.ACS_HLINE -> True
+w.hline(b'=', 3) -> None
+w.hline('ab', 3) !! builtins.TypeError: expect int or bytes or str of length 1, got a str of length 2
+w.hline('-') !! builtins.TypeError: _curses.window.hline requires 2 to 5 arguments
+w.hline() !! builtins.TypeError: _curses.window.hline requires 2 to 5 arguments
+w.hline(100, 0, '-', 3) !! _curses.error: wmove() returned ERR
+w.hline('-', -1) -> None
+w.hline('-', 1000) -> None
+w.hline('\u00e9', 2) !! builtins.OverflowError: byte doesn't fit in chtype
+w.hline(0, 0, '-', 2, 3) -> None
+w.vline('|', 3) -> None
+w.vline(1, 1, '|', 3) -> None
+w.inch(2, 1) -> 124
+w.vline(1, 5, _curses.ACS_VLINE, 2) -> None
+w.inch(2, 5) == _curses.ACS_VLINE -> True
+w.vline(b'!', 2) -> None
+w.vline('ab', 3) !! builtins.TypeError: expect int or bytes or str of length 1, got a str of length 2
+w.vline('|') !! builtins.TypeError: _curses.window.vline requires 2 to 5 arguments
+w.vline() !! builtins.TypeError: _curses.window.vline requires 2 to 5 arguments
+w.vline(100, 0, '|', 3) !! _curses.error: wmove() returned ERR
+w.vline('|', -1) -> None
+w.vline('\u00e9', 2) !! builtins.OverflowError: byte doesn't fit in chtype
+w.vline(0, 0, '|', 2, 3) -> None
+== C7 window flags and tree calls
+w = _curses.newwin(6, 20, 1, 2) -> None
+w.clearok(True) -> None
+w.clearok(0) -> None
+w.clearok() !! builtins.TypeError: True(1) or False(0)
+w.clearok('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.clearok(1, 2) !! builtins.TypeError: True(1) or False(0)
+w.idcok(False) -> None
+w.idcok(True) -> None
+w.idcok() !! builtins.TypeError: True(1) or False(0)
+w.idlok(True) -> None
+w.idlok(False) -> None
+w.idlok() !! builtins.TypeError: True(1) or False(0)
+w.immedok(True) -> None
+w.immedok(False) -> None
+w.immedok() !! builtins.TypeError: True(1) or False(0)
+w.leaveok(True) -> None
+w.leaveok(False) -> None
+w.leaveok() !! builtins.TypeError: True(1) or False(0)
+w.scrollok(True) -> None
+w.scrollok(False) -> None
+w.scrollok() !! builtins.TypeError: True(1) or False(0)
+w.scrollok('x') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.syncok(True) -> None
+w.syncok(False) -> None
+w.syncok() !! builtins.TypeError: True(1) or False(0)
+w.keypad(True) -> None
+w.nodelay(True) -> None
+w.nodelay(False) -> None
+w.notimeout(True) -> None
+w.notimeout(False) -> None
+w.timeout(100) -> None
+w.timeout(-1) -> None
+w.timeout() !! builtins.TypeError: delay
+w.timeout('x') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.scrollok(True) -> None
+fill(w) -> None
+w.scroll() -> None
+dump(w) -> ['11111111111111111111', '22222222222222222222', '33333333333333333333', '44444444444444444444', '5555555555555555555 ', '                    ']
+w.scroll(2) -> None
+dump(w) -> ['33333333333333333333', '44444444444444444444', '5555555555555555555 ', '                    ', '                    ', '                    ']
+w.scroll(-1) -> None
+dump(w) -> ['                    ', '33333333333333333333', '44444444444444444444', '5555555555555555555 ', '                    ', '                    ']
+w.scroll(0) -> None
+w.scroll(1, 2) !! builtins.TypeError: _curses.window.scroll requires 0 to 1 arguments
+w.scroll('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w.scrollok(False) -> None
+w.scroll() !! _curses.error: scroll() returned ERR
+w.scroll(1) !! _curses.error: scroll() returned ERR
+w.scrollok(True) -> None
+w.setscrreg(1, 3) -> None
+w.move(3, 0) -> None
+w.scroll() -> None
+dump(w) -> ['                    ', '44444444444444444444', '5555555555555555555 ', '                    ', '                    ', '                    ']
+w.setscrreg(0, 100) !! _curses.error: wsetscrreg() returned ERR
+w.setscrreg(3, 1) !! _curses.error: wsetscrreg() returned ERR
+w.setscrreg(-1, 2) !! _curses.error: wsetscrreg() returned ERR
+w.setscrreg(1) !! builtins.TypeError: setscrreg expected 2 arguments, got 1
+w.setscrreg() !! builtins.TypeError: setscrreg expected 2 arguments, got 0
+w.setscrreg(0, 5) -> None
+w.addstr(5, 0, 'abc') -> None
+w.addstr(5, 19, 'z') -> None
+p = _curses.newpad(10, 10) -> None
+fill(p) -> None
+q = p.subpad(3, 3, 2, 2) -> None
+q.addstr(0, 0, 'ab') -> None
+p.cursyncup() -> None
+p.syncup() -> None
+p.syncdown() -> None
+q.cursyncup() -> None
+q.syncup() -> None
+q.syncdown() -> None
+q.syncok(True) -> None
+p.cursyncup(1) !! builtins.TypeError: window.cursyncup() takes no arguments (1 given)
+p.syncup(1) !! builtins.TypeError: window.syncup() takes no arguments (1 given)
+p.syncdown(1) !! builtins.TypeError: window.syncdown() takes no arguments (1 given)
+w2 = _curses.newwin(6, 20, 1, 2) -> None
+w2.resize(4, 10) -> None
+w2.getmaxyx() -> (4, 10)
+w2.resize(8, 25) -> None
+w2.getmaxyx() -> (8, 25)
+w2.resize(0, 0) !! _curses.error: wresize() returned ERR
+w2.resize(-1, 5) !! _curses.error: wresize() returned ERR
+w2.resize(1) !! builtins.TypeError: lines,columns
+w2.resize() !! builtins.TypeError: lines,columns
+w2.resize('a', 5) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+w2.resize(500, 500) -> None
+w2.getmaxyx() -> (500, 500)
+w2.resize(5, 5) -> None
+w2.mvwin(3, 4) -> None
+w2.getbegyx() -> (3, 4)
+w2.mvwin(100, 100) !! _curses.error: mvwin() returned ERR
+w2.mvwin(-1, 0) !! _curses.error: mvwin() returned ERR
+w2.mvwin(1) !! builtins.TypeError: y,x
+w2.mvwin() !! builtins.TypeError: y,x
+w2.mvwin(0, 0) -> None
+w2.getbegyx() -> (0, 0)
+w3 = _curses.newwin(10, 30, 2, 3) -> None
+d = w3.derwin(4, 10, 1, 2) -> None
+d.mvderwin(2, 3) -> None
+d.getparyx() -> (2, 3)
+d.mvderwin(0, 0) -> None
+d.getparyx() -> (0, 0)
+d.mvderwin(100, 100) !! _curses.error: mvderwin() returned ERR
+d.mvderwin(1) !! builtins.TypeError: y,x
+w3.mvderwin(0, 0) !! _curses.error: mvderwin() returned ERR
+stdscr.mvderwin(0, 0) !! _curses.error: mvderwin() returned ERR
+d.mvwin(5, 5) -> None
+d.getbegyx() -> (5, 5)
+s = w3.subwin(3, 5, 4, 6) -> None
+s.mvwin(5, 7) -> None
+s.getbegyx() -> (5, 7)
+s.getparyx() -> (2, 3)
+== C8 overlay overwrite copywin putwin
+a = _curses.newwin(5, 10, 0, 0) -> None
+b = _curses.newwin(5, 10, 6, 0) -> None
+fill(a) -> None
+b.addstr(0, 0, 'xx yy') -> None
+a.overlay(b) !! _curses.error: overlay() returned ERR
+dump(b) -> ['xx yy     ', '          ', '          ', '          ', '          ']
+b.erase() -> None
+b.addstr(0, 0, 'xx  yy') -> None
+a.overwrite(b) !! _curses.error: overwrite() returned ERR
+dump(b) -> ['xx  yy    ', '          ', '          ', '          ', '          ']
+a.overlay(b, 0, 0, 0, 0, 2, 3) -> None
+a.overwrite(b, 1, 1, 1, 1, 3, 4) -> None
+dump(b) -> ['0000yy    ', '11111     ', '22222     ', ' 3333     ', '          ']
+a.overlay(b, 0, 0, 0, 0, 100, 100) !! _curses.error: copywin() returned ERR
+a.overwrite(b, 0, 0, 0, 0, 100, 100) !! _curses.error: copywin() returned ERR
+a.overlay(b, 0, 0, 0, 0) !! builtins.TypeError: _curses.window.overlay requires 1 to 7 arguments
+a.overlay(b, 0, 0, 0, 0, 1, 1, 1) !! builtins.TypeError: _curses.window.overlay requires 1 to 7 arguments
+a.overlay() !! builtins.TypeError: _curses.window.overlay requires 1 to 7 arguments
+a.overlay(5) !! builtins.TypeError: overlay() argument 1 must be _curses.window, not int
+a.overlay(b, 'a', 0, 0, 0, 1, 1) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+a.overwrite() !! builtins.TypeError: _curses.window.overwrite requires 1 to 7 arguments
+a.overwrite(5) !! builtins.TypeError: overwrite() argument 1 must be _curses.window, not int
+a.overwrite(b, 0, 0, 0, 0) !! builtins.TypeError: _curses.window.overwrite requires 1 to 7 arguments
+a.overlay(b, -1, 0, 0, 0, 1, 1) -> None
+a.overlay(a) -> None
+a.overwrite(a) -> None
+bio = io.BytesIO() -> None
+a.putwin(bio) -> 185
+len(bio.getvalue()) > 0 -> True
+type(bio.getvalue()).__name__ -> 'bytes'
+a.putwin() !! builtins.TypeError: window.putwin() takes exactly one argument (0 given)
+a.putwin(5) !! builtins.AttributeError: 'int' object has no attribute 'write'
+a.putwin(None) !! builtins.AttributeError: 'NoneType' object has no attribute 'write'
+a.putwin(io.StringIO()) !! builtins.TypeError: string argument expected, got 'bytes'
+a.putwin(open(os.devnull, 'rb')) !! io.UnsupportedOperation: write
+c = _curses.getwin(io.BytesIO(bio.getvalue())) -> None
+type(c).__name__ -> 'window'
+c.getmaxyx() -> (5, 10)
+dump(c) == dump(a) -> True
+_curses.getwin(io.BytesIO(b'garbage')) !! _curses.error: curses function returned NULL
+_curses.getwin(io.BytesIO(b'')) !! _curses.error: curses function returned NULL
+_curses.getwin(5) !! builtins.AttributeError: 'int' object has no attribute 'read'
+_curses.getwin() !! builtins.TypeError: _curses.getwin() takes exactly one argument (0 given)
+_curses.getwin(io.StringIO('x')) !! builtins.TypeError: f.read() returned str instead of bytes
+== C9 stdscr and pad specifics
+stdscr.erase() -> None
+stdscr.addstr(0, 0, 'top') -> None
+stdscr.instr(0, 0, 3) -> b'top'
+stdscr.getyx() -> (0, 0)
+stdscr.move(23, 79) -> None
+stdscr.addch(23, 79, 'x') !! _curses.error: add_wch() returned ERR
+stdscr.inch(23, 79) -> 120
+stdscr.addstr(23, 78, 'ab') !! _curses.error: addwstr() returned ERR
+stdscr.getyx() -> (23, 79)
+stdscr.scrollok(True) -> None
+stdscr.addstr(23, 79, 'yz') -> None
+stdscr.getyx() -> (23, 1)
+stdscr.insertln() -> None
+p = _curses.newpad(5, 5) -> None
+p.addstr(0, 0, 'padpad') -> None
+p.getyx() -> (1, 1)
+p.instr(0, 0, 5) -> b'padpa'
+p.addstr(4, 4, 'z') !! _curses.error: addwstr() returned ERR
+p.addstr(5, 0, 'x') !! _curses.error: addwstr() returned ERR
+p.erase() -> None
+p.refresh(0, 0, 0, 0, 2, 2) -> None
+p.noutrefresh(0, 0, 0, 0, 2, 2) -> None
+_curses.doupdate() -> None
+_curses.endwin() -> None
+_curses.isendwin() -> True
+stdscr.refresh() -> None
+_curses.isendwin() -> False
+stdscr.addstr(0, 0, 'after endwin') -> None
+stdscr.instr(0, 0, 5) -> b'after'

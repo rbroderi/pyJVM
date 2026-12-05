@@ -5111,7 +5111,7 @@ public final class PyRuntime {
             instance.fields.put(name, value); return;
         }
         if(obj instanceof PyClass cls){
-            if(cls.sealed || cls.immutable) throw new PyException("TypeError","cannot set '"+name+"' attribute of immutable type '"+cls.displayModule()+"."+cls.name+"'");   // C1 ticket 15
+            if((cls.sealed && !cls.mutableType) || cls.immutable) throw new PyException("TypeError","cannot set '"+name+"' attribute of immutable type '"+cls.displayModule()+"."+cls.name+"'");   // C1 ticket 15
             if(name.equals("__name__") || name.equals("__qualname__")){classSetName(cls,name,value);return;}   // C1 ticket 19
             if(cls.metaclass==null && AnnotationSupport.deferred() && AnnotationSupport.isAnnotationName(name))AnnotationSupport.classSet(cls,name,value);
             else classAddAttr(cls,name,value);
@@ -5169,7 +5169,7 @@ public final class PyRuntime {
             instance.fields.remove(name); return;
         }
         if(obj instanceof PyClass cls){String name=(String)nameObj;
-            if(cls.sealed || cls.immutable) throw new PyException("TypeError","cannot set '"+name+"' attribute of immutable type '"+cls.displayModule()+"."+cls.name+"'");   // C1 ticket 15
+            if((cls.sealed && !cls.mutableType) || cls.immutable) throw new PyException("TypeError","cannot set '"+name+"' attribute of immutable type '"+cls.displayModule()+"."+cls.name+"'");   // C1 ticket 15
             if(name.equals("__name__") || name.equals("__qualname__"))throw classDeleteName(cls,name);   // C1 ticket 19
             if(cls.metaclass==null && AnnotationSupport.deferred() && AnnotationSupport.isAnnotationName(name)){AnnotationSupport.classDelete(cls,name);return;}
             if(!cls.attrs.containsKey(name))throw new PyException("AttributeError","attribute not found");cls.attrs.remove(name);cls.methods.remove(name);cls.properties.remove(name);
