@@ -17,6 +17,7 @@ import java.lang.foreign.SymbolLookup;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,7 +31,9 @@ import java.nio.file.Path;
  * [--props file] platform | load dir stem | twice dir stem | hold dir stem | open file
  * </pre>
  * --props: a UTF-8 file of key=value lines set as system properties before the mode runs. open: the argument is a
- * UTF-8 file holding one path. hold: prints ready after loading, then reads stdin to EOF.
+ * UTF-8 file holding one path. hold: prints ready after loading, then reads stdin to EOF. The mode= line of load,
+ * twice and hold is in-place, cache (the resource is inside an archive) or absent; whether a cache answer was
+ * extracted or reused is in the PYJVM_NATIVE_TRACE line.
  */
 public final class NativeLoaderProbe {
     private static PrintStream out;
@@ -104,8 +107,15 @@ public final class NativeLoaderProbe {
         Path p = NativeLoader.locate(NativeLoaderProbe.class, dir, stem);
         out.println("expected=" + NativeLoader.expected(NativeLoaderProbe.class, dir, stem));
         out.println("path=" + (p == null ? "absent" : p.toString()));
-        out.println("mode=" + (p == null ? "absent" : "in-place"));
+        out.println("mode=" + (p == null ? "absent" : inArchive(dir, stem) ? "cache" : "in-place"));
         return p;
+    }
+
+    /** The resource is not a plain file (a jar entry): NativeLoader answered from its extraction cache. */
+    private static boolean inArchive(String dir, String stem) {
+        String name = dir + "/" + NativeLoader.platform() + "/" + NativeLoader.fileName(stem);
+        URL u = NativeLoaderProbe.class.getResource(name);
+        return u != null && !"file".equals(u.getProtocol());
     }
 
     private static MethodHandle handle(SymbolLookup lib, String name, FunctionDescriptor d) {

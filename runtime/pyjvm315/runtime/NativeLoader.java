@@ -21,7 +21,8 @@ import java.util.Locale;
  * opened in {@link Arena#global()} and never unloaded.
  *
  * <p>A library lives at {@code <dir>/<platform>/<fileName>} relative to an anchor class. When that resource is a
- * regular file it is used in place. A resource inside an archive is not supported by this class yet.
+ * regular file it is used in place. Any other resource (inside a jar) goes through the extraction cache,
+ * {@link NativeLibCache}, which returns a copy only after verifying its full SHA-256.
  */
 final class NativeLoader {
     private NativeLoader() {}
@@ -36,7 +37,8 @@ final class NativeLoader {
     }
 
     private static final String TAGS = "linux-x86_64, linux-aarch64, macos-aarch64, windows-x86_64";
-    private static final String CODE_PAGE_TAIL = "characters outside the system code page";
+    /** Shared with {@link NativeLibCache} for its messages. */
+    static final String CODE_PAGE_TAIL = "characters outside the system code page";
 
     /** First resolution per resource URL; a failure is never stored. */
     private static final HashMap<String, Path> RESOLVED = new HashMap<>();
@@ -74,8 +76,9 @@ final class NativeLoader {
 
     /**
      * The library file for {@code anchor}'s resource {@code <dir>/<platform>/<fileName(stem)>}: {@code null} when the
-     * resource is absent (or is not a regular file); the path itself when the resource is a regular file; a
-     * {@link Failure} for anything else.
+     * resource is absent (or is a {@code file:} URL that is not a regular file); the path itself when the resource is
+     * a regular file; for any other URL (inside a jar) the verified copy in the extraction cache; a {@link Failure}
+     * for anything else.
      */
     static Path locate(Class<?> anchor, String dir, String stem) {
         URL url = anchor.getResource(relative(dir, stem));
@@ -85,7 +88,9 @@ final class NativeLoader {
             Path known = RESOLVED.get(key);
             if (known != null) return known;
             if (!"file".equals(url.getProtocol())) {
-                throw new Failure(key + " is inside an archive; this build cannot load a native library from an archive");
+                Path cached = NativeLibCache.extract(url, fileName(stem));
+                RESOLVED.put(key, cached);
+                return cached;
             }
             Path path = filePath(url);
             if (!Files.isRegularFile(path)) return null;
@@ -148,9 +153,10 @@ final class NativeLoader {
 
     /**
      * Windows only: the name of the system code page when {@code p} has characters outside it (the JDK cannot open
-     * such a path, spike S6); {@code null} otherwise, and also when the code page cannot be determined.
+     * such a path, spike S6); {@code null} otherwise, and also when the code page cannot be determined. Package-private
+     * only for {@link NativeLibCache}'s cache-root rule (amendment A1).
      */
-    private static String unloadable(Path p) {
+    static String unloadable(Path p) {
         if (!System.getProperty("os.name", "").startsWith("Windows")) return null;
         Charset cs = charset(System.getProperty("sun.jnu.encoding"));
         if (cs == null) cs = charset(System.getProperty("native.encoding"));
@@ -167,9 +173,15 @@ final class NativeLoader {
         }
     }
 
-    private static void trace(Path path, String how) {
+    /** {@code PYJVM_NATIVE_TRACE=1}: a first resolution, {@code in-place}, {@code extracted} or {@code cached}. */
+    static void trace(Path path, String how) {
+        traceLine("pyjvm: native library " + path + " " + how);
+    }
+
+    /** {@code PYJVM_NATIVE_TRACE=1}: one line on stderr. */
+    static void traceLine(String line) {
         if ("1".equals(System.getenv("PYJVM_NATIVE_TRACE"))) {
-            System.err.println("pyjvm: native library " + path + " " + how);
+            System.err.println(line);
             System.err.flush();
         }
     }
