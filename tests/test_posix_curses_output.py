@@ -140,6 +140,8 @@ def _pty_run_module():
     path = Path(__file__).resolve().parent.parent / "tools" / "pty_run.py"
     spec = importlib.util.spec_from_file_location("pyjvm_tools_pty_run", path)
     module = importlib.util.module_from_spec(spec)
+    # registered first: on 3.13 / 3.14 @dataclass looks its module up in sys.modules (None otherwise)
+    sys.modules.setdefault(spec.name, module)
     spec.loader.exec_module(module)
     return module
 
