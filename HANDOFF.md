@@ -2630,3 +2630,39 @@ Commit 6cddcc0 on `n6`, made in slot A on branch n6-c7.
 - the temporary from an `is` comparison keeps its object alive for the rest of the frame, so `if top_panel() is p:` can keep a dropped panel on screen until that frame ends.
 
 Ticket 8 (threads, exits, signals) has started in slot A.
+
+### 2026-12-05 N6 curses ticket 8: threads, exits and signals
+
+Commit 192e4a8 on `n6`, made in slot A on branch n6-c8.
+
+**What it adds:**
+- A new file, `tests/test_posix_curses_stress.py`, with 14 tests under its own O_NOCTTY pty runner:
+  - four drawing threads plus a reader;
+  - window and panel churn on threads;
+  - endwin while another thread waits in getch;
+  - SIGTERM, SIGINT and SIGHUP during a read, with and without a drawing thread;
+  - sys.exit while a daemon thread waits or draws;
+  - `curses.wrapper`.
+- `PYJVM_CURSES_STRESS=1` raises the counts. The tests are skipped on Windows.
+
+**Bug found and fixed (lead-approved):**
+- **The bug:** the shutdown step released LOCK after endwin, so a drawing daemon thread's next refresh put the terminal back into program mode before the halt. The terminal was left with ECHO and ICANON off.
+- **The fix:** the step now keeps LOCK when tryLock succeeds.
+- **Why it cannot hang:** the late step runs after the non-daemon join on every Python exit path, and nothing after it takes LOCK.
+
+**Results:**
+- The stress file passed 10 of 10 runs on 3.15, once each on 3.13 and 3.14, and 3 times in stress mode.
+- N6c-min and W-min are clean, and no hs_err file appeared.
+- CPython 3.13, 3.14 and 3.15 give the same records on all non-exit programs.
+
+**Review:** fresh Opus, one fix round, which tightened the test time limits to 120/135/150 s (240/270/290 s in stress mode), below pytest's timeout. No blockers and no SAFETY issues.
+
+**For JVM_BACKEND.md (ticket 10):**
+- pyJVM restores the terminal on sys.exit, SIGINT and SIGHUP, where CPython does not.
+- SIGTERM exits 143 where CPython exits 1.
+- **Accepted residual risks:**
+  - a non-fair LOCK barged by a tight drawing loop;
+  - a curses-backed stream dirtied during exit;
+  - after SIG_DFL there is no restore, as in CPython.
+
+manual.md was skipped (Q8). Next: ticket 9 (CPython's test_curses).

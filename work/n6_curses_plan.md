@@ -496,6 +496,14 @@ Ticket 1 (2026-12-04, done; spike, scratch only, no code merged; evidence in `wo
     - panel functions have no docstrings;
     - after a rename, the base-type error says `_curses_panel.q` where CPython says `q`.
   - **Q6 caveat:** the temporary from an `is` comparison keeps its object alive for the rest of the frame, so `if top_panel() is p:` can keep a dropped panel on screen until that frame ends.
+- **Ticket 8 (2026-12-05, 192e4a8, done after 1 review round):**
+  - **Shutdown step:** it keeps LOCK after endwin when tryLock succeeds. Before this, a drawing daemon thread's refresh re-entered program mode after endwin (3 of 3 failures on SIGTERM-draw and on sys.exit-draw).
+  - **No hang:** the late step runs after `ThreadModule.mainExit` on every Python exit path, and nothing after it takes LOCK.
+  - **manual.md:** not written (Q8).
+  - **For JVM_BACKEND.md (ticket 10):**
+    - pyJVM restores the terminal on sys.exit, SIGINT and SIGHUP, where CPython does not.
+    - SIGTERM exits 143 where CPython exits 1, and SIGINT/SIGHUP give 130/129 where CPython gives -2/-1.
+    - **Accepted residual risks:** a tight drawing loop can rarely out-barge the 500 ms tryLock (LOCK is non-fair). A curses-backed Python stream dirtied during exit can draw after endwin. After SIG_DFL, or after os.kill of its own pid with the default action, the terminal is not restored, the same as CPython.
 - **Method registration:** `PosixCursesWindow.method` binds the window class's own methods. T5 and T6 register theirs with `NativeTypes.methodVarKw(window, <their class>.class, ...)`.
 
 ## 9. Questions for the owner
