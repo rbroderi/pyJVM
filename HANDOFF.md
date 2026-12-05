@@ -2735,3 +2735,24 @@ Commit a8fa59f on `n6`, made in slot A on branch n6-c10. The gates ran on tree 5
 **Rule slip:** the implementer once redirected compare.py output into a scratch file through Bash. The file was deleted at once, and no repo file was affected.
 
 The `_curses` group is complete. Next: the PR from `n6` to `main`, then `_ctypes`.
+
+### 2026-12-05 R2-01 ticket 0: environment and baseline
+
+Branch `r2` was cut from `main` (ab3dad6, which holds all of N6). The plan is `work/r2_01_plan.md` (dd4881a), with the owner's answers in section 9. Facts are in `work/r2/env.md`.
+
+**Rust:**
+- The lead installed Rust in WSL with rustup, owner-approved: stable 1.100.1, minimal profile, `--no-modify-path`. `~/.bashrc` and `~/pyjvm-env.sh` are unchanged; call `~/.cargo/bin/cargo`.
+- Windows has 1.100.0 (msvc, link.exe).
+- The scratch dependency-free cdylib built offline on both: 2.5 s on Windows (`t0lib.dll`), 0.56 s in WSL (`libt0lib.so`, cc 13.3.0).
+
+**Baseline on dd4881a:**
+- **Slots:** A and B are at dd4881a on both OSes.
+- **W-min:** 36/36 cases, methodsize 6728 with 0 over 8000.
+- **K-min** (`javac methodsize new lmin`): passes, with lmin 26 PASS and 1 version-gated SKIP.
+- **`test_licenses`:** 4 passed on both OSes.
+- **Against the c1 base passlists:** they match, plus the sqlite3 and curses cases.
+- **Slow test:** `test_import_runtime` took 870 s on Windows, against 385-477 s in the sqlite3 ticket 9 runs. The cause has not been looked into.
+- **Crashes:** no hs_err file appeared.
+- **Slot B cleanup:** Windows slot B had stale uncommitted changes equal to a8fa59f, and they were discarded.
+
+The common brief is `E:\pyjvm-work\r2\brief_common.md`.

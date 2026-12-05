@@ -288,7 +288,12 @@ Depends on: T5, T6.
 9. **A cleaner deleting an idle entry another process is about to load** (D4): one failed import with a clear error, 30-day window; documented, not prevented.
 
 ## 8. Notes filled in by tickets 0 and 1 (gaps found)
-(empty; the lead fills it from `work/r2/env.md` and `work/r2/spike.md`, then per ticket: date, commit, review rounds, deviations)
+(the lead fills it from `work/r2/env.md` and `work/r2/spike.md`, then per ticket: date, commit, review rounds, deviations)
+- **Ticket 0 (2026-12-05).** Done; the facts are in `work/r2/env.md`.
+  - **Rust:** the lead ran the owner-approved rustup install in WSL (stable 1.100.1, minimal profile, `--no-modify-path`; `~/pyjvm-env.sh` unchanged, so tools call `~/.cargo/bin/cargo`). Windows has 1.100.0 with MSVC link.exe. The scratch cdylib built offline on both.
+  - **Baseline gates on dd4881a:** W-min 36/36 and K-min (`javac methodsize new lmin`) pass. Both match the c1 base plus the sqlite3 and curses cases. `test_licenses` gives 4 passed on both OSes.
+  - **Deviation:** `test_import_runtime` took 870 s on Windows. That is more than 50 times the c1 base (16 s) but about twice the sqlite3 ticket 9 runs (385 s and 477 s), so it is under the 3x rule against the current tree. It is not caused by R2-01; ticket 3 re-measures it.
+  - **Slot cleanup:** Windows slot B had uncommitted changes equal to a8fa59f apart from line endings, and the implementer discarded them. Not reviewed by Opus: ticket 0 changes no code, and the lead checked its review checklist directly (no install by the agent, only `env.md` in the repo, no control bytes).
 
 ## 9. Questions for the owner
 1. **Branch.** New branch `r2` cut from `main` after the `n6` pull request merges (assumed), or continue on `n6` so `_ctypes` follows directly?
