@@ -1,0 +1,21 @@
+=== 315
+FAIL        baseline_imports.py - stdout differs
+CPython: 'import _curses ok\nimport _curses_panel ok\nimport curses ok\nimport curses.panel ok\nimport curses.ascii ok\nimport curses.textpad ok\nimport curses.has_key ok\n_curses in builtin_module_names: True\n_curses_panel in builtin_module_names: True\n_curses in stdlib_module_names: True\n'
+JVM:     "import _curses ModuleNotFoundError No module named '_curses' _curses\nimport _curses_panel ModuleNotFoundError No module named '_curses_panel' _curses_panel\nimport curses ModuleNotFoundError No module named '_curses' _curses\nimport curses.panel ModuleNotFoundError No module named '_curses' _curses\nimport curses.ascii ModuleNotFoundError No module named '_curses' _curses\nimport curses.textpad ModuleNotFoundError No module named '_curses' _curses\nimport curses.has_key ModuleNotFoundError No module named '_curses' _curses\n_curses in builtin_module_names: False\n_curses_panel in builtin_module_names: False\n_curses in stdlib_module_names: True\n"
+JVM stderr: ''
+
+0 passed, 0 unsupported, 1 failed
+=== 314
+FAIL        baseline_imports.py - stdout differs
+CPython: 'import _curses ok\nimport _curses_panel ok\nimport curses ok\nimport curses.panel ok\nimport curses.ascii ok\nimport curses.textpad ok\nimport curses.has_key ok\n_curses in builtin_module_names: True\n_curses_panel in builtin_module_names: True\n_curses in stdlib_module_names: True\n'
+JVM:     "import _curses ModuleNotFoundError No module named '_curses' _curses\nimport _curses_panel ModuleNotFoundError No module named '_curses_panel' _curses_panel\nimport curses ModuleNotFoundError No module named '_curses' _curses\nimport curses.panel ModuleNotFoundError No module named '_curses' _curses\nimport curses.ascii ModuleNotFoundError No module named '_curses' _curses\nimport curses.textpad ModuleNotFoundError No module named '_curses' _curses\nimport curses.has_key ModuleNotFoundError No module named '_curses' _curses\n_curses in builtin_module_names: False\n_curses_panel in builtin_module_names: False\n_curses in stdlib_module_names: True\n"
+JVM stderr: ''
+
+0 passed, 0 unsupported, 1 failed
+=== 313
+FAIL        baseline_imports.py - stdout differs
+CPython: 'import _curses ok\nimport _curses_panel ok\nimport curses ok\nimport curses.panel ok\nimport curses.ascii ok\nimport curses.textpad ok\nimport curses.has_key ok\n_curses in builtin_module_names: True\n_curses_panel in builtin_module_names: True\n_curses in stdlib_module_names: True\n'
+JVM:     "import _curses ModuleNotFoundError No module named '_curses' _curses\nimport _curses_panel ModuleNotFoundError No module named '_curses_panel' _curses_panel\nimport curses ModuleNotFoundError No module named '_curses' _curses\nimport curses.panel ModuleNotFoundError No module named '_curses' _curses\nimport curses.ascii ModuleNotFoundError No module named '_curses' _curses\nimport curses.textpad ModuleNotFoundError No module named '_curses' _curses\nimport curses.has_key ModuleNotFoundError No module named '_curses' _curses\n_curses in builtin_module_names: False\n_curses_panel in builtin_module_names: False\n_curses in stdlib_module_names: True\n"
+JVM stderr: ''
+
+0 passed, 0 unsupported, 1 failed

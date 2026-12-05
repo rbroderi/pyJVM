@@ -1,0 +1,5 @@
+EVT mode pre TERM='xterm'
+EVT setupterm rc=0 errret=1
+EVT calling initscr
+EVT initscr returned True (reached only when the terminal is usable)
+[?1049h[22;0;0t[1;24r(B[m[4l[?7h[24;1H[?1049l[23;0;0t[?1l>

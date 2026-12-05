@@ -1,0 +1,5 @@
+[?1049h[22;0;0t[1;24r(B[m[4l[?7h[?1h=EVT READY scen intB_self t_getch_start 1796422281.7797327
+[H[2JEVT kill(self, SIGINT) at 1796422282.7801378
+EVT KeyboardInterrupt at 1796422282.7959049
+[24;1H[?1049l[23;0;0t[?1l>EVT endwin 0
+EVT slices 20

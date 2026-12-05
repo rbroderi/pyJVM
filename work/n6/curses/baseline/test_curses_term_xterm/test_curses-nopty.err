@@ -1,0 +1,129 @@
+regrtest_guard: use_resources=audio,console,curses,largefile,decimal,subprocess,gui,walltime
+TERM=xterm
+COLORS = 8
+COLOR_PAIRS = 64
+test_has_extended_color_support (test.test_curses.MiscTests.test_has_extended_color_support) ... ok
+test_ncurses_version (test.test_curses.MiscTests.test_ncurses_version) ... ok
+test_update_lines_cols (test.test_curses.MiscTests.test_update_lines_cols) ... ok
+test_alt (test.test_curses.TestAscii.test_alt) ... ok
+test_ascii (test.test_curses.TestAscii.test_ascii) ... ok
+test_controlnames (test.test_curses.TestAscii.test_controlnames) ... ok
+test_ctrl (test.test_curses.TestAscii.test_ctrl) ... ok
+test_ctypes (test.test_curses.TestAscii.test_ctypes) ... ok
+test_unctrl (test.test_curses.TestAscii.test_unctrl) ... ok
+test_add_string_behavior (test.test_curses.TestCurses.test_add_string_behavior) ... ok
+test_argument_errors (test.test_curses.TestCurses.test_argument_errors) ... ok
+test_assume_default_colors (test.test_curses.TestCurses.test_assume_default_colors) ... ok
+test_attributes (test.test_curses.TestCurses.test_attributes) ... ok
+test_background (test.test_curses.TestCurses.test_background) ... ok
+test_beep (test.test_curses.TestCurses.test_beep) ... ok
+test_borders_and_lines (test.test_curses.TestCurses.test_borders_and_lines) ... ok
+test_chgat (test.test_curses.TestCurses.test_chgat) ... ok
+test_clear (test.test_curses.TestCurses.test_clear) ... ok
+test_color_attrs (test.test_curses.TestCurses.test_color_attrs) ... ok
+test_color_content (test.test_curses.TestCurses.test_color_content) ... ok
+test_coordinate_errors (test.test_curses.TestCurses.test_coordinate_errors) ... ok
+test_create_windows (test.test_curses.TestCurses.test_create_windows) ... ok
+test_curs_set (test.test_curses.TestCurses.test_curs_set) ... ok
+test_disallow_instantiation (test.test_curses.TestCurses.test_disallow_instantiation) ... ok
+test_enclose (test.test_curses.TestCurses.test_enclose) ... ok
+test_encoding (test.test_curses.TestCurses.test_encoding) ... ok
+test_endwin (test.test_curses.TestCurses.test_endwin) ... skipped 'requires terminal'
+test_env_queries (test.test_curses.TestCurses.test_env_queries) ... ok
+test_error (test.test_curses.TestCurses.test_error) ... ok
+test_escdelay (test.test_curses.TestCurses.test_escdelay) ... ok
+test_filter (test.test_curses.TestCurses.test_filter) ... ok
+test_flash (test.test_curses.TestCurses.test_flash) ... ok
+test_getch (test.test_curses.TestCurses.test_getch) ... ok
+test_getmouse (test.test_curses.TestCurses.test_getmouse) ... ok
+test_getstr (test.test_curses.TestCurses.test_getstr) ... ok
+test_getsyx (test.test_curses.TestCurses.test_getsyx) ... ok
+test_has_colors (test.test_curses.TestCurses.test_has_colors) ... ok
+test_has_key (test.test_curses.TestCurses.test_has_key) ... ok
+test_init_color (test.test_curses.TestCurses.test_init_color) ... skipped 'cannot change color'
+test_init_pair (test.test_curses.TestCurses.test_init_pair) ... ok
+test_input_options (test.test_curses.TestCurses.test_input_options) ... ok
+test_insch (test.test_curses.TestCurses.test_insch) ... ok
+test_insert_delete (test.test_curses.TestCurses.test_insert_delete) ... ok
+test_insert_string_behavior (test.test_curses.TestCurses.test_insert_string_behavior) ... ok
+test_is_term_resized (test.test_curses.TestCurses.test_is_term_resized) ... ok
+test_issue13051 (test.test_curses.TestCurses.test_issue13051) ... ok
+test_issue21088 (test.test_curses.TestCurses.test_issue21088) ... ok
+test_issue6243 (test.test_curses.TestCurses.test_issue6243) ... ok
+test_keyname (test.test_curses.TestCurses.test_keyname) ... ok
+test_misc_module_funcs (test.test_curses.TestCurses.test_misc_module_funcs) ... ok
+test_move_cursor (test.test_curses.TestCurses.test_move_cursor) ... ok
+test_output_character (test.test_curses.TestCurses.test_output_character) ... ok
+test_output_options (test.test_curses.TestCurses.test_output_options) ... ok
+test_output_string (test.test_curses.TestCurses.test_output_string) ... ok
+test_output_string_attr_restored (test.test_curses.TestCurses.test_output_string_attr_restored) ... ok
+test_output_string_embedded_null_chars (test.test_curses.TestCurses.test_output_string_embedded_null_chars) ... ok
+test_overlay (test.test_curses.TestCurses.test_overlay) ... ok
+test_pad (test.test_curses.TestCurses.test_pad) ... ok
+test_pair_content (test.test_curses.TestCurses.test_pair_content) ... ok
+test_panel_hide_show (test.test_curses.TestCurses.test_panel_hide_show) ... ok
+test_panel_move (test.test_curses.TestCurses.test_panel_move) ... ok
+test_panel_replace (test.test_curses.TestCurses.test_panel_replace) ... ok
+test_panel_stack (test.test_curses.TestCurses.test_panel_stack) ... ok
+test_panel_userptr (test.test_curses.TestCurses.test_panel_userptr) ... ok
+test_prog_mode (test.test_curses.TestCurses.test_prog_mode) ... skipped 'requires terminal'
+test_putwin (test.test_curses.TestCurses.test_putwin) ... ok
+test_read_from_window (test.test_curses.TestCurses.test_read_from_window) ... ok
+test_refresh (test.test_curses.TestCurses.test_refresh) ... ok
+test_refresh_control (test.test_curses.TestCurses.test_refresh_control) ... ok
+test_resize (test.test_curses.TestCurses.test_resize) ... ok
+test_resize_term (test.test_curses.TestCurses.test_resize_term) ... ok
+test_resizeterm (test.test_curses.TestCurses.test_resizeterm) ... ok
+test_scroll (test.test_curses.TestCurses.test_scroll) ... ok
+test_start_color (test.test_curses.TestCurses.test_start_color) ... ok
+test_subwindows_references (test.test_curses.TestCurses.test_subwindows_references) ... ok
+test_tabsize (test.test_curses.TestCurses.test_tabsize) ... ok
+test_terminfo (test.test_curses.TestCurses.test_terminfo) ... ok
+test_textbox_8bit (test.test_curses.TestCurses.test_textbox_8bit) ... ok
+test_textbox_8bit_fill_last_cell (test.test_curses.TestCurses.test_textbox_8bit_fill_last_cell) ... ok
+test_textbox_8bit_insert (test.test_curses.TestCurses.test_textbox_8bit_insert) ... ok
+test_textbox_backspace (test.test_curses.TestCurses.test_textbox_backspace) ... ok
+test_textbox_edit (test.test_curses.TestCurses.test_textbox_edit) ... ok
+test_textbox_edit_validate (test.test_curses.TestCurses.test_textbox_edit_validate) ... ok
+test_textbox_fill_last_cell (test.test_curses.TestCurses.test_textbox_fill_last_cell) ... ok
+test_textbox_fill_last_cell_insert_mode (test.test_curses.TestCurses.test_textbox_fill_last_cell_insert_mode) ... ok
+test_textbox_fill_last_cell_multiline (test.test_curses.TestCurses.test_textbox_fill_last_cell_multiline) ... ok
+test_textbox_fill_last_cell_scrollok (test.test_curses.TestCurses.test_textbox_fill_last_cell_scrollok) ... ok
+test_textbox_gather (test.test_curses.TestCurses.test_textbox_gather) ... ok
+test_textbox_gather_multiline (test.test_curses.TestCurses.test_textbox_gather_multiline) ... ok
+test_textbox_insert_mode (test.test_curses.TestCurses.test_textbox_insert_mode) ... ok
+test_textbox_kill_to_eol (test.test_curses.TestCurses.test_textbox_kill_to_eol) ... ok
+test_textbox_movement (test.test_curses.TestCurses.test_textbox_movement) ... ok
+test_textbox_stripspaces (test.test_curses.TestCurses.test_textbox_stripspaces) ... ok
+test_textpad_rectangle (test.test_curses.TestCurses.test_textpad_rectangle) ... ok
+test_typeahead (test.test_curses.TestCurses.test_typeahead) ... ok
+test_unctrl (test.test_curses.TestCurses.test_unctrl) ... ok
+test_unget_wch (test.test_curses.TestCurses.test_unget_wch) ... ok
+test_ungetch (test.test_curses.TestCurses.test_ungetch) ... ok
+test_use_default_colors (test.test_curses.TestCurses.test_use_default_colors) ... ok
+test_use_env (test.test_curses.TestCurses.test_use_env) ... ok
+test_userptr_memory_leak (test.test_curses.TestCurses.test_userptr_memory_leak) ... ok
+test_userptr_segfault (test.test_curses.TestCurses.test_userptr_segfault) ... ok
+test_userptr_without_set (test.test_curses.TestCurses.test_userptr_without_set) ... ok
+test_wrapper (test.test_curses.TestCurses.test_wrapper) ... skipped 'requires terminal'
+test_delete (test.test_curses.TextboxTest.test_delete)
+Test deleting a character. ... ok
+test_init (test.test_curses.TextboxTest.test_init)
+Test textbox initialization. ... ok
+test_insert (test.test_curses.TextboxTest.test_insert)
+Test inserting a printable character. ... ok
+test_move_down (test.test_curses.TextboxTest.test_move_down)
+Test moving the cursor down. ... ok
+test_move_left (test.test_curses.TextboxTest.test_move_left)
+Test moving the cursor left. ... ok
+test_move_left_and_right (test.test_curses.TextboxTest.test_move_left_and_right)
+Test moving the cursor left and then right. ... ok
+test_move_right (test.test_curses.TextboxTest.test_move_right)
+Test moving the cursor right. ... ok
+test_move_up (test.test_curses.TextboxTest.test_move_up)
+Test moving the cursor up. ... ok
+
+----------------------------------------------------------------------
+Ran 112 tests in 0.527s
+
+OK (skipped=4)

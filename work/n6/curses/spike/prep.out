@@ -1,0 +1,4 @@
+prep rc=0
+Note: Recompile with -Xlint:unchecked for details.
+stage 1: 12 class files in /home/ubuntu/pyjvm-work/bc-n6c1-B-315/.ddd1fd40768445d2.selfhosted.668.tmp/stage1
+(PosixPath('/home/ubuntu/pyjvm-work/bc-n6c1-B-315/ddd1fd40768445d2'), PosixPath('/home/ubuntu/pyjvm-work/bc-n6c1-B-315/ddd1fd40768445d2/selfhosted/stage1'))

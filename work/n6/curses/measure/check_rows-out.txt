@@ -1,0 +1,4 @@
+MISS 313 D _curses.has_key(_curses.KEY_LEFT) want -> False got ['-> True']
+MISS 314 D _curses.has_key(_curses.KEY_LEFT) want -> False got ['-> True']
+MISS 315 D _curses.has_key(_curses.KEY_LEFT) want -> False got ['-> True']
+claims ok per lane {'313': 73, '314': 73, '315': 74} miss per lane {'313': 1, '314': 1, '315': 1}

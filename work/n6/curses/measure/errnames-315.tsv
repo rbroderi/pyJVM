@@ -1,0 +1,115 @@
+pyfunc	line	helper	cname_or_text	pyname_arg	funcname_literals
+color_content	3395	curses_set_error	funcname	"color_content"	
+curs_set	3451	curses_set_error	"curs_set"	NULL	
+delay_output	3505	curses_check_err	"delay_output"	NULL	
+getmouse	3640	curses_set_error	"getmouse"	NULL	
+ungetmouse	3678	curses_check_err	"ungetmouse"	NULL	
+getwin	3717	PyErr_Format	"f.read() returned %.100s instead of bytes"	PyExc_TypeError	
+getwin	3734	curses_set_null_error	"getwin"	NULL	
+halfdelay	3763	curses_check_err	"halfdelay"	NULL	
+init_color	3850	curses_check_err	Py_STRINGIFY(_CURSES_INIT_COLOR_FUNC)	NULL	
+init_pair	3883	PyErr_Format	"Color pair is greater than COLOR_PAIRS-1 (%d)."	PyExc_ValueError	
+init_pair	3889	curses_set_error	funcname	"init_pair"	
+initscr	3947	curses_set_null_error	"initscr"	NULL	
+intrflush	4223	curses_check_err	"intrflush"	NULL	
+keyname	4280	PyErr_SetString	"invalid key number"	PyExc_ValueError	
+meta	4337	curses_check_err	"meta"	NULL	
+mouseinterval	4362	curses_set_error	"mouseinterval"	NULL	
+newpad	4441	curses_set_null_error	"newpad"	NULL	
+newwin	4481	curses_set_null_error	"newwin"	NULL	
+pair_content	4597	PyErr_Format	"Color pair is greater than COLOR_PAIRS-1 (%d)."	PyExc_ValueError	
+pair_content	4603	curses_set_error	funcname	"pair_content"	
+putp	4649	curses_check_err	"putp"	NULL	
+resizeterm	4833	curses_check_err	"resizeterm"	NULL	
+resize_term	4875	curses_check_err	"resize_term"	NULL	
+set_escdelay	4152	PyErr_SetString	"ms must be > 0"	PyExc_ValueError	
+set_escdelay	4156	curses_check_err	"set_escdelay"	NULL	
+set_tabsize	4196	PyErr_SetString	"size must be > 0"	PyExc_ValueError	
+set_tabsize	4200	curses_check_err	"set_tabsize"	NULL	
+setupterm	4083	PyErr_SetString	"lost sys.stdout"	state->error	
+setupterm	4105	PyErr_SetString	s	state->error	
+start_color	4945	curses_set_error	"start_color"	NULL	
+tparm	5098	curses_set_null_error	"tparm"	NULL	
+typeahead	5124	curses_check_err	"typeahead"	NULL	
+unctrl	5154	curses_set_null_error	"unctrl"	NULL	
+ungetch	5180	curses_check_err	"ungetch"	NULL	
+unget_wch	5250	curses_check_err	"unget_wch"	NULL	
+use_default_colors	5299	curses_check_err	"use_default_colors"	NULL	
+assume_default_colors	5327	curses_check_err	"assume_default_colors"	NULL	
+window.addch	1019	curses_window_set_error	"setcchar"	"addch"	mvwadd_wch,mvwaddch,wadd_wch,waddch
+window.addch	1048	curses_window_check_err	funcname	"addch"	mvwadd_wch,mvwaddch,wadd_wch,waddch
+window.addnstr	1266	curses_window_check_err	funcname	"addnstr"	mvwaddnstr,mvwaddnwstr,waddnstr,waddnwstr,wattrset
+window.addstr	1168	curses_window_check_err	funcname	"addstr"	mvwaddstr,mvwaddwstr,waddstr,waddwstr,wattrset
+window.attroff	1308	curses_window_check_err	"wattroff"	"attroff"	
+window.attron	1325	curses_window_check_err	"wattron"	"attron"	
+window.attrset	1342	curses_window_check_err	"wattrset"	"attrset"	
+window.bkgd	1291	curses_window_check_err	"wbkgd"	"bkgd"	
+window.chgat	1551	PyErr_SetString	"_curses.window.chgat requires 1 to 4 arguments"	PyExc_TypeError	mvwchgat,wchgat
+window.chgat	1568	curses_window_set_error	funcname	"chgat"	mvwchgat,wchgat
+window.chgat	1572	curses_window_check_err	"touchline"	"chgat"	mvwchgat,wchgat
+window.border	1432	curses_window_check_err	"wborder"	"border"	
+window.box	1467	curses_window_check_err	"box"	NULL	
+window.clearok	0	curses_window_check_err (macro Window_OneArgNoReturnFunction)	clearok	NULL	
+window.delch	1608	curses_window_check_err	funcname	"delch"	mvwdelch,wdelch
+window.deleteln	0	curses_window_check_err (macro Window_NoArgNoReturnFunction)	wdeleteln	NULL	
+window.derwin	1643	curses_window_set_null_error	"derwin"	NULL	
+window.echochar	1687	curses_window_check_err	funcname	"echochar"	pechochar,wechochar
+window.erase	0	curses_window_check_err (macro Window_NoArgNoReturnFunction)	werase	NULL	
+window.getbkgd	1724	curses_window_set_error	"getbkgd"	NULL	
+window.hline	2038	curses_window_set_error	"wmove"	"hline"	
+window.hline	2043	curses_window_check_err	"whline"	"hline"	
+window.idlok	0	curses_window_check_err (macro Window_OneArgNoReturnFunction)	idlok	NULL	
+window.inch	2161	curses_window_set_error	funcname	"inch"	mvwin_wch,mvwinch,win_wch,winch
+window.inch	2170	curses_window_set_error	"getcchar"	"inch"	mvwin_wch,mvwinch,win_wch,winch
+window.inch	2191	curses_window_set_error	funcname	"inch"	mvwin_wch,mvwinch,win_wch,winch
+window.insch	2095	curses_window_set_error	"setcchar"	"insch"	mvwins_wch,mvwwinsch,wins_wch,winsch
+window.insch	2106	curses_window_check_err	funcname	"insch"	mvwins_wch,mvwwinsch,wins_wch,winsch
+window.insch	2119	curses_window_check_err	funcname	"insch"	mvwins_wch,mvwwinsch,wins_wch,winsch
+window.insdelln	0	curses_window_check_err (macro Window_OneArgNoReturnFunction)	winsdelln	NULL	
+window.insertln	0	curses_window_check_err (macro Window_NoArgNoReturnFunction)	winsertln	NULL	
+window.insnstr	2450	curses_window_check_err	funcname	"insnstr"	mvwins_nwstr,mvwinsnstr,wattrset,wins_nwstr,winsnstr
+window.insstr	2350	curses_window_check_err	funcname	"insstr"	mvwins_wstr,mvwinsstr,wattrset,wins_wstr,winsstr
+window.is_linetouched	2474	curses_window_set_error	"is_linetouched"	NULL	
+window.keypad	0	curses_window_check_err (macro Window_OneArgNoReturnFunction)	keypad	NULL	
+window.leaveok	0	curses_window_check_err (macro Window_OneArgNoReturnFunction)	leaveok	NULL	
+window.move	0	curses_window_check_err (macro Window_TwoArgNoReturnFunction)	wmove	NULL	
+window.mvderwin	0	curses_window_check_err (macro Window_TwoArgNoReturnFunction)	mvderwin	NULL	
+window.mvwin	0	curses_window_check_err (macro Window_TwoArgNoReturnFunction)	mvwin	NULL	
+window.nodelay	0	curses_window_check_err (macro Window_OneArgNoReturnFunction)	nodelay	NULL	
+window.notimeout	0	curses_window_check_err (macro Window_OneArgNoReturnFunction)	notimeout	NULL	
+window.noutrefresh	2528	PyErr_SetString	"noutrefresh() called for a pad " "requires 6 arguments"	PyExc_TypeError	
+window.noutrefresh	2537	curses_window_check_err	"pnoutrefresh"	"noutrefresh"	
+window.noutrefresh	2541	PyErr_SetString	"noutrefresh() takes no arguments (6 given)"	PyExc_TypeError	
+window.noutrefresh	2549	curses_window_check_err	"wnoutrefresh"	"noutrefresh"	
+window.overlay	2592	curses_window_check_err	"copywin"	"overlay"	
+window.overlay	2596	curses_window_check_err	"overlay"	NULL	
+window.overwrite	2641	curses_window_check_err	"copywin"	"overwrite"	
+window.overwrite	2645	curses_window_check_err	"overwrite"	NULL	
+window.putwin	2675	curses_window_check_err	"putwin"	NULL	
+window.redrawln	2715	curses_window_check_err	"wredrawln"	"redrawln"	
+window.redrawwin	0	curses_window_check_err (macro Window_NoArgNoReturnFunction)	redrawwin	NULL	
+window.refresh	2758	PyErr_SetString	"refresh() for a pad requires 6 arguments"	PyExc_TypeError	
+window.refresh	2766	curses_window_check_err	"prefresh"	"refresh"	
+window.refresh	2770	PyErr_SetString	"refresh() takes no arguments (6 given)"	PyExc_TypeError	
+window.refresh	2777	curses_window_check_err	"wrefresh"	"refresh"	
+window.resize	0	curses_window_check_err (macro Window_TwoArgNoReturnFunction)	wresize	NULL	
+window.scroll	2884	curses_window_check_err	funcname	"scroll"	scroll,wscrl
+window.scrollok	0	curses_window_check_err (macro Window_OneArgNoReturnFunction)	scrollok	NULL	
+window.setscrreg	2800	curses_window_check_err	"wsetscrreg"	"setscrreg"	
+window.subpad	2846	curses_window_set_null_error	funcname	"subwin"	subpad,subwin
+window.subwin	2846	curses_window_set_null_error	funcname	"subwin"	subpad,subwin
+window.syncok	0	curses_window_check_err (macro Window_OneArgNoReturnFunction)	syncok	NULL	
+window.touchline	2919	curses_window_check_err	funcname	"touchline"	touchline,wtouchln
+window.touchwin	0	curses_window_check_err (macro Window_NoArgNoReturnFunction)	touchwin	NULL	
+window.untouchwin	0	curses_window_check_err (macro Window_NoArgNoReturnFunction)	untouchwin	NULL	
+window.vline	2958	curses_window_set_error	"wmove"	"vline"	
+window.vline	2963	curses_window_check_err	"wvline"	"vline"	
+new_panel	746	curses_panel_set_null_error	"new_panel"	NULL	
+panel.bottom	359	curses_panel_panel_check_err	"bottom_panel"	"bottom"	
+panel.hide	376	curses_panel_panel_check_err	"hide_panel"	"hide"	
+panel.move	563	curses_panel_panel_check_err	"move_panel"	"move"	
+panel.replace	600	curses_panel_panel_set_error	"replace_panel"	"replace"	
+panel.set_userptr	628	curses_panel_panel_set_error	"set_panel_userptr"	"set_userptr"	
+panel.show	392	curses_panel_panel_check_err	"show_panel"	"show"	
+panel.top	406	curses_panel_panel_check_err	"top_panel"	"top"	
+panel.userptr	648	curses_panel_panel_set_null_error	"panel_userptr"	"userptr"	

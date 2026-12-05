@@ -1,0 +1,3 @@
+EVT mode raw TERM=None
+EVT calling initscr
+Error opening terminal: unknown.

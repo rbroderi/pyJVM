@@ -1,0 +1,4 @@
+[?1049h[22;0;0t[1;24r(B[m[4l[?7h[?1h=EVT READY sigterm_py late-step-registered
+[H[2JEVT python SIGTERM handler -> sys.exit(7)
+EVT atexit callback ran
+[24;1H[?1049l[23;0;0t[?1l>late step: endwin -> 0 lock=true

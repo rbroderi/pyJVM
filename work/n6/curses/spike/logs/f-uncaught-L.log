@@ -1,0 +1,7 @@
+[?1049h[22;0;0t[1;24r(B[m[4l[?7h[?1h=EVT READY uncaught late-step-registered
+Traceback (most recent call last):
+  File "/mnt/e/pyjvm-work/n6/curses/t1/spike_f.py", line 35, in <module>
+    raise RuntimeError("boom")
+RuntimeError: boom
+EVT atexit callback ran
+[24;1H[?1049l[23;0;0t[?1l>late step: endwin -> 0 lock=true

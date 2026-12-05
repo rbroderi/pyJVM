@@ -1,0 +1,2 @@
+resize_sig: getch after tcsetwinsize(30,100) + SIGWINCH: -1 (KEY_RESIZE is 410) in 2.002s
+LINES COLS now (24, 80)

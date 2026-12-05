@@ -1,0 +1,253 @@
+posix
+== F1 module surface
+sorted(n for n in dir(P) if not n.startswith('__')) -> ['bottom_panel', 'error', 'new_panel', 'panel', 'top_panel', 'update_panels', 'version']
+P.version -> '2.1'
+P.__version__ -> '2.1'
+type(P.version).__name__ -> 'str'
+P.error.__module__ -> '_curses_panel'
+P.error.__name__ -> 'error'
+P.error.__mro__ -> (<class '_curses_panel.error'>, <class 'Exception'>, <class 'BaseException'>, <class 'object'>)
+P.panel.__module__ -> '_curses_panel'
+P.panel.__name__ -> 'panel'
+P.panel() !! builtins.TypeError: cannot create '_curses_panel.panel' instances
+P.panel.__new__(P.panel) !! builtins.TypeError: cannot create '_curses_panel.panel' instances
+type(P.new_panel).__name__ -> 'builtin_function_or_method'
+'_C_API' in dir(P) -> False
+P.__name__ -> '_curses_panel'
+[n for n in ('bottom_panel', 'new_panel', 'top_panel', 'update_panels') if hasattr(cp, n)] -> ['bottom_panel', 'new_panel', 'top_panel', 'update_panels']
+cp.error is P.error -> True
+cp.panel is P.panel -> True
+[n for n in dir(cp) if not n.startswith('_')] -> ['bottom_panel', 'error', 'new_panel', 'panel', 'top_panel', 'update_panels', 'version']
+sorted(n for n in dir(P.panel) if not n.startswith('__')) -> ['above', 'below', 'bottom', 'hidden', 'hide', 'move', 'replace', 'set_userptr', 'show', 'top', 'userptr', 'window']
+isinstance(P.panel, type) -> True
+P.panel.__basicsize__ > 0 -> True
+P.panel.__flags__ & (1 << 10) != 0 -> False
+stdscr = _curses.initscr() -> None
+w1 = _curses.newwin(5, 10, 0, 0) -> None
+w2 = _curses.newwin(5, 10, 2, 4) -> None
+w3 = _curses.newwin(5, 10, 4, 8) -> None
+== F2 creation and the single panel
+P.top_panel() -> None
+P.bottom_panel() -> None
+P.update_panels() -> None
+p1 = P.new_panel(w1) -> None
+type(p1).__name__ -> 'panel'
+type(p1).__module__ -> '_curses_panel'
+P.top_panel() is p1 -> True
+P.bottom_panel() is p1 -> True
+p1.above() is None -> True
+p1.below() is None -> True
+p1.hidden() -> False
+p1.window() is w1 -> True
+p1.window() is w1 -> True
+p1.userptr() !! _curses_panel.error: no userptr set
+P.new_panel(5) !! builtins.TypeError: new_panel() argument must be _curses.window, not int
+P.new_panel() !! builtins.TypeError: _curses_panel.new_panel() takes exactly one argument (0 given)
+P.new_panel(w1, w2) !! builtins.TypeError: _curses_panel.new_panel() takes exactly one argument (2 given)
+P.new_panel(None) !! builtins.TypeError: new_panel() argument must be _curses.window, not None
+P.new_panel('a') !! builtins.TypeError: new_panel() argument must be _curses.window, not str
+P.new_panel(stdscr) is not None -> True
+P.new_panel(w1) is p1 -> False
+P.new_panel(w1).window() is w1 -> True
+P.update_panels() -> None
+P.update_panels(1) !! builtins.TypeError: _curses_panel.update_panels() takes no arguments (1 given)
+P.top_panel(1) !! builtins.TypeError: _curses_panel.top_panel() takes no arguments (1 given)
+P.bottom_panel(1) !! builtins.TypeError: _curses_panel.bottom_panel() takes no arguments (1 given)
+p1.above(1) !! builtins.TypeError: panel.above() takes no arguments (1 given)
+p1.below(1) !! builtins.TypeError: panel.below() takes no arguments (1 given)
+p1.hidden(1) !! builtins.TypeError: panel.hidden() takes no arguments (1 given)
+p1.window(1) !! builtins.TypeError: panel.window() takes no arguments (1 given)
+repr(p1)[:15] -> '<_curses_panel.'
+bool(p1) -> True
+hash(p1) == hash(p1) -> True
+p1 == p1 -> True
+== F3 stack order
+p2 = P.new_panel(w2) -> None
+p3 = P.new_panel(w3) -> None
+[P.bottom_panel() is p1, P.top_panel() is p3] -> [True, True]
+p3.below() is p2 -> True
+p2.below() -> <_curses_panel.panel object at 0xADDR>
+p2.above() is p3 -> True
+p1.above() -> <_curses_panel.panel object at 0xADDR>
+p3.above() is None -> True
+p1.top() -> None
+[P.top_panel() is p1, p1.above() is None, p1.below() is p3] -> [True, True, True]
+p1.bottom() -> None
+[P.bottom_panel() is p1, p1.below() is None, p1.above() is p2] -> [True, True, True]
+p3.bottom() -> None
+[P.bottom_panel() is p3, P.top_panel() is p1] -> [True, False]
+p3.top() -> None
+[P.top_panel() is p3, P.bottom_panel() is p1] -> [True, True]
+p1.top(1) !! builtins.TypeError: top() takes no arguments
+p1.bottom(1) !! builtins.TypeError: bottom() takes no arguments
+p1.top() -> None
+p1.bottom() -> None
+== F4 hide show hidden
+p2.hide() -> None
+p2.hidden() -> True
+p2.above() -> None
+p2.below() -> None
+P.top_panel() is p3 -> True
+p1.above() is p3 -> True
+p3.below() is p1 -> True
+p2.show() -> None
+p2.hidden() -> False
+[p2.above() is not None, p2.below() is not None] -> [False, True]
+[P.top_panel() is p2] -> [True]
+p2.hide() -> None
+p2.hide() -> None
+p2.hidden() -> True
+p2.top() -> None
+p2.hidden() -> False
+p2.above() is None -> True
+p2.show() -> None
+p2.hidden() -> False
+p2.show() -> None
+p2.hide(1) !! builtins.TypeError: hide() takes no arguments
+p2.show(1) !! builtins.TypeError: show() takes no arguments
+p3.hide() -> None
+P.top_panel() is p2 -> True
+p3.hidden() -> True
+p3.bottom() -> None
+p3.hidden() -> False
+p3.show() -> None
+p3.hidden() -> False
+p3.top() -> None
+p1.hide() -> None
+p2.hide() -> None
+p3.hide() -> None
+P.top_panel() -> None
+P.bottom_panel() -> None
+p1.show() -> None
+p2.show() -> None
+p3.show() -> None
+[P.bottom_panel() is p1, P.top_panel() is p3] -> [True, True]
+== F5 move
+p1.move(1, 1) -> None
+w1.getbegyx() -> (1, 1)
+p1.move(0, 0) -> None
+w1.getbegyx() -> (0, 0)
+p1.move(-1, 0) !! _curses_panel.error: move_panel() returned ERR
+w1.getbegyx() -> (0, 0)
+p1.move(0, -1) !! _curses_panel.error: move_panel() returned ERR
+p1.move(100, 100) !! _curses_panel.error: move_panel() returned ERR
+w1.getbegyx() -> (0, 0)
+p1.move(0, 0) -> None
+p1.move(1) !! builtins.TypeError: move() takes exactly 2 positional arguments (1 given)
+p1.move() !! builtins.TypeError: move() takes exactly 2 positional arguments (0 given)
+p1.move('a', 1) !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+p1.move(2**40, 1) !! builtins.OverflowError: Python int too large to convert to C int
+p1.move(1, 2, 3) !! builtins.TypeError: move() takes at most 2 arguments (3 given)
+p1.move(0.5, 1) !! builtins.TypeError: 'float' object cannot be interpreted as an integer
+p2.hide() -> None
+p2.move(3, 3) -> None
+w2.getbegyx() -> (3, 3)
+p2.show() -> None
+w2.getbegyx() -> (3, 3)
+p2.move(2, 4) -> None
+w2.getbegyx() -> (2, 4)
+p1.move(1, 1) is None -> True
+p1.move(0, 0) is None -> True
+== F6 replace window
+w4 = _curses.newwin(3, 6, 10, 10) -> None
+p1.replace(w4) -> None
+p1.window() is w4 -> True
+p1.window() is w1 -> False
+w4.getbegyx() -> (10, 10)
+p1.replace(w1) -> None
+p1.window() is w1 -> True
+p1.replace(5) !! builtins.TypeError: replace() argument 1 must be _curses.window, not int
+p1.replace() !! builtins.TypeError: replace() takes exactly 1 positional argument (0 given)
+p1.replace(w1, w2) !! builtins.TypeError: replace() takes at most 1 argument (2 given)
+p1.replace(None) !! builtins.TypeError: replace() argument 1 must be _curses.window, not None
+p1.replace(stdscr) -> None
+p1.window() is stdscr -> True
+p1.replace(w1) -> None
+p1.window() is w1 -> True
+[P.bottom_panel() is p1, P.top_panel() is p3] -> [True, False]
+p2.hide() -> None
+p2.replace(w4) -> None
+p2.hidden() -> True
+p2.window() is w4 -> True
+p2.replace(w2) -> None
+p2.show() -> None
+p2.window() is w2 -> True
+== F7 userptr
+p1.userptr() !! _curses_panel.error: no userptr set
+p1.set_userptr(None) -> None
+p1.userptr() -> None
+o = object() -> None
+p1.set_userptr(o) -> None
+p1.userptr() is o -> True
+p1.set_userptr(5) -> None
+p1.userptr() -> 5
+p1.set_userptr('s') -> None
+p1.userptr() -> 's'
+p1.set_userptr(None) -> None
+p1.userptr() -> None
+p1.set_userptr() !! builtins.TypeError: set_userptr() takes exactly 1 positional argument (0 given)
+p1.set_userptr(1, 2) !! builtins.TypeError: set_userptr() takes at most 1 argument (2 given)
+p1.userptr(1) !! builtins.TypeError: userptr() takes no arguments
+p2.userptr() !! _curses_panel.error: no userptr set
+p2.set_userptr([1, 2]) -> None
+p2.userptr() -> [1, 2]
+p2.userptr() -> [1, 2]
+p3.userptr() !! _curses_panel.error: no userptr set
+p3.set_userptr(p3) -> None
+p3.userptr() is p3 -> True
+p3.set_userptr(None) -> None
+p3.userptr() -> None
+== F8 update_panels and the screen
+w1.addstr(0, 0, 'one') -> None
+w2.addstr(0, 0, 'two') -> None
+w3.addstr(0, 0, 'three') -> None
+P.update_panels() -> None
+_curses.doupdate() -> None
+P.update_panels() is None -> True
+w1.is_wintouched() -> False
+w2.is_wintouched() -> False
+p2.top() -> None
+P.update_panels() -> None
+_curses.doupdate() -> None
+stdscr.instr(2, 4, 3) -> b'   '
+stdscr.instr(4, 8, 5) -> b'     '
+stdscr.instr(0, 0, 3) -> b'   '
+p3.top() -> None
+P.update_panels() -> None
+_curses.doupdate() -> None
+stdscr.instr(4, 8, 5) -> b'     '
+p3.hide() -> None
+P.update_panels() -> None
+_curses.doupdate() -> None
+stdscr.instr(4, 8, 5) -> b'     '
+p3.show() -> None
+P.update_panels() -> None
+_curses.doupdate() -> None
+stdscr.instr(4, 8, 5) -> b'     '
+== F9 panels and window methods
+w1.resize(3, 3) -> None
+w1.getmaxyx() -> (3, 3)
+p1.window().getmaxyx() -> (3, 3)
+w1.mvwin(2, 2) -> None
+w1.getbegyx() -> (2, 2)
+w2.mvwin(1, 1) -> None
+w2.getbegyx() -> (1, 1)
+p2.move(2, 4) -> None
+w2.getbegyx() -> (2, 4)
+w1.refresh() -> None
+w1.noutrefresh() -> None
+_curses.doupdate() -> None
+w1.clear() -> None
+w1.erase() -> None
+== F10 curses.panel names and end
+cp.new_panel(w1).window() is w1 -> True
+cp.top_panel() is not None -> True
+cp.bottom_panel() is not None -> True
+cp.update_panels() -> None
+type(cp.top_panel()) is P.panel -> True
+cp.top_panel().above() -> None
+_curses.endwin() -> None
+P.update_panels() -> None
+p1.hidden() -> False
+p1.top() -> None
+p1.above() is not None -> False

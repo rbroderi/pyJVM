@@ -1,0 +1,197 @@
+posix
+== G1 names
+sorted(n for n in dir(curses) if not n.startswith('_') and n not in dir(_curses)) -> ['ascii', 'panel', 'textpad', 'wrapper']
+curses.wrapper.__module__ -> 'curses'
+curses.wrapper.__name__ -> 'wrapper'
+curses.version is _curses.version -> True
+curses.__version__ is _curses.__version__ !! builtins.AttributeError: module 'curses' has no attribute '__version__'
+curses.error is _curses.error -> True
+curses.ACS_ULCORNER !! builtins.AttributeError: module 'curses' has no attribute 'ACS_ULCORNER'
+curses.KEY_UP == _curses.KEY_UP -> True
+hasattr(curses, 'LINES') -> False
+hasattr(curses, 'COLORS') -> False
+sorted(n for n in dir(curses.ascii) if not n.startswith('_')) -> ['ACK', 'BEL', 'BS', 'CAN', 'CR', 'DC1', 'DC2', 'DC3', 'DC4', 'DEL', 'DLE', 'EM', 'ENQ', 'EOT', 'ESC', 'ETB', 'ETX', 'FF', 'FS', 'GS', 'HT', 'LF', 'NAK', 'NL', 'NUL', 'RS', 'SI', 'SO', 'SOH', 'SP', 'STX', 'SUB', 'SYN', 'TAB', 'US', 'VT', 'alt', 'ascii', 'controlnames', 'ctrl', 'isalnum', 'isalpha', 'isascii', 'isblank', 'iscntrl', 'isctrl', 'isdigit', 'isgraph', 'islower', 'ismeta', 'isprint', 'ispunct', 'isspace', 'isupper', 'isxdigit', 'unctrl']
+sorted(n for n in dir(curses.textpad) if not n.startswith('_')) -> ['Textbox', 'curses', 'rectangle']
+sorted(n for n in dir(curses.has_key) if not n.startswith('_')) -> ['has_key']
+[n for n in dir(curses.panel) if not n.startswith('_')] -> ['bottom_panel', 'error', 'new_panel', 'panel', 'top_panel', 'update_panels', 'version']
+curses.panel.__name__ -> 'curses.panel'
+curses.__name__ -> 'curses'
+curses.__path__ == curses.__path__ -> True
+'curses.panel' in __import__('sys').modules -> True
+== G2 wrapper
+curses.wrapper(good, 1, 2, k=3) -> ('ret', (1, 2))
+CALLS -> [('good', 'window', (1, 2), ['k']), ('state', False, 8, 64), ('keypad', 0)]
+curses.wrapper(good) -> ('ret', ())
+_curses.isendwin() -> True
+curses.wrapper(bad) !! builtins.ValueError: boom
+_curses.isendwin() -> True
+curses.wrapper(interrupt) !! builtins.KeyboardInterrupt: 
+_curses.isendwin() -> True
+curses.wrapper() !! builtins.TypeError: wrapper() missing 1 required positional argument: 'func'
+curses.wrapper(good, 1) -> ('ret', (1,))
+curses.wrapper(5) !! builtins.TypeError: 'int' object is not callable
+_curses.isendwin() -> True
+curses.wrapper(lambda s: s.getmaxyx()) -> (24, 80)
+curses.wrapper(lambda s: (_curses.has_colors(), _curses.COLORS)) -> (True, 8)
+curses.wrapper(lambda s: [hasattr(_curses, n) for n in ('COLORS', 'COLOR_PAIRS', 'LINES', 'COLS')]) -> [True, True, True, True]
+curses.wrapper(lambda s: (curses.LINES, curses.COLS)) -> (24, 80)
+curses.wrapper(lambda s: s.getkey) -> <built-in method getkey of _curses.window object at 0xADDR>
+curses.wrapper(lambda s: [s.getbkgd(), s.encoding]) -> [0, 'UTF-8']
+curses.wrapper(lambda s: _curses.isendwin()) -> False
+_curses.isendwin() -> True
+curses.wrapper(good, 1) -> ('ret', (1,))
+CALLS[-3:] -> [('good', 'window', (1,), []), ('state', False, 8, 64), ('keypad', 0)]
+curses.wrapper(lambda s: s.addstr('x') or s.instr(0, 0, 1)) -> b'x'
+curses.wrapper(lambda s: (s.keypad(0), s.getbkgd())[1]) -> 0
+== G3 ascii
+[curses.ascii.isalpha(c) for c in ('a', 'A', '1', ' ', 97, 65, 49)] -> [True, True, False, False, True, True, False]
+[curses.ascii.isdigit(c) for c in ('a', '1', 49, 97)] -> [False, True, True, False]
+[curses.ascii.isalnum(c) for c in ('a', '1', '_', 97)] -> [True, True, False, True]
+[curses.ascii.isupper(c) for c in ('a', 'A', 65)] -> [False, True, True]
+[curses.ascii.islower(c) for c in ('a', 'A', 97)] -> [True, False, True]
+[curses.ascii.isspace(c) for c in (' ', '\t', '\n', 'a', 32)] -> [True, True, True, False, True]
+[curses.ascii.ispunct(c) for c in ('!', 'a', ' ', 33)] -> [True, False, False, True]
+[curses.ascii.isprint(c) for c in ('a', ' ', '\x01', 127, 32)] -> [True, True, False, False, True]
+[curses.ascii.isgraph(c) for c in ('a', ' ', '\x01', 126)] -> [True, False, False, True]
+[curses.ascii.iscntrl(c) for c in ('a', '\x01', 127, 0, 31, 32)] -> [False, True, True, True, True, False]
+[curses.ascii.isctrl(c) for c in ('a', '\x01', 1, 31, 32)] -> [False, True, True, True, False]
+[curses.ascii.isascii(c) for c in ('a', '\xe9', 127, 128)] -> [True, False, True, False]
+[curses.ascii.ismeta(c) for c in ('a', '\xe9', 127, 128, 255)] -> [False, True, False, True, True]
+[curses.ascii.isblank(c) for c in (' ', '\t', 'a', 9)] -> [True, True, False, True]
+[curses.ascii.isxdigit(c) for c in ('a', 'g', 'F', '9', 70)] -> [True, False, True, True, True]
+[curses.ascii.ascii(c) for c in ('a', 200, 'a')] -> ['a', 72, 'a']
+[curses.ascii.ctrl(c) for c in ('a', 'A', '@', 1, 97, '?')] -> ['\x01', '\x01', '\x00', 1, 1, '\x1f']
+[curses.ascii.alt(c) for c in ('a', 97, 200)] -> ['\xe1', 225, 200]
+[curses.ascii.unctrl(c) for c in ('a', '\x01', 1, 127, 128, 129, 255, 32, '\x7f', 200)] -> ['a', '^A', '^A', '^?', '!^@', '!^A', '!^\x9f', ' ', '^?', '!H']
+curses.ascii.unctrl('ab') !! builtins.TypeError: ord() expected a character, but string of length 2 found
+curses.ascii.unctrl(256) -> '^@'
+curses.ascii.unctrl(-1) -> '!^\x9f'
+curses.ascii.isalpha('ab') !! builtins.TypeError: ord() expected a character, but string of length 2 found
+curses.ascii.isalpha('') !! builtins.TypeError: ord() expected a character, but string of length 0 found
+curses.ascii.isalpha(None) !! builtins.TypeError: '<=' not supported between instances of 'int' and 'NoneType'
+curses.ascii.ctrl('ab') !! builtins.TypeError: ord() expected a character, but string of length 2 found
+curses.ascii.ctrl('') !! builtins.TypeError: ord() expected a character, but string of length 0 found
+curses.ascii.alt('ab') !! builtins.TypeError: ord() expected a character, but string of length 2 found
+curses.ascii.ascii('ab') !! builtins.TypeError: ord() expected a character, but string of length 2 found
+curses.ascii.ascii(1.5) !! builtins.TypeError: unsupported operand type(s) for &: 'float' and 'int'
+[curses.ascii.NUL, curses.ascii.ESC, curses.ascii.DEL, curses.ascii.SP, curses.ascii.TAB, curses.ascii.NL, curses.ascii.CR, curses.ascii.BS, curses.ascii.BEL] -> [0, 27, 127, 32, 9, 10, 13, 8, 7]
+curses.ascii.controlnames[:5] -> ['NUL', 'SOH', 'STX', 'ETX', 'EOT']
+len(curses.ascii.controlnames) -> 33
+type(curses.ascii.controlnames).__name__ -> 'list'
+curses.ascii.controlnames[27] -> 'ESC'
+curses.ascii.controlnames[32] -> 'SP'
+== G4 has_key
+len(hk._capability_names) -> 149
+hk._capability_names[_curses.KEY_UP] -> 'kcuu1'
+hk._capability_names[_curses.KEY_F1] -> 'kf1'
+hk.has_key(_curses.KEY_UP) -> True
+hk.has_key(_curses.KEY_F1) -> True
+hk.has_key(_curses.KEY_BACKSPACE) -> True
+hk.has_key(-1) -> False
+hk.has_key(97) -> False
+hk.has_key('a') -> False
+hk.has_key() !! builtins.TypeError: has_key() missing 1 required positional argument: 'ch'
+hk.has_key(10**6) -> False
+hk.has_key(None) -> False
+_curses.has_key(_curses.KEY_UP) -> True
+_curses.has_key(97) -> False
+_curses.has_key(-1) -> False
+_curses.has_key(10**6) -> False
+_curses.has_key('a') !! builtins.TypeError: 'str' object cannot be interpreted as an integer
+_curses.has_key() !! builtins.TypeError: _curses.has_key() takes exactly one argument (0 given)
+_curses.has_key(2**40) !! builtins.OverflowError: Python int too large to convert to C int
+_curses.has_key(1, 2) !! builtins.TypeError: _curses.has_key() takes exactly one argument (2 given)
+[hk.has_key(k) == bool(_curses.has_key(k)) for k in (_curses.KEY_UP, _curses.KEY_DOWN, _curses.KEY_LEFT, _curses.KEY_RIGHT, _curses.KEY_HOME, _curses.KEY_END, _curses.KEY_NPAGE, _curses.KEY_PPAGE, _curses.KEY_IC, _curses.KEY_DC, _curses.KEY_F1, _curses.KEY_F12, _curses.KEY_BTAB, _curses.KEY_MOUSE, _curses.KEY_RESIZE)] -> [True, True, True, True, True, True, True, True, True, True, True, True, True, False, True]
+[_curses.has_key(k) for k in (_curses.KEY_UP, _curses.KEY_DOWN, _curses.KEY_LEFT, _curses.KEY_RIGHT, _curses.KEY_HOME, _curses.KEY_END, _curses.KEY_NPAGE, _curses.KEY_PPAGE, _curses.KEY_IC, _curses.KEY_DC, _curses.KEY_F1, _curses.KEY_F12, _curses.KEY_BTAB, _curses.KEY_MOUSE, _curses.KEY_RESIZE)] -> [True, True, True, True, True, True, True, True, True, True, True, True, True, True, False]
+scr = _curses.initscr() -> None
+_curses.start_color() -> None
+scr.keypad(True) -> None
+_curses.cbreak() -> None
+_curses.noecho() -> None
+== G5 textpad
+tp.rectangle(scr, 0, 0, 4, 10) -> None
+[scr.instr(y, 0, 11) for y in range(5)] -> [b'lqqqqqqqqqk', b'x         x', b'x         x', b'x         x', b'mqqqqqqqqqj']
+[scr.inch(0, 0) == _curses.ACS_ULCORNER, scr.inch(0, 10) == _curses.ACS_URCORNER, scr.inch(4, 0) == _curses.ACS_LLCORNER, scr.inch(4, 10) == _curses.ACS_LRCORNER] -> [True, True, True, True]
+scr.inch(0, 5) == _curses.ACS_HLINE -> True
+scr.inch(2, 0) == _curses.ACS_VLINE -> True
+tp.rectangle(scr, 6, 0, 6, 3) -> None
+tp.rectangle(scr, 8, 0, 7, 3) -> None
+tp.rectangle(scr, 0, 0, 100, 100) !! _curses.error: wmove() returned ERR
+tp.rectangle(scr) !! builtins.TypeError: rectangle() missing 4 required positional arguments: 'uly', 'ulx', 'lry', and 'lrx'
+tp.rectangle(5, 0, 0, 1, 1) !! builtins.AttributeError: 'int' object has no attribute 'vline'
+win = _curses.newwin(1, 20, 10, 0) -> None
+tb = tp.Textbox(win) -> None
+tb.stripspaces -> 1
+tb.maxy -> 0
+tb.maxx -> 19
+tb.lastcmd -> None
+type(tb.win) is type(win) -> True
+tb.do_command(ord('h')) -> 1
+tb.do_command(ord('i')) -> 1
+tb.gather() -> 'hi '
+tb.do_command(1) -> 1
+tb.do_command(5) -> 1
+tb.do_command(2) -> 1
+tb.do_command(6) -> 1
+tb.do_command(8) -> 1
+tb.gather() -> 'h '
+tb.do_command(11) -> 1
+tb.gather() -> 'h '
+tb.do_command(7) -> 0
+tb.do_command(10) -> 0
+tb.do_command(_curses.KEY_BACKSPACE) -> 1
+tb.do_command(_curses.KEY_LEFT) -> 1
+tb.do_command(_curses.KEY_RIGHT) -> 1
+tb.do_command(ord('x')) -> 1
+tb.do_command(12) -> 1
+tb.do_command(4) -> 1
+tb.do_command(15) -> 1
+tb.do_command(14) -> 1
+tb.do_command(16) -> 1
+tb.do_command(0) -> 1
+tb.do_command(21) -> 1
+tb.do_command(127) -> 1
+tb.do_command('z') !! builtins.TypeError: '<=' not supported between instances of 'str' and 'int'
+tb.do_command(300) -> 1
+tb.gather() -> ''
+tb.lastcmd -> 300
+win.erase() -> None
+tb2 = tp.Textbox(win, insert_mode=True) -> None
+tb2.insert_mode -> True
+[tb2.do_command(c) for c in (97, 98, 99, 1, 100)] -> [1, 1, 1, 1, 1]
+tb2.gather() -> 'dabc '
+win.getyx() -> (0, 4)
+win.erase() -> None
+tb3 = tp.Textbox(win) -> None
+tb3.stripspaces = False -> None
+[tb3.do_command(c) for c in (97, 98)] -> [1, 1]
+len(tb3.gather()) -> 20
+tb3.gather()[:3] -> 'ab '
+tb3.stripspaces = True -> None
+tb3.gather() -> 'ab '
+tp.Textbox() !! builtins.TypeError: Textbox.__init__() missing 1 required positional argument: 'win'
+tp.Textbox(5) !! builtins.AttributeError: 'int' object has no attribute 'getmaxyx'
+tp.Textbox(win, 1, 2) !! builtins.TypeError: Textbox.__init__() takes from 2 to 3 positional arguments but 4 were given
+win.erase() -> None
+feed(b'hi\x07') -> 3
+tp.Textbox(win).edit() -> 'hi '
+win.erase() -> None
+feed(b'ab\n') -> 3
+tp.Textbox(win).edit() -> 'ab '
+win.erase() -> None
+feed(b'xyz!') -> 4
+tp.Textbox(win).edit(lambda ch: 7 if ch == ord('!') else ch) -> 'xyz '
+win.erase() -> None
+feed(b'q') -> 1
+tp.Textbox(win).edit(lambda ch: 7) -> ''
+== G6 panel and end
+curses.panel.new_panel(win).window() is win -> True
+curses.panel.top_panel().window() is win !! builtins.AttributeError: 'NoneType' object has no attribute 'window'
+curses.panel.update_panels() -> None
+_curses.endwin() -> None
+[n for n in ('has_key', 'ascii', 'panel', 'textpad') if hasattr(curses, n)] -> ['has_key', 'ascii', 'panel', 'textpad']
+curses.has_key.has_key.__module__ -> 'curses.has_key'
+curses.textpad.Textbox.__module__ -> 'curses.textpad'
+curses.ascii.isalpha.__module__ -> 'curses.ascii'
+curses.panel.__file__ is not None -> True
+curses.__file__ is not None -> True

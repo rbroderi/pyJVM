@@ -1,0 +1,3 @@
+eof getch #1: returned -1 in 0.008s, process cpu 0.008s, wgetch calls 2
+eof getch #2: returned -1 in 0.000s, process cpu 0.000s, wgetch calls 2
+eof getch with wtimeout(300): returned -1 in 0.000s

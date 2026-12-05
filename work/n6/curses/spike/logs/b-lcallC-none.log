@@ -1,0 +1,13 @@
+[?1049h[22;0;0t[1;24r(B[m[4l[?7h[H[2J[2d  aé z[24;1H[?1049l[23;0;0t[?1l>
+===ROWS===
+ROW env LANG C.UTF-8 LC_ALL C LC_CTYPE None mode none
+ROW setlocale(LC_CTYPE,NULL) at start C LC_ALL C LC_COLLATE C LC_MESSAGES C
+ROW nl_langinfo(CODESET) at start b'ANSI_X3.4-1968'
+ROW setupterm 0
+ROW mvwaddwstr rc 0 cury,curx 1 6
+ROW mvwinnstr n 20 bytes b'az                  '
+ROW cell a getcchar 0 wchar (97, 0)
+ROW cell e-acute getcchar 0 wchar (233, 0)
+ROW cell CJK getcchar 0 wchar (20013, 0)
+ROW endwin 0
+===END===
