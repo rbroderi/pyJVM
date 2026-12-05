@@ -2756,3 +2756,25 @@ Branch `r2` was cut from `main` (ab3dad6, which holds all of N6). The plan is `w
 - **Slot B cleanup:** Windows slot B had stale uncommitted changes equal to a8fa59f, and they were discarded.
 
 The common brief is `E:\pyjvm-work\r2\brief_common.md`.
+
+### 2026-12-05 R2-01 ticket 1: JVM spike
+
+The results are in `work/r2/spike.md`, one row per item per OS, Windows and WSL. No stop condition fired.
+
+**What held on both OSes:**
+- Load, downcall and upcall work with `Arena.global()`.
+- On Linux, a `0600` library in a `0700` directory loads.
+- On Windows, moving a file onto a loaded DLL throws `AccessDeniedException`, and the target stays intact. The verify-and-use-the-winner step worked for 8 real losers in the 8-JVM race, with no partial or temp file left.
+- **JDK 25 texts:**
+  - Without the flag, the warning is 4 `WARNING:` lines, once per process.
+  - With `--illegal-native-access=deny`, the call throws `IllegalCallerException: Illegal native access from an unnamed module (<url>)`.
+  - The manifest attribute `Enable-Native-Access` is honoured under `java -jar`.
+- The whole runtime boots from one jar (564 entries).
+- A CRLF `Cargo.lock` is accepted by `--offline --locked`.
+- `-Dos.arch` and `-Dos.name` are read back. `os.name` is `Windows 11`.
+
+**Two findings changed the plan** (section 1 amendments A1-A7):
+- **Non-ANSI paths on Windows:** a path outside the ANSI code page does not load. The loader now raises a clear `Failure`, and the cache root skips such a path.
+- **Truncated library on Linux:** loading a truncated `.so` crashes the JVM with SIGBUS. That is the only hs_err file, and it was deliberate. A full-hash check before every load from the cache is now an invariant.
+
+**Lead default:** making the copy in `vendor_sqlite.py install` atomic is a follow-up after R2-01 (plan Q11).
