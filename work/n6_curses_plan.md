@@ -514,6 +514,13 @@ Ticket 1 (2026-12-04, done; spike, scratch only, no code merged; evidence in `wo
     - with fd 1 a pipe and fd 0/2 a tty, exit restores the terminal and writes about 71 endwin bytes into the pipe, where CPython writes none and does not restore;
     - a method call evaluates its arguments before looking up the attribute, a core runtime trait;
     - the old non-pty parser of run_cpython_test.py takes the first status match on a line.
+- **Ticket 10 (2026-12-05, a8fa59f, done):**
+  - **N6c-full on tree 573f709:**
+    - Linux: 476/3/3, 462/2/18, 453/2/27, strict 808 PASS.
+    - Windows: 479/0/3, 464/0/18, 455/0/27.
+    - compare.py `problems: 0`, methodsize 6728 with 0 over 8000.
+  - **Gate failures:** two test_licenses failures (missing SPDX lines in two ticket 9 files), fixed in the same commit.
+  - **Group complete.**
 - **Method registration:** `PosixCursesWindow.method` binds the window class's own methods. T5 and T6 register theirs with `NativeTypes.methodVarKw(window, <their class>.class, ...)`.
 
 ## 9. Questions for the owner

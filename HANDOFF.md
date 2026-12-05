@@ -2693,3 +2693,45 @@ Commit f98ccf6 on `n6`, made in slot A on branch n6-c9.
 - a method call evaluates its arguments before the attribute lookup (core).
 
 Next: ticket 10 (documentation and N6c-full), then the PR from n6 to main.
+
+### 2026-12-05 N6 curses ticket 10: documentation and final gates (`_curses` and `_curses_panel` done)
+
+Commit a8fa59f on `n6`, made in slot A on branch n6-c10. The gates ran on tree 573f709. Checkpoint: `work/n6/curses_checkpoint_final.md`.
+
+**What it adds:**
+- `JVM_BACKEND.md`: the section "curses (N6: `_curses` and `_curses_panel` over FFM)" and the line-163 row.
+- `ROADMAP.md`, `work/native_modules_plan.md`, `STDLIB_STATUS.md` and `tools/stdlib_manifest.json`.
+- Status run: full runs on 3.13 and 3.15 in WSL. The manifest has 14 rows changed, as plan 2.6 predicts: the curses modules, the live_collector modules, and 3 `_pyrepl` modules on 3.13.
+
+**N6c-full:**
+- The switches are set inside the scripts: `PYJVM_SQLITE3` unset, `PYJVM_SQLITE3_REQUIRE=vendored`, and on Linux `TERM=xterm` and `LANG=C.UTF-8`.
+- The conformance caches and the strict directories were moved aside, and the strict lane ran 32 of 32 units fresh.
+- Linux: 476/3/3 on 3.15, 462/2/18 on 3.14, 453/2/27 on 3.13, strict 808 PASS.
+- Windows: 479/0/3, 464/0/18, 455/0/27.
+- Every lane is the sqlite3 final plus the 8 curses cases.
+- `compare.py` gives `problems: 0` for both OSes. methodsize is 6728 with 0 over 8000.
+- pytest has 57 new tests. On Windows they skip, and `test_windows_never_loads_posix_ffm` did not fail.
+- A Haiku agent recomputed every checkpoint number from the raw logs, and all match.
+
+**Gate finding, fixed in the same commit:**
+- **What the gate found:** two `test_licenses.py` failures on both OSes. Ticket 9's `PosixCursesDocs.java` and `tools/gen_curses_docs.py` had no SPDX header line.
+- **The fix:** the headers were added, and `tests/test_licenses.py` passes (4 passed).
+- **Not rerun:** the full gates. The expected pytest totals are Linux 384 and Windows 221 passed.
+
+**Not done or not verified:**
+- the by-hand terminal checklist (Q8);
+- hosts other than Ubuntu 24.04 with ncurses 6.4;
+- `test_curses` on 3.13/3.14;
+- `PYJVM_CURSES_STRESS=1` in the gate.
+
+**Accepted differences, all listed in `JVM_BACKEND.md`:**
+- unsliced `getstr`;
+- the count clamps;
+- late panel removal;
+- the exit and signal behaviour;
+- bound panel docs on 3.13/3.14;
+- no `_C_API`.
+
+**Rule slip:** the implementer once redirected compare.py output into a scratch file through Bash. The file was deleted at once, and no repo file was affected.
+
+The `_curses` group is complete. Next: the PR from `n6` to `main`, then `_ctypes`.
