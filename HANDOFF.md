@@ -2550,3 +2550,27 @@ CPython 3.15 crashes on the same inputs. The implementer had first dropped the `
 - The reviewer's "one less" claim about `is_linetouched` was wrong and has been withdrawn.
 
 Plan section 8 is updated. Ticket 5 (input and mouse) is still running in slot B.
+
+### 2026-12-05 N6 curses ticket 6: colour, mode and terminal functions
+
+Commit 675a242 on `n6`, made in slot A on branch n6-c6.
+
+**What it adds:**
+- `PosixCursesTerm` with 55 module functions (54 on 3.13). `start_color` publishes `COLORS` and `COLOR_PAIRS`.
+- A new case, `curses_colors_modes`.
+- The 3.15-only gates are removed from `curses_module_surface` and `curses_window_pty`, so `import curses`, `curses.ascii` and `curses.has_key` work on 3.15.
+
+**Results:**
+- The cases pass on 3 lanes.
+- `tests/test_posix_curses_term.py` passes on 3 lanes.
+- N6c-min and W-min are clean, no method is over 8000 bytes, and no hs_err file appeared.
+
+**Review:** fresh Opus, one fix round.
+- **`update_lines_cols` (bug in T3's file):** it used `attrs.put`, so on 3.14+ `curses.LINES` and `COLS` stayed stale after a resize. It now uses `setattr` on every lane, and case row E7 compares the result with CPython.
+- **`set_tabsize` crash:** `set_tabsize(n)` with bit 15 of n set, followed by a tab and a refresh, makes ncurses (and CPython) segfault in `wnoutrefresh`, because the tab column is computed as `(short)n`. pyJVM replaces only those sizes with 32767, and other sizes match CPython; there are case rows for 65536 and 65544. Ticket 10 records this as a JVM_BACKEND.md difference.
+- **getwin rows:** they now corrupt the real `_maxy=`/`_maxx=` text fields. CPython survives these, so they run in the case.
+- **Test loader:** it registers pty_run in `sys.modules`, the same fix that went into the T3 and T4 tests.
+
+**Accepted:** `resize_term` with huge sizes only uses memory, so it stays unclamped, as in CPython.
+
+Ticket 5's second fix round is still running in slot B.

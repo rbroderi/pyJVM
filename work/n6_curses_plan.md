@@ -475,6 +475,11 @@ Ticket 1 (2026-12-04, done; spike, scratch only, no code merged; evidence in `wo
   - Ticket 10 lists this as a JVM_BACKEND.md difference.
 - **`is_linetouched`:** the line is range-checked first, erroring for `line < 0 || line > getmaxy`, which matches CPython. The system ncurses returns false where the reference builds raise. `line == height` reads False on CPython too.
 - **Not guarded:** chgat, touchline, redrawln, insnstr and setscrreg survived every crash input tried.
+- **Ticket 6 (2026-12-05, 675a242, done after 1 review round):**
+  - `PosixCursesTerm` has 55 functions (54 on 3.13). `import curses` works on 3.15, and the 3.15 gates are gone.
+  - **`set_tabsize`:** ncurses computes the tab column as `(short)T`, so it crashes, and CPython with it, when bit 15 of T is set. pyJVM replaces only those sizes with 32767. Every other size reaches ncurses unchanged, so 65536 and 65544 match CPython. `get_tabsize` returns the size asked for. This is a JVM_BACKEND.md difference for ticket 10.
+  - **`update_lines_cols`:** fixed in T3's file. It uses `setattr` on every lane, because `attrs.put` missed compiled `curses` globals on 3.14+.
+  - **`resize_term`** with huge sizes only uses memory (clinic `short` caps sizes at 32767; ncurses returns ERR when allocation fails), so it is left unclamped, as in CPython.
 - **Method registration:** `PosixCursesWindow.method` binds the window class's own methods. T5 and T6 register theirs with `NativeTypes.methodVarKw(window, <their class>.class, ...)`.
 
 ## 9. Questions for the owner
