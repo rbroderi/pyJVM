@@ -367,6 +367,21 @@ Depends on: T5, T6.
   - **Divergences:** `defaults.run.shell: bash` covers every step, and the `informational` key is added.
   - **Local checks:** every step was rerun by hand on Windows (Python 3.13) and WSL, 33 passed each. The YAML was read by hand, not machine-parsed.
   - **Open (ticket 7's PR):** cargo on the arm64 image (U2), macOS (U8), and the Actions run itself.
+  - **Push blocked (2026-12-05):** the push of 130ed29 was rejected because the GitHub login lacks the `workflow` scope. `r2` stays local until the owner grants it. The owner also reports that Actions storage is full this month; `native.yml` uploads no artifacts.
+- **Ticket 4 (2026-12-05).** Done in e01520f after one Opus review round.
+  - **Files:** new `NativeLibCache.java` (split out to keep `NativeLoader` under 450 lines); probe and tests 1-11.
+  - **Tests:** three runs alone and 10 race loops pass on both OSes.
+  - **Gates:** W-min and K-min pass, methodsize 6764 with 0 over 8000.
+  - **Hash check traced by hand:** the reviewer traced all four return paths through the full size and SHA-256 check. On Windows the held-DLL path ran 21-32 times per race test.
+  - **Review fix (lead decision):** the POSIX trust check now covers every root. A failing `PYJVM_NATIVE_CACHE` is a `Failure` naming the variable; a failing home root skips to the temp root.
+  - **Deviations:**
+    - the probe prints `mode=cache`, and extracted versus cached is read from the trace line;
+    - `unloadable`, `trace` and `CODE_PAGE_TAIL` are package-private;
+    - the trace adds a "not replaced" line for race losers;
+    - a cached file that is not ours, or is group-writable, is replaced;
+    - the temp root passes the trust check.
+  - **Rejected:** a Windows `losers > 0` assertion, since it could be flaky.
+  - **Note for ticket 7's docs:** with umask 002, an existing group-writable `~/.cache/pyjvm-native` makes the loader use `/tmp/pyjvm-native-<user>` without saying so.
 
 ## 9. Questions for the owner
 1. **Branch.** New branch `r2` cut from `main` after the `n6` pull request merges (assumed), or continue on `n6` so `_ctypes` follows directly?

@@ -2844,3 +2844,20 @@ Commit 130ed29 on `r2`. The Opus review found no defects.
 **Only CI can show:** whether the arm64 image has cargo, macOS, and the run itself. These are read on ticket 7's pull request.
 
 Ticket 4 (the extraction cache) is in progress in slot A.
+
+### 2026-12-05 R2-01 ticket 4: extraction cache
+
+Commit e01520f on `r2`, after one Opus review round. New file `runtime/pyjvm315/runtime/NativeLibCache.java`.
+
+**How the cache works:**
+- **Roots:** `PYJVM_NATIVE_CACHE` first, with no fall-through, then `~/.cache/pyjvm-native`, then `<tmpdir>/pyjvm-native-<user>`.
+  - On POSIX every root must pass the trust check: owned by the user, not a link, not group- or world-writable.
+  - On Windows, a root outside the code page is skipped.
+- **Writing:** entries are `extracted/<sha32>/<file>`, written to a temp file in the same directory and moved atomically.
+- **Loading:** every cache path is returned only after a full size and SHA-256 check. The truncated and altered-file tests show no crash.
+
+**Tests:** three runs alone and 10 race loops pass on Windows and WSL. On Windows a move onto a held DLL fails, and the code verifies the existing file and uses it.
+
+**Gates:** W-min and K-min pass. methodsize is 6764 with 0 over 8000. No hs_err file appeared.
+
+**Push blocked:** pushing `r2` (from ticket 6 on) is rejected because the GitHub login lacks the `workflow` scope. It waits for the owner to grant that scope (`gh auth refresh -h github.com -s workflow`, then `gh auth setup-git`).
