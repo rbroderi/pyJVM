@@ -2574,3 +2574,28 @@ Commit 675a242 on `n6`, made in slot A on branch n6-c6.
 **Accepted:** `resize_term` with huge sizes only uses memory, so it stays unclamped, as in CPython.
 
 Ticket 5's second fix round is still running in slot B.
+
+### 2026-12-05 N6 curses ticket 5: input and mouse
+
+Commit f21e837 on `n6`, made in slot B on branch n6-c5 and rebased onto ticket 6.
+
+**What it adds:**
+- `PosixCursesInput`: getch, get_wch, getkey, getstr (unsliced, as the owner accepted), keypad, nodelay, timeout, ungetch, halfdelay, flushinp, has_key, keyname, unctrl, and getmouse/ungetmouse with the 20-byte MEVENT.
+- The slice loop of plan 1.7, with the end-of-file rule and handOver.
+- A new case, `curses_input_pty`, and `tests/test_posix_curses_input.py`.
+
+**Results (joint check with ticket 6's code):**
+- All six curses cases pass on 3 lanes.
+- N6c-min is clean: no method is over 8000 bytes, and no hs_err file appeared.
+- The five curses pytests pass on 3.15 and collect on 3.13 and 3.14.
+
+**Review:** fresh Opus, two fix rounds.
+- **Cooked mode:** this finding was withdrawn. ncurses `initscr` already turns ICANON off (measured on CPython), so no special branch is needed.
+- **Delay changes:** a running read keeps its starting delay, and a delay set by another thread applies from the next read, as in CPython.
+- **Test loaders:** the T3 and T4 tests now register pty_run in `sys.modules`, so they collect on 3.13 and 3.14.
+
+**Accepted, and documented in JVM_BACKEND.md in ticket 10:**
+- In half-delay mode a read holds the lock for up to tenths*100 ms.
+- A draw from another thread waits about 55 ms while getch waits.
+
+Ticket 7 (`_curses_panel`) is still running in slot A.

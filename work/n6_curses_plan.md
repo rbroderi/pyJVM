@@ -480,6 +480,12 @@ Ticket 1 (2026-12-04, done; spike, scratch only, no code merged; evidence in `wo
   - **`set_tabsize`:** ncurses computes the tab column as `(short)T`, so it crashes, and CPython with it, when bit 15 of T is set. pyJVM replaces only those sizes with 32767. Every other size reaches ncurses unchanged, so 65536 and 65544 match CPython. `get_tabsize` returns the size asked for. This is a JVM_BACKEND.md difference for ticket 10.
   - **`update_lines_cols`:** fixed in T3's file. It uses `setattr` on every lane, because `attrs.put` missed compiled `curses` globals on 3.14+.
   - **`resize_term`** with huge sizes only uses memory (clinic `short` caps sizes at 32767; ncurses returns ERR when allocation fails), so it is left unclamped, as in CPython.
+- **Ticket 5 (2026-12-05, f21e837, done after 2 review rounds):**
+  - **Cooked mode:** ncurses 6.4 `initscr` leaves the tty non-canonical (ICANON 0, measured on CPython), so a cooked `getch` returns keys as they arrive, with no line editing, on both CPython and pyJVM. Slicing loses nothing. The reviewer's finding was withdrawn after measurement.
+  - **Half-delay:** ncurses ignores wtimeout/nodelay there, so a slice holds the lock for up to tenths*100 ms instead of 50 ms. This is accepted (CPython also blocks in C for that long) and goes in JVM_BACKEND.md in ticket 10.
+  - **Draws during getch:** a draw from another thread waits about 55 ms while getch waits (100 draws take 6-9 s, against 0.5 s on CPython). This is within plan 1.7, and ticket 10 documents it.
+  - **Delay changes:** a running read keeps its starting delay. A timeout/nodelay set by another thread applies from the next read, as in CPython. A `halfdelay`/`cbreak` from another thread during a read is not picked up by the running read; that race is unsynchronised in CPython too.
+  - **Test loaders:** the T3 and T4 tests now register pty_run in `sys.modules`, so they collect on 3.13/3.14.
 - **Method registration:** `PosixCursesWindow.method` binds the window class's own methods. T5 and T6 register theirs with `NativeTypes.methodVarKw(window, <their class>.class, ...)`.
 
 ## 9. Questions for the owner
