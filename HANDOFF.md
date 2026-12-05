@@ -2778,3 +2778,23 @@ The results are in `work/r2/spike.md`, one row per item per OS, Windows and WSL.
 - **Truncated library on Linux:** loading a truncated `.so` crashes the JVM with SIGBUS. That is the only hs_err file, and it was deliberate. A full-hash check before every load from the cache is now an invariant.
 
 **Lead default:** making the copy in `vendor_sqlite.py install` atomic is a follow-up after R2-01 (plan Q11).
+
+### 2026-12-05 R2-01 ticket 2: Rust workspace, build tool, test library
+
+Commit 20e8d79 on `r2`, after two Opus review rounds.
+
+**What it adds:**
+- **`rust/` workspace:** the member `pyjvm-testlib` (a dependency-free cdylib exporting abi, add, sum, apply and bump), a committed `Cargo.lock`, `rust/.gitattributes`, and `/rust/target/` in `.gitignore`.
+- **`tools/native_build.py`** (locate, build, test):
+  - cargo and the toolchain version queries run `--offline --locked`, with cwd set to the workspace;
+  - entries are `rust-<crate>-<key>` in the native cache;
+  - the key covers the sources, the toolchain versions, and RUSTFLAGS, CARGO_ENCODED_RUSTFLAGS, RUSTC, RUSTC_WRAPPER and CARGO_BUILD_*;
+  - publishing never deletes a complete entry; an entry without its library is moved aside and replaced;
+  - cache write failures give a `BuildError` message.
+- **Tests:** `tests/test_native_build.py` has 16 tests and passes 3 runs alone on Windows and WSL. `tests/test_licenses.py` gains a Rust SPDX test.
+
+**Gates:** W-min (14 cases) and K-min javac/methodsize passed on the first version; no runtime file changed. No hs_err file appeared.
+
+**Accepted residuals:**
+- a short window with no entry when two processes rebuild the same damaged entry at once;
+- an un-removable `.damaged-*` directory is not cleaned later.

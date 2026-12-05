@@ -339,6 +339,19 @@ Depends on: T5, T6.
     - Windows cannot load paths outside the ANSI code page;
     - a truncated `.so` crashes the JVM on Linux (SIGBUS).
   - **Amendments:** the planner amended D2, D4, D7, 0.3 and tickets 3, 4, 5 and 7 (section 1, "Amendments after ticket 1", A1-A7). Tickets 2 and 6 are unchanged.
+- **Ticket 2 (2026-12-05).** Done in 20e8d79 after two Opus review rounds; `tests/test_native_build.py` has 16 tests and passes three runs alone on Windows and WSL.
+  - **Round 1:**
+    - cache write errors are now `BuildError`, not tracebacks;
+    - an entry without its library is rebuilt;
+    - the key gains RUSTFLAGS, CARGO_ENCODED_RUSTFLAGS, RUSTC, RUSTC_WRAPPER and CARGO_BUILD_*, with cargo run from `rust/` (lead decision);
+    - a test check that could never fail was fixed.
+  - **Round 2:**
+    - publishing never deletes a complete entry; a damaged one is moved aside with `os.replace` and replaced (lead decision);
+    - the toolchain version queries run from `rust/` too.
+  - **Accepted low residuals:**
+    - two processes rebuilding the same damaged entry at once can leave a short window with no entry (one failed load, then a retry works);
+    - a `.damaged-*` directory that `rmtree` could not remove is not cleaned later (`_remove_stale` matches only `.rust-*.tmp`).
+  - **Not rerun after the fixes:** W-min (14 cases) and K-min javac/methodsize ran on the first version; nothing under `runtime/` changed.
 
 ## 9. Questions for the owner
 1. **Branch.** New branch `r2` cut from `main` after the `n6` pull request merges (assumed), or continue on `n6` so `_ctypes` follows directly?
