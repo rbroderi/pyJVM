@@ -1,6 +1,6 @@
 # N6 curses ticket 2: the _curses module surface without a screen (names by kind from fixed lists, the 60 fixed integers,
 # KEY_MIN / KEY_MAX and the KEY_* names, the error class, version, ncurses_version's type, the "must call setupterm()
-# first" rows of the functions that exist from this ticket on, `import curses` on 3.13 and 3.14). Plan 2.2 case shape and pty prologue;
+# first" rows of the functions that exist from this ticket on, `import curses` on every lane). Plan 2.2 case shape and pty prologue;
 # never printed: terminal bytes, ncurses_version values, addresses, a whole dir(). Windows: the ImportError rows.
 import os
 print(os.name)
@@ -121,16 +121,15 @@ if os.name == "posix":
         row("_curses.tparm('x')")
         row("_curses.tparm()")
         # the stdlib package on top of it. 3.13 and 3.14's Lib/curses/__init__.py only does `from _curses import *` at
-        # import; 3.15's also reads _curses.initscr.__doc__ and _curses.start_color.__doc__. Ticket 3 provides initscr;
-        # start_color comes with ticket 6, so on 3.15 these rows arrive with ticket 6.
-        if sys.version_info < (3, 15):
-            row("import curses")
-            row("(curses.ERR, curses.OK, curses.A_BOLD, curses.KEY_LEFT, curses.version, curses.error is _curses.error)")
-            row("curses.tigetstr is _curses.tigetstr")
-            row("import curses.ascii")
-            row("(curses.ascii.isalpha('a'), curses.ascii.ctrl('a'), curses.ascii.unctrl(1))")
-            row("import curses.has_key")
-            row("'curses.has_key' in sys.modules")
+        # import; 3.15's also reads _curses.initscr.__doc__ and _curses.start_color.__doc__ (tickets 3 and 6), so the
+        # rows run on every lane.
+        row("import curses")
+        row("(curses.ERR, curses.OK, curses.A_BOLD, curses.KEY_LEFT, curses.version, curses.error is _curses.error)")
+        row("curses.tigetstr is _curses.tigetstr")
+        row("import curses.ascii")
+        row("(curses.ascii.isalpha('a'), curses.ascii.ctrl('a'), curses.ascii.unctrl(1))")
+        row("import curses.has_key")
+        row("'curses.has_key' in sys.modules")
     finally:
         sys.stdout.flush()
         for i in (0, 1):

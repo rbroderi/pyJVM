@@ -319,16 +319,15 @@ final class PosixCursesScreen {
 
     /**
      * {@code update_lines_cols()}: imports {@code curses} and stores the library's {@code LINES} and {@code COLS} there
-     * (3.13 through setattr, 3.14+ into its dict) and in {@code _curses}. No precondition, as in C.
+     * (through setattr on every lane: compiled code reads the module's static global, which only setattr refreshes) and
+     * in {@code _curses}. No precondition, as in C.
      */
     private static Object updateLinesCols(List<Object> args, Map<Object, Object> kwargs) {
         noArgs("update_lines_cols", args, kwargs);
         Object curses = ImportSupport.importName("curses", null, "_curses", null, null, "0");
-        boolean v14 = LangVersion.atLeast(3, 14);
         for (String name : new String[]{"LINES", "COLS"}) {
             Long value = (long) PosixCursesNative.intGlobal(name);
-            if (v14 && curses instanceof PyModule pm) pm.attrs.put(name, value);
-            else PyRuntime.setattr(curses, name, value);
+            PyRuntime.setattr(curses, name, value);
             module.attrs.put(name, value);
         }
         return null;

@@ -188,11 +188,10 @@ if os.name == "posix":
                     "(_curses.LINES, _curses.COLS)", "stdscr.addstr(0, 0, 'top')", "stdscr2.instr(0, 0, 3)"):
             row(src)
         # update_lines_cols imports the curses package; 3.15's Lib/curses/__init__.py also reads
-        # _curses.start_color.__doc__ (ticket 6), so on 3.15 this row arrives with ticket 6.
-        if sys.version_info < (3, 15):
-            for src in ("_curses.update_lines_cols()", "import curses", "(curses.LINES, curses.COLS, _curses.LINES, _curses.COLS)",
-                        "_curses.update_lines_cols(1)"):
-                row(src)
+        # _curses.start_color.__doc__, which ticket 6 provides, so the rows run on every lane.
+        for src in ("_curses.update_lines_cols()", "import curses", "(curses.LINES, curses.COLS, _curses.LINES, _curses.COLS)",
+                    "_curses.update_lines_cols(1)"):
+            row(src)
     finally:
         try:
             if NS["_curses"].isendwin() is False:
