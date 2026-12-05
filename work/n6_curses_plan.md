@@ -445,6 +445,15 @@ Ticket 1 (2026-12-04, done; spike, scratch only, no code merged; evidence in `wo
 - **Core differences, not fixed here:** the `w.__dict__` text lacks the module name, and `window.addch` is a `function`, not a `method_descriptor`.
 - **Not verified in the spike:** the 3.13, 3.14 and Windows lanes under pyJVM, and a real terminal.
 
+**Ticket 2 (2026-12-04, bbcfc84, done after 2 review rounds).**
+- **Plan item 4 corrected:** `import curses`, `curses.ascii` and `curses.has_key` work on 3.13 and 3.14 from T2 on. On 3.15 they wait for T3, because Lib/curses/__init__.py reads `_curses.initscr.__doc__` and `_curses.start_color.__doc__` at import. T3 adds the 3.15 rows to `curses_module_surface`.
+- **Loading** happens in a synchronized `PosixCursesNative.load()`, retried on each import, not in a class initialiser (plan 1.2). A failed import therefore gives the same ImportError again, instead of NoClassDefFoundError. Each failed import keeps an `Arena.global()` library reference, which is accepted.
+- **Lazy terminfo handles:** they use `PosixCursesNative.Fn`, so a missing symbol fails only its own function. Each call costs one volatile read, so hot paths in T4 and T5 (`addch` and similar) use plan 1.1's `private static final MethodHandle`.
+- **`PosixCursesArgs`** has the `[y, x,]` group parser (`group()` / `Group`) for T3-T6.
+  - `parseTuple` accepts `;message` formats: a wrong argument count raises `TypeError(message)`, and a `y` unit swaps in the message only for a read-only buffer.
+  - The `;` texts come from getargs.c and were not measured: the reference builds have no `_testcapi`, and no `;` format is reachable without a screen.
+- **Known differences, not fixed here:** `locale.setlocale(LC_CTYPE)` gives `'C'` where CPython gives `'C.UTF-8'`, because LocaleModule does not reach libc. `__text_signature__` is missing on functions, a pyJVM-wide gap. `_curses` appears in `sys.builtin_module_names` on Linux, as `_sqlite3` does.
+
 ## 9. Questions for the owner
 - Q1. `getstr` is one unsliced library call under the lock: Ctrl-C acts only when the line ends, and other threads cannot draw meanwhile. Accept, or pay for a Java port of ncurses' line editor on the sliced `getch` (about 200 lines, hand-rolled library logic)?
 - Q2. May `import _curses` set libc's `LC_CTYPE` to `C.UTF-8` when the JVM process is in the `C` locale (CPython's start-up coercion, 1.5)? The alternative is to leave the locale alone and document that non-ASCII text needs a UTF-8 `LANG`.
