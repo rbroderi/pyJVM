@@ -2827,3 +2827,20 @@ Commit 61a0e61 on `r2`, after one Opus review round.
 - The probe's `open` mode no longer strips the path.
 
 **Status:** no hs_err file appeared. linux-aarch64 and macos-aarch64 are not exercised. `_ctypes` step 0 may start from here.
+
+### 2026-12-05 R2-01 ticket 6: CI for Rust and the four platforms
+
+Commit 130ed29 on `r2`. The Opus review found no defects.
+
+**`.github/workflows/native.yml`:**
+- **Job `loader`:** ubuntu-24.04, ubuntu-24.04-arm, macos-latest and windows-latest, with fail-fast off and a timeout on every step.
+- **Non-blocking rows:** the arm and macOS rows use `continue-on-error`, per owner answer Q7.
+- **Steps:** toolchain versions, pytest, platform-tag assertion, `native_build.py test` and `build`, then the loader and build tests with `PYJVM_REQUIRE_RUST=1`.
+
+**`compatibility.yml`:** the smoke tests set `PYJVM_REQUIRE_RUST=1`.
+
+**Checked locally:** every step was rerun by hand on Windows and WSL, 33 passed each.
+
+**Only CI can show:** whether the arm64 image has cargo, macOS, and the run itself. These are read on ticket 7's pull request.
+
+Ticket 4 (the extraction cache) is in progress in slot A.

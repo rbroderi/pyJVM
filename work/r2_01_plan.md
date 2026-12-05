@@ -362,6 +362,11 @@ Depends on: T5, T6.
     - every flagged probe run asserts no `WARNING:`;
     - `open` mode no longer strips the path.
   - **Not exercised:** linux-aarch64 and macos-aarch64 (ticket 6's CI).
+- **Ticket 6 (2026-12-05).** Done in 130ed29; the Opus review found no defects.
+  - **Files:** `native.yml` (job `loader`, four rows; the arm and macOS rows use `continue-on-error` through a `matrix.informational` key, per Q7) and one line in `compatibility.yml` (`PYJVM_REQUIRE_RUST=1` in the smoke tests).
+  - **Divergences:** `defaults.run.shell: bash` covers every step, and the `informational` key is added.
+  - **Local checks:** every step was rerun by hand on Windows (Python 3.13) and WSL, 33 passed each. The YAML was read by hand, not machine-parsed.
+  - **Open (ticket 7's PR):** cargo on the arm64 image (U2), macOS (U8), and the Actions run itself.
 
 ## 9. Questions for the owner
 1. **Branch.** New branch `r2` cut from `main` after the `n6` pull request merges (assumed), or continue on `n6` so `_ctypes` follows directly?
