@@ -446,13 +446,25 @@ Ticket 1 (2026-12-04, done; spike, scratch only, no code merged; evidence in `wo
 - **Not verified in the spike:** the 3.13, 3.14 and Windows lanes under pyJVM, and a real terminal.
 
 **Ticket 2 (2026-12-04, bbcfc84, done after 2 review rounds).**
-- **Plan item 4 corrected:** `import curses`, `curses.ascii` and `curses.has_key` work on 3.13 and 3.14 from T2 on. On 3.15 they wait for T3, because Lib/curses/__init__.py reads `_curses.initscr.__doc__` and `_curses.start_color.__doc__` at import. T3 adds the 3.15 rows to `curses_module_surface`.
+- **Plan item 4 corrected:** `import curses`, `curses.ascii` and `curses.has_key` work on 3.13 and 3.14 from T2 on. On 3.15 they wait for both `initscr` (T3) and `start_color` (T6), because Lib/curses/__init__.py reads `_curses.initscr.__doc__` and `_curses.start_color.__doc__` at import.
+  - **Lead decision, 2026-12-04:** `start_color` stays in T6, so **T6** adds the 3.15 rows for `import curses`, `curses.ascii` and `curses.has_key` to `curses_module_surface`. T3 only corrects the case comment at line 124 to say "ticket 6".
 - **Loading** happens in a synchronized `PosixCursesNative.load()`, retried on each import, not in a class initialiser (plan 1.2). A failed import therefore gives the same ImportError again, instead of NoClassDefFoundError. Each failed import keeps an `Arena.global()` library reference, which is accepted.
 - **Lazy terminfo handles:** they use `PosixCursesNative.Fn`, so a missing symbol fails only its own function. Each call costs one volatile read, so hot paths in T4 and T5 (`addch` and similar) use plan 1.1's `private static final MethodHandle`.
 - **`PosixCursesArgs`** has the `[y, x,]` group parser (`group()` / `Group`) for T3-T6.
   - `parseTuple` accepts `;message` formats: a wrong argument count raises `TypeError(message)`, and a `y` unit swaps in the message only for a read-only buffer.
   - The `;` texts come from getargs.c and were not measured: the reference builds have no `_testcapi`, and no `;` format is reachable without a screen.
 - **Known differences, not fixed here:** `locale.setlocale(LC_CTYPE)` gives `'C'` where CPython gives `'C.UTF-8'`, because LocaleModule does not reach libc. `__text_signature__` is missing on functions, a pyJVM-wide gap. `_curses` appears in `sys.builtin_module_names` on Linux, as `_sqlite3` does.
+
+**Ticket 3 (2026-12-04, c505177, done after 1 review round).**
+- **Shutdown step:** `AtexitModule` has a late-step registry, and `PosixCursesScreen.shutdownStep` calls `endwin` after the atexit callbacks. It still calls `endwin` without the lock on a timeout or an interrupt.
+  - With no late step registered, exits are unchanged: `atexit_basic`, `thread_exit`, `sys_hooks` and `threading_excepthook` pass on 3 Linux lanes and on Windows 3.15. `atexit_basic` is not in K-min core, so tickets that touch exit code run it themselves.
+- **Shells for T4-T6:** `PosixCursesWinOut`, `PosixCursesInput` and `PosixCursesTerm` exist; T4-T6 fill them in. Hot handles live in nested holders `H` as `static final`.
+- **`tests/test_posix_curses_core.py`** uses `tools/pty_run.py`, loaded by path. `pty_run` closes the master before returning, so termios is compared through `stty -g`, printed by `/bin/sh -c` on the same pty before and after java. The `os._exit` control proves the comparison catches a terminal that was not restored. Later tickets reuse this pattern.
+- **Probe C replay:** every remaining difference follows a later-ticket call (insch/insstr, border/box/hline, scrollok/setscrreg, resize/mvderwin/mvwin, overlay, putwin/getwin). That is 28 core rows per lane, or 43 counting the follow-on rows, plus the known `w.__dict__` text gap.
+- **Open, core:** `PyRuntime.classDictView` (PyRuntime.java:3893) always adds `__module__`, while CPython 3.13 has none in `_curses.window.__dict__`. The case row runs on 3.14+ only. On 3.15, `update_lines_cols` waits for T6, because it imports `curses`.
+- **Known gaps:**
+  - native windows are freed only when the GC runs (plan 1.8), and the no-collect test covers only about 16 MB;
+  - the 1x1 derwin test became 1x2, because `addch` into a window's last cell returns ERR in ncurses.
 
 ## 9. Questions for the owner
 - Q1. `getstr` is one unsliced library call under the lock: Ctrl-C acts only when the line ends, and other threads cannot draw meanwhile. Accept, or pay for a Java port of ncurses' line editor on the sliced `getch` (about 200 lines, hand-rolled library logic)?

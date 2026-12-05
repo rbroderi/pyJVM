@@ -2484,3 +2484,41 @@ Commit bbcfc84 on `n6`, made in slot A on branch n6-c2.
 - Not fixed here: `locale.setlocale(LC_CTYPE)` gives 'C' (LocaleModule does not reach libc), and `__text_signature__` is missing on functions.
 
 The plan section 8 notes are updated. Next: curses ticket 3, screen and window core.
+
+### 2026-12-04 N6 curses ticket 3: screen and window core, window lifetime, shutdown step
+
+Commit c505177 on `n6`, made in slot A on branch n6-c3.
+
+**What it adds:**
+- `PosixCursesScreen`:
+  - `initscr` with the `setupterm` pre-check;
+  - `endwin`, `isendwin`, `doupdate`, `newwin`, `newpad` and `update_lines_cols`;
+  - a shutdown step that calls `endwin` after the atexit callbacks, including on a lock timeout or an interrupt.
+- `PosixCursesWindow`: 19 core methods and `encoding`. A Cleaner frees child windows before their parents, and the test hook is `-Dpyjvm.test.curses.free`.
+- Shells `PosixCursesWinOut`, `PosixCursesInput` and `PosixCursesTerm`, which T4-T6 fill in.
+- `AtexitModule` gains a late-step registry.
+
+**Results:**
+- `curses_window_pty` passes on 3 lanes x 2 OSes.
+- `tests/test_posix_curses_core.py` passes 7/7 three times. It uses `tools/pty_run.py` and checks:
+  - the terminal is restored on exit, compared through `stty -g` on the same pty;
+  - an `os._exit` control, which proves the comparison catches a terminal that was not restored;
+  - the order windows are freed in;
+  - 10,000 windows;
+  - a run that never calls `gc.collect()`.
+- K-min and W-min are clean.
+- `atexit_basic`, `thread_exit`, `sys_hooks` and `threading_excepthook` pass on Linux 3 lanes and Windows 3.15, so non-curses exits are unchanged.
+
+**Review:** fresh Opus, one fix round:
+- the atexit cases were run;
+- the test was switched to `tools/pty_run.py`;
+- the no-collect test was added;
+- `endwin` now runs on an interrupted `tryLock`.
+
+**Plan amendment (lead):** `start_color` stays in T6. T6 adds the 3.15 rows for `import curses`, `curses.ascii` and `curses.has_key`. On 3.15, `import curses` and `update_lines_cols` wait for T6.
+
+**Open:** `PyRuntime.classDictView` adds `__module__` on 3.13, so that case row runs on 3.14+ only.
+
+**Rule slip:** the implementer twice wrote scratch files through a Bash redirect. No repo file was affected, and it stopped after a reminder.
+
+Plan section 8 is updated. Next: curses tickets 4-7, which can run in parallel.
