@@ -58,6 +58,8 @@ final class PyClass {
     boolean finalized = false;
     /** CPython static-type flags for native types (see NativeTypes.seal): immutable (no class attribute set/delete), not subclassable, instances have no __dict__. */
     boolean sealed = false;
+    /** A sealed native type whose class attributes can still be set and deleted (CPython 3.13/3.14 _curses_panel.panel: heap type without IMMUTABLETYPE); subclassing stays refused. */
+    boolean mutableType = false;
     /** C1 ticket 15: CPython's "immutable type" without the other static-type traits: class attributes cannot be set or deleted, but the class can be subclassed and instances are unaffected. Not inherited. */
     boolean immutable = false;
     /** 0 unknown, 1 no, 2 yes: instances keep a separate __dict__ per thread (derives from _thread._local). */

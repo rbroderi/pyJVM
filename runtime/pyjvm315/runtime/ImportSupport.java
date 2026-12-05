@@ -30,7 +30,7 @@ public final class ImportSupport {
     static final PyDict MODULES = new PyDict();
     static final boolean WINDOWS = System.getProperty("os.name", "").startsWith("Windows");
     /** As in CPython, each OS has its own set: the POSIX modules do not exist on Windows, nor {@code nt}/{@code winreg} elsewhere. */
-    private static final Set<String> POSIX_ONLY = Set.of("posix", "_posixsubprocess", "fcntl", "pwd", "grp", "resource", "termios", "_curses");
+    private static final Set<String> POSIX_ONLY = Set.of("posix", "_posixsubprocess", "fcntl", "pwd", "grp", "resource", "termios", "_curses", "_curses_panel");
     private static final Set<String> WINDOWS_ONLY = Set.of("nt", "winreg", "_winapi", "msvcrt", "_overlapped");
     /** Modules implemented in Java: importlib's BuiltinImporter serves exactly these. */
     static final Set<String> NATIVE_NAMES = platformNames("_string", "ast","_ast", "sys", "builtins", "jvm_io", "_imp", "_thread", "_warnings",
@@ -86,6 +86,7 @@ public final class ImportSupport {
             case "_posixsubprocess" -> PosixSubprocessModule.create(); case "fcntl" -> PosixFcntlModule.create(); case "pwd" -> PosixAccounts.pwd(); case "grp" -> PosixAccounts.grp(); case "resource" -> PosixResourceModule.create(); case "_socket" -> WINDOWS ? WindowsSocketModule.create() : PosixSocketModule.create(); case "_typing" -> typingModule(); case "_cjkcore" -> CjkModule.create(); case "_multibytecodec", "_codecs_cn", "_codecs_hk", "_codecs_iso2022", "_codecs_jp", "_codecs_kr", "_codecs_tw" -> CjkSource.module(name);
             case "_sqlite3" -> Sqlite3Module.create();
             case "_curses" -> PosixCursesModule.create();
+            case "_curses_panel" -> PosixCursesPanel.create();
             case "nt" -> WindowsNtModule.create();
             case "winreg" -> WindowsRegModule.create(); case "_winapi" -> WindowsWinApiModule.create(); case "msvcrt" -> WindowsMsvcrtModule.create(); case "_overlapped" -> WindowsOverlappedModule.create();
             default -> throw notFound(name);
