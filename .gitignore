@@ -1,6 +1,7 @@
 __pycache__/
 .pytest_cache/
 artifacts/
+/rust/target/
 
 # Claude Code subagent worktrees
 .claude/worktrees/
