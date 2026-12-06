@@ -2903,3 +2903,18 @@ Committed on `r2` after one Opus review round, which found six doc findings; all
 - The push and the pull request to main are blocked because the owner's GitHub login lacks the `workflow` scope.
 - Not yet run, because they wait on that PR: the four `native / loader` CI jobs, aarch64 and macOS (U2), and CI on this branch at all (U3).
 - Also open: U13 (one 870 s `test_import_runtime` run, never investigated), the atomic `vendor_sqlite.py install` copy (Q11) and R1-01.
+
+### 2026-12-06 R2-01: workflow files held back; merged without CI
+
+The owner's GitHub token lacks the `workflow` scope, and Actions storage is used up for now, so the CI jobs cannot run. The owner asked to merge and push without the workflow changes.
+
+**What changed:**
+- `git filter-branch` removed ticket 6's two workflow edits from the unpushed `r2` commits. These were the new `.github/workflows/native.yml` and the `PYJVM_REQUIRE_RUST: "1"` line in `compatibility.yml`.
+- Every other file is identical.
+- The original history, with the workflow files, is kept on the local branch `r2-with-workflows` (tip 2da6039).
+
+**To restore later:** once the scope is granted and Actions has space, run `git checkout r2-with-workflows -- .github/workflows`, then commit and push.
+
+**Still to do:**
+- Until then, the four `native / loader` jobs (U2, U3) have never run.
+- The docs' "pending the pull request's CI run" wording still applies.
