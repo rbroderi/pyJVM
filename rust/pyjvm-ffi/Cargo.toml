@@ -11,3 +11,4 @@ name = "pyjvm_ffi"
 crate-type = ["cdylib"]
 
 [dependencies]
+libffi-sys = "=4.2.4"
