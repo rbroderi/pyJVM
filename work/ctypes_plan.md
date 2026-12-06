@@ -147,3 +147,10 @@ Questions for the owner:
 - Adapt PyPy's MIT `lib_pypy/_ctypes` package (patched per lane for CPython error texts and lane differences) instead of an in-house Java port of the type layer; pyJVM supplies the `_rawffi`-style primitive module underneath.
 - `sys.dllhandle` on Windows is the `jvm.dll` module handle.
 - Call engine: vendored libffi behind the Rust helper (C1, question a resolved); an FFM-only engine stays a possible later fallback.
+
+## Owner decision (2026-12-06): downloads
+- **Development:** downloading what the build needs is allowed. Examples: fetching `libffi-sys` and its crate dependencies, the libffi sources, toolchains.
+- **End users:** they must never download anything beyond pyJVM itself. Everything `_ctypes` needs at run time ships inside pyJVM, prebuilt for each supported platform.
+  - This covers the helper library and libffi compiled into it.
+  - Nothing is fetched, compiled or installed at import, install or first use.
+- The R2-01 builds stay `--offline --locked` once the crates are fetched or vendored, so a release build does not depend on the network.
