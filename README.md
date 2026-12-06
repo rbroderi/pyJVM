@@ -241,6 +241,11 @@ is required to build and run them (the project moved from Java 21 for the
 final FFM API). Other target values fail explicitly. Run with
 `java --enable-native-access=ALL-UNNAMED ...`: the Windows `nt`/`winreg` modules
 call Win32 through FFM, and without the flag Java 25 prints a warning on stderr.
+The native-library loader (R2-01) also works from an application jar whose
+manifest has `Enable-Native-Access: ALL-UNNAMED` (`java -jar app.jar` then needs
+no flag, even under `--illegal-native-access=deny`); a runtime packed into a jar
+extracts its bundled libraries to a verified per-user cache (`PYJVM_NATIVE_CACHE`
+names another root), see "Native library loader (R2-01)" in JVM_BACKEND.md.
 See [JVM_BACKEND.md](JVM_BACKEND.md) for frame analysis and validation details.
 
 ## Differential tests

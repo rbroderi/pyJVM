@@ -953,6 +953,116 @@ match on the 3.15 lane (`work/n5/cpython_tests.md`).
   missing from the pairs-only grid (none is today); the stateless pair sweep has no NUL or D800 followers (`existing_check` and the edge
   rows cover them); the table generator's output-directory guard is an `assert`, so it must not run under `python -O`.
 
+## Native library loader (R2-01)
+
+Native libraries that ship with the runtime (today the vendored SQLite; later the `_ctypes` helper and extension crates) are found and opened by
+one leaf class, `runtime/pyjvm315/runtime/NativeLoader.java` (with `NativeLibCache.java` for archives). Both import only `java.*`: no `PyException`,
+`ImportSupport`, `Posix*` or `Windows*`, so a Windows run never loads a `Posix*` class and a Linux run never loads a `Windows*` class, and the
+classes compile and run without the Python runtime (the probe in `tests/native/NativeLoaderProbe.java` relies on that). The design, the spikes and
+every measurement are in `work/r2_01_plan.md` (design in section 1, notes per ticket in section 8, `work/r2/spike.md`, `work/r2/env.md`, final
+gates in `work/r2/checkpoint_final.md`). R2-01 was done without R1-01 (no `ExtensionRegistry`, no `--ext-path`): the loader has no Python-visible
+surface and registers no module.
+
+**Contract** (all package-private; system properties and the environment are read at call time):
+- `platform()` returns `windows-x86_64`, `linux-x86_64`, `linux-aarch64` or `macos-aarch64` from `os.name` and `os.arch`; any other host is a
+  `Failure("unsupported host <os>/<arch>: pyJVM native libraries exist for linux-x86_64, linux-aarch64, macos-aarch64, windows-x86_64")`.
+  `fileName(stem)` is `<stem>.dll`, `lib<stem>.so` or `lib<stem>.dylib`.
+- `locate(anchor, dir, stem)` resolves `anchor.getResource(dir + "/" + platform() + "/" + fileName(stem))`. Absent: `null` (the caller words its
+  own `ImportError`). A `file:` URL naming a regular file (a class tree in a directory): that path, used in place, never copied or hashed. Any
+  other URL (a jar): the extraction cache below. `expected(...)` says where `locate` looked, for messages. `open(path)` is
+  `SymbolLookup.libraryLookup(path, Arena.global())`. Layout: `<classes>/pyjvm315/runtime/native/<platform>/<fileName>`; inside a jar the same
+  entry name. Future extension jars use `META-INF/pyjvm/native/<platform>/` (`locate(anchor, "/META-INF/pyjvm/native", stem)`; nothing uses that
+  form yet).
+- Every failure is a `NativeLoader.Failure` whose message is complete (path, cause, remedy); the caller wraps it (`_sqlite3: <text>`). A failure is
+  never remembered, so the next import tries again; success is remembered per resource URL for the process.
+- **The loader never carries the system's reason.** The JDK reports every `dlopen`/`LoadLibrary` failure as `Cannot open library: <path>`
+  (measured: missing file, a text file, a library of the other OS, a `noexec` mount, the Windows code-page case), so the text says
+  "cannot load <path> (Cannot open library: <path>)" and the cause has to be found by hand.
+- **Libraries are never unloaded** (`Arena.global()`; `Arena.ofAuto` or `ofShared` would crash the JVM when a downcall handle or upcall stub
+  outlives the unload). On Windows a loaded DLL in the cache therefore cannot be deleted or replaced while any JVM that loaded it runs.
+
+**The extraction cache** (jar mode only; a directory build never uses it).
+- Root, in order: (1) `PYJVM_NATIVE_CACHE` when set and not empty, with **no fall-through** (unusable: a `Failure` naming the variable and the
+  path; the vendored-SQLite build cache of `tools/vendor_sqlite.py` and the Rust build cache of `tools/native_build.py` share the same root as
+  sibling directories `sqlite-*` and `rust-*`); (2) `<user.home>/.cache/pyjvm-native`, on all four platforms; (3) `<java.io.tmpdir>/pyjvm-native-<user>`
+  (`user.name` with characters outside `[A-Za-z0-9._-]` replaced by `_`) when (2) cannot be created, written or trusted. `PYJVM_CACHE` (the class
+  cache) does not affect it.
+- **Silent fallback, measured (ticket 4, umask 002):** with a group-writable `~/.cache/pyjvm-native` (the usual result of umask 002) the home
+  root fails the trust rule below and the loader uses `/tmp/pyjvm-native-<user>` without saying so. Only `PYJVM_NATIVE_TRACE=1` shows the path
+  actually used. Set `PYJVM_NATIVE_CACHE` for a fixed place.
+- Entries: `<root>/extracted/<h>/<fileName>`, `<h>` the first 32 hex digits of the SHA-256 of the library's bytes; the original file name is kept.
+  The key is the content only, so a runtime with a different library gets a new entry and can never load an old one, and two runtimes with the
+  same library share one file.
+- **Verification: no path from the cache reaches `libraryLookup` unless this process has, immediately before, read the whole file and found its size
+  and SHA-256 equal to the resource's.** On Linux a truncated library is not an exception but a JVM crash (`SIGBUS` in `ld-linux`, an `hs_err`
+  file; measured on a 4096-byte cut), so there is no size-only, mtime-only or "I just wrote it" shortcut; a mismatch is replaced. Because every
+  entry is verified, a damaged or foreign file in the cache costs a rewrite, not a crash.
+- Writing: bytes go to `.pyjvm-<random>.tmp` (`CREATE_NEW`, mode `0600`) in the entry directory, then `Files.move(..., ATOMIC_MOVE,
+  REPLACE_EXISTING)`, then verification again. No lock file. If the move fails (on Windows `AccessDeniedException` when another JVM holds the DLL
+  loaded: measured) the temp file is deleted and the target is verified; equal means another process won the race and its file is used, not equal is a
+  `Failure("native cache entry <path> is damaged and cannot be replaced ...")`. A file system without atomic rename is a `Failure`, never a
+  non-atomic move.
+- Permissions (POSIX): directories `0700`, files `0600`. Before an existing root, `extracted` or entry directory is trusted it must be a directory,
+  not a symbolic link, owned by `user.name` and not group- or world-writable; this holds for every root. A `PYJVM_NATIVE_CACHE` that fails (not usable, or not trusted) is a
+  `Failure("PYJVM_NATIVE_CACHE=<path> cannot be used: <reason>")`, with no fall-through; a failing home root skips to the temp root; a
+  failing temp root, `extracted/` or an entry directory is refused with `refusing native cache directory <dir>: <reason>; set PYJVM_NATIVE_CACHE`. A cached file that is not ours or is group-writable is replaced. Windows has no such check (profile and temp
+  directories are per user).
+- Cleanup, after a miss only (never after a hit), every error ignored: `.pyjvm-*.tmp` files older than a day in the entry directory, and sibling
+  directories under `extracted/` named by 32 hex digits and idle for 30 days (a hit refreshes the entry directory's mtime once a day). Links are
+  never followed; nothing else is deleted.
+- **Accepted residue:** two processes may both write the bytes once (first import after an upgrade); a process may fail one import with a clear
+  error when a cleaner removes a 30-day-idle entry between its verification and its `dlopen` (the next import works); the first resolution per
+  process hashes the library twice (milliseconds); another process of the same user truncating the file between the hash and `dlopen` is not
+  covered (the directory is `0700`, rename never truncates, cleanup deletes whole files).
+- **Directory mode is not verified.** A library beside the class files is build output with no reference hash, so only cache loads are
+  hash-checked. A damaged library in a class tree can end the JVM with an `hs_err` file on Linux; rebuild the tree. The realistic cause is
+  `tools/vendor_sqlite.py install` (`shutil.copyfile`, not atomic) interrupted or racing a starting JVM; making that copy atomic is a follow-up
+  outside R2-01 (not done).
+
+**Windows code-page limit.** The JDK cannot open a library whose path has a character outside the system ANSI code page (`sun.jnu.encoding`, `Cp1252`
+on the test machine: U+00E9 and U+00FC load, a CJK character or an emoji does not; the JDK message is just `Cannot open library: <path with ?>`). The
+loader checks this before the lookup and reports `cannot load <path>: on Windows the JDK cannot open a library whose path has characters outside the
+system code page (<charset>); move it to a path without such characters`; a cache root with such a character is skipped (the home root) or refused
+(`PYJVM_NATIVE_CACHE`, no fall-through); if every root is unusable the `Failure` is "no usable native cache directory: ...; set PYJVM_NATIVE_CACHE to a
+directory without such characters". Linux and macOS have no check (every such path loads). Residue: a Windows user whose profile and temp paths both
+fall outside the ANSI code page must set `PYJVM_NATIVE_CACHE` to use a jar-packed runtime, and a class tree under such a path cannot load its bundled
+libraries (and can hardly be started at all). Not measured: a machine whose ANSI code page is UTF-8, and 8.3 short names.
+
+**Switches.**
+- `PYJVM_NATIVE_CACHE`: the cache root (above; also the build-cache root of the two build tools).
+- `PYJVM_NATIVE_TRACE=1`: one stderr line per first resolution, `pyjvm: native library <path> <in-place|extracted|cached>`; a race loser also gets
+  `pyjvm: native cache entry <path> not replaced (...)`. Sample lines are in `work/r2/checkpoint_final.md`.
+- `PYJVM_REQUIRE_RUST=1`: tests that need the Rust test library fail instead of skipping when cargo is missing. The gate scripts and CI set it.
+- `PYJVM_RUST_SOURCE`: a test hook naming another `rust/` workspace for `tools/native_build.py`.
+
+**Native access (JDK 25).** Every launch site passes `--enable-native-access=ALL-UNNAMED` (the ten literal uses were not refactored). Measured:
+with the flag stderr is empty; without it the calls work and stderr gets four `WARNING:` lines once per process ("A restricted method in
+java.lang.foreign.SymbolLookup has been called", ..., "Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module"); with
+`--illegal-native-access=deny` and no flag the JDK throws `IllegalCallerException`, which `open` turns into `Failure("native access is disabled for
+pyJVM: run java with --enable-native-access=ALL-UNNAMED, or put 'Enable-Native-Access: ALL-UNNAMED' in the manifest of the application jar")`. The
+manifest route is tested: a jar with `Enable-Native-Access: ALL-UNNAMED` run with `java -jar` needs no flag, even under `deny` (the same jar
+without the attribute gets the `Failure`). No tool that builds an application jar exists; the recipe is for users who pack one.
+
+**Rust build.** `rust/` is a dependency-free cargo workspace (`pyjvm-testlib`, a test-only `cdylib`, never copied into a runtime); `rust/Cargo.lock`
+is committed with `rust/.gitattributes` (`Cargo.lock text eol=lf`). `tools/native_build.py` (`locate`, `build`, `test`) builds a crate with
+`cargo build --release --offline --locked` into `<cache root>/rust-<crate>-<key>/` (key: every file under `rust/` except `target/`, the crate, the
+profile, `rustc -vV`, `cargo --version`, and the `RUSTFLAGS`-style variables), in a scratch target directory inside the cache root that is
+renamed into place; nothing is written in the repository; the timeout is 900 s. cargo is `shutil.which("cargo")`, else `~/.cargo/bin/cargo`
+(WSL has it only there). `.gitignore` has `/rust/target/`. No dependencies means no network; the first crate with dependencies (`libffi-sys` for
+`_ctypes`) ends that and is an owner decision in R4-01.
+
+**What was and was not exercised.**
+- End to end through the Python runtime, two platforms: `windows-x86_64` (Windows 11, Temurin 25.0.5, cargo 1.100.0) and `linux-x86_64` (WSL Ubuntu
+  24.04, Temurin 25.0.5.1, cargo 1.100.1): `import _sqlite3` in a directory build and from one jar, the loader and build tests, and the full gates.
+- `linux-aarch64` and `macos-aarch64`: only by the Java-level probe in CI (`.github/workflows/native.yml`, job `loader`; the arm and macOS rows are
+  informational: a red one is reported and does not block). The Python runtime does not support those hosts (`PosixNative.requireSupportedHost`). Not
+  run locally, and the CI probe has not yet run: those two platforms rest on it. Still open (R2-01 plan section 0.3): U2 (a usable `cargo` on the arm
+  and macOS images, and arm runner access for this repository) and U3 (that CI passes on this branch at all). macOS is unverified for the extracted copy of an ad-hoc signed `.dylib` (U8) and for any `noexec` location.
+- `noexec` cache locations: the JDK message was measured as `Cannot open library: <path>` without the `dlerror` text; no `noexec` mount was available
+  to try the loader on.
+- Windows machine with a UTF-8 ANSI code page, 8.3 short names, network file systems for the cache, and an `ATOMIC_MOVE`-less file system: not
+  tried.
+
 ## sqlite3 (N6: `_sqlite3` over FFM)
 
 `_sqlite3` is a Java module (`runtime/pyjvm315/runtime/Sqlite3*.java`, no `Posix*` or `Windows*` file, the same classes on both OSes) that binds a
@@ -996,9 +1106,14 @@ needs `readline`, which pyJVM lacks.
   (`libpyjvm_sqlite3.so`); Windows finds MSVC through `vswhere` and `vcvars64.bat`, never from `PATH` (`pyjvm_sqlite3.dll`). The compile has a 900 s
   timeout. `pyjvm315/cli.py: build_runtime` copies the library to `pyjvm315/runtime/native/<os>-<arch>/` (`windows-x86_64`, `linux-x86_64`);
   with no source or no compiler it prints one line on stderr and the import then fails. `selfhost.build_key()` includes the library state
-  (`built:` / `unavailable:` / `failed:`), the version file and the option list. The library is found only beside class files in a directory (a
-  runtime packed into a jar is not handled; extraction is R2-01's job). Only x86-64 Linux and Windows were built and tested; on any other
-  host the plan expects the `ImportError` of step 3 below (not tried).
+  (`built:` / `unavailable:` / `failed:`), the version file and the option list. Since R2-01 ticket 5 the library is found through `NativeLoader` (next
+  section): beside class files in a directory it is used in place, exactly as before; inside a jar (a runtime packed into one jar boots, and
+  was measured to) it is extracted to the native cache, verified, and loaded from there (`test_vendored_from_jar`: the trace line says `vendored`
+  and the path is under `<cache>/extracted/`; a second run reuses the same file). A `NativeLoader.Failure` (unsupported host, an unusable
+  cache, a cache entry that cannot be replaced, a Windows code-page path; a damaged library in a directory build is not one of them: it reaches
+  `Sqlite3Native.open` and gives `_sqlite3: cannot load the SQLite library ...`, or on Linux can crash the JVM) becomes `ImportError("_sqlite3: <text>")`; the `PYJVM_SQLITE3` override never reaches the
+  loader. Only x86-64 Linux and Windows were built and tested; on any other host the `ImportError` now carries the loader's
+  "unsupported host" text (not tried on such a host).
 - Lookup at `import _sqlite3` (nothing loads earlier; a failure is an `ImportError` and the next import tries again):
   1. `PYJVM_SQLITE3` set: `system` loads the system library (Linux `libsqlite3.so.0`; Windows `%SystemRoot%\System32\winsqlite3.dll` by full path);
      any other value is a path or a bare library name, loaded as given. A failure is an `ImportError`, with no fall-through.

@@ -145,7 +145,7 @@ Build-versus-vendor rule: small, contained pieces are written in-house; large or
 | Milestone | Exit criterion | Waits on |
 | --- | --- | --- |
 | M0: Java 25 | Every gate green on JDK 25 | none |
-| M1: first Rust module | `fastmath`, built with `pyjvm-ext build`, passes its twin cases | R1-01, R1-02, R2-01..R2-04, R3-01 |
+| M1: first Rust module | `fastmath`, built with `pyjvm-ext build`, passes its twin cases | R1-01, R1-02, R2-01..R2-04, R3-01 (R2-01, the native library loader, is done without R1-01, pending the pull request's CI run; the rest are not started) |
 | M2: PyO3 parity | A published PyO3 crate ports with only dependency, `use` and attribute-name changes | M1 |
 | M3: first C extension | The plan's C sample passes against pyJVM's headers | R2-02, R2-07 |
 | M4: unmodified `abi3` wheels | One PyO3 and one C `abi3` wheel pass their own tests after `pyjvm-ext repack` | M3, P2-03, P2-04, P2-06, P2-09, P2-10 |
