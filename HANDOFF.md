@@ -2978,3 +2978,36 @@ Next is wave B: ticket 1 (native spike, Opus) and ticket 2 (Python spike).
 **Owner question Q9:** the glibc 2.38 floor for the Linux helper. Assumed accepted and documented.
 
 Next is ticket 3: the helper crate and the build tooling. Tag `pre-n6-ctypes` was set at this point.
+
+### 2026-12-06 N6 `_ctypes` ticket 3: the pyjvm-ffi helper and its build tooling
+
+Committed on `ctypes` after one Opus review round, with two low findings fixed.
+
+**`rust/pyjvm-ffi`:** exports exactly the 17 `pyjvm_ffi_*` names over the vendored libffi 3.6.0.
+- **Descriptors:** cif and struct descriptors.
+- **Calls:** errno and the Windows last error are swapped only through the flag bits, in the same order as CPython's `callproc.c`.
+- **Closures:** `closure_free` is not safe against a closure that is still running, so ticket 8 must order the two.
+
+**`tools/native_build.py`:**
+- New `install`, `key_material`, `dist` and `glibc_floor`.
+- Copies are atomic.
+- A prebuilt tree without a matching `.sha256` is refused whole.
+- `SubprocessError` becomes `BuildError`, so `install` always returns a reason.
+
+**Runtime build:**
+- `build_runtime` puts the helper into `pyjvm315/runtime/native/<tag>/`, or prints the notice.
+- `selfhost.build_key` now hashes the runtime `.py` and `.bin` files and the ffi key material.
+- `dist` writes `glibc: GLIBC_2.38` on Linux.
+- THIRD_PARTY_LICENSES section 4 covers libffi and the four vendored crates.
+
+**Tests:**
+- New `tests/test_ctypes_helper.py`.
+- `test_native_build`: `_copy_workspace` skips only the top-level `target/`.
+- `test_sqlite3_vendor`: three tests stub the helper, since `build_runtime` now always creates `native/`.
+- Each changed file passed three runs alone on both OSes.
+
+**Gates:** W-min and K-min pass, methodsize 6760 with 0 over 8000, no hs_err file.
+
+**Warning for tickets 4-8:** once `prebuilt/` exists (after `native_build.py dist`), `install` and `key_material` use it, and edits to `rust/pyjvm-ffi` stop reaching runtime builds without any message. Delete `prebuilt/` while developing the helper.
+
+**Owner question Q9 is still open:** the glibc 2.38 floor.
