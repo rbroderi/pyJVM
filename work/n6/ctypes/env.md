@@ -35,10 +35,25 @@ Switches set inside the scripts: `PYJVM_SQLITE3` unset, `PYJVM_SQLITE3_REQUIRE=v
 **The baseline equals the R2-full state: no difference.** The full conformance lanes and the full pytest suite were not rerun (not part of the ticket-0 baseline; N6t-full is ticket 20).
 
 ## 3. Vendored crates
-Filled in by the lead after step 5: the `libffi-sys` version `V` and its dependency list, the libffi version inside it (`configure.ac`), licences, file count and size of `rust/vendor/`.
+`rust/vendor/` (made by the lead, commit 4b22698; `rust/.cargo/config.toml` replaces crates-io with it; `rust/.gitattributes` has `vendor/** -text`): **548 files, 6,646,387 bytes (6.6 MB)**, four crates, all `license = "MIT OR Apache-2.0"` in their `Cargo.toml`.
+
+| crate | version | licence field | role |
+|---|---|---|---|
+| `libffi-sys` | 4.2.4 | MIT OR Apache-2.0 | the one dependency of `pyjvm-ffi` (`=4.2.4`); builds the bundled libffi from source; its build-dependency is `cc` 1.x |
+| `cc` | 1.13.0 | MIT OR Apache-2.0 | build-dependency of `libffi-sys`; depends on `find-msvc-tools` and `shlex` (`jobserver`, `libc` optional, not pulled in) |
+| `find-msvc-tools` | 0.1.17 | MIT OR Apache-2.0 | dependency of `cc` |
+| `shlex` | 2.0.1 | MIT OR Apache-2.0 | dependency of `cc` |
+
+libffi inside `libffi-sys-4.2.4`: **3.6.0** (`libffi/configure.ac`: `AC_INIT([libffi],[3.6.0],...)`); its own licence is `libffi/LICENSE` ("libffi - Copyright (c) 1996-2025 Anthony Green, Red Hat, Inc and others", MIT-style). `cargo metadata --offline --locked` exits 0 on Windows (output `E:\pyjvm-work\n6\ctypes\t0\metadata.json`) and in WSL (part 2 run, see the report).
 
 ## 4. PyPy sources
-Filled in by the lead after step 6: tag `T`, commit.
+Sparse clone (read-only, outside the repo) at `E:\pyjvm-work\n6\ctypes\src\pypy`: tag **`release-pypy3.12-v8.1.1`**, commit **`332f95ac5277e19b8e1bab12314926adcdf599eb`**. The plan expected a 3.11 tag; this one is newer (a PyPy 3.12 tag). It holds `lib_pypy/_ctypes`, `pypy/module/_rawffi` (with `alt/`) and `extra_tests/ctypes_tests`. `pypy/module/__pypy__` is not in the sparse clone, so the notes on `__pypy__` names in `measure/rawffi_surface.tsv` come from their use sites only.
+
+`lib_pypy/_ctypes/*.py` is copied unmodified to `work/n6/ctypes/src/pristine/` (13 files, plus PyPy's `LICENSE` as `PYPY_LICENSE`; `tests/test_licenses.py` passes with the directory present, both OSes). All eleven files of plan 1.6's expected list exist (`__init__`, `basics`, `primitive`, `pointer`, `array`, `structure`, `union`, `function`, `builtin`, `dll`, `dummy`).
+
+**Extra file `_ctypes_build.py` (22 lines).** It is a cffi build script (`ffi.set_source('_ctypes_cffi', ...)`) for one darwin-only function, `dyld_shared_cache_contains_path`. `__init__.py` imports `_ctypes_cffi` only under `sys.platform == 'darwin'` (lines 49-58). It does not matter for Windows or Linux: it is not vendored into the runtime and the darwin block is dropped or guarded by ticket 10. It stays in `pristine/` only so that `pristine/` equals the PyPy directory.
+
+`measure/rawffi_surface.tsv` (76 rows) is the inventory of step 8; it is made by `inventory.py` (AST) and a hand table, both kept in the scratch directory `E:\pyjvm-work\n6\ctypes\t0b`. Findings that the plan's 1.5 does not cover are flagged `NEW` in its last column: `__pypy__.bufferable.bufferable` (a base class of `_CData`), `__pypy__.write_unraisable`, `_pypy_generic_alias.GenericAlias` (a PyPy-private module; `types.GenericAlias` replaces it), `memoryview._pypy_raw_address()` (a method PyPy adds to a core type; used by `from_buffer` and `pointer.py`), and `_rawffi.exit`. Also an open point: `dll.py` makes `_handle` a `_rawffi.CDLL`, which has no `getfunc`, but `function.py` calls `_handle.getfunc`.
 
 ## 5. Reference data (step 9) and CPython sources (step 10)
 Under `work/n6/ctypes/measure/`: `surface-<os>-<lane>.txt`, `codes-<os>-<lane>.tsv`, `errors-<os>-<lane>.tsv`, `probe_A.py` ... `probe_H.py` with `probe_X.<os>-<lane>.out`, `lane_rows.tsv` (140 rows that differ between lanes; each has a cause with a CPython source line from `causes.tsv`, none is `UNEXPLAINED`), `src/` (CPython `Modules/_ctypes`, `Lib/ctypes`, `Lib/test/test_ctypes` at `v3.13.18`, `v3.14.10`, `v3.15.2`, made by `getsrc.sh`). `<os>` is `win` or `linux`, `<lane>` is `313`, `314`, `315`. Regenerate with `run_ref.py` (driver) then `lane_rows.py`. Every output was produced twice on each OS and was byte-identical (addresses, handles and thread timing are not printed). Interpreters: Windows `E:\pyjvm\.venv31x` (3.13.18, 3.14.10, 3.15.2), Linux `~/pyjvm-n5-A/.venv31x`.
