@@ -33,6 +33,20 @@ def test_other_compiler_and_tool_files_are_plain_gpl():
     assert not bad, bad
 
 
+def test_rust_sources_declare_license():
+    rust = ROOT / "rust"
+    sources = [p for p in rust.rglob("*.rs") if "target" not in p.relative_to(rust).parts]
+    assert sources, "no Rust sources found"
+    bad = [str(p) for p in sources if COMPILER_ID not in _head(p) and RUNTIME_ID not in _head(p)]
+    assert not bad, bad
+    for manifest in rust.rglob("Cargo.toml"):
+        if "target" in manifest.relative_to(rust).parts:
+            continue
+        text = manifest.read_text(encoding="utf-8")
+        if "[package]" in text:
+            assert "license = " in text or "license.workspace = true" in text, str(manifest)
+
+
 def test_license_files_present():
     for name in ("LICENSE", "LICENSE-EXCEPTION", "THIRD_PARTY_LICENSES", "CLA.md", "CONTRIBUTING.md", "runtime/LICENSE"):
         assert (ROOT / name).is_file(), name

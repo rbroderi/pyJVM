@@ -182,6 +182,12 @@ def test_nothing_loads_before_import(kit, tmp_path):
     log = (tmp_path / "classload.log").read_text(encoding="utf-8", errors="replace")
     assert "pyjvm315.runtime.ImportSupport " in log        # the log covers the runtime
     assert "pyjvm315.runtime.Sqlite3" not in log
+    assert "pyjvm315.runtime.NativeLoader " not in log     # R2-01: the loader is not loaded before the import either
+    if _vendored_available(kit):
+        r = _run(kit, "vendored", tmp_path, {}, java_opts=("-Xlog:class+load:file=classload2.log",))
+        assert r.stdout.splitlines()[0] == "loaded 3 str"
+        log = (tmp_path / "classload2.log").read_text(encoding="utf-8", errors="replace")
+        assert "pyjvm315.runtime.NativeLoader " in log     # present after the import
 
 
 def test_import_loads_classes_and_never_posix_on_windows(kit, tmp_path):
@@ -212,11 +218,15 @@ def test_no_vendored_no_override_is_import_error(kit, tmp_path):
 def test_vendored_is_used(kit, tmp_path):
     if not _vendored_available(kit):
         pytest.skip("no SQLite library on this machine")
-    r = _run(kit, "vendored", tmp_path, {"PYJVM_SQLITE3_TRACE": "1"})
+    cache = tmp_path / "c"
+    r = _run(kit, "vendored", tmp_path, {"PYJVM_SQLITE3_TRACE": "1", "PYJVM_NATIVE_TRACE": "1", "PYJVM_NATIVE_CACHE": str(cache)})
     assert r.stdout.splitlines()[0] == "loaded 3 str"
     path = str(kit[0]["vendored"] / "main" / NATIVE_SUB / LIB_FILE)
     trace = _trace(r.stderr)
     assert len(trace) == 1 and trace[0].startswith("pyjvm: _sqlite3 library " + path + " 3.") and trace[0].endswith(" vendored"), r.stderr
+    # R2-01: a directory build loads the file in place; nothing is extracted
+    assert ("pyjvm: native library " + path + " in-place") in r.stderr.splitlines(), r.stderr
+    assert not cache.exists()
 
 
 def test_missing_override_does_not_fall_through(kit, tmp_path):
@@ -342,3 +352,89 @@ def test_clinic_keyword_errors_match_cpython(kit, tmp_path):
     expected = [_cpython_clinic(row) for row in SUGGEST_ROWS]
     assert [f"{row} -> {g}" for row, g in zip(SUGGEST_ROWS, got)] == [f"{row} -> {e}" for row, e in zip(SUGGEST_ROWS, expected)]
     assert any("Did you mean" in e for e in expected) and any("unexpected" in e and "Did you mean" not in e for e in expected)
+
+
+# R2-01 ticket 5: the vendored library found inside a jar (the runtime boots from one jar: spike S7).
+QUERY = '''
+try:
+    import sqlite3
+except ImportError as e:
+    print("ImportError", repr(e.name), str(e))
+else:
+    con = sqlite3.connect(":memory:")
+    con.execute("create table t(a, b)")
+    con.executemany("insert into t values (?, ?)", [(1, "x"), (2, "y")])
+    print("rows", con.execute("select a, b from t order by a").fetchall())
+    print("version", type(sqlite3.sqlite_version).__name__, sqlite3.threadsafety)
+    con.close()
+'''
+
+
+def _zip_trees(jar: Path, trees: list[Path]) -> None:
+    """One jar of several class trees; the first tree wins a duplicate entry (as it does on a class path)."""
+    import zipfile
+    seen: set[str] = set()
+    with zipfile.ZipFile(jar, "w", zipfile.ZIP_DEFLATED) as z:
+        for tree in trees:
+            for p in sorted(tree.rglob("*")):
+                rel = p.relative_to(tree).as_posix()
+                if p.is_dir() or rel in seen:
+                    continue
+                seen.add(rel)
+                z.write(p, rel)
+
+
+def _java_cp(cp: str, cwd: Path, env: dict[str, str]) -> subprocess.CompletedProcess:
+    """A ConformanceMain run for the jar test: -Xmx1g -Xss64m, timeout 300; the caller reads the result."""
+    full = os.environ.copy()
+    for key in ("PYJVM_SQLITE3", "PYJVM_SQLITE3_REQUIRE", "PYJVM_SQLITE3_TRACE", "PYJVM_NATIVE_CACHE", "PYJVM_NATIVE_TRACE",
+                "JDK_JAVA_OPTIONS", "JAVA_TOOL_OPTIONS"):
+        full.pop(key, None)
+    full.update(env)
+    full["PYJVM_LANG_VERSION"] = "%d.%d" % reference_version(sys.executable)
+    full["PYJVM_STDLIB"] = os.environ.get("PYJVM_STDLIB") or reference_stdlib(sys.executable)
+    full["PYTHONIOENCODING"] = "utf-8"
+    cmd = ["java", "--enable-native-access=ALL-UNNAMED", "-Xmx1g", "-Xss64m", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8",
+           "-XX:ErrorFile=" + str(cwd / "hs_err_%p.log"), "-cp", cp, "ConformanceMain"]
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, encoding="utf-8", errors="replace", env=full, timeout=300)
+
+
+def test_vendored_from_jar(kit, tmp_path):
+    if not _vendored_available(kit):
+        pytest.skip("no SQLite library on this machine")
+    trees, selfhosted, _ = kit
+    # the query program, on the vendored runtime tree (compiled first, the runtime classes copied in as the kit does)
+    src = tmp_path / "query.py"
+    src.write_text(QUERY, encoding="utf-8")
+    query = tmp_path / "query"
+    compile_file(src, query, "ConformanceMain")
+    shutil.copytree(trees["vendored"] / "main" / "pyjvm315", query / "pyjvm315", dirs_exist_ok=True)
+    assert (query / NATIVE_SUB / LIB_FILE).is_file()
+    cache = tmp_path / "c"
+    env = {"PYJVM_NATIVE_CACHE": str(cache), "PYJVM_SQLITE3_TRACE": "1", "PYJVM_SQLITE3_REQUIRE": "vendored"}
+    # control: the directory form gives the in-place file and extracts nothing
+    d = _java_cp(str(query) + os.pathsep + str(selfhosted), tmp_path, env)
+    assert d.returncode == 0, d.stdout + d.stderr
+    assert d.stdout.splitlines()[:1] == ["rows [(1, 'x'), (2, 'y')]"], d.stdout + d.stderr
+    assert not cache.exists()
+    jar = tmp_path / "app.jar"
+    _zip_trees(jar, [query, selfhosted])
+    runs = []
+    for _ in range(2):
+        r = _java_cp(str(jar), tmp_path, env)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert r.stdout == d.stdout, r.stdout + r.stderr    # the same query result as the directory run
+        trace = _trace(r.stderr)
+        assert len(trace) == 1 and trace[0].endswith(" vendored"), r.stderr
+        path = Path(trace[0][len("pyjvm: _sqlite3 library "):].rsplit(" ", 2)[0])
+        assert path.is_relative_to(cache / "extracted") and path.name == LIB_FILE, trace
+        runs.append((path, path.stat().st_mtime_ns))
+    assert runs[0] == runs[1]    # the second run reuses the file: same path, mtime unchanged
+    # the cache variable pointing at a regular file: an ImportError with the D3 text, not a Java exception
+    bad = tmp_path / "not-a-directory"
+    bad.write_text("x", encoding="utf-8")
+    r = _java_cp(str(jar), tmp_path, dict(env, PYJVM_NATIVE_CACHE=str(bad)))
+    assert r.returncode == 0, r.stdout + r.stderr
+    head = "ImportError '_sqlite3' _sqlite3: PYJVM_NATIVE_CACHE=" + str(bad) + " cannot be used: "
+    assert r.stdout.splitlines()[0].startswith(head), r.stdout + r.stderr
+    assert "Exception" not in r.stderr and not list(tmp_path.glob("hs_err*"))

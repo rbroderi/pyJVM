@@ -2735,3 +2735,186 @@ Commit a8fa59f on `n6`, made in slot A on branch n6-c10. The gates ran on tree 5
 **Rule slip:** the implementer once redirected compare.py output into a scratch file through Bash. The file was deleted at once, and no repo file was affected.
 
 The `_curses` group is complete. Next: the PR from `n6` to `main`, then `_ctypes`.
+
+### 2026-12-05 R2-01 ticket 0: environment and baseline
+
+Branch `r2` was cut from `main` (ab3dad6, which holds all of N6). The plan is `work/r2_01_plan.md` (dd4881a), with the owner's answers in section 9. Facts are in `work/r2/env.md`.
+
+**Rust:**
+- The lead installed Rust in WSL with rustup, owner-approved: stable 1.100.1, minimal profile, `--no-modify-path`. `~/.bashrc` and `~/pyjvm-env.sh` are unchanged; call `~/.cargo/bin/cargo`.
+- Windows has 1.100.0 (msvc, link.exe).
+- The scratch dependency-free cdylib built offline on both: 2.5 s on Windows (`t0lib.dll`), 0.56 s in WSL (`libt0lib.so`, cc 13.3.0).
+
+**Baseline on dd4881a:**
+- **Slots:** A and B are at dd4881a on both OSes.
+- **W-min:** 36/36 cases, methodsize 6728 with 0 over 8000.
+- **K-min** (`javac methodsize new lmin`): passes, with lmin 26 PASS and 1 version-gated SKIP.
+- **`test_licenses`:** 4 passed on both OSes.
+- **Against the c1 base passlists:** they match, plus the sqlite3 and curses cases.
+- **Slow test:** `test_import_runtime` took 870 s on Windows, against 385-477 s in the sqlite3 ticket 9 runs. The cause has not been looked into.
+- **Crashes:** no hs_err file appeared.
+- **Slot B cleanup:** Windows slot B had stale uncommitted changes equal to a8fa59f, and they were discarded.
+
+The common brief is `E:\pyjvm-work\r2\brief_common.md`.
+
+### 2026-12-05 R2-01 ticket 1: JVM spike
+
+The results are in `work/r2/spike.md`, one row per item per OS, Windows and WSL. No stop condition fired.
+
+**What held on both OSes:**
+- Load, downcall and upcall work with `Arena.global()`.
+- On Linux, a `0600` library in a `0700` directory loads.
+- On Windows, moving a file onto a loaded DLL throws `AccessDeniedException`, and the target stays intact. The verify-and-use-the-winner step worked for 8 real losers in the 8-JVM race, with no partial or temp file left.
+- **JDK 25 texts:**
+  - Without the flag, the warning is 4 `WARNING:` lines, once per process.
+  - With `--illegal-native-access=deny`, the call throws `IllegalCallerException: Illegal native access from an unnamed module (<url>)`.
+  - The manifest attribute `Enable-Native-Access` is honoured under `java -jar`.
+- The whole runtime boots from one jar (564 entries).
+- A CRLF `Cargo.lock` is accepted by `--offline --locked`.
+- `-Dos.arch` and `-Dos.name` are read back. `os.name` is `Windows 11`.
+
+**Two findings changed the plan** (section 1 amendments A1-A7):
+- **Non-ANSI paths on Windows:** a path outside the ANSI code page does not load. The loader now raises a clear `Failure`, and the cache root skips such a path.
+- **Truncated library on Linux:** loading a truncated `.so` crashes the JVM with SIGBUS. That is the only hs_err file, and it was deliberate. A full-hash check before every load from the cache is now an invariant.
+
+**Lead default:** making the copy in `vendor_sqlite.py install` atomic is a follow-up after R2-01 (plan Q11).
+
+### 2026-12-05 R2-01 ticket 2: Rust workspace, build tool, test library
+
+Commit 20e8d79 on `r2`, after two Opus review rounds.
+
+**What it adds:**
+- **`rust/` workspace:** the member `pyjvm-testlib` (a dependency-free cdylib exporting abi, add, sum, apply and bump), a committed `Cargo.lock`, `rust/.gitattributes`, and `/rust/target/` in `.gitignore`.
+- **`tools/native_build.py`** (locate, build, test):
+  - cargo and the toolchain version queries run `--offline --locked`, with cwd set to the workspace;
+  - entries are `rust-<crate>-<key>` in the native cache;
+  - the key covers the sources, the toolchain versions, and RUSTFLAGS, CARGO_ENCODED_RUSTFLAGS, RUSTC, RUSTC_WRAPPER and CARGO_BUILD_*;
+  - publishing never deletes a complete entry; an entry without its library is moved aside and replaced;
+  - cache write failures give a `BuildError` message.
+- **Tests:** `tests/test_native_build.py` has 16 tests and passes 3 runs alone on Windows and WSL. `tests/test_licenses.py` gains a Rust SPDX test.
+
+**Gates:** W-min (14 cases) and K-min javac/methodsize passed on the first version; no runtime file changed. No hs_err file appeared.
+
+**Accepted residuals:**
+- a short window with no entry when two processes rebuild the same damaged entry at once;
+- an un-removable `.damaged-*` directory is not cleaned later.
+
+### 2026-12-05 R2-01 ticket 3: NativeLoader core and probe (the loader slice is done)
+
+Commit 61a0e61 on `r2`, after one Opus review round.
+
+**What it adds:**
+- **`runtime/pyjvm315/runtime/NativeLoader.java`** (JDK imports only):
+  - the platform tag with the `os.name` prefix rule;
+  - `locate`, which returns `null` only for an absent resource;
+  - `open` through `Arena.global()`, where the native-access deny case becomes a `Failure`;
+  - the A1 code-page check on Windows;
+  - a memo that never stores a failure;
+  - `PYJVM_NATIVE_TRACE=1`.
+- **Probe:** `tests/native/NativeLoaderProbe.java`.
+- **Tests:** `tests/test_native_loader.py` has 17 tests and passes 3 runs alone on Windows and WSL.
+
+**Gates:**
+- W-min (14 cases) and K-min (javac, methodsize, lmin) pass.
+- methodsize is 6742 with 0 over 8000.
+- `test_import_runtime` took 304 s on Windows.
+
+**Review fixes:** five low findings were fixed.
+- `unloadable` is private.
+- `expected()` falls back to the resource name like `Sqlite3Native`.
+- The probe's `twice` mode no longer throws an NPE.
+- Every flagged probe run checks for no `WARNING:` line.
+- The probe's `open` mode no longer strips the path.
+
+**Status:** no hs_err file appeared. linux-aarch64 and macos-aarch64 are not exercised. `_ctypes` step 0 may start from here.
+
+### 2026-12-05 R2-01 ticket 6: CI for Rust and the four platforms
+
+Commit 130ed29 on `r2`. The Opus review found no defects.
+
+**`.github/workflows/native.yml`:**
+- **Job `loader`:** ubuntu-24.04, ubuntu-24.04-arm, macos-latest and windows-latest, with fail-fast off and a timeout on every step.
+- **Non-blocking rows:** the arm and macOS rows use `continue-on-error`, per owner answer Q7.
+- **Steps:** toolchain versions, pytest, platform-tag assertion, `native_build.py test` and `build`, then the loader and build tests with `PYJVM_REQUIRE_RUST=1`.
+
+**`compatibility.yml`:** the smoke tests set `PYJVM_REQUIRE_RUST=1`.
+
+**Checked locally:** every step was rerun by hand on Windows and WSL, 33 passed each.
+
+**Only CI can show:** whether the arm64 image has cargo, macOS, and the run itself. These are read on ticket 7's pull request.
+
+Ticket 4 (the extraction cache) is in progress in slot A.
+
+### 2026-12-05 R2-01 ticket 4: extraction cache
+
+Commit e01520f on `r2`, after one Opus review round. New file `runtime/pyjvm315/runtime/NativeLibCache.java`.
+
+**How the cache works:**
+- **Roots:** `PYJVM_NATIVE_CACHE` first, with no fall-through, then `~/.cache/pyjvm-native`, then `<tmpdir>/pyjvm-native-<user>`.
+  - On POSIX every root must pass the trust check: owned by the user, not a link, not group- or world-writable.
+  - On Windows, a root outside the code page is skipped.
+- **Writing:** entries are `extracted/<sha32>/<file>`, written to a temp file in the same directory and moved atomically.
+- **Loading:** every cache path is returned only after a full size and SHA-256 check. The truncated and altered-file tests show no crash.
+
+**Tests:** three runs alone and 10 race loops pass on Windows and WSL. On Windows a move onto a held DLL fails, and the code verifies the existing file and uses it.
+
+**Gates:** W-min and K-min pass. methodsize is 6764 with 0 over 8000. No hs_err file appeared.
+
+**Push blocked:** pushing `r2` (from ticket 6 on) is rejected because the GitHub login lacks the `workflow` scope. It waits for the owner to grant that scope (`gh auth refresh -h github.com -s workflow`, then `gh auth setup-git`).
+
+### 2026-12-05 R2-01 ticket 5: `_sqlite3` on the shared loader
+
+Commit 79a80e5 on `r2`. The Opus review found no defects.
+
+**Change:** the vendored branch of `Sqlite3Native.load` now goes through `NativeLoader.locate` and `expected`, and the four private path helpers are deleted. A `NativeLoader.Failure` becomes `_sqlite3: <text>`. Every other message and trace text is unchanged, and the `PYJVM_SQLITE3` override still bypasses the loader.
+
+**Tests:**
+- New `test_vendored_from_jar`: a jar build extracts to the cache, a second run reuses the same path, and a bad `PYJVM_NATIVE_CACHE` gives an ImportError. The before-import and in-place tests are extended.
+- The loader file passed three runs alone on each OS (Windows 15 passed; Linux 14 passed, 1 Windows-only skip).
+- Core, callbacks and threads: 55 passed and 2 xfailed on each OS.
+
+**Gates:** W-min 36/36 and K-min pass, methodsize 6760 with 0 over 8000. No hs_err file appeared.
+
+**Review notes left as is:**
+- No test checks a vendored run's class-load log for `Posix*` on Windows.
+- An unusual class-tree URL now gets the loader's "cannot use <url> as a file" text.
+
+**Push still blocked:** `r2` waits for the `workflow` scope on the owner's GitHub login.
+
+### 2026-12-05 R2-01 ticket 7: documentation and R2-full
+
+Committed on `r2` after one Opus review round, which found six doc findings; all are fixed.
+
+**Docs:**
+- `JVM_BACKEND.md` has a new section, "Native library loader (R2-01)".
+- The sqlite3 sentence about jars now states what ticket 5 measured.
+- README, NATIVE_EXTENSIONS_PLAN, the ROADMAP M1 row, `work/ctypes_plan.md` (question e answered) and `work/native_modules_plan.md` say R2-01 is done, pending the pull request's CI run.
+- The status files are untouched, since no module's importability changed.
+- The checkpoint is `work/r2/checkpoint_final.md`.
+
+**R2-full on d2c2412:**
+- **Linux:** pytest 431 passed, 28 skipped, 2 xfailed. Lanes 476/3/3, 462/2/18 and 453/2/27. Strict 808 PASS, with 32 of 32 units fresh.
+- **Windows:** pytest 267 passed, 195 skipped, 2 xfailed. The one extra skip is the POSIX-only permissions test. Lanes 479/0/3, 464/0/18 and 455/0/27.
+- **Comparison:** `compare.py` problems 0 on all six lane runs (rerun by the lead), and no conformance line changed.
+- **methodsize:** 6760 methods, largest 7089 bytes, 0 over 8000.
+- A Haiku agent rechecked every number from the raw logs in `E:\pyjvm-work\r2\t7\`.
+
+**Not done:**
+- The push and the pull request to main are blocked because the owner's GitHub login lacks the `workflow` scope.
+- Not yet run, because they wait on that PR: the four `native / loader` CI jobs, aarch64 and macOS (U2), and CI on this branch at all (U3).
+- Also open: U13 (one 870 s `test_import_runtime` run, never investigated), the atomic `vendor_sqlite.py install` copy (Q11) and R1-01.
+
+### 2026-12-06 R2-01: workflow files held back; merged without CI
+
+The owner's GitHub token lacks the `workflow` scope, and Actions storage is used up for now, so the CI jobs cannot run. The owner asked to merge and push without the workflow changes.
+
+**What changed:**
+- `git filter-branch` removed ticket 6's two workflow edits from the unpushed `r2` commits. These were the new `.github/workflows/native.yml` and the `PYJVM_REQUIRE_RUST: "1"` line in `compatibility.yml`.
+- Every other file is identical.
+- The original history, with the workflow files, is kept on the local branch `r2-with-workflows` (tip 2da6039).
+
+**To restore later:** once the scope is granted and Actions has space, run `git checkout r2-with-workflows -- .github/workflows`, then commit and push.
+
+**Still to do:**
+- Until then, the four `native / loader` jobs (U2, U3) have never run.
+- The docs' "pending the pull request's CI run" wording still applies.
