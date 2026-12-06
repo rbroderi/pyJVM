@@ -2954,3 +2954,27 @@ The owner's GitHub token lacks the `workflow` scope, and Actions storage is used
 - **Not reviewed by Opus:** ticket 0 changed no runtime code.
 
 Next is wave B: ticket 1 (native spike, Opus) and ticket 2 (Python spike).
+
+### 2026-12-06 N6 `_ctypes` tickets 1 and 2: the spikes
+
+**Ticket 1, native spike (b4b0a44):**
+- **Build:** libffi-sys 4.2.4 builds offline on both OSes. Windows takes about 2 s (`cl`/`ml64` through find-msvc-tools, CRT `-MD`). Linux takes about 6 s (configure and make, no autotools).
+- **Exports and glibc:** only the 17 `pyjvm_ffi_*` names are exported. The Linux helper needs GLIBC_2.38.
+- **Checks:** Windows 47 checks, 0 differences. On Linux, everything matches except packed structs passed by value: wrong results and one JVM crash (hs_err kept in `E:\pyjvm-work\n6\ctypes\t1\logs`). CPython 3.13-3.15 on the same machine behave the same, because of how libffi classifies them.
+  - **Lead decision:** accept as CPython parity. No refusal is added, the limit is documented, and no case exercises it.
+- **Error codes:** the Windows last error is overwritten between FFM calls (19 of 20,000), so it moves only through the helper. errno was not overwritten.
+
+**Ticket 2, Python spike (4d743a8):**
+- The pristine PyPy `_ctypes` package runs on a pure-Python fake, and CPython's `import ctypes` completes on it on both OSes.
+- **Cold import:** 38-123 s (warm about 0.6 s), so new ticket 10b precompiles the package at build time.
+- **Runtime gaps:**
+  - G2 (metaclass `__mul__`), G3 (`slice.indices`), G4 (`__module__`) and G8 (`readinto`/`pack_into` ignore `__buffer__`) go to ticket 9;
+  - G6/G7 (Windows `sys.dllhandle`, `nt._LOAD_LIBRARY_*`) go to ticket 6;
+  - G1 (a `PyRuntime.importNative` hook) goes to ticket 10;
+  - G5 (compiler, nested lambda) is left open.
+
+**Plan:** the planner folded both spikes into plan section 1.10 (C1-C7), and 13 tickets are amended.
+
+**Owner question Q9:** the glibc 2.38 floor for the Linux helper. Assumed accepted and documented.
+
+Next is ticket 3: the helper crate and the build tooling. Tag `pre-n6-ctypes` was set at this point.
