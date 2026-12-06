@@ -3043,3 +3043,28 @@ Committed on `ctypes` after two Opus fix rounds.
 - methodsize 6932 with 0 over 8000; no hs_err file.
 
 Next is wave E: ticket 5 (structures) and ticket 6 (library loading, `sys.dllhandle`). Owner question Q9, the glibc 2.38 floor, is still open.
+
+### 2026-12-06 N6 `_ctypes` ticket 6: library loading and `sys.dllhandle`
+
+Committed on `ctypes` after one Opus fix round.
+
+**New classes:** CtypesDl, PosixCtypesDl and WindowsCtypesDl.
+- `dlopen` and `LoadLibrary` return int handles.
+- `dlsym` exists on POSIX only.
+- Linux gets `dllist`, through `dl_iterate_phdr`.
+- `alt.CDLL.fromhandle` gives a borrowed library: nothing ever closes a handle it did not open.
+- Windows ordinals are masked `& 0xFFFF`, as CPython does.
+
+**`sys.dllhandle`:** set on Windows only, as the JVM's module handle through `WindowsNative.jvmModuleHandle`. `nt` gains the two `_LOAD_LIBRARY_SEARCH_*` constants (G7).
+
+**Tests:**
+- They live in the new `tests/test_ctypes_dl.py`, a lead decision, so they don't conflict with ticket 5. The plan's section T6 of `test_ctypes_raw.py` is not used.
+- New case `ctypes_dllhandle`.
+
+**Review fixes:** two test weaknesses, a handle-survival check that could not fail and missing-library checks with no else branch, plus ordinal masking, `dlsym` limited to POSIX, and one duplicated helper.
+
+**Recorded for later:**
+- `FormatError()` reads ctypes' saved last-error copy, not the live `GetLastError`. This goes to ticket 20's docs.
+- Plan amendments were added to tickets 7 and 20.
+
+**Gates:** `test_ctypes_dl` 3x on both OSes; the case passes on three lanes on both OSes; K-min and W-min pass; methodsize 6987 with 0 over 8000.
