@@ -3068,3 +3068,31 @@ Committed on `ctypes` after one Opus fix round.
 - Plan amendments were added to tickets 7 and 20.
 
 **Gates:** `test_ctypes_dl` 3x on both OSes; the case passes on three lanes on both OSes; K-min and W-min pass; methodsize 6987 with 0 over 8000.
+
+### 2026-12-06 N6 `_ctypes` ticket 5: structures and aggregate descriptors
+
+Committed on `ctypes` after one Opus fix round. Wave E (tickets 5 and 6) is done.
+
+**CtypesRawStruct:**
+- All three Structure forms, nested structs and arrays, and a writable `memoryview`.
+- Bit-fields follow CPython's `cfield.c`.
+  - `?` and `v` bit-fields use the whole storage unit, as CPython does. PyPy keeps the field's own bits, so this is a deliberate departure from PyPy.
+- The libffi descriptor follows CPython's `stgdict.c` for each lane.
+
+**Review fixes:**
+- `?`/`v` bit-fields: medium.
+- An overflow-safe layout fit check: low. A huge offset could have caused a wild read.
+- A temporary-shape use-after-free in one test: low.
+- `_cif_status` now raises MemoryError: low.
+
+**Open items:**
+- A `v` field reads back the raw short, not a bool. Tickets 11 and 13 must convert it.
+- `get_ffi_type` and the Windows packed by-value call moved to ticket 7, recorded in the plan.
+
+**Gates:**
+- The T5 tests pass 3x on both OSes.
+- W-min and K-min pass, but only before the fix round, which changed only CtypesRawStruct and the tests.
+- methodsize 7001 with 0 over 8000.
+- Tickets 5 and 6 were gated separately. Ticket 7 is the first run of the two combined.
+
+Next is wave F: ticket 7 (the call engine, Opus) and ticket 9 (runtime gaps).
