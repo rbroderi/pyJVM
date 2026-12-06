@@ -41,6 +41,9 @@ final class WindowsNtModule {
                 {"O_SEQUENTIAL", 32L}, {"O_TEMPORARY", O_TEMPORARY}, {"O_NOINHERIT", 128L}, {"O_CREAT", O_CREAT}, {"O_TRUNC", O_TRUNC},
                 {"O_EXCL", O_EXCL}, {"O_SHORT_LIVED", 4096L}, {"O_TEXT", 16384L}, {"O_BINARY", 32768L}})
             m.attrs.put((String) c[0], c[1]);
+        // LoadLibraryEx flags that ctypes' default load flags and CPython's own DLL search use (plan 1.10 G7)
+        m.attrs.put("_LOAD_LIBRARY_SEARCH_DEFAULT_DIRS", 0x1000L);
+        m.attrs.put("_LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR", 0x100L);
         m.attrs.put("environ", environ());
         fn(m, "_create_environ", (a, k) -> environ());
         fn(m, "open", (a, k) -> open(a, k));

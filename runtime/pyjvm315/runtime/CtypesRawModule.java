@@ -34,7 +34,7 @@ import java.util.Map;
 final class CtypesRawModule {
     private CtypesRawModule() {}
 
-    private static final Object REQUIRED = new Object();
+    static final Object REQUIRED = new Object();
 
     static PyModule create() {
         CtypesNative.load();

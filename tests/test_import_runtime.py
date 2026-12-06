@@ -160,6 +160,8 @@ POSIX_FFM_CLASSES = (
     # N6 curses: the ten _curses / _curses_panel classes (those of later tickets are simply not in the log until then)
     "PosixCursesNative", "PosixCursesConsts", "PosixCursesArgs", "PosixCursesModule", "PosixCursesScreen",
     "PosixCursesWindow", "PosixCursesWinOut", "PosixCursesInput", "PosixCursesTerm", "PosixCursesPanel",
+    # N6 ctypes: the library loader (CtypesDl itself is shared: it names the OS classes only behind ImportSupport.WINDOWS)
+    "PosixCtypesDl",
 )
 
 

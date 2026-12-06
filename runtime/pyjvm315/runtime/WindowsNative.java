@@ -305,6 +305,21 @@ final class WindowsNative {
         } catch (Throwable t) { throw rethrow(t); }
     }
 
+    /**
+     * {@code GetModuleHandleW(L"jvm.dll")}: the module handle {@code sys.dllhandle} reports on Windows (plan 1.7; CPython
+     * reports the handle of its own DLL). The handle is made here, once, when {@code sys} is built; a JVM without a loaded
+     * {@code jvm.dll} (it cannot be) raises a {@code winError}.
+     */
+    static long jvmModuleHandle() {
+        MethodHandle getModule = k32("GetModuleHandleW", FunctionDescriptor.of(ADDRESS, ADDRESS));
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment state = a.allocate(CALL_STATE);
+            MemorySegment h = (MemorySegment) getModule.invokeExact(state, wide(a, "jvm.dll"));
+            if (h.address() == 0) throw winError(lastError(state), "jvm.dll");
+            return h.address();
+        } catch (Throwable t) { throw rethrow(t); }
+    }
+
     /** The visible window of the console behind {@code handle}: {columns, lines}. */
     static long[] consoleSize(long handle) {
         try (Arena a = Arena.ofConfined()) {
