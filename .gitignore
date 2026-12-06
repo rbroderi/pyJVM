@@ -2,6 +2,8 @@ __pycache__/
 .pytest_cache/
 artifacts/
 /rust/target/
+# native libraries written by tools/native_build.py dist (binaries stay out of git)
+/prebuilt/
 
 # Claude Code subagent worktrees
 .claude/worktrees/

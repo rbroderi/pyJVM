@@ -28,6 +28,24 @@ def _vendor():
     return mod
 
 
+def _native_build():
+    mod = sys.modules.get("native_build")      # the module build_key loads, so the stub in the build_key test reaches it
+    if mod is None:
+        spec = importlib.util.spec_from_file_location("native_build", ROOT / "tools" / "native_build.py")
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["native_build"] = mod
+        spec.loader.exec_module(mod)
+    return mod
+
+
+def _without_ctypes_helper(monkeypatch):
+    """build_runtime and build_key also install / hash the _ctypes helper (tools/native_build.py); the SQLite tests
+    stub it, so they run no cargo and native/ holds only what SQLite put there."""
+    native = _native_build()
+    monkeypatch.setattr(native, "key_material", lambda crate: b"crate " + crate.encode() + b"\nstate: stub\n")
+    monkeypatch.setattr(native, "install", lambda crate, output_dir: None)
+
+
 vs = _vendor()
 needs_compiler = pytest.mark.skipif(vs.host() is None or vs.find_compiler() is None,
                                     reason="no C compiler on this host (or unsupported host)")
@@ -114,6 +132,7 @@ def test_build_key_follows_version_and_options(tmp_path, monkeypatch):
         monkeypatch.setenv(vs.CACHE_ENV, str(tmp_path / "cache"))
         monkeypatch.setattr(vs, "library_state", lambda: "built: stub")
         monkeypatch.setattr(vs, "build", no_build)
+        _without_ctypes_helper(monkeypatch)   # build_key also hashes the _ctypes helper's state: no cargo run here
     stub_patches()
     base = build_key()
     monkeypatch.setattr(vs, "OPTIONS", vs.OPTIONS + ("SQLITE_EXTRA",))
@@ -166,6 +185,7 @@ def test_no_compiler_gives_the_notice(tmp_path, monkeypatch):
 
 def test_build_runtime_prints_one_notice_line_without_source(tmp_path, monkeypatch, capsys):
     from pyjvm315.cli import build_runtime
+    _without_ctypes_helper(monkeypatch)
     monkeypatch.setenv(vs.SOURCE_ENV, str(tmp_path / "hidden"))
     build_runtime(tmp_path / "rt")
     err = capsys.readouterr().err
@@ -241,6 +261,7 @@ def test_failed_build_is_remembered(tmp_path, monkeypatch):
 @needs_compiler
 def test_runtime_built_after_a_failed_library_build_is_not_reused(tmp_path, monkeypatch, capsys):
     from pyjvm315.selfhost import cached_build
+    _without_ctypes_helper(monkeypatch)
     monkeypatch.setenv(vs.CACHE_ENV, str(tmp_path / "native"))
     monkeypatch.setattr(vs, "_FAILED", {})
     real_command = vs._command

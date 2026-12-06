@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Every source file declares its license; runtime files carry the linking exception."""
+import re
 import sys
 from pathlib import Path
 
@@ -68,6 +69,27 @@ def test_vendored_crates_carry_licenses():
         if not (has_file or has_key):
             bad.append(crate.name)
     assert not bad, bad
+
+
+def test_third_party_lists_vendored_crates():
+    """THIRD_PARTY_LICENSES names every crate under rust/vendor/ with its version, and the libffi version that
+    libffi-sys carries (from its configure.ac)."""
+    vendor = ROOT / "rust" / "vendor"
+    if not vendor.is_dir():
+        return
+    text = (ROOT / "THIRD_PARTY_LICENSES").read_text(encoding="utf-8")
+    missing = []
+    for crate in sorted(d for d in vendor.iterdir() if d.is_dir()):
+        name, _, version = crate.name.rpartition("-")
+        if f"{name} {version}" not in text:
+            missing.append(f"{name} {version}")
+        configure = crate / "libffi" / "configure.ac"
+        if configure.is_file():
+            match = re.search(r"AC_INIT\(\[libffi\],\s*\[([^\]]+)\]", configure.read_text(encoding="utf-8"))
+            assert match, str(configure)
+            if f"libffi {match.group(1)}" not in text:
+                missing.append(f"libffi {match.group(1)}")
+    assert not missing, missing
 
 
 def test_license_files_present():

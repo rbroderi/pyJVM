@@ -63,3 +63,6 @@ Under `work/n6/ctypes/measure/`: `surface-<os>-<lane>.txt`, `codes-<os>-<lane>.t
 **Callback unraisable texts (both OSes):** 3.13 `Exception ignored on calling ctypes callback function` / `... on converting result of ...`; 3.14 and 3.15 `... while calling ...` / `... while converting result of ...`; `object` is None on every lane.
 
 **`python -X importtime -c "import ctypes"` on CPython (for ticket 2):** see `importtime-<os>-31x.txt` in the same directory.
+
+## 6. Normal build time (ticket 3)
+A cold build of `pyjvm-ffi` (libffi from source plus the helper) takes about **2 s on Windows** and about **6 s on Linux** in the ticket 1 spike (Windows 1.9 s via find-msvc-tools; Linux 5.8 s configure+make). Ticket 3's own measurement, `tools/native_build.py build pyjvm-ffi` into an empty `PYJVM_NATIVE_CACHE` on slot A (2026-12-06): **Windows 2.3 s** wall (cargo reports 1.9 s), **Linux 8.5 s** wall; a second call finds the cached library in 0.3 s / 0.1 s. `native_build.py test` (both crates' cargo tests) takes 2.4 s on Windows and 8.8 s on Linux. A build past 3x these (about 10 s Windows, 30 s Linux) is treated as hung.

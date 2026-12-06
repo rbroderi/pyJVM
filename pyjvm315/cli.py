@@ -49,6 +49,19 @@ def build_runtime(output_dir: Path) -> None:
     reason = vendor.install(Path(output_dir))
     if reason:
         print(vendor.NOTICE.format(reason=reason), file=sys.stderr)
+    # The _ctypes helper (plan N6 ctypes 1.4): prebuilt copies when present, else built offline from rust/ with cargo
+    # into a cache outside the repository; never built at import. Without it the runtime is built, with a notice.
+    native = sys.modules.get("native_build")
+    if native is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("native_build", rt_root.parent / "tools" / "native_build.py")
+        native = importlib.util.module_from_spec(spec)
+        sys.modules["native_build"] = native
+        spec.loader.exec_module(native)
+    reason = native.install("pyjvm-ffi", Path(output_dir))
+    if reason:
+        print(f'pyjvm: the _ctypes helper library was not installed ({reason}); "import ctypes" will raise ImportError',
+              file=sys.stderr)
 
 
 def main(argv: list[str] | None = None) -> int:
