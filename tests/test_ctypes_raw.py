@@ -558,3 +558,376 @@ def test_lane_smoke(kit, tmp_path, lane):
         pytest.skip(f"no Python {lane} interpreter found for the lane")
     r = _run(kit, "smoke", tmp_path, python_exe=exe)
     assert r.stdout.splitlines() == [SMOKE_OUT], r.stdout + r.stderr
+
+
+# --- T5 ---
+# Ticket 5: Structure shapes in their three forms, instances, bit-fields, nested structures and arrays, and the libffi
+# descriptor of every structure (element lists as CPython's stgdict.c builds them; read back from native memory; a
+# pyjvm_ffi_cif_new status for each). Per plan 1.10 C1 the packed structure is only checked for its cif status: no
+# structure is passed by value here (the call engine is ticket 7).
+
+T5_LETTERS = {"i": "c_int", "d": "c_double", "c": "c_char", "h": "c_short", "q": "c_longlong", "f": "c_float",
+              "b": "c_byte", "Q": "c_ulonglong", "H": "c_ushort"}
+T5_LAYOUT_CASES = [[("a", "i"), ("b", "d"), ("c", "c")], [("c", "c"), ("h", "h"), ("q", "q"), ("f", "f")],
+                   [("x", "b"), ("y", "Q"), ("z", "H")], [("p", "c"), ("q", "c")]]
+
+
+def _t5_ctypes_layouts() -> list:
+    """The C layout of each case, from the host CPython's ctypes (plain fields only: no layout rule is in doubt)."""
+    import ctypes
+    rows = []
+    for fields in T5_LAYOUT_CASES:
+        cls = type("S", (ctypes.Structure,), {"_fields_": [(n, getattr(ctypes, T5_LETTERS[c])) for n, c in fields]})
+        rows.append((fields, [getattr(cls, n).offset for n, _ in fields], ctypes.sizeof(cls), ctypes.alignment(cls)))
+    return rows
+
+
+def _t5_bool_bits() -> dict:
+    """c_bool bit-fields on the host CPython: the setter writes the whole unit, the getter reads the whole unit."""
+    import ctypes
+    two = type("B2", (ctypes.Structure,), {"_fields_": [("a", ctypes.c_bool, 1), ("b", ctypes.c_bool, 1)]})
+    s = two()
+    s.b = True
+    pre = two.from_buffer_copy(b"\x02")
+    mixed = type("BM", (ctypes.Structure,), {"_fields_": [("u", ctypes.c_ubyte, 3), ("t", ctypes.c_bool, 1)]})
+    m = mixed()
+    m.t = 2
+    m.u = 13
+    return {"two": (bytes(s).hex(), s.a, s.b), "pre": (pre.a, pre.b),
+            "mixed": (bytes(m).hex(), m.t, m.u), "offsets": (two.b.offset, mixed.t.offset)}
+
+
+def _t5_bit_rows() -> list:
+    """Bit-field rows: (letter, width, bit offset, prefill, value, read of prefill, read after store, storage after)."""
+    rows = []
+    for letter in "bBhHiIlLqQ":
+        bits = 8 * SIZES[letter]
+        signed = letter.islower()
+        prefill = int.from_bytes(bytes.fromhex("a5c3f00f5a3c0ff0")[:SIZES[letter]], "little")
+        values = [-1, 0x123456789ABCDEF0123, 0, 5]
+        for width in range(1, bits + 1):
+            for off in sorted({0, bits - width, (bits - width) // 2}):
+                mask = (1 << width) - 1
+                for value in (values[(width + off) % 4], (1 << (width - 1)) + values[(width + off + 1) % 4]):
+                    def extract(storage):
+                        v = (storage >> off) & mask
+                        return v - (1 << width) if signed and v >> (width - 1) else v
+                    after = (prefill & ~(mask << off)) | ((value & mask) << off)
+                    rows.append((letter, width, off, prefill, value, extract(prefill), extract(after),
+                                 after.to_bytes(SIZES[letter], "little").hex()))
+    return rows
+
+
+def _t5_program() -> str:
+    import json
+    data = {"WINDOWS": WINDOWS, "SIZES": SIZES, "LAYOUTS": _t5_ctypes_layouts(), "BOOL_BITS": _t5_bool_bits()}
+    head = "".join(f"{k} = {v!r}\n" for k, v in data.items())
+    # the corpus as JSON in string pieces: one literal of it would exceed the JVM's method and constant limits
+    text = json.dumps(_t5_bit_rows())
+    pieces = [text[i:i + 20000] for i in range(0, len(text), 20000)]
+    return head + "import json\nBIT_ROWS = json.loads(''.join([\n" + "".join(f"    {p!r},\n" for p in pieces) + "]))\n" + T5_BODY
+
+
+T5_BODY = r'''
+import gc, struct, sys, time
+import _pyjvm_rawffi as R
+
+def check(name, ok, detail=""):
+    print(("OK " if ok else "FAIL ") + name + ("" if ok else ": " + repr(detail)))
+
+def raises(fn, exc, text=None):
+    try:
+        fn()
+    except exc as e:
+        return text is None or str(e) == text or (str(e), text)
+    except BaseException as e:
+        return ("other", type(e).__name__, str(e))
+    return "no exception"
+
+def poll(cond):
+    end = time.monotonic() + 10
+    while time.monotonic() < end:
+        if cond():
+            return True
+        gc.collect()
+        time.sleep(0.05)
+    return cond()
+
+S = R.Structure
+
+# PyPy's field-list form against the host's C layouts
+for fields, offsets, size, align in LAYOUTS:
+    st = S(fields)
+    got = ([st.fieldoffset(n) for n, _ in fields], st.size, st.alignment, [st.fieldsize(n) for n, _ in fields])
+    check("layout " + "".join(c for _, c in fields), got == (offsets, size, align, [SIZES[c] for _, c in fields]),
+          (got, offsets, size, align))
+check("size_alignment", S([("a", "i"), ("b", "c")]).size_alignment(3) == (24, 4))
+pk = S([("c", "c"), ("i", "i"), ("d", "d")], 0, 1)
+pk2 = S([("c", "c"), ("i", "i"), ("d", "d")], pack=2)
+check("pack", ([pk.fieldoffset(n) for n in "cid"], pk.size, pk.alignment) == ([0, 1, 5], 13, 1)
+      and ([pk2.fieldoffset(n) for n in "cid"], pk2.size, pk2.alignment) == ([0, 2, 6], 14, 2))
+u = S([("a", "i"), ("b", "d"), ("c", "c")], 1)
+check("union", (u.fieldoffset("a"), u.fieldoffset("b"), u.fieldoffset("c"), u.size, u.alignment) == (0, 0, 0, 8, 8))
+bf = S([("a", "i", 3), ("b", "i", 5), ("c", "i", 30), ("d", "h")])
+check("pypy bit-fields", [(bf.fieldoffset(n), bf.fieldsize(n)) for n in "abcd"]
+      == [(0, 3 << 16), (0, (5 << 16) + 3), (4, 30 << 16), (8, 2)] and bf.size == 12, [(bf.fieldoffset(n), bf.fieldsize(n)) for n in "abcd"])
+op = S((24, 8))
+check("opaque", (op.size, op.alignment) == (24, 8) and repr(op) == "<_rawffi.Structure  (24, 8)>"
+      and raises(lambda: op.fieldoffset("a"), AttributeError, "C Structure has no attribute a") is True)
+check("shape repr", repr(S([("a", "i"), ("b", "c")])) == "<_rawffi.Structure 'a' 'b' (8, 4)>")
+
+# errors of the shape forms
+check("err tuple size", raises(lambda: S([("a",)]), ValueError, "Expected list of 2- or 3-size tuples") is True)
+check("err name", raises(lambda: S([(1, "i")]), TypeError, "structure field name must be string not int") is True)
+check("err ascii", raises(lambda: S([("\xe9", "i")]), TypeError, "non-ascii field name") is True)
+check("err duplicate", raises(lambda: S([("a", "i"), ("a", "c")]), ValueError, "duplicate field name a") is True)
+check("err bit type", raises(lambda: S([("a", "d", 3)]), TypeError, "bit fields not allowed for type") is True)
+check("err bit count", raises(lambda: S([("a", "i", 33)]), ValueError, "number of bits invalid for bit field") is True
+      and raises(lambda: S([("a", "i", 0)]), ValueError, "number of bits invalid for bit field") is True)
+check("err pack", raises(lambda: S([("a", "i")], 0, -1), ValueError, "_pack_ must be a non-negative integer") is True)
+check("err letter", raises(lambda: S([("a", "w")]), ValueError, "Unknown type letter w") is True)
+check("err layout fit", raises(lambda: S(layout=[("a", "q", 4, 0, 0)], size=8, alignment=8), ValueError) is True)
+check("err layout overflow", raises(lambda: S(layout=[("a", "q", 2**63 - 1, 0, 0)], size=8, alignment=8), ValueError) is True
+      and raises(lambda: S(layout=[("a", "q", -1, 0, 0)], size=8, alignment=8), ValueError) is True
+      and raises(lambda: S(layout=[("a", "q", 0, 0, 0)], size=4, alignment=4), ValueError) is True)
+check("err layout bits",raises(lambda: S(layout=[("a", "i", 0, 30, 3)], size=4, alignment=4), ValueError) is True)
+check("err layout args", raises(lambda: S(layout=[], size=0), TypeError) is True
+      and raises(lambda: S([("a", "i")], layout=[]), TypeError) is True)
+
+# the explicit layout form, read back
+lay = S(layout=[("a", "i", 0, 0, 0), ("b", "d", 8, 0, 0), ("c", "c", 16, 0, 0), ("f", "I", 20, 4, 9)], size=24, alignment=8)
+check("layout form", ([lay.fieldoffset(n) for n in "abcf"], [lay.fieldsize(n) for n in "abcf"], lay.size, lay.alignment)
+      == ([0, 8, 16, 20], [4, 8, 1, (9 << 16) + 4], 24, 8))
+x = lay()
+x.a, x.b, x.c, x.f = -7, 2.5, b"z", 300
+mem = bytes(memoryview(x))
+check("layout store", (x.a, x.b, x.c, x.f) == (-7, 2.5, b"z", 300)
+      and mem == struct.pack("<i4xdc3xI", -7, 2.5, b"z", 300 << 4), mem.hex())
+lu = S(layout=[("i", "i", 0, 0, 0), ("d", "d", 0, 0, 0)], size=8, alignment=8, is_union=True)
+v = lu()
+v.d = 1.0
+check("layout union", v.i == struct.unpack("<ii", struct.pack("<d", 1.0))[0] and lu.size == 8)
+
+# instances
+check("instance attrs", x.shape is lay and x.buffer > 0 and x.fieldaddress("b") == x.buffer + 8
+      and repr(x) == "<_rawffi struct %x>" % x.buffer)
+check("no attribute", raises(lambda: x.zz, AttributeError, "C Structure has no attribute zz") is True
+      and raises(lambda: setattr(x, "zz", 1), AttributeError, "C Structure has no attribute zz") is True)
+check("isinstance", isinstance(x, R.StructureInstance) and isinstance(lay(autofree=True), R.StructureInstanceAutoFree))
+check("no direct instances", raises(lambda: R.StructureInstance(), TypeError) is True)
+y = lay.fromaddress(x.buffer)
+y.a = 41
+check("fromaddress shares", x.a == 41 and y.buffer == x.buffer)
+pp = x.byptr()
+check("byptr", len(pp) == 1 and pp[0] == x.buffer and pp.shape is R.Array("P"))
+mv = memoryview(x)
+mv[0] = 9
+check("memoryview", not mv.readonly and mv.nbytes == 24 and x.a == 9 and R.raw_address(mv) == x.buffer)
+ptrs = S([("p", "P"), ("q", "P")])()
+ptrs.p = x
+ptrs.q = 2**64 + 5
+check("pointer field", ptrs.p == x.buffer and ptrs.q == 5)
+check("aggregate field", raises(lambda: S([("s", (lay, 1))])().s, TypeError, "cannot directly read value") is True)
+
+# free, autofree, the Cleaner, resize
+f = lay()
+n0 = R._live_blocks()
+f.free()
+check("free", R._live_blocks() == n0 - 1 and f.buffer == 0
+      and raises(lambda: f.a, RuntimeError, "_pyjvm_rawffi: use of freed memory") is True
+      and raises(lambda: setattr(f, "a", 1), RuntimeError, "_pyjvm_rawffi: use of freed memory") is True
+      and raises(lambda: memoryview(f), RuntimeError) is True)
+f.free()
+check("double free", R._live_blocks() == n0 - 1)
+check("autofree has no free", not hasattr(lay(autofree=True), "free") and hasattr(lay(), "free"))
+check("borrowed free", raises(lambda: y.free(), RuntimeError) is True and x.a == 9)
+check("NULL", raises(lambda: lay.fromaddress(0).a, ValueError, "NULL pointer access") is True)
+base = R._live_blocks()
+for i in range(4000):
+    lay(autofree=(i % 2 == 0))
+check("cleaner", poll(lambda: R._live_blocks() <= base + 100), (base, R._live_blocks()))
+r = lay()
+r.a = 5
+check("resize minimum", raises(lambda: r.resize(8), ValueError, "minimum size is 24") is True)
+r.resize(256)
+check("resize", r.a == 5 and memoryview(r).nbytes == 256)
+
+# a value conversion that frees or resizes the block: converted first, the block checked afterwards
+class Hook:
+    def __init__(self, act, value):
+        self.act, self.value = act, value
+    def __index__(self):
+        self.act()
+        return self.value
+    def __float__(self):
+        self.act()
+        return float(self.value)
+    def __bool__(self):
+        self.act()
+        return bool(self.value)
+hs = S(layout=[("i", "i", 0, 0, 0), ("d", "d", 8, 0, 0), ("t", "?", 16, 0, 0), ("bits", "i", 20, 3, 5)], size=24, alignment=8)
+for name in ("i", "d", "t", "bits"):
+    t = hs()
+    n0 = R._live_blocks()
+    got = raises(lambda: setattr(t, name, Hook(t.free, 1)), RuntimeError, "_pyjvm_rawffi: use of freed memory")
+    check("convert then free " + name, got is True and R._live_blocks() == n0 - 1 and t.buffer == 0, got)
+t = hs()
+t.i = 11
+t.bits = Hook(lambda: t.resize(4096), 9)
+check("convert then resize", t.i == 11 and t.bits == 9 and memoryview(t).nbytes == 4096
+      and bytes(memoryview(t))[20:24] == struct.pack("<I", 9 << 3))
+
+# bit-field corpus: one structure per letter, every (width, offset) a field of its own over the same storage unit
+shapes = {}
+for letter in "bBhHiIlLqQ":
+    names = sorted({(w, o) for l, w, o, *_ in BIT_ROWS if l == letter})
+    shapes[letter] = S(layout=[("f%d_%d" % wo, letter, 0, wo[1], wo[0]) for wo in names], size=SIZES[letter], alignment=SIZES[letter])
+insts = {letter: shapes[letter]() for letter in shapes}
+bad = []
+for letter, w, o, prefill, value, read0, read1, after in BIT_ROWS:
+    inst = insts[letter]
+    memoryview(inst)[:] = prefill.to_bytes(SIZES[letter], "little")
+    name = "f%d_%d" % (w, o)
+    got0 = getattr(inst, name)
+    setattr(inst, name, value)
+    got1 = getattr(inst, name)
+    raw = bytes(memoryview(inst)).hex()
+    if (got0, got1, raw) != (read0, read1, after):
+        bad.append((letter, w, o, value, (got0, read0), (got1, read1), (raw, after)))
+check("bit-field corpus (%d rows)" % len(BIT_ROWS), not bad and len(BIT_ROWS) > 1000, bad[:5])
+check("bit-field 64", [shapes[l].fieldsize("f64_0") for l in "qQ"] == [64 << 16, 64 << 16])
+# ? and v bit-fields use the whole storage unit, as CPython's bool_set/bool_get and v_set/v_get do (BOOL_BITS: host ctypes)
+two = S(layout=[("a", "?", 0, 0, 1), ("b", "?", 0, 1, 1)], size=1, alignment=1)
+bb = two()
+bb.b = True
+check("bool bit-fields", (bytes(memoryview(bb)).hex(), bb.a, bb.b) == tuple(BOOL_BITS["two"])
+      and BOOL_BITS["offsets"] == (0, 0), (bytes(memoryview(bb)).hex(), bb.a, bb.b, BOOL_BITS))
+memoryview(bb)[0] = 2
+check("bool bit-field read", (bb.a, bb.b) == tuple(BOOL_BITS["pre"]), (bb.a, bb.b, BOOL_BITS))
+bm = S(layout=[("u", "B", 0, 0, 3), ("t", "?", 0, 3, 1)], size=1, alignment=1)()
+bm.t = 2
+bm.u = 13
+check("bool bit-field mixed", (bytes(memoryview(bm)).hex(), bm.t, bm.u) == tuple(BOOL_BITS["mixed"]),
+      (bytes(memoryview(bm)).hex(), bm.t, bm.u, BOOL_BITS))
+vb = S(layout=[("v", "v", 0, 4, 1)], size=2, alignment=2)()
+memoryview(vb)[:] = b"\x02\x00"
+r0 = vb.v
+vb.v = 1
+check("variant bool bit-field", (r0, vb.v, bytes(memoryview(vb))) == (2, -1, b"\xff\xff"), (r0, vb.v))
+
+# nested structures and arrays share memory
+inner = S([("x", "i"), ("y", "i")])
+H3 = R.Array("h")
+outer = S([("p", "c"), ("s", (inner, 1)), ("arr", (H3, 3))])
+check("nested layout", ([outer.fieldoffset(n) for n in ("p", "s", "arr")], outer.size, outer.alignment,
+                        outer.fieldsize("s"), outer.fieldsize("arr")) == ([0, 4, 12], 20, 4, 8, 6))
+o = outer()
+sub = inner.fromaddress(o.fieldaddress("s"))
+sub.y = -3
+arr = H3.fromaddress(o.fieldaddress("arr"), 3)
+arr[2] = 77
+o.p = b"q"
+check("nested shares", bytes(memoryview(o)) == struct.pack("<c3xii4h", b"q", 0, -3, 0, 0, 77, 0)
+      and inner.fromaddress(o.fieldaddress("s")).y == -3)
+AS = R.Array((inner, 1))
+check("array of structures", AS.size_alignment(2) == (16, 4) and R.Array((inner, 1)) is AS)
+
+# descriptors: read the ffi_type back (size_t size; unsigned short alignment, type; ffi_type **elements)
+def descr(addr):
+    size = R.Array("Q").fromaddress(addr, 1)[0]
+    alignment, typ = R.Array("H").fromaddress(addr + 8, 2)[0], R.Array("H").fromaddress(addr + 8, 2)[1]
+    els = R.Array("P").fromaddress(addr + 16, 1)[0]
+    elements = []
+    if els:
+        p = R.Array("P").fromaddress(els, 64)
+        while p[len(elements)]:
+            elements.append(p[len(elements)])
+    return size, alignment, typ, elements
+T = R._ffi_type
+STRUCT = 13
+div_t = S([("quot", "i"), ("rem", "i")])
+check("descr div_t", descr(T(div_t)) == (8, 4, STRUCT, [T("i"), T("i")]), descr(T(div_t)))
+small = S([("a", "c"), ("arr", (H3, 3))])
+sd = descr(T(small))
+check("descr small array", sd[:3] == (8, 2, STRUCT) and sd[3][0] == T("c")
+      and descr(sd[3][1]) == (6, 2, STRUCT, [T("h")] * 3), sd)
+big = S([("arr", (R.Array("i"), 5))])
+check("descr big array", descr(T(big)) == (20, 4, STRUCT, [T("P")]))
+P2 = S([("x", "c"), ("y", "c")])
+aos = S([("s", (R.Array((P2, 1)), 3))])
+ad = descr(T(aos))
+check("descr array of structures", ad[:3] == (6, 1, STRUCT) and descr(ad[3][0]) == (6, 1, STRUCT, [T(P2)] * 3), ad)
+aoa = S([("m", (R.Array((R.Array("c"), 2)), 2))])
+md = descr(T(aoa))
+check("descr array of arrays", md[:3] == (4, 1, STRUCT) and descr(md[3][0]) == (16, 8, STRUCT, [T("P")] * 2), md)
+nest = S([("p", "c"), ("s", (div_t, 1))])
+check("descr nested", descr(T(nest)) == (12, 4, STRUCT, [T("c"), T(div_t)]))
+bits2 = S([("a", "i", 3), ("b", "i", 5)])   # named: a temporary shape's descriptor could be freed before the read
+check("descr bit-fields", descr(T(bits2)) == (4, 4, STRUCT, [T("i"), T("i")]))
+del bits2
+check("descr union", descr(T(u)) == (8, 8, STRUCT, [T("i"), T("d"), T("c")]))
+check("descr packed", descr(T(pk)) == (13, 1, STRUCT, [T("c"), T("i"), T("d")]))
+check("descr opaque", descr(T(op)) == (24, 8, STRUCT, []))
+check("descr (shape, 1)", T((div_t, 1)) == T(div_t) and T(None) != T("i"))
+
+# a nested descriptor stays valid while its parent lives, though nothing else names the child shape
+def parent():
+    child = S([("a", "d"), ("b", "i")])
+    return S([("c", (child, 1)), ("x", "c")])
+par = parent()
+for _ in range(5):
+    gc.collect()
+    time.sleep(0.02)
+cd = descr(descr(T(par))[3][0])
+check("child kept alive", cd == (16, 8, STRUCT, [T("d"), T("i")]), cd)
+
+# pyjvm_ffi_cif_new status (0 = FFI_OK) with each descriptor as result and as argument
+for name, st in (("div_t", div_t), ("small", small), ("big", big), ("aos", aos), ("nest", nest), ("union", u),
+                 ("bits", bf), ("packed", pk)):
+    check("cif " + name, R._cif_status(st, ["i", "i"]) == 0 and R._cif_status("i", [st, "d", st]) == 0
+          and R._cif_status(None, [(st, 1)]) == 0)
+print("DONE")
+'''
+
+
+@pytest.fixture(scope="module")
+def kit5(kit):
+    """The T5 program, compiled once, in its own tree with the runtime of the ticket 4 kit copied in."""
+    trees, selfhosted = kit
+    with tempfile.TemporaryDirectory(prefix="pyjvm-ctypes-t5-") as td:
+        root = Path(td)
+        src = root / "t5.py"
+        src.write_text(_t5_program(), encoding="utf-8")
+        out = root / "out" / "t5"
+        compile_file(src, out, "ConformanceMain")
+        shutil.copytree(trees["main"] / "pyjvm315", out / "pyjvm315", dirs_exist_ok=True)
+        yield {"t5": out}, selfhosted
+
+
+def _t5_check(r) -> list[str]:
+    lines = r.stdout.splitlines()
+    assert lines and lines[-1] == "DONE", r.stdout + r.stderr
+    fails = [line for line in lines if not line.startswith("OK ") and line != "DONE"]
+    assert not fails, "\n".join(fails)
+    return lines
+
+
+def test_t5_structures(kit5, tmp_path):
+    """Every T5 check on the 3.15 lane, with the class-load log."""
+    r = _run(kit5, "t5", tmp_path, java_opts=("-Xlog:class+load:file=classload.log",))
+    assert len(_t5_check(r)) > 60
+    log = (tmp_path / "classload.log").read_text(encoding="utf-8", errors="replace")
+    assert "pyjvm315.runtime.CtypesRawStruct " in log
+    if WINDOWS:
+        assert "pyjvm315.runtime.PosixNative " not in log and "pyjvm315.runtime.PosixCtypes" not in log
+    else:
+        assert "pyjvm315.runtime.Windows" not in log
+
+
+@pytest.mark.parametrize("lane", ["3.13", "3.14"])
+def test_t5_lanes(kit5, tmp_path, lane):
+    """The same checks on the other lanes (the descriptor's array rule reads the lane)."""
+    exe = _lane_python(lane)
+    if exe is None:
+        pytest.skip(f"no Python {lane} interpreter found for the lane")
+    _t5_check(_run(kit5, "t5", tmp_path, python_exe=exe))
