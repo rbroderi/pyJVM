@@ -3011,3 +3011,35 @@ Committed on `ctypes` after one Opus review round, with two low findings fixed.
 **Warning for tickets 4-8:** once `prebuilt/` exists (after `native_build.py dist`), `install` and `key_material` use it, and edits to `rust/pyjvm-ffi` stop reaching runtime builds without any message. Delete `prebuilt/` while developing the helper.
 
 **Owner question Q9 is still open:** the glibc 2.38 floor.
+
+### 2026-12-06 N6 `_ctypes` ticket 4: the `_pyjvm_rawffi` core
+
+Committed on `ctypes` after two Opus fix rounds.
+
+**New runtime classes:**
+- **CtypesNative:** loads the helper on first import; the trace line is `pyjvm: _ctypes helper <path> abi=1`.
+- **CtypesMem:** raw blocks.
+  - A Cleaner frees owned blocks, and a block is freed only once.
+  - Freeing a borrowed block raises RuntimeError.
+  - Every raw access holds a `reachabilityFence`.
+- **CtypesCodes:** the type codes for each OS, including Linux's x87 `long double`.
+  - `store` is split into `convert` then `write`, so a `__index__`, `__float__` or `__bool__` that frees or resizes the block cannot make the store write into freed memory.
+- **CtypesRawArray** with memoryview support through the new PyWritableBytes.
+- **CtypesRawModule:** string helpers, the weak handle table, errno and last error (only through the helper), `raw_address` and `write_unraisable`.
+- **Empty shells:** CtypesRawStruct, CtypesDl, CtypesCall and CtypesCallback, for tickets 5-8.
+
+**Existing files edited:** ImportSupport, PyByteArray, PyMemoryView and IoUtil, the three edits of plan 1.5. Ticket 9 still owns the `__buffer__` work in IoUtil (G8).
+
+**Review findings, fixed:**
+- **Medium, Cleaner race:** with no reachability fence, a temporary array could be freed during a copy.
+- **Defect, convert-then-free:** the address was read before the value was converted.
+- Two of the new slice checks are only regression guards: the slice path already converted before reading the address.
+
+**Known deviation:** `memoryview(raw).obj` returns the Java block until ticket 16, which owns PyMemoryView.
+
+**Tests and gates:**
+- `test_ctypes_raw` passes 3x on both OSes, and the 3.13, 3.14 and 3.15 lanes all ran in WSL.
+- W-min and K-min pass (before the fix rounds, which touched only Ctypes* classes).
+- methodsize 6932 with 0 over 8000; no hs_err file.
+
+Next is wave E: ticket 5 (structures) and ticket 6 (library loading, `sys.dllhandle`). Owner question Q9, the glibc 2.38 floor, is still open.
