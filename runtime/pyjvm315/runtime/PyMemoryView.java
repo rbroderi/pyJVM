@@ -75,10 +75,10 @@ final class PyMemoryView implements PyByteSequence {
     public int unsignedAt(int index){return source.unsignedAt(start+index*step);}
     public byte[] toByteArray(){checkReleased();byte[] out=new byte[length];for(int i=0;i<length;i++)out[i]=(byte)unsignedAt(i);return out;}
     void setUnsigned(int index,int value){
-        if(!(source instanceof PyByteArray array)) throw new PyException("TypeError","cannot modify read-only memory");
-        array.setUnsigned(start+index*step,value);
+        if(!(source instanceof PyWritableBytes target)) throw new PyException("TypeError","cannot modify read-only memory");
+        target.setUnsigned(start+index*step,value);
     }
-    boolean readonly(){return !(source instanceof PyByteArray);}
+    boolean readonly(){return !(source instanceof PyWritableBytes);}
     public Iterator<Object> iterator(){
         checkReleased();
         return new Iterator<>() {

@@ -49,10 +49,10 @@ final class IoUtil {
         throw new PyException("TypeError", "a bytes-like object is required, not '" + PyRuntime.typeName(o) + "'");
     }
 
-    /** Copy {@code n} bytes into a writable buffer object (bytearray or memoryview over one). */
+    /** Copy {@code n} bytes into a writable buffer object (bytearray, raw ctypes memory, or a writable memoryview over one). */
     static void fill(Object target, byte[] src, int off, int n) {
         target = NativeSubclass.unwrap(target);
-        if (target instanceof PyByteArray a) { for (int i = 0; i < n; i++) a.data.set(i, src[off + i]); return; }
+        if (target instanceof PyWritableBytes w) { for (int i = 0; i < n; i++) w.setUnsigned(i, src[off + i] & 0xFF); return; }
         if (target instanceof PyMemoryView m && !m.readonly()) { for (int i = 0; i < n; i++) m.setUnsigned(i, src[off + i] & 0xFF); return; }
         ArrayData arr = ArrayModule.asArray(target);
         if (arr != null) { System.arraycopy(src, off, arr.buf, 0, n); return; }
