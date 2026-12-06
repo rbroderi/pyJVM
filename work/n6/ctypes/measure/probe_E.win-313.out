@@ -1,0 +1,51 @@
+# probe_E os=nt lane=3.13
+== qsort
+qsort result	([1, 2, 3, 5, 7, 9], True)
+qsort descending	[9, 7, 5, 3, 2, 1]
+qsort with cast of callback	[1, 2, 3, 5, 7, 9]
+== callbacks called from Python
+round trip c_byte	-3
+round trip c_ubyte	200
+round trip c_short	-300
+round trip c_ushort	60000
+round trip c_long	-70000
+round trip c_ulong	4000000000
+round trip c_longlong	-1099511627776
+round trip c_ulonglong	9223372036854775813
+round trip c_float	1.5
+round trip c_double	-2.25
+round trip c_bool	True
+round trip c_char	b'q'
+round trip c_wchar	w
+round trip c_ulonglong	12345
+round trip c_void_p	4096
+round trip c_char_p	None
+restype None	None
+returns wrong type	skipped
+many args	36
+mixed args	69.0
+arg is pointer	7
+arg is c_char_p	4
+== callback identity and shape
+bool(f)	True
+type(f).__name__	CFunctionType
+CFUNCTYPE cache	True
+address nonzero	True
+two callbacks differ	True
+sizeof	True
+_objects holds callable	False
+callable required	<CFunctionType object at 0xADDR>
+wrong arg count to proto	!TypeError: this function takes at least 2 arguments (1 given)
+from address	3
+== callback exceptions
+raising callback runs	1
+unraisable message	('Exception ignored on calling ctypes callback function <repr>', 'ValueError', True)
+result conversion failure	Exception ignored on converting result of ctypes callback function <repr>.<repr>.<repr> at 0xADDR>
+result conversion exc type	TypeError
+raising in qsort callback keeps going	True
+== lifetime
+weakref to callback	True
+gc keeps registered	1
+== OS-specific
+WINFUNCTYPE callback	5
+WINFUNCTYPE is not CFUNCTYPE	True

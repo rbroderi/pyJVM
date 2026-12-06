@@ -1,0 +1,28 @@
+# regex on "<file>:<row label>" or "<row label>"<TAB>cause (CPython source line; src/<tag>/ is measure/src/<tag>/)
+c_char\(|\(c_char\*4\)\(b'ab'\)	3.13 Modules/_ctypes/cfield.c:1121 "one character bytes, bytearray or integer expected"; 3.14+ cfield.c:1050,1061,1083 (text with "not <type>")
+c_wchar\(|c_wchar\('	3.13 cfield.c:1150 "one character unicode string expected" (and "unicode string expected instead of bytes instance"); 3.14+ cfield.c:1106,1115 "a unicode character expected, not ..."; 3.14+ also rejects a non-BMP character on Windows (single wchar_t)
+repr\(c_char_p	address in the repr (probe artefact, differs per run and lane; not a lane row)
+class with bad _type_|bad code	3.13 / 3.14 / 3.15 each word the "_type_ must be" text differently in Modules/_ctypes/_ctypes.c (PyCSimpleType_init / PyCSimpleType_new: three texts, 0.1 of the plan); 3.15 turns a 2-character code into AttributeError (accepts "Zf"-style complex codes)
+addressof|byref|resize\(5|resize\(buf	3.13 Modules/_ctypes/callproc.c:1831 "invalid type", :1805 "byref() argument must be a ctypes instance", :1895 "expected ctypes instance"; 3.14+ Argument Clinic (clinic/callproc.c.h: "argument 1 must be _ctypes._CData, not <type>")
+repr\(type\(p\)\)|repr\(POINTER|POINTER\('x'\)|POINTER\(c_int\)\.__module__|big-endian with pointer	3.13 POINTER is C (_ctypes.c, module name from the caller's __name__); 3.14+ POINTER is Python (Lib/ctypes/__init__.py:271-312, class created in ctypes, __module__ 'ctypes')
+POINTER\(5\)	3.13 callproc.c:2017 "must be a ctypes type"; 3.14+ Lib/ctypes/__init__.py:271 POINTER(cls) reads cls.__name__
+pointer\(5\)	3.13 _ctypes.c:1181 "_type_ must have storage info"; 3.14+ _ctypes.c:588,611 "%R must have storage info"
+pack 'x'	3.13 stgdict.c:280 "_pack_ must be a non-negative integer"; 3.14+ Lib/ctypes/_layout.py:120 "_pack_ must be an integer"
+bit-field zero width|bit-field too wide|bitfield too wide	3.13 cfield.c/stgdict.c text without the field name; 3.14+ _layout.py:176,180 "number of bits invalid for bit field 'a'"
+bit-fields mixed	3.13 cfield.c PyCField_FromDesc (C layout of 3.13 for mixed-size bit-fields on gcc-sysv) differs from 3.14+ _layout.py gcc-sysv branch (_layout.py:95); same inputs, different offsets: the Linux layout is lane dependent
+_layout_|_align_	3.14+ only: Lib/ctypes/_layout.py (_layout_ at :50-126, _align_); 3.13 ignores both attributes
+repr\(Sample\.[bc]\)|struct field repr|CField type|CField members|Sample\.b\.type	3.13 cfield.c:309,313 "<Field type=..., ofs=..., size=...>" (type is not exported); 3.14+ cfield.c:434 PyCField_repr and type "ctypes.CField" (cfield.c:473); the `index` attribute does not exist on any lane
+not a list|item not tuple|item bad length|name not str|type not a type	3.13 stgdict.c:316,416,432 (C checks with texts); 3.14+ the checks moved to Lib/ctypes/_layout.py and CField.__new__ (different exceptions and texts)
+nested assignment copies|from_buffer_copy	3.13 only, a CPython quirk: a failed `setattr(S, '_fields_', ...)` on a finished structure ("_fields_ is final") still stores the new list in the class dict (Modules/_ctypes/_ctypes.c:1089 PyCStructType_setattro calls type.__setattr__ first), so the earlier probe row `Sample._fields_ is final` leaves Sample with `_fields_ == []` and later Sample(...) raises IndexError; 3.14+ checks first (_ctypes.c:1162 _structunion_setattro). The vendored code must follow the lane (ticket 13)
+COMError	3.13: COMError is not exported by _ctypes (Windows names of 3.14+: plan 0.1); lane row
+unraisable message|result conversion|callback unraisable	3.13 callbacks.c:231,309,322 "Exception ignored on ..."; 3.14+ callbacks.c:228,307,320 "Exception ignored while ..."
+pickle array|pickle Structure type|__setstate__	not a ctypes difference: pickle's error text and default protocol differ per lane (pickle.py); __setstate__ message wording: 3.13 "function takes exactly 2 arguments" vs 3.14+ "__setstate__() takes exactly 2 arguments" (Argument Clinic, clinic/_ctypes.c.h)
+names seen|call_function	3.13 callproc.c does not raise the "ctypes.call_function" audit event; 3.14+ does (callproc.c)
+^probe_F:Sample$	Linux only: buffer format string of a structure with bit-fields: padding after bit-fields 6x (3.13, cfield.c layout) vs 7x (3.14+, _layout.py format_spec, :131-262)
+ctypes\.ARRAY	3.15 removed ctypes.ARRAY (Lib/ctypes/__init__.py of v3.15.2: absent); row prints the length on 3.13/3.14 and hasattr on 3.15
+SetPointerType	removed in 3.15 (Lib/ctypes/__init__.py v3.15.2)
+memoryview_at	3.14+ Lib/ctypes/__init__.py:600 memoryview_at via _memoryview_at_addr; absent on 3.13
+undefined symbol|libc missing function|missing attr|missing getitem|pythonapi missing	Linux only: the AttributeError text is dlsym's own, "<path of the interpreter>: undefined symbol: <name>" (callproc.c dlsym error), which contains the interpreter path of the venv (probe artefact; the lane rows only differ by path)
+dllist	3.14+ only: Lib/ctypes/util.py:128,156 dllist and callproc.c:1694; absent on 3.13
+_pyrepl\.windows_console	3.13 Lib/_pyrepl/windows_console.py:26 imports msvcrt at module level (fails on Linux); 3.14+ guards it (:48)
+ctypes.__version__|version warnings	3.15 Lib/ctypes/__init__.py:679-682 module __getattr__ with DeprecationWarning; 3.13/3.14 attribute

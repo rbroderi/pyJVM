@@ -33,18 +33,41 @@ def test_other_compiler_and_tool_files_are_plain_gpl():
     assert not bad, bad
 
 
+def _skipped(relative: Path) -> bool:
+    """A path (relative to rust/) that is build output or a vendored third-party crate."""
+    return "target" in relative.parts or relative.parts[0] == "vendor"
+
+
 def test_rust_sources_declare_license():
     rust = ROOT / "rust"
-    sources = [p for p in rust.rglob("*.rs") if "target" not in p.relative_to(rust).parts]
+    sources = [p for p in rust.rglob("*.rs") if not _skipped(p.relative_to(rust))]
     assert sources, "no Rust sources found"
     bad = [str(p) for p in sources if COMPILER_ID not in _head(p) and RUNTIME_ID not in _head(p)]
     assert not bad, bad
     for manifest in rust.rglob("Cargo.toml"):
-        if "target" in manifest.relative_to(rust).parts:
+        if _skipped(manifest.relative_to(rust)):
             continue
         text = manifest.read_text(encoding="utf-8")
         if "[package]" in text:
             assert "license = " in text or "license.workspace = true" in text, str(manifest)
+
+
+def test_vendored_crates_carry_licenses():
+    """Every crate directory under rust/vendor/ has a licence file or a `license` key in its Cargo.toml."""
+    vendor = ROOT / "rust" / "vendor"
+    if not vendor.is_dir():
+        return
+    bad = []
+    for crate in sorted(d for d in vendor.iterdir() if d.is_dir()):
+        names = [f.name.upper() for f in crate.iterdir() if f.is_file()]
+        has_file = any(n.startswith(("LICENSE", "LICENCE", "COPYING")) for n in names)
+        manifest = crate / "Cargo.toml"
+        has_key = manifest.is_file() and any(
+            line.strip().startswith(("license =", "license-file =", "license=", "license-file="))
+            for line in manifest.read_text(encoding="utf-8").splitlines())
+        if not (has_file or has_key):
+            bad.append(crate.name)
+    assert not bad, bad
 
 
 def test_license_files_present():

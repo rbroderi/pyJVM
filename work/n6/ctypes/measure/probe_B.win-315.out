@@ -1,0 +1,121 @@
+# probe_B os=nt lane=3.15
+== arrays
+len/list	(3, [1, 2, 3], 1, 3, 3)
+arr[3]	!IndexError: invalid index
+arr[-4]	!IndexError: invalid index
+arr[1:3]	[2, 3]
+arr[::-1]	[3, 2, 1]
+arr[0]=9	[9, 2, 3]
+arr[0]='a'	!TypeError: 'str' object cannot be interpreted as an integer
+arr[0:2]=[5,6]	[5, 6, 3]
+arr[0:2]=[5]	!ValueError: Can only assign sequence of same size
+Arr3(1,2,3,4)	!IndexError: invalid index
+Arr3(1)	[1, 0, 0]
+Arr3()	[0, 0, 0]
+Arr3('a')	!TypeError: 'str' object cannot be interpreted as an integer
+_length_/_type_	(3, 'c_long')
+sizeof/alignment	(12, 4)
+type cache	True
+repr(Arr3)	<class '__main__.c_long_Array_3'>
+Arr3.__name__	c_long_Array_3
+Arr3.__module__	__main__
+c_int * 0	(0, 0)
+c_int * 2 * 2	(16, 0, 2)
+2 * c_int	2
+c_int * 2**62	!OverflowError: array too large
+== c_char array
+value/raw	(b'ab', b'ab\x00\x00')
+value set	(b'xy', b'xy\x00\x00')
+value set too long	!ValueError: byte string too long
+value set str	!TypeError: bytes expected instead of str instance
+(c_char*4)(b'ab')	!TypeError: one character bytes, bytearray, or an integer in range(256) expected, not bytes of length 2
+(c_char*4)(b'ab').raw alt	skipped
+(c_char*3).from_buffer_copy	b'abc'
+c_char arr slice	b'xy'
+== c_wchar array
+value	ab
+value set	xyz
+value too long	!ValueError: string too long
+slice	xy
+== pointers
+contents.value	(5, 5)
+p[0]=7	7
+type(p)	('LP_c_long', True, 'c_long')
+repr(type(p))	<class 'ctypes.LP_c_long'>
+repr(POINTER(c_int))	<class 'ctypes.LP_c_long'>
+POINTER cache	True
+POINTER(c_int).__name__	LP_c_long
+POINTER(c_char).__name__	LP_c_char
+POINTER('x')	<class 'ctypes.LP_x'>
+POINTER(5)	!AttributeError: 'int' object has no attribute '__name__'
+pointer(5)	!TypeError: <class 'int'> must have storage info
+pointer(x)._objects	['1']
+sizeof(p)	True
+bool(p), bool(POINTER(c_int)())	(True, False)
+NULL.contents	!ValueError: NULL pointer access
+NULL[0]	!ValueError: NULL pointer access
+NULL[0]=1	!ValueError: NULL pointer access
+p.contents = c_int(9)	9
+p.contents = 5	!TypeError: expected c_long instead of int
+p == p	True
+== pointer to array
+ap[0..2]	(5, 6, 3)
+ap[0:2]	[5, 6]
+ap[0:3:2]	[5, 3]
+ap[:]	!ValueError: slice stop is required
+ap[1:] 	!ValueError: slice stop is required
+ap + 1	!TypeError: unsupported operand type(s) for +: 'LP_c_long' and 'int'
+array of pointers	(4, False)
+pointer to pointer	8
+pointer(Arr3)	6
+== addressof, byref, cast
+addressof(arr) == cast(arr, c_void_p).value	True
+cast(arr, c_void_p).value > 0	True
+addressof(p.contents) == addressof(x)	True
+byref type	CArgObject
+byref(x, 4) repr	<cparam 'P' (0xADDR)>
+addressof(byref)	!TypeError: addressof() argument must be _ctypes._CData, not _ctypes.CArgObject
+cast(arr, c_int)	!TypeError: cast() argument 2 must be a pointer type, not c_long
+cast(1, POINTER(c_int)).contents	!ValueError: NULL pointer access
+cast(b'abc', c_char_p).value	b'abc'
+cast(c_char_p(b'abc'), c_void_p).value > 0	True
+cast(None, c_char_p).value	None
+cast(0, c_void_p).value	None
+cast(arr, POINTER(c_char))[0]	b'\x05'
+cast(arr, c_void_p)._objects	('dict', 1)
+cast('x', c_void_p)	c_void_p
+== memory functions
+memset	b'AAAA\x00\x00\x00\x00'
+memmove	b'xyAA\x00\x00\x00\x00'
+memmove(buf, buf2, n)	b'zzzz\x00\x00\x00\x00'
+memmove result type	int
+memmove(buf, 'x', 1)	int
+memset(buf, 'a', 1)	!ArgumentError: argument 2: TypeError: 'str' object cannot be interpreted as an integer
+string_at(buf, 3)	b'xzz'
+string_at(buf)	b'xzzz'
+string_at(buf, 0)	b''
+string_at(b'abc', 2)	b'ab'
+string_at(0, 1)	skipped
+wstring_at(ub, 2)	h\xe9l
+wstring_at(ub)	h\xe9llo
+string_at(arr, 4)	b'\x05\x00\x00\x00'
+== resize
+resize bigger	(16, 1)
+resize smaller	!ValueError: minimum size is 4
+resize arr bigger	(24, 3, 2)
+resize(5, 4)	!TypeError: resize() argument 1 must be _ctypes._CData, not int
+resize(buffer view)	skipped
+== from_address, in_dll, from_buffer_copy
+c_int.from_address(addressof(x)).value	7
+Arr3.from_address	[5, 6, 3]
+c_int.from_address('a')	!TypeError: integer expected
+Arr3.from_buffer_copy	[7, 8, 9]
+Arr3.from_buffer_copy short	!ValueError: Buffer size too small (4 instead of at least 12 bytes)
+Arr3.from_buffer_copy offset	[7, 8, 9]
+Arr3.from_buffer_copy neg offset	!ValueError: offset cannot be negative
+c_int.from_buffer_copy('abcd')	!TypeError: a bytes-like object is required, not 'str'
+== array identity
+arr._b_base_, _b_needsfree_	(None, 1)
+sub-object base	('int',)
+nested array element base	(True, 0)
+nested element is a view	7

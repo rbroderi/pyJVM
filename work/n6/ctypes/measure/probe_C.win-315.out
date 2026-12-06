@@ -1,0 +1,111 @@
+# probe_C os=nt lane=3.15
+== layouts
+Sample	(24, 8, [0, 4, 8, 8, 16])
+Sample.c.size (bit-field)	(196608, 327683)
+Sample.a.size	1
+empty struct	(0, 1, [])
+char,short,int,double	(16, 8, [0, 2, 4, 8])
+double,char	(16, 8, [0, 8])
+pack 1	(7, 1, [0, 1, 5])
+pack 2	(14, 2, [0, 2, 6])
+pack 4	(16, 4, [0, 4, 8])
+pack 3	<class '__main__.T'>
+pack -1	!ValueError: _pack_ must be a non-negative integer
+pack 'x'	!ValueError: _pack_ must be an integer
+array field	(20, 4, [0, 4, 16])
+nested struct	(40, 8, [0, 8, 32])
+pointer field	(24, 8, [0, 8, 16])
+longdouble	(16, 8, [0, 8])
+c_long/c_wchar	(16, 4, [0, 4, 8, 12])
+bit-fields int	(12, 4, [0, 0, 4, 8])
+bit-fields mixed	(12, 4, [0, 4, 8, 10])
+bit-field zero width	!ValueError: number of bits invalid for bit field 'a'
+bit-field too wide	!ValueError: number of bits invalid for bit field 'a'
+bit-field of char_p	!TypeError: bit fields not allowed for type c_char_p
+bit-field of float	!TypeError: bit fields not allowed for type c_float
+bit-field of array	!TypeError: bit fields not allowed for type c_long_Array_2
+bit-field bool	(1, 1, [0, 0])
+union	(8, 8, [0, 0, 0])
+union with array	(12, 4, [0, 0])
+union packed	(9, 1, [0, 0])
+struct with union	(8, 4, [0, 4])
+big-endian struct	(12, 4, [0, 4, 8])
+little-endian struct	(8, 4, [0, 4])
+big-endian union	(4, 4, [0, 0])
+big-endian bytes	b'\x00\x00\x00\x01\x00\x02\x00\x00'
+little-endian bytes	b'\x01\x00\x00\x00\x02\x00\x00\x00'
+big-endian with pointer	!TypeError: This type does not support other endian: <class 'ctypes.LP_c_long'>
+big-endian nested	skipped
+== _layout_ and _align_ (3.14+)
+_layout_ ms	(12, 4, [0, 4, 8])
+_layout_ gcc-sysv	(12, 4, [0, 4, 8])
+_layout_ bad	!ValueError: unknown _layout_: 'x'
+_align_ 16	(16, 16, [0, 4])
+_align_ 3	<class '__main__.T'>
+_align_ with pack	(8, 8, [0, 1])
+== field attributes
+repr(Sample.b)	<ctypes.CField 'b' type=c_long, ofs=4, size=4>
+repr(Sample.c)	<ctypes.CField 'c' type=c_short, ofs=8, bit_size=3, bit_offset=0>
+type(Sample.b).__name__	CField
+Sample.b.offset/size	(4, 4)
+CField members (3.14+)	[('name', 'c'), ('byte_offset', 8), ('byte_size', 2), ('bit_offset', 0), ('bit_size', 3), ('is_bitfield', True), ('is_anonymous', False)]
+CField type (3.14+)	('ctypes', 'CField')
+Sample.b.type (3.14+)	c_long
+Sample.b.__get__ none	True
+== instances
+values	(b'x', 7, 3, 9, 1.5)
+bit-field wrap	(-3, 8)
+kwargs	(3, 2.0)
+too many	!TypeError: too many initializers
+unknown kw	<__main__.Sample object at 0xADDR>
+duplicate	<__main__.Sample object at 0xADDR>
+bad type	!TypeError: 'str' object cannot be interpreted as an integer
+no attribute	!AttributeError: 'Sample' object has no attribute 'zz'
+set unknown attr	None
+repr(s)	<__main__.Sample object at 0xADDR>
+sizeof(s)	24
+bytes(s)	b'x\x00\x00\x00'
+Sample._fields_ is final	!AttributeError: _fields_ is final
+_fields_ empty ok	0
+== _fields_ twice
+first	None
+second	!AttributeError: _fields_ is final
+instance before fields	!AttributeError: _fields_ is final
+== field errors
+not a list	!TypeError: 'int' object is not iterable
+item not tuple	!TypeError: 'int' object is not iterable
+item bad length	!ValueError: _fields_ must be a sequence of (name, C type) pairs or (name, C type, bit size) triples
+name not str	!TypeError: CField() argument 'name' must be str, not int
+type not a type	!TypeError: this type has no size
+duplicate names	(8, 4, [4, 4])
+incomplete self	<method-wrapper '__mul__' of _ctypes.PyCStructType object at 0xADDR>
+struct without fields instance	0
+== subclassing
+derived layout	(8, 0, 4, ['b'])
+derived values	(1, b'z')
+derived instance isinstance	True
+union subclass layout	(8, 0)
+== anonymous
+anonymous access	(5, 5)
+anonymous offsets	(4, 4, 8)
+anonymous missing	!AttributeError: type object 'Bad' has no attribute 'nope'
+anonymous before fields	<class '__main__.Bad2'>
+anonymous non-aggregate	!AttributeError: type object 'c_long' has no attribute '_fields_'
+== union behaviour
+union assignment	(b'\x04\x03\x02\x01', 8)
+union kwargs	5
+union positional	7
+union positional too many	<__main__.T object at 0xADDR>
+== misc
+nested assignment copies	1
+nested view	(11, True)
+array field values	(2, [1, 2, 3])
+c_char_p field	(b'hi', {'0': b'hi'})
+pointer field	6
+struct field is class	CField
+self-referential pointer	LP_N
+from_buffer_copy	5
+_swappedbytes_	None
+sizeof(Structure)	!TypeError: this type has no size
+Structure()	!TypeError: abstract class
+Structure subclasses __module__	('_ctypes', '_ctypes', 'PyCStructType', 'UnionType')

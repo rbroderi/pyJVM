@@ -1,0 +1,178 @@
+# probe_A os=nt lane=3.14
+== sizes and alignments
+c_byte	(1, 1, 'b')
+c_ubyte	(1, 1, 'B')
+c_short	(2, 2, 'h')
+c_ushort	(2, 2, 'H')
+c_int	(4, 4, 'l')
+c_uint	(4, 4, 'L')
+c_long	(4, 4, 'l')
+c_ulong	(4, 4, 'L')
+c_longlong	(8, 8, 'q')
+c_ulonglong	(8, 8, 'Q')
+c_float	(4, 4, 'f')
+c_double	(8, 8, 'd')
+c_longdouble	(8, 8, 'd')
+c_bool	(1, 1, '?')
+c_char	(1, 1, 'c')
+c_wchar	(2, 2, 'u')
+c_size_t	(8, 8, 'Q')
+c_ssize_t	(8, 8, 'q')
+c_void_p	(8, 8, 'P')
+c_char_p	(8, 8, 'z')
+c_wchar_p	(8, 8, 'Z')
+c_int8	(1, 1, 'b')
+c_int16	(2, 2, 'h')
+c_int32	(4, 4, 'l')
+c_int64	(8, 8, 'q')
+c_uint8	(1, 1, 'B')
+c_uint16	(2, 2, 'H')
+c_uint32	(4, 4, 'L')
+c_uint64	(8, 8, 'Q')
+c_time_t	(8, 8, 'q')
+== comparison with struct
+c_long == calcsize	True
+c_ulong == calcsize	True
+c_wchar == calcsize	!error: bad char in struct format
+c_size_t == calcsize	True
+c_void_p == calcsize	True
+c_longlong == calcsize	True
+c_double == calcsize	True
+c_float == calcsize	True
+c_short == calcsize	True
+c_int == calcsize	True
+== default values
+c_byte().value	0
+c_int().value	0
+c_double().value	0.0
+c_bool().value	False
+c_char().value	b'\x00'
+c_wchar().value	\x00
+c_char_p().value	None
+c_wchar_p().value	None
+c_void_p().value	None
+== truncation
+c_byte(200)	-56
+c_ubyte(-1)	255
+c_short(70000)	4464
+c_int(2**40+3)	3
+c_uint(-1)	4294967295
+c_longlong(2**64+5)	5
+c_ulonglong(-1)	18446744073709551615
+c_bool(5)	True
+c_bool('')	False
+c_bool([])	False
+c_float(1.1)	1.100000023841858
+c_float(1e40)	inf
+c_double(1)	1.0
+c_longdouble(1.5)	1.5
+c_longdouble(-2.25)	-2.25
+c_size_t(-1)	True
+== characters
+c_char(b'a')	b'a'
+c_char(b'ab')	!TypeError: one character bytes, bytearray, or an integer in range(256) expected, not bytes of length 2
+c_char(65)	b'A'
+c_char('a')	!TypeError: one character bytes, bytearray, or an integer in range(256) expected, not str
+c_wchar('x')	x
+c_wchar('xy')	!TypeError: a unicode character expected, not a string of length 2
+c_wchar(b'x')	!TypeError: a unicode character expected, not instance of bytes
+c_wchar(U+00e9)	233
+c_wchar(U+1F600)	!TypeError: the string '\U0001f600' cannot be converted to a single wchar_t character
+== pointers to text
+c_char_p(b'hi').value	b'hi'
+c_char_p('x')	!TypeError: bytes or integer address expected instead of str instance
+c_char_p(None).value	None
+c_char_p(0).value	None
+c_wchar_p('hi').value	hi
+c_wchar_p(b'x')	!TypeError: unicode string or integer address expected instead of bytes instance
+c_void_p(5).value	5
+c_void_p(None).value	None
+c_void_p('x')	!TypeError: cannot be converted to pointer
+c_char_p keeps b	b'hi'
+== errors
+c_int('a')	!TypeError: 'str' object cannot be interpreted as an integer
+c_int(1.5)	!TypeError: 'float' object cannot be interpreted as an integer
+c_int(None)	!TypeError: 'NoneType' object cannot be interpreted as an integer
+c_double('a')	!TypeError: must be real number, not str
+c_int(1, 2)	!TypeError: __init__ expected at most 1 argument, got 2
+c_int(x=1)	c_long(0)
+== setting value
+x.value=7	7
+x.value='a'	!TypeError: 'str' object cannot be interpreted as an integer
+x.value=2**33	0
+del x.value	!TypeError: can't delete attribute
+== reprs
+repr(c_int(3))	c_long(3)
+repr(c_byte(-1))	c_byte(-1)
+repr(c_double(1.5))	c_double(1.5)
+repr(c_char(b'a'))	c_char(b'a')
+repr(c_wchar('a'))	c_wchar('a')
+repr(c_bool(1))	c_bool(True)
+repr(c_char_p(b'x'))	c_char_p(N)
+repr(c_void_p(0))	c_void_p(None)
+repr(c_void_p(None))	c_void_p(None)
+repr(c_void_p(255))	c_void_p(255)
+repr(MyInt(3))	<MyInt object at 0xADDR>
+MyInt(3).value	3
+repr(c_int)	<class 'ctypes.c_long'>
+c_int.__mro__	['c_long', '_SimpleCData', '_CData', 'object']
+type(c_int).__name__	PyCSimpleType
+c_int.__module__	ctypes
+c_int._type_	l
+bool(c_int(0)), bool(c_int(2))	(False, True)
+bool(c_void_p()), bool(c_char_p(b''))	(False, True)
+bool(c_double(0.0))	False
+c_int(3) == c_int(3)	False
+hash	!TypeError: unhashable type
+== from_param
+c_int.from_param(5)	<cparam 'l' (5)>
+c_int.from_param('a')	!TypeError: 'str' object cannot be interpreted as an integer
+c_int.from_param(c_int(5))	c_long(5)
+c_char_p.from_param(b'ab')	CArgObject
+c_char_p.from_param('a')	!TypeError: 'str' object cannot be interpreted as ctypes.c_char_p
+c_wchar_p.from_param('a')	CArgObject
+c_void_p.from_param(None)	None
+c_void_p.from_param(5)	<cparam 'P' (0xADDR)>
+c_double.from_param(1)	<cparam 'd' (1.0)>
+c_int.from_param(2**40)	<cparam 'l' (0)>
+c_int.from_param(AP())	<cparam 'l' (7)>
+__ctypes_from_outparam__	4
+== buffers
+create_string_buffer(3).raw	b'\x00\x00\x00'
+create_string_buffer(b'ab').raw	b'ab\x00'
+create_string_buffer(b'ab', 5).value	b'ab'
+create_string_buffer(b'abc', 2)	!ValueError: byte string too long
+create_string_buffer('a')	!TypeError: a
+create_string_buffer(-1)	!ValueError: Array length must be >= 0, not -1
+create_string_buffer(None)	!TypeError: None
+create_unicode_buffer('ab')	(3, 'ab')
+create_unicode_buffer(3).value	
+create_unicode_buffer(b'a')	!TypeError: b'a'
+buffer.value set	b'xy\x00\x00'
+buffer.value too long	!ValueError: byte string too long
+== byte-swapped
+c_int.__ctype_be__(1)	b'\x00\x00\x00\x01'
+c_int.__ctype_le__(1)	b'\x01\x00\x00\x00'
+c_short.__ctype_be__(258).value	258
+c_double.__ctype_be__(1.5)	b'?\xf8\x00\x00\x00\x00\x00\x00'
+c_char.__ctype_be__	True
+c_int.__ctype_be__.__name__	c_long_be
+== class definitions
+_SimpleCData()	!TypeError: abstract class
+class without _type_	!AttributeError: class must define a '_type_' attribute
+class with bad _type_ 'y'	!AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of the\nsupported types: 'cbBhHiIlLdfuzZqQPXOv?g'.
+class with bad _type_ 5	!TypeError: class must define a '_type_' string attribute
+class with bad _type_ 'ab'	!ValueError: class must define a '_type_' attribute which must be a string of length 1
+class with good _type_ 'i'	5
+== module-level functions
+sizeof(1)	!TypeError: this type has no size
+sizeof(c_int(1))	4
+alignment(1)	!TypeError: no alignment info
+alignment(c_double)	True
+addressof(1)	!TypeError: addressof() argument must be _ctypes._CData, not int
+byref(1)	!TypeError: byref() argument 1 must be _ctypes._CData, not int
+byref(c_int(1), 4)	<cparam 'P' (0xADDR)>
+byref(c_int(1), 'a')	!TypeError: 'str' object cannot be interpreted as an integer
+c_int * -1	!ValueError: Array length must be >= 0, not -1
+c_int * 'a'	!TypeError: can't multiply sequence by non-int of type 'str'
+get/set errno	(5,)

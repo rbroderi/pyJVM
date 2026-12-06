@@ -1,0 +1,92 @@
+# probe_G os=nt lane=3.14
+== imports
+import ctypes	ok
+import ctypes._endian	ok
+import ctypes.util	ok
+import ctypes.wintypes	ok
+import ctypes.macholib	ok
+import ctypes.macholib.dyld	ok
+import ctypes.macholib.dylib	ok
+import ctypes.macholib.framework	ok
+import ctypes._aix	ok
+import multiprocessing.sharedctypes	ok
+import multiprocessing.heap	ok
+import multiprocessing.managers	ok
+import _pyrepl.windows_console	ok
+import _pyrepl.unix_console	!ModuleNotFoundError: No module named 'termios'
+import uuid	ok
+import platform	ok
+import asyncio.windows_utils	ok
+import asyncio.windows_events	ok
+import mmap	ok
+import ctypes.test	!ModuleNotFoundError: No module named 'ctypes.test'
+== wintypes
+sizeof(BYTE) == calcsize('B')	True
+sizeof(WORD) == calcsize('H')	True
+sizeof(DWORD) == calcsize('L')	True
+sizeof(LONG) == calcsize('l')	True
+sizeof(ULONG) == calcsize('L')	True
+sizeof(BOOL) == calcsize('i')	True
+sizeof(BOOLEAN) == calcsize('B')	True
+sizeof(HANDLE) == calcsize('P')	True
+sizeof(LPARAM) == calcsize('P')	True
+sizeof(WPARAM) == calcsize('P')	True
+sizeof(SHORT) == calcsize('h')	True
+sizeof(USHORT) == calcsize('H')	True
+sizeof(INT) == calcsize('i')	True
+sizeof(UINT) == calcsize('I')	True
+sizeof(FLOAT) == calcsize('f')	True
+sizeof(DOUBLE) == calcsize('d')	True
+sizeof(LPVOID) == calcsize('P')	True
+sizeof(LPCSTR) == calcsize('P')	True
+sizeof(LPCWSTR) == calcsize('P')	True
+sizeof(WCHAR) == calcsize('u')	!error: bad char in struct format
+sizeof(LARGE_INTEGER) == calcsize('q')	True
+sizeof(ULARGE_INTEGER) == calcsize('Q')	True
+sizeof(ATOM) == calcsize('H')	True
+sizeof(COLORREF) == calcsize('L')	True
+DWORD is c_ulong	True
+LONG is c_long	True
+HANDLE is c_void_p	True
+RECT layout	(16, [0, 4, 8, 12])
+POINT layout	(8, 2)
+MSG size == calcsize	48
+VARIANT_BOOL	2
+wintypes.__all__ absent	False
+== util
+find_library('c') is str	None
+find_library('m') is str	None
+find_library(missing)	None
+find_library(None)	skipped
+find_msvcrt	True
+test()	True
+== endian
+BigEndianStructure module	('ctypes._endian', '_ctypes')
+native alias	(True, False)
+swapped int	True
+BigEndianStructure fields restrict	!TypeError: This type does not support other endian: <class 'ctypes.c_char_p'>
+swapped struct	258
+== sharedctypes
+typecode_to_type	['B', 'H', 'I']
+RawValue('i', 5)	5
+RawArray('i', 3)	[0, 0, 0]
+Value('i', 5)	5
+== other users
+platform.libc_ver type	tuple
+uuid._generate_time_safe	absent
+uuid4 length	36
+mmap and ctypes	skipped
+sys.dllhandle	(True, True)
+ctypes.__all__ absent	False
+ctypes.__version__	True
+ctypes.SIZEOF_TIME_T	8
+ctypes.c_time_t	True
+ctypes.ARRAY	2
+ctypes.SetPointerType	True
+ctypes.memoryview_at	8
+ctypes.py_object	(5, True)
+py_object() NULL	!ValueError: PyObject is NULL
+py_object repr	py_object
+py_object keeps object	True
+py_object in struct	True
+py_object as callback arg	skipped

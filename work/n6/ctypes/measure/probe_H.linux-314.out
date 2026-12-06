@@ -1,0 +1,30 @@
+# probe_H os=posix lane=3.14
+== parallel calls
+strlen in 4 threads	([500, 1000, 1500, 2000], [], False)
+== private errno per thread
+per-thread errno	([True, True, True, True], [], False)
+main thread errno untouched	7
+== caches under threads
+POINTER cache	(1, [], False)
+array type cache	(1, [], False)
+new struct per thread	([0, 1, 2, 3], [], False)
+prototype cache	(1, [], False)
+library loader attr	([], False)
+== lifetime
+many arrays	1000
+many structs	4
+weakref c_int	True
+weakref alive	True
+weakref array	True
+from_buffer keeps owner	[3, 4]
+field view keeps owner	[5, 6, 7]
+pointer keeps target	31
+c_char_p keeps source	b'keep me'
+cast keeps source	b'abc'
+callback survives gc	42
+struct char_p keeps source	b'field'
+deep array nesting	4
+repeated type creation	50
+free memory use after resize	(64, 3)
+== bounded poll
+object collected	True
