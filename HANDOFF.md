@@ -2880,3 +2880,26 @@ Commit 79a80e5 on `r2`. The Opus review found no defects.
 - An unusual class-tree URL now gets the loader's "cannot use <url> as a file" text.
 
 **Push still blocked:** `r2` waits for the `workflow` scope on the owner's GitHub login.
+
+### 2026-12-05 R2-01 ticket 7: documentation and R2-full
+
+Committed on `r2` after one Opus review round, which found six doc findings; all are fixed.
+
+**Docs:**
+- `JVM_BACKEND.md` has a new section, "Native library loader (R2-01)".
+- The sqlite3 sentence about jars now states what ticket 5 measured.
+- README, NATIVE_EXTENSIONS_PLAN, the ROADMAP M1 row, `work/ctypes_plan.md` (question e answered) and `work/native_modules_plan.md` say R2-01 is done, pending the pull request's CI run.
+- The status files are untouched, since no module's importability changed.
+- The checkpoint is `work/r2/checkpoint_final.md`.
+
+**R2-full on d2c2412:**
+- **Linux:** pytest 431 passed, 28 skipped, 2 xfailed. Lanes 476/3/3, 462/2/18 and 453/2/27. Strict 808 PASS, with 32 of 32 units fresh.
+- **Windows:** pytest 267 passed, 195 skipped, 2 xfailed. The one extra skip is the POSIX-only permissions test. Lanes 479/0/3, 464/0/18 and 455/0/27.
+- **Comparison:** `compare.py` problems 0 on all six lane runs (rerun by the lead), and no conformance line changed.
+- **methodsize:** 6760 methods, largest 7089 bytes, 0 over 8000.
+- A Haiku agent rechecked every number from the raw logs in `E:\pyjvm-work\r2\t7\`.
+
+**Not done:**
+- The push and the pull request to main are blocked because the owner's GitHub login lacks the `workflow` scope.
+- Not yet run, because they wait on that PR: the four `native / loader` CI jobs, aarch64 and macOS (U2), and CI on this branch at all (U3).
+- Also open: U13 (one 870 s `test_import_runtime` run, never investigated), the atomic `vendor_sqlite.py install` copy (Q11) and R1-01.

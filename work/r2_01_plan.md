@@ -390,7 +390,10 @@ Depends on: T5, T6.
     - no test checks a vendored run's class-load log for `Posix*` on Windows; reading the code shows none load;
     - a class-tree `file:` URL that cannot become a path now gives the `NativeLoader` "cannot use <url> as a file" text, as D8's wrapping rule allows;
     - `_run` does not clear `PYJVM_NATIVE_*` from the outer environment, which is harmless for directory-mode runs.
-  - **Not captured:** a sample trace line per OS.
+  - **Not captured:** a sample trace line per OS (ticket 7 captured them).
+- **Ticket 7 (2026-12-05).** Docs and R2-full done after one Opus review round (six doc findings fixed: "done" now says "pending the pull request's CI run", the `PYJVM_NATIVE_CACHE` error text, the Q3 wording, a stale ctypes_plan line, U13 listed, the damaged-file sentence).
+  - **R2-full (d2c2412):** no conformance line changed; `compare.py` problems 0 on all six lane runs (rerun by the lead, `E:\pyjvm-work\r2\t7\compare_lead.txt`); Linux pytest 431/28/2, strict 808 PASS 32 of 32 fresh; Windows pytest 267/195/2, the extra skip being the POSIX-only permissions test; methodsize 6760 methods, largest 7089 bytes, 0 over 8000. A Haiku agent rechecked every number from the raw logs.
+  - **Open:** the pull request and its CI (the four `native / loader` jobs, U2, U3), blocked on the `workflow` scope for the push.
 
 ## 9. Questions for the owner
 1. **Branch.** New branch `r2` cut from `main` after the `n6` pull request merges (assumed), or continue on `n6` so `_ctypes` follows directly?
