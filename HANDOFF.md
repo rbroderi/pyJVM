@@ -2918,3 +2918,39 @@ The owner's GitHub token lacks the `workflow` scope, and Actions storage is used
 **Still to do:**
 - Until then, the four `native / loader` jobs (U2, U3) have never run.
 - The docs' "pending the pull request's CI run" wording still applies.
+
+### 2026-12-06 N6 `_ctypes`: plan, owner answers, ticket 0
+
+**Branch `ctypes`** was cut from main after R2-01 merged (PR #46). The Fable plan is `work/n6_ctypes_plan.md`: 21 tickets.
+
+**Owner answers:**
+- Commit `rust/vendor/` whole.
+- Prebuilt helpers go in the git-ignored `prebuilt/native/<tag>/`. Releases cover windows-x86_64 and linux-x86_64 for now.
+- No complex types.
+- The lead stops after ticket 14 and asks the owner whether to continue.
+- Download policy: development may download what it needs; end users download nothing beyond pyJVM.
+
+**Ticket 0** is done in three commits (fd84cb1, 4b22698 and 010e95d).
+
+- **Staging and evidence:**
+  - the skeleton crate `rust/pyjvm-ffi` and the licence tests for vendored crates;
+  - CPython reference outputs on both OSes and three lanes;
+  - 140 lane rows.
+- **Fetches by the lead:**
+  - `rust/vendor/`: libffi-sys 4.2.4 (libffi 3.6.0), cc 1.13.0, find-msvc-tools 0.1.17 and shlex 2.0.1. 548 files, 6.6 MB, all MIT OR Apache-2.0.
+  - PyPy `release-pypy3.12-v8.1.1` (332f95ac), sparse-cloned outside the repo to `E:\pyjvm-work\n6\ctypes\src\pypy`. Its 11 `_ctypes` files are kept pristine under `work/n6/ctypes/src/pristine/`.
+- **Vendor checker:** `check_vendor.py` had two false positives, fixed: libffi's DejaGnu `.exp` scripts, and a licence declared in `Cargo.toml`.
+- **Checks:**
+  - The baseline equals R2-full on both OSes.
+  - `cargo metadata --offline --locked` exits 0 on both OSes.
+  - `test_licenses` 6 passed on both OSes.
+  - WSL has make, cc and ar.
+- **Step 8 stopped:** PyPy uses 5 internal names that the plan did not cover, plus a `getfunc` bridge. The planner resolved them in plan section 1.9 (B1-B11), with no new owner question:
+  - `raw_address` and `write_unraisable` move to `_pyjvm_rawffi`;
+  - `bufferable = object`;
+  - `types.GenericAlias` replaces PyPy's own;
+  - `_rawffi.exit` is dropped;
+  - an int `_handle` plus `CDLL.fromhandle` replaces the bridge.
+- **Not reviewed by Opus:** ticket 0 changed no runtime code.
+
+Next is wave B: ticket 1 (native spike, Opus) and ticket 2 (Python spike).
