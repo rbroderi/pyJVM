@@ -486,3 +486,14 @@ Depends on: T19.
 6. **Complex types** (`c_float_complex` and friends, Linux, 3.14+): left out of this group and absent from `ctypes` on pyJVM (1.5). Acceptable, or add a ticket after 14?
 7. **Scope cut if needed.** The order allows stopping after ticket 14 (calls and structures work, `_pyrepl.windows_console` unblocked) with a reduced ticket 20, leaving callbacks at Python level, PEP 3118 views, the consumers pass, stress and CPython's tests for a second group. Assumed: the whole group in one go.
 8. **`make` in WSL.** If ticket 0 finds it missing, libffi's Linux build needs `sudo apt-get install -y make` (a download, yours to approve).
+
+**Owner answers (2026-12-06):**
+- Questions 1, 2, 4 and 8: the recommendations stand.
+  - 1: refuse `from_buffer` on `bytearray`, `array` and `mmap`.
+  - 2: build `_ctypes_test` now against a stub `Python.h`.
+  - 4: runtime licence id with the linking exception.
+  - 8: install `make` in WSL if missing; the 2026-12-06 policy allows development downloads.
+- **5, yes:** commit `rust/vendor/` whole.
+- **3, yes:** use the assumed scheme. `native_build.py dist` writes the git-ignored `prebuilt/native/<tag>/`, and `build_runtime` copies it. Releases cover windows-x86_64 and linux-x86_64 for now.
+- **6, yes:** complex types are left out of this group.
+- **7, yes:** after ticket 14, the lead stops and reports to the owner, who decides whether to continue with tickets 15-20 or cut there.
