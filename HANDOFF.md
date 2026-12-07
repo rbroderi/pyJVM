@@ -3148,3 +3148,11 @@ Committed on `ctypes` after one Opus fix round.
 **Gates:** the case passes on three lanes on both OSes; K-min and W-min pass; methodsize 0 over 8000.
 
 Next: ticket 8 (callbacks) is running. Then ticket 10 (the package) and ticket 10b.
+
+### 2026-12-06 N6 `_ctypes` ticket 9 follow-up: `slice.indices` as a method
+
+The owner approved the one TypeSlots.java line: `add(PySlice.class, SliceMethods::call);`. `s.indices(n)` now works as a method call, and G3 is complete.
+
+The case `ctypes_runtime_gaps` uses the method form again, and keeps one `getattr` form. CPython output is unchanged on all three lanes, apart from that added item.
+
+Gates on Windows: javac is clean, methodsize shows 0 over 8000, and the case passes on 3.13, 3.14 and 3.15.
