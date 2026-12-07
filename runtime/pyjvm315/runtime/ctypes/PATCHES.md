@@ -22,6 +22,9 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - The metaclasses' `__mro__` lacks `type` on pyJVM (plan runtime gap G9), and Structure/Union have the extra middle classes;
   both are filtered in `tests/conformance/ctypes_surface.py` until ticket 13 (plan amendment) removes the filters.
 
+- `byref(x)` returns an instance of a cached subclass of `POINTER(type(x))` named `CArgObject` (module `_ctypes`) with CPython's `<cparam 'P' (...)>` repr, where CPython returns a `_ctypes.CArgObject` that is not a pointer; `isinstance(r, _Pointer)` is true here. It is made opaque like CPython's: `.contents`, indexing and `len()` raise CPython's errors, `sizeof` / `alignment` refuse it, `addressof` names `_ctypes.CArgObject`, a field or item store of it raises "expected LP_x instance, got _ctypes.CArgObject", and `POINTER(T).from_param` of another type says "instead of pointer to U". The result of `from_param` is likewise an instance of the type (or of a private subclass named `CArgObject` for c_char_p / c_wchar_p) that has CPython's `<cparam ...>` repr.
+- `c_char_p.from_param(None)`, `c_wchar_p.from_param(None)` and `c_void_p.from_param(None)` return a marked NULL instance (repr `None`), not None itself: function.py's callback-argument conversion (`_convert_args_for_callback`, ticket 14) calls `param._get_buffer_value()` on the result, which `cast(None, c_char_p)` reaches through the PYFUNCTYPE wrapper of `_cast_addr`. Ticket 14 can return None once that conversion maps None to `argtype(None)`.
+
 ## __init__.py
 
 - `names per lane`: _CData and COMError are not names of CPython's _ctypes on POSIX; lanes.
@@ -42,6 +45,7 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `class names`: alias.
 - `imports`: alt is reached through the module attribute.
 - `__module__`: Array.__module__.
+- `ticket 11`: `_item_cobj` also stores c_char_p / c_wchar_p / c_void_p items through the item type's own setter (code set `zZP`), and refuses a `byref` result with "expected T instance, got _ctypes.CArgObject"; structure.py's field store uses it too.
 - `ticket 12`: CPython's index, length, slice-assign and abstract-class texts; C4 `__module__` of created array types; c_char/c_wchar `value`/`raw` setter texts; `_b_needsfree_`.
 
 ## basics.py
@@ -56,6 +60,8 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `B1 raw_address`: from_buffer_copy keeps PyPy's own copy path on ValueError.
 - `__module__`: CArgObject.__module__ (appears in CPython's error texts).
 - `__module__`: _CData.__module__ (appears in CPython's error texts).
+- `ticket 11 texts`: the per-lane and per-OS error texts of the simple types, sizeof, alignment, addressof and byref are the `text_*` functions at the end of the file (`TEXT_SIMPLE_CODES`, the accepted `_type_` codes); a module of their own would need a name in ImportSupport.java and CtypesSource.java.
+- `ticket 11 behaviour`: `_ctypes_property` is a plain data descriptor with a delete message (pyJVM's delattr ignores a property subclass' `__delete__`); `_CData.__hash__` raises TypeError; `c_int * x` uses `operator.index` and CPython's text; sizeof, alignment, addressof and byref take CPython's argument checks and texts; byref marks its result (`_is_byref`) so that addressof refuses it as a `_ctypes.CArgObject`.
 
 ## builtin.py
 
@@ -110,6 +116,11 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `behaviour patch`: an unknown `_type_` code raises AttributeError (a 1-character code on every lane, any string code on 3.15) instead of PyPy's ValueError, because Lib/ctypes/__init__.py on 3.14+ wraps the complex types (`c_float_complex`, ... with codes 'F', 'D', 'G' or 'Zf', 'Zd', 'Zg') in `try ... except AttributeError`; the complex types stay absent, and the error text is ticket 11's. This is the one place where a row changes behaviour, not names.
 - `class names`: metaclass name.
 - `class names`: alias and _SimpleCData.__module__.
+- `ticket 11 imports`: `operator`, `math`, `GE314` and the `basics` module (for the `text_*` functions).
+- `ticket 11 behaviour`: the `_type_` checks of PyCSimpleType_new per lane and OS (missing, not a string, not one character, a code outside `TEXT_SIMPLE_CODES`, the 3.13 Linux 'X'); the 3.14+ code 's' (an inline pointer-size char buffer); the complex codes stay absent.
+- `ticket 11 behaviour`: every code has its CPython setter and getter: integers wrap modulo the width through `operator.index`, floats take `__float__` then `__index__` (a float above FLT_MAX becomes inf for 'f'), c_char / c_wchar accept CPython's types with the per-lane texts, c_char_p / c_wchar_p / c_void_p take None, an int address (modulo the pointer width) or their text type, `_objects` keeps the NUL-terminated copy alive (`_KeepBytes` is bytes that carry the copy; CPython shows the bytes), py_object stores a handle of the helper's table and keeps the object in `_objects`; deleting `value` raises TypeError("can't delete attribute").
+- `ticket 11 behaviour`: `from_param` follows PyCSimpleType_from_param and the c_char_p / c_wchar_p / c_void_p variants (the cparam repr is a mark on the returned instance, `_cparam`, because the package's callers need an instance); None gives a marked NULL instance; amendment C5: `c_void_p.from_param(bytes)` (and str) is an owned NUL-terminated copy kept alive by the result, tag 'z' ('Z').
+- `ticket 11 behaviour`: `__init__` takes at most one positional argument and ignores keywords; `__bool__` looks at every byte of the value; the repr of c_char_p, c_wchar_p and c_void_p shows the address as CPython does; c_char (and c_bool on 3.14+) are their own `__ctype_be__` and `__ctype_le__`; the byte-swapped getters and setters wrap signed integers.
 
 ## structure.py
 
@@ -120,6 +131,7 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `__module__`: StructOrUnion.__module__.
 - `class names`: metaclass name, alias, Structure.__module__ (the StructOrUnion/StructOrUnionMeta middle classes stay in the MROs of Structure and Union: a divergence from CPython that ticket 13, by plan amendment, removes together with the filter in `tests/conformance/ctypes_surface.py`).
 - `__module__`: StructOrUnionMeta.__module__.
+- `ticket 11`: `CField.__set__` stores through `array._item_cobj` (the field type's own setter for c_char_p / c_wchar_p / c_void_p and the plain codes; a byref result is refused), was `fieldtype.from_param(value)`.
 
 ## union.py
 

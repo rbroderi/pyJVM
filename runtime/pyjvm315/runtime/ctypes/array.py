@@ -28,12 +28,17 @@ def _caller_module():  # pyJVM: C4, the module a type created by this package be
 def _needsfree(self):  # pyJVM: _b_needsfree_ is 1 for an object that owns its memory (an autofree raw array), else 0
     return 1 if isinstance(self._buffer, _rawffi.ArrayInstanceAutoFree) else 0
 
-_PLAIN_CODES = 'cbBhHiIlLqQfdgu?'  # pyJVM: the simple type codes whose values are stored by the type's own setfunc in CPython
+_PLAIN_CODES = 'cbBhHiIlLqQfdgu?zZP'  # pyJVM: the simple type codes whose values are stored by the type's own setfunc in CPython (zZP: ticket 11)
+from _ctypes.basics import text_tp_name  # pyJVM: ticket 11
 
 def _item_cobj(itemtype, value):  # pyJVM: CPython stores an array or pointer item through the item type's setfunc
     code = getattr(itemtype, '_type_', None)
     if isinstance(code, str) and code in _PLAIN_CODES and not isinstance(value, itemtype):
+        if isinstance(value, _CData) and '_is_byref' not in value.__dict__:  # pyJVM: ticket 11, CPython's text for a ctypes instance of another type (a byref is no CData there)
+            raise TypeError("incompatible types, %s instance instead of %s instance" % (type(value).__name__, itemtype.__name__))
         return itemtype(value)
+    if '_is_byref' in getattr(value, '__dict__', ()):  # pyJVM: ticket 11, byref's result is a pointer here; CPython's CArgObject is stored by no field or item
+        raise TypeError("expected %s instance, got %s" % (itemtype.__name__, text_tp_name(value)))
     return itemtype.from_param(value)
 
 def _nbytes(self):  # pyJVM: the size of the object's own block (CPython's b_size), which resize() changes

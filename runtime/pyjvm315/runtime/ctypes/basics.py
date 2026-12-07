@@ -3,6 +3,7 @@
 import _pyjvm_rawffi as _rawffi  # pyJVM: _rawffi is the primitive module _pyjvm_rawffi (plan 1.5)
 from _pyjvm_rawffi import alt as _ffi  # pyJVM: same
 import sys
+import operator  # pyJVM: index conversions
 # pyJVM: no __pypy__ module: newmemoryview, builtinify and bufferable come from _compat (plan 1.9 B2); bufferable is object
 from _ctypes._compat import newmemoryview, builtinify, bufferable
 from _ctypes.dll import _lib  # pyJVM: B6, dll._handle is an int
@@ -31,11 +32,30 @@ def store_reference(where, base_key, target):
 class ArgumentError(Exception):
     __module__ = 'ctypes'  # pyJVM: CPython's ArgumentError reports module 'ctypes'
 
-class _ctypes_property(property):
-    """A property subclass that raises TypeError (not AttributeError) on delete,
+# pyJVM: ticket 11, region begins: the class _ctypes_property below (to "region ends") is rewritten
+class _ctypes_property(object):  # pyJVM: a plain data descriptor; a property subclass' __delete__ is not used by pyJVM's delattr
+    """A data descriptor that raises TypeError (not AttributeError) on delete,
     matching CPython ctypes behaviour."""
+    def __init__(self, fget, fset=None, delmsg="cannot delete attribute"):  # pyJVM: delmsg, the simple types' text differs
+        self.fget = fget
+        self.fset = fset
+        self.delmsg = delmsg
+
+    def __get__(self, obj, objtype=None):
+        if obj is None:
+            return self
+        return self.fget(obj)
+
+    def __set__(self, obj, value):
+        if self.fset is None:
+            raise AttributeError("attribute is read-only")
+        self.fset(obj, value)
+
     def __delete__(self, obj):
-        raise TypeError("cannot delete attribute")
+        if callable(self.delmsg):  # pyJVM: array.py (ticket 12) passes a deleter function
+            return self.delmsg(obj)
+        raise TypeError(self.delmsg)
+# pyJVM: ticket 11, region ends
 
 class COMError(Exception):
     "Raised when a COM method call failed."
@@ -57,6 +77,9 @@ class CType_Type(type):  # pyJVM: CPython's name for the common metaclass base (
         try:
             as_parameter = value._as_parameter_
         except AttributeError:
+            if '_is_byref' in getattr(value, '__dict__', ()):  # pyJVM: ticket 11, CPython's text for a byref of another type
+                raise TypeError("expected %s instance instead of pointer to %s" % (  # pyJVM: ticket 11
+                    self.__name__, type(value)._type_.__name__))  # pyJVM: ticket 11
             raise TypeError("expected %s instance instead of %s" % (
                 self.__name__, type(value).__name__))
         else:
@@ -90,6 +113,16 @@ class CType_Type(type):  # pyJVM: CPython's name for the common metaclass base (
 
     def __mul__(self, other):
         from _ctypes.array import create_array_type
+        # pyJVM: ticket 11, region begins: the index conversion below
+        try:  # pyJVM: CPython's repeat takes an index; the text is its sequence-repeat text
+            other = operator.index(other)
+        except TypeError:  # pyJVM: ticket 11
+            if hasattr(type(other), '__index__'):  # pyJVM: a bad __index__ keeps its own text (ticket 12's helper)
+                from _ctypes.array import _as_index  # pyJVM: ticket 12's helper
+                other = _as_index(other)  # pyJVM: ticket 12's helper
+            else:  # pyJVM: ticket 11
+                raise TypeError(text_mul_type(other)) from None  # pyJVM: ticket 11
+        # pyJVM: ticket 11, region ends
         return create_array_type(self, other)
 
     __rmul__ = __mul__
@@ -142,7 +175,11 @@ class CType_Type(type):  # pyJVM: CPython's name for the common metaclass base (
         if offset < 0:
             raise ValueError("offset cannot be negative")
         size = self._sizeofinstances()
-        buf = memoryview(obj)
+        try:  # pyJVM: ticket 11, CPython's text for a non-buffer argument
+            buf = memoryview(obj)
+        except TypeError:  # pyJVM: ticket 11
+            raise TypeError("a bytes-like object is required, not '%s'"  # pyJVM: ticket 11
+                            % type(obj).__name__)  # pyJVM: ticket 11
         if not buf.c_contiguous:
             raise TypeError("underlying buffer is not C contiguous")
         if buf.nbytes < offset + size:
@@ -220,6 +257,9 @@ class _CData(bufferable, metaclass=_CDataMeta):
     def __ctypes_from_outparam__(self):
         return self
 
+    def __hash__(self):  # pyJVM: CPython's ctypes objects are unhashable (PyCData_nohash)
+        raise TypeError("unhashable type")  # pyJVM: ticket 11
+
     def _get_buffer_for_param(self):
         return self
 
@@ -267,33 +307,79 @@ def _unpickle(cls, tup):
 @builtinify
 def sizeof(tp):
     if not isinstance(tp, _CDataMeta):
-        if isinstance(tp, _CData):
-            tp = type(tp)
-        else:
-            raise TypeError("ctypes type or instance expected, got %r" % (
-                type(tp).__name__,))
+        if isinstance(tp, _CData) and '_is_byref' not in tp.__dict__:  # pyJVM: byref's result is no CDataObject in CPython
+            return _instance_size(tp)
+        raise TypeError(text_sizeof_type())  # pyJVM: CPython's text
     return tp._sizeofinstances()
+
+# pyJVM: ticket 11, region begins: _instance_size is added
+def _instance_size(obj):
+    "pyJVM: CPython's sizeof(instance) is the instance's own buffer size, which resize() changes"
+    base = type(obj)._sizeofinstances()
+    buf = obj.__dict__.get('_buffer')
+    if buf is None:
+        return base
+    try:
+        return memoryview(buf).nbytes  # the block's current size: resize() changes it
+    except (TypeError, ValueError):
+        return base
+# pyJVM: ticket 11, region ends
 
 @builtinify
 def alignment(tp):
     if not isinstance(tp, _CDataMeta):
-        if isinstance(tp, _CData):
+        if isinstance(tp, _CData) and '_is_byref' not in tp.__dict__:  # pyJVM: byref's result is no CDataObject in CPython
             tp = type(tp)
         else:
-            raise TypeError("ctypes type or instance expected, got %r" % (
-                type(tp).__name__,))
+            raise TypeError(text_alignment_type())  # pyJVM: CPython's text
     return tp._alignmentofinstances()
+
+# pyJVM: ticket 11, region begins: _byref_classes and _byref_class are added (byref's result type)
+_byref_classes = {}
+
+def _byref_class(P):
+    try:
+        return _byref_classes[P]
+    except KeyError:
+        pass
+    def __repr__(self):
+        p = self._buffer[0] & ((1 << (8 * _rawffi.sizeof('P'))) - 1)
+        return "<cparam 'P' (%s)>" % (('0x%016X' if sys.platform == 'win32' else '0x%x') % p)
+    # pyJVM: CPython's CArgObject is not a pointer: no contents, no indexing, no length
+    def _no_contents(self):
+        raise AttributeError("'_ctypes.CArgObject' object has no attribute 'contents'")
+    def __getitem__(self, index):
+        raise TypeError("'_ctypes.CArgObject' object is not subscriptable")
+    def __setitem__(self, index, value):
+        raise TypeError("'_ctypes.CArgObject' object does not support item assignment")
+    def __len__(self):
+        raise TypeError("object of type '_ctypes.CArgObject' has no len()")
+    sub = type(P)('CArgObject', (P,), {'_type_': P._type_, '__module__': '_ctypes', '__repr__': __repr__,
+                                       'contents': property(_no_contents, P.contents.fset),
+                                       '__getitem__': __getitem__, '__setitem__': __setitem__, '__len__': __len__})
+    _byref_classes[P] = sub
+    return sub
+# pyJVM: ticket 11, region ends
 
 @builtinify
 def byref(cdata, offset=0):
-    from _ctypes.pointer import pointer
-    ptr = pointer(cdata)
+    if not isinstance(cdata, _CData):  # pyJVM: CPython's argument check and text (a class is not an instance)
+        raise TypeError(text_byref_type(cdata))  # pyJVM: ticket 11
+    offset = operator.index(offset)  # pyJVM: CPython reads the offset as an index
+    from _ctypes.pointer import _POINTER
+    ptr = _byref_class(_POINTER(type(cdata)))(cdata)  # pyJVM: a pointer subclass named like CPython's CArgObject
+    ptr.__dict__['_is_byref'] = True  # pyJVM: addressof refuses it as CPython's CArgObject
     if offset != 0:
         ptr._buffer[0] += offset
     return ptr
 
 def cdata_from_address(self, address):
     # fix the address: turn it into as unsigned, in case it's a negative number
+    if not isinstance(address, int):  # pyJVM: CPython's text for a non-integer address
+        try:  # pyJVM: ticket 11
+            address = operator.index(address)  # pyJVM: ticket 11
+        except TypeError:  # pyJVM: ticket 11
+            raise TypeError("integer expected") from None  # pyJVM: ticket 11
     address = address & (sys.maxsize * 2 + 1)
     instance = self.__new__(self)
     lgt = getattr(self, '_length_', 1)
@@ -302,6 +388,10 @@ def cdata_from_address(self, address):
 
 @builtinify
 def addressof(tp):
+    if not isinstance(tp, _CData):  # pyJVM: CPython's check and text
+        raise TypeError(text_addressof_type(tp))  # pyJVM: ticket 11
+    if '_is_byref' in tp.__dict__:  # pyJVM: byref's result is a pointer here, CPython's is a CArgObject
+        raise TypeError(text_addressof_type(tp, '_ctypes.CArgObject'))  # pyJVM: ticket 11
     return tp._buffer.buffer
 
 
@@ -378,3 +468,182 @@ def as_ffi_pointer(value, ffitype):
         raise ArgumentError("expected %s instance, got %s" % (type(value),
                                                               ffitype))
     return value._get_buffer_value()
+
+
+# ----------------------------------------------------------------------
+# pyJVM: ticket 11, region begins (every line to the "text block ends" marker is added): the error texts of the simple types and of sizeof / alignment / addressof / byref, per lane and OS.
+# Every text is a row of work/n6/ctypes/measure (probe_A.*.out, errors-*.tsv, lane_rows.tsv) or was measured on the
+# lane's CPython by tests/conformance/ctypes_simple_types.py.  They live here, not in a module of their own, because a
+# new _ctypes submodule needs a name in ImportSupport.java and CtypesSource.java (not this ticket's files).
+from _ctypes._lane import V313, GE314, GE315
+
+_WINDOWS = sys.platform == 'win32'
+
+# The type codes `_type_` may hold, per lane and OS: codes-<os>-31x.tsv ("accepted").  The complex codes (3.14: D F G;
+# 3.15: Zf Zd Zg, Linux only) are not supported on pyJVM (plan 1.5) and are absent from these sets.
+if V313:
+    TEXT_SIMPLE_CODES = "cbB?hHiIlLqQfdgPuvzZOX" if _WINDOWS else "cbB?hHiIlLqQfdgPuvzZO"
+else:
+    TEXT_SIMPLE_CODES = "cbB?hHiIlLqQfdgPuvzZOXs" if _WINDOWS else "cbB?hHiIlLqQfdgPuvzZOs"
+
+# _ctypes.c: PyCSimpleType_init / PyCSimpleType_new, the "which must be" text of each lane
+if V313:
+    _TEXT_BAD_TYPE = ("class must define a '_type_' attribute which must be\n"
+                 "a single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.")
+elif not GE315:
+    _TEXT_BAD_TYPE = ("class must define a '_type_' attribute which must be\n"
+                 "a single character string containing one of the\n"
+                 "supported types: '" + ("cbBhHiIlLdfuzZqQPXOv?g" if _WINDOWS else "cbBhHiIlLdDFGfuzZqQPOv?g") + "'.")
+elif _WINDOWS:
+    _TEXT_BAD_TYPE = ("class must define a '_type_' attribute which must be\n"
+                 "one of these characters: 'cbBhHiIlLdfuzZqQPXOv?g'.\n")
+else:
+    _TEXT_BAD_TYPE = ("class must define a '_type_' attribute which must be\n"
+                 "one of these characters: 'cbBhHiIlLdfuzZqQPOv?g',\n"
+                 "or one of these strings: 'Zf', 'Zd', 'Zg'.")
+
+
+def text_bad_type_code():
+    "AttributeError text of a one-character _type_ that is not a supported code."
+    return _TEXT_BAD_TYPE
+
+
+def text_no_type():
+    return "class must define a '_type_' attribute"
+
+
+def text_type_not_str():
+    return "class must define a '_type_' string attribute"
+
+
+def text_type_not_one_char():
+    "ValueError text of a _type_ whose length is not 1 (3.13 and 3.14; 3.15 gives text_bad_type_code as an AttributeError)."
+    return "class must define a '_type_' attribute which must be a string of length 1"
+
+
+def text_type_not_supported(code):
+    "ValueError text of a code CPython 3.13 lists but has no field descriptor for (Linux: 'X')."
+    return "_type_ '%s' not supported" % code
+
+
+def text_tp_name(obj):
+    "C's Py_TYPE(obj)->text_tp_name: the plain name, with the module for the types of _ctypes itself."
+    t = type(obj)
+    if t.__module__ == '_ctypes':
+        return '_ctypes.' + t.__name__
+    return t.__name__
+
+
+def text_full_type_name(obj):
+    "PyUnicode_FromFormat's %T: the qualified name, without the module for builtins and __main__."
+    t = type(obj)
+    mod = t.__module__
+    if mod in ('builtins', '__main__'):
+        return t.__qualname__
+    return mod + '.' + t.__qualname__
+
+
+def text_bad_argument(fname, value):
+    "'_PyArg_BadArgument' tail: None is shown as None, anything else by text_tp_name."
+    return 'None' if value is None else text_tp_name(value)
+
+
+# cfield.c c_set
+def text_char_error(value):
+    if V313:
+        return "one character bytes, bytearray or integer expected"
+    if isinstance(value, (bytes, bytearray)):
+        return ("one character bytes, bytearray, or an integer in range(256) expected, not %s of length %d"
+                % ('bytes' if isinstance(value, bytes) else 'bytearray', len(value)))
+    return "one character bytes, bytearray, or an integer in range(256) expected, not %s" % text_full_type_name(value)
+
+
+def text_char_range():
+    if V313:
+        return "one character bytes, bytearray or integer expected"
+    return "integer not in range(256)"
+
+
+# cfield.c u_set
+def text_wchar_not_str(value):
+    if V313:
+        return "unicode string expected instead of %s instance" % text_tp_name(value)
+    return "a unicode character expected, not instance of %s" % text_full_type_name(value)
+
+
+def text_wchar_length(value):
+    if V313:
+        return "one character unicode string expected"
+    return "a unicode character expected, not a string of length %d" % len(value)
+
+
+def text_wchar_unconvertible(value):
+    "3.14+ only: one code point that does not fit one wchar_t (Windows, above U+FFFF)."
+    if V313:
+        return "one character unicode string expected"
+    return "the string %s cannot be converted to a single wchar_t character" % ascii(value)
+
+
+# cfield.c z_set, Z_set, P_set, s_set
+def text_z_type(value):
+    return "bytes or integer address expected instead of %s instance" % text_tp_name(value)
+
+
+def text_Z_type(value):
+    return "unicode string or integer address expected instead of %s instance" % text_tp_name(value)
+
+
+def text_P_type():
+    return "cannot be converted to pointer"
+
+
+def text_s_type(value):
+    return "expected bytes, %s found" % text_tp_name(value)
+
+
+def text_s_long(size, length):
+    return "bytes too long (%d, maximum length %d)" % (size, length)
+
+
+# _ctypes.c: the from_param of c_char_p, c_wchar_p, c_void_p
+def text_from_param_cannot(value, typename):
+    return "'%s' object cannot be interpreted as ctypes.%s" % (text_tp_name(value), typename)
+
+
+# _ctypes.c Simple_init
+def text_init_args(n):
+    return "__init__ expected at most 1 argument, got %d" % n
+
+
+def text_abstract_class():
+    return "abstract class"
+
+
+def text_del_value():
+    return "can't delete attribute"
+
+
+def text_mul_type(other):
+    return "can't multiply sequence by non-int of type '%s'" % type(other).__name__
+
+
+# callproc.c: sizeof, alignment, addressof, byref
+def text_sizeof_type():
+    return "this type has no size"
+
+
+def text_alignment_type():
+    return "no alignment info"
+
+
+def text_addressof_type(value, name=None):
+    if V313:
+        return "invalid type"
+    return "addressof() argument must be _ctypes._CData, not %s" % (name or text_bad_argument('addressof', value))
+
+
+def text_byref_type(value):
+    if V313:
+        return "byref() argument must be a ctypes instance, not '%s'" % text_tp_name(value)
+    return "byref() argument 1 must be _ctypes._CData, not %s" % text_bad_argument('byref', value)
+# pyJVM: ticket 11, region ends: the text block ends (every line from the "ticket 11, the error texts" comment to here is added)

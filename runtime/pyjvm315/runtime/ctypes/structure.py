@@ -5,7 +5,7 @@ import _pyjvm_rawffi as _rawffi  # pyJVM: _rawffi is _pyjvm_rawffi (plan 1.5)
 from _ctypes._lane import GE314  # pyJVM: CField.__module__ per lane
 from _ctypes.basics import _CData, _CDataMeta, keepalive_key,\
      store_reference, ensure_objects, CArgObject
-from _ctypes.array import Array, swappedorder, byteorder
+from _ctypes.array import Array, swappedorder, byteorder, _item_cobj  # pyJVM: ticket 11, _item_cobj
 from _ctypes.pointer import _Pointer
 from _ctypes import _compat as __pypy__  # pyJVM: B2, __pypy__.newmemoryview is _compat.newmemoryview
 
@@ -139,7 +139,7 @@ class CField(object):  # pyJVM: CPython 3.14+ exports this type as CField (alias
             setattr(self.inside_anon_field.__get__(obj), self.name, value)
             return
         fieldtype = self.ctype
-        cobj = fieldtype.from_param(value)
+        cobj = _item_cobj(fieldtype, value)  # pyJVM: ticket 11, the field type's setfunc rule, was fieldtype.from_param(value)
         key = keepalive_key(self.num)
         if issubclass(fieldtype, _Pointer) and isinstance(cobj, Array):
             # if our value is an Array we need the whole thing alive
