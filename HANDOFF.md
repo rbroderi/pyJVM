@@ -3215,3 +3215,9 @@ They need an owner; they are candidates for a runtime-gaps ticket.
 - Tickets 11 and 12 run the combined gates.
 
 Next: ticket 10b (the bundled compiled package) is running in slot B. Then tickets 11 and 12.
+
+### 2026-12-06 Owner decisions: Q9 (glibc floor); os.uname is not open
+
+**Q9, decided: document it.** The prebuilt Linux `_ctypes` helper's minimum is glibc 2.38, documented as is. Release helpers are not built on an older-glibc system. On an older glibc, `import ctypes` gives the helper's load error, and the rest of pyJVM works. Ticket 20 writes this into `JVM_BACKEND.md`. The plan's open question 9 records the decision.
+
+**`os.uname` is not a gap.** The N3 note that pyJVM has no `os.uname` is out of date. C1 ticket 3 (fbcb06b, 2026-12-01) added it on POSIX: libc `uname` and `posix.uname_result`, with case `os_uname_mkfifo`. Windows correctly has none, as in CPython. No ticket is needed.
