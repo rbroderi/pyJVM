@@ -35,6 +35,7 @@ final class TypeSlots {
         add(PyBytes.class, PyBytesMethods::call);
         add(PyByteArray.class, PyByteArrayMethods::call);
         add(PyMemoryView.class, PyMemoryViewMethods::call);
+        add(PySlice.class, SliceMethods::call);
         add(String.class, StringMethods::call);
         add(Long.class, IntMethods::call);
         add(java.math.BigInteger.class, IntMethods::call);

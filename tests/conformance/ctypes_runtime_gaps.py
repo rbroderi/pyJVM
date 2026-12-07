@@ -133,15 +133,13 @@ print("g2 subclass operand", (A * MyInt(3))[2].__class__.__name__)
 print("g2 no meta op", Plain * RInst(), err(lambda: Plain * Plain))
 
 # ---- G3: slice.indices ----------------------------------------------------------------------------------------------
-# Called through getattr: the method-call form s.indices(...) needs the TypeSlots registration of SliceMethods.call,
-# pending owner approval.
-print("g3", getattr(slice(1, 3), "indices")(10), getattr(slice(None, None, -1), "indices")(3))
-print("g3 clamp", getattr(slice(-100, 100), "indices")(5), getattr(slice(100, -100, -1), "indices")(5), getattr(slice(None), "indices")(0))
-print("g3 big", getattr(slice(2 ** 100, -2 ** 100), "indices")(7), getattr(slice(-2 ** 100, 2 ** 100, -3), "indices")(7))
-print("g3 neg", getattr(slice(-3, None), "indices")(10), getattr(slice(None, -3), "indices")(10), getattr(slice(None, None, -2), "indices")(10))
-print("g3 errors", err(lambda: getattr(slice(1, 3), "indices")(-1)), err(lambda: getattr(slice(1, 3, 0), "indices")(5)))
-print("g3 types", err(lambda: getattr(slice(1, 3), "indices")("5")), err(lambda: getattr(slice(1, 3), "indices")(2.0)),
-      err(lambda: getattr(slice("a"), "indices")(3)), err(lambda: getattr(slice(1, 2), "indices")()))
+print("g3", slice(1, 3).indices(10), getattr(slice(1, 3), "indices")(10), slice(None, None, -1).indices(3))
+print("g3 clamp", slice(-100, 100).indices(5), slice(100, -100, -1).indices(5), slice(None).indices(0))
+print("g3 big", slice(2 ** 100, -2 ** 100).indices(7), slice(-2 ** 100, 2 ** 100, -3).indices(7))
+print("g3 neg", slice(-3, None).indices(10), slice(None, -3).indices(10), slice(None, None, -2).indices(10))
+print("g3 errors", err(lambda: slice(1, 3).indices(-1)), err(lambda: slice(1, 3, 0).indices(5)))
+print("g3 types", err(lambda: slice(1, 3).indices("5")), err(lambda: slice(1, 3).indices(2.0)),
+      err(lambda: slice("a").indices(3)), err(lambda: slice(1, 2).indices()))
 
 
 class Idx:
@@ -152,7 +150,7 @@ class Idx:
         return self.v
 
 
-print("g3 index", getattr(slice(Idx(1), Idx(4), Idx(2)), "indices")(Idx(6)), getattr(slice(True, 3), "indices")(True))
+print("g3 index", slice(Idx(1), Idx(4), Idx(2)).indices(Idx(6)), slice(True, 3).indices(True))
 total = 0
 count = 0
 agree = True
@@ -162,7 +160,7 @@ for n in (0, 1, 4, 7):
         for b in vals:
             for c in (None, -3, -1, 1, 2, 5):
                 s = slice(a, b, c)
-                start, stop, step = getattr(s, "indices")(n)
+                start, stop, step = s.indices(n)
                 total += (start * 31 + stop * 7 + step) % 1009
                 count += 1
                 if list(range(start, stop, step)) != list(range(n))[s]:
