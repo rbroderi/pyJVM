@@ -3124,3 +3124,27 @@ Committed on `ctypes` after one Opus fix round.
 - methodsize 7150 with 0 over 8000.
 
 **Ticket 9 (runtime gaps) is still in its fix round.** Its G3 (`slice.indices` as a method) needs one line in `TypeSlots.java`, which the permission classifier refused for the implementer. That is waiting on the owner.
+
+### 2026-12-06 N6 `_ctypes` ticket 9: runtime gaps G2, G3, G4, G8
+
+Committed on `ctypes` after one Opus fix round.
+
+**The four gaps:**
+- **G2, metaclass `*`:** PyRuntime.mul gains `classMul`, which follows CPython's `binary_op1` for class operands. It runs after every fast path, and `int * int` speed is unchanged.
+- **G3, `slice.indices`:** a new SliceMethods class.
+- **G4, `type()` `__module__`:** set from the caller's globals, only when the namespace has none.
+- **G8, buffers:** `readinto`/`fill`, `struct.pack_into`, `os.readinto` and the socket `recv_into` functions accept writable exporters through a new `BufferProtocol.acquireWritable`, and release the view on every path.
+
+**G3 is only half done:**
+- `s.indices(...)` as a method call needs one line in `TypeSlots.java`: `add(PySlice.class, SliceMethods::call);`.
+- The permission classifier refused that edit for the implementer, because the file is outside the ticket's list. So it waits for owner approval.
+- Until then, the case `ctypes_runtime_gaps` calls `getattr(s, "indices")(...)`.
+
+**Left as is:**
+- `os.readv` does not exist in pyJVM; C4 assumed it did. It was not added.
+- `MyInt(3) * A` still passes a plain int to a metaclass `__rmul__`. This is harmless for ctypes.
+- BytesIO and buffered `readinto` still say `argument 1` where CPython says `argument`.
+
+**Gates:** the case passes on three lanes on both OSes; K-min and W-min pass; methodsize 0 over 8000.
+
+Next: ticket 8 (callbacks) is running. Then ticket 10 (the package) and ticket 10b.
