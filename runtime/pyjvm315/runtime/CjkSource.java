@@ -20,7 +20,8 @@ final class CjkSource {
         };
     }
 
-    /** Import entry used by PyRuntime.importNative. The module body is compiled in-process by the self-hosted compiler,
+    /** Import entry used by PyRuntime.importNative. The module's class comes from the build ({@code cjk/<name>.py<lane>.cls},
+     *  ticket 10c); without that entry (or with a stale one) the body is compiled in-process by the self-hosted compiler,
      *  which itself imports native modules on another thread, so this must not run under PyRuntime's NATIVE_LOCK. */
     static PyModule load(String name) {
         synchronized (CjkSource.class) {
@@ -34,9 +35,13 @@ final class CjkSource {
     }
 
     static PyModule module(String name) {
-        try (InputStream in = CjkSource.class.getResourceAsStream("cjk/" + name + ".py")) {
-            if (in == null) throw new IllegalStateException("missing module source cjk/" + name + ".py");
-            return ImportSupport.execText(name, new String(in.readAllBytes(), StandardCharsets.UTF_8), "<" + name + ">");
+        String file = "cjk/" + name + ".py";
+        try (InputStream in = CjkSource.class.getResourceAsStream(file)) {
+            if (in == null) throw new IllegalStateException("missing module source " + file);
+            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8), filename = "<" + name + ">";
+            // the build compiled this text (ticket 10c); a missing or stale entry only means the ordinary compile path
+            ClassCache.bundleResource(CjkSource.class, file, filename, text);
+            return ImportSupport.execText(name, text, filename);
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }

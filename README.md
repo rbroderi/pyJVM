@@ -128,6 +128,19 @@ another compiler/runtime build or for another language version is reported on st
 ignored, never used silently. Compiled output is derived from CPython's sources (PSF license) and is not committed; only the
 tooling, the manifest and the report are.
 
+#### Precompiled standard library in the runtime build
+
+`build_runtime` compiles every Python source the runtime ships, so nothing shipped compiles at first run: the runtime's own
+modules (`ctypes/`, `cjk/`, the embedded `_typing` and jar-finder helper) and the building interpreter's `Lib` plus importlib's
+frozen modules, into `pyjvm315/runtime/stdlib/stdlib<major><minor>.jar` beside the runtime classes (written by
+`pyjvm315.stdlib_bundle`; compiled in parallel into a cache under `PYJVM_STDLIB_CACHE`, else `PYJVM_NATIVE_CACHE`, default
+`~/.cache/pyjvm-native`, so a rebuild compiles only what changed; the tests use the repository's git-ignored `.pyjvm-cache/`). The runtime finds it next to its own classes, also inside a single packed jar, with no
+environment variable. An entry is used only for a source whose text has the SHA-256 recorded at build time, from a build whose
+key (`pyjvm315/runtime/build.key`) matches the runtime; a changed `Lib` file compiles as before, and a missing or foreign
+archive (reported on stderr, `pyjvm: ignoring the bundled standard library ...`) falls back to compiling. `PYJVM_STDLIB_JAR`
+still comes first. Modules that do not compile are listed by `build_runtime` and in the archive's
+`META-INF/pyjvm-stdlib.txt` (`# not compiled ...`); they compile at run time like any source.
+
 ## 0.9 status
 
 The compiler emits JVM class files directly; user programs are not translated

@@ -13,6 +13,8 @@ $work = 'E:\pyjvm-work'
 $main = 'E:\pyjvm'
 $env:PYJVM_WORK = $work
 $env:PYJVM_MAIN = $main
+# runtime builds keep the compiled stdlib entries in the tree's git-ignored cache, never in ~/.cache/pyjvm-native
+$env:PYJVM_STDLIB_CACHE = Join-Path $Tree '.pyjvm-cache\stdlib'
 Remove-Item Env:PYTHONDONTWRITEBYTECODE -ErrorAction SilentlyContinue
 $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
 $env:Path = "$HOME\.local\bin;" + $env:Path

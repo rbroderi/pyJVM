@@ -25,6 +25,8 @@ unset PYTHONDONTWRITEBYTECODE
 TREE=${PYJVM_TREE:-$HOME/pyjvm-c1-A}
 cd "$TREE" || exit 1
 export PYTHONPATH="$TREE" PYJVM_TREE="$TREE"
+# runtime builds keep the compiled stdlib entries in the tree's git-ignored cache, never in ~/.cache/pyjvm-native
+export PYJVM_STDLIB_CACHE="$TREE/.pyjvm-cache/stdlib"
 N=$(basename "$TREE")
 W=~/pyjvm-work
 L=$W/logs/kmin-$N-$(git rev-parse --short HEAD)

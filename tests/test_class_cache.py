@@ -128,7 +128,7 @@ def test_second_process_loads_cached_classes(kit, tmp_path):
     assert second.returncode == 0, second.stderr
     assert second.stdout == first.stdout
     assert _events(second, "cmod.py") == ["hit"]           # no compile, no write
-    assert _events(second, "importlib") == ["hit", "hit"]    # importlib itself comes from the user cache too
+    assert _events(second, "importlib") == ["bundled", "bundled"]    # importlib's own modules come from the build (ticket 10c)
     assert list((root / "__pycache__").glob("*")) == entries
 
 
@@ -279,7 +279,8 @@ def test_explicit_cache_dir_and_off(kit, tmp_path):
     assert list(central.glob("cmod.py.*.cls"))
     assert _events(kit.run(prog, env={"PYJVM_CACHE": str(central)}), "cmod.py") == ["hit"]
     off = kit.run(prog, env={"PYJVM_CACHE": "off"})
-    assert off.stdout == "11 cmod.py\n" and _events(off, "") == []
+    # off: no cache file is read or written; the build's own precompiled modules are still used (ticket 10c)
+    assert off.stdout == "11 cmod.py\n" and [e for e in _events(off, "") if e != "bundled"] == []
 
 
 def test_dont_write_bytecode_stops_writes_but_not_reads(kit, tmp_path):

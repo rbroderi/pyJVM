@@ -434,6 +434,7 @@ public final class ImportSupport {
 
     /** {@code _typing}: Python source plus the runtime's own {@code Generic}, the implicit base of PEP 695 classes. */
     private static PyModule typingModule() {
+        ClassCache.bundleResource(ImportSupport.class, "embedded/_typing.py", "<_typing>", TypingSource.TEXT);   // compiled by the build (10c)
         PyModule impl = execText("_typing", TypingSource.TEXT, "<_typing>");   // helpers stay in impl's private namespace
         for (String sealedName : new String[]{"TypeVar", "ParamSpec", "TypeVarTuple", "TypeAliasType", "ParamSpecArgs", "ParamSpecKwargs", "NoDefaultType"})
             ((PyClass) impl.dict.get(sealedName)).sealed = true;   // immutable, not subclassable, like CPython's static types

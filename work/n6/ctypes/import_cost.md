@@ -45,3 +45,51 @@ getting under 10 s (it ships the stdlib jar and bundles the frozen modules).
 | Linux | 3.5 s | 4.7 s | 1.2 s |
 
 ("Before" is the total minus the timed step; the step does nothing but add itself.)
+
+# Ticket 10c: every shipped source precompiled (2026-12-07)
+
+`build_runtime` now writes `pyjvm315/runtime/stdlib/stdlib<major><minor>.jar` (the lane's whole `Lib` plus importlib's
+frozen modules, `pyjvm315.stdlib_bundle`), `build.key`, and entries for `cjk/*.py`, `_typing` and the jar finder's helper.
+The runtime finds the archive next to its own classes (also inside one packed jar) with no environment variable.
+
+Whole-process seconds (`ConformanceMain`, `-Xmx1g -Xss64m`, the lane's own Lib), one run each. "Before" is `ctypes`
+0c56052 (Windows: E:\pyjvm at that commit's runtime), "after" the 10c diff. Cold = empty `PYJVM_CACHE`; warm = after it.
+
+| OS | Lane | `print(1)` cold before / after | `import ctypes` cold before / after | warm after | `import encodings.cp932` cold before / after | warm after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Windows | 3.15 | 0.1 / 0.1 | 68.5 / 0.5 | 0.5 | 26.3 / 0.3 | 0.3 |
+| Windows | 3.14 | 0.1 / 0.1 | 76.9 / 0.6 | 0.6 | 26.6 / 0.4 | 0.4 |
+| Windows | 3.13 | 0.1 / 0.1 | 59.8 / 0.6 | 0.6 | 25.1 / 0.4 | 0.4 |
+| Linux | 3.15 | 0.3 / 0.2 | 58.5 / 0.6 | 0.7 | 24.3 / 0.5 | 0.5 |
+| Linux | 3.14 | 0.2 / 0.2 | 56.5 / 0.6 | 0.6 | 26.8 / 0.4 | 0.4 |
+| Linux | 3.13 | 0.3 / 0.2 | 51.2 / 0.6 | 0.6 | 22.2 / 0.4 | 0.4 |
+
+With `PYJVM_CACHE_VERBOSE=1` and an empty cache, none of the cold runs after the change prints a `miss` line (before: 15 to
+18 for ctypes, 8 or 9 for cp932). `print(1)` imports nothing that compiles, before or after. Code made at run time
+(`namedtuple`'s `eval`, `miss <string>`) still compiles; it is not a shipped source.
+
+## Build time and archive size
+
+| OS | Lane | `build_runtime` before | after, empty stdlib build cache (stdlib step) | after, cache filled | archive |
+| --- | --- | --- | --- | --- | --- |
+| Windows | 3.15 | 5.6 s | 28.2 s (19.2 s, 16 processes) | 6.2 s | 8.5 MB (610 modules) |
+| Windows | 3.14 | 5.1 s | 30.6 s (18.3 s) | | 7.8 MB (572) |
+| Windows | 3.13 | 5.3 s | 29.0 s (16.1 s) | | 7.3 MB (550) |
+| Linux | 3.15 | 6.0 s | 21.9 s (14.9 s) | 6.3 s | 8.3 MB (611) |
+| Linux | 3.14 | 5.6 s | 15.7 s (9.4 s) | | 7.7 MB (572) |
+| Linux | 3.13 | 5.4 s | 15.8 s (9.5 s) | | 7.3 MB (550) |
+
+The compiled entries are kept per source digest in a build cache, under `stdlib-<lane>-<compiler key>/` of its root. The
+root is `PYJVM_STDLIB_CACHE` when set, else the native build cache root (`PYJVM_NATIVE_CACHE`, default
+`~/.cache/pyjvm-native`). The test suite (`tests/conftest.py`) and the W-min/K-min scripts set `PYJVM_STDLIB_CACHE` to the
+tree's git-ignored `.pyjvm-cache/stdlib`, which persists across runs; they never write the home cache. A compiler change
+recompiles the whole library (single-process about 150 s of CPU on 3.15). The numbers above were taken with the home
+default (those `stdlib-*` directories have since been removed).
+
+## Standard library modules that are not precompiled
+
+None, on any lane or OS: every importable module of the lane's `Lib` compiles. The directories `test`, `tests`,
+`idle_test`, `idlelib`, `turtledemo`, `__phello__`, `site-packages` and `_bundled` are not part of the library and are not
+compiled (as in `tools/stdlib_status.py`). A module that fails is printed by `build_runtime`
+(`pyjvm: standard library module not precompiled ...: <reason>`), listed in the archive manifest (`# not compiled`), and
+compiled at run time like any source.

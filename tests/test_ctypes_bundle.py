@@ -171,7 +171,7 @@ def test_cold_package_modules_are_bundled(cold):
     print(f"cold: process_seconds {elapsed:.1f}, package_import_seconds {_seconds(r.stderr):.2f}")
 
 
-# No stdlib module is imported first: this is the cold cost a user sees (the stdlib modules compile in the JVM; ticket 10c).
+# No stdlib module is imported first: this is the cold cost a user sees (the stdlib modules come precompiled; ticket 10c).
 COLD_CTYPES = '''
 import sys, time
 t0 = time.perf_counter()
@@ -204,7 +204,7 @@ def test_cold_whole_process_import_ctypes(kit, tmp_path):
 
 
 def test_cache_off_package_modules_are_bundled(kit, cold, tmp_path):
-    """PYJVM_CACHE=off: the stdlib modules compile again (a minute or more), the package still does not."""
+    """PYJVM_CACHE=off: the package's modules are still bundled hits."""
     _, out, selfhosted, _ = kit
     r, elapsed = _java(str(out) + os.pathsep + str(selfhosted), tmp_path, "off", COLD)
     _check_all_bundled(r)
@@ -268,7 +268,7 @@ def test_precompile_names_the_file_that_does_not_compile(tmp_path):
     (package / "__init__.py").write_text("x = 1\n", encoding="utf-8")
     (package / "broken.py").write_text("def f(:\n    pass\n", encoding="utf-8")
     with pytest.raises(RuntimeError, match=r"broken\.py"):
-        cli.precompile_ctypes(tmp_path)
+        cli.precompile_runtime_sources(tmp_path)
 
 
 def test_build_runtime_fails_on_a_package_file_that_does_not_compile(tmp_path, monkeypatch):
