@@ -981,7 +981,7 @@ public final class PyRuntime {
     }
 
     public static Object mul(Object a, Object b) {
-        if(a instanceof PyInstance || b instanceof PyInstance){Object result=binarySpecial(a,b,"__mul__","__rmul__",false);if(result!=NOT_IMPLEMENTED)return result;}
+        if((a instanceof PyInstance || b instanceof PyInstance) && !(a instanceof PyClass)){Object result=binarySpecial(a,b,"__mul__","__rmul__",false);if(result!=NOT_IMPLEMENTED)return result;}
         if(a instanceof PyComplex x){if(b instanceof PyComplex y)return complexMultiply(x,y);double real=complexReal(b,false);return new PyComplex(x.real*real,x.imag*real);}
         if(b instanceof PyComplex y){double real=complexReal(a,false);return new PyComplex(real*y.real,real*y.imag);}
         if (a instanceof String sa && isIntLike(b)) return repeatString(sa, bigInt(b));
@@ -1001,7 +1001,27 @@ public final class PyRuntime {
             }
             return compact(bigInt(a).multiply(bigInt(b)));
         }
+        if(a instanceof PyClass || b instanceof PyClass) return classMul(a,b);
         return number(a) * number(b);
+    }
+
+    /** binary_op1 (abstract.c) for {@code *} when an operand is a class: its type is the metaclass (null means type). */
+    private static Object classMul(Object a,Object b){
+        PyClass ca=a instanceof PyClass x?x:null, cb=b instanceof PyClass y?y:null;
+        PyClass ma=ca==null?null:ca.metaclass, mb=cb==null?null:cb.metaclass;
+        PyInstance ib=b instanceof PyInstance i?i:null;
+        PyMethod rm=cb!=null?(mb==null?null:mb.lookupMethod("__rmul__")):ib!=null?ib.cls.lookupMethod("__rmul__"):null;
+        boolean sameType=ca!=null&&cb!=null&&ma==mb;
+        boolean rightFirst=ca!=null&&cb!=null&&mb!=null&&mb!=ma&&(ma==null||mb.mro.contains(ma))
+            &&rm!=null&&(ma==null||!rm.equals(ma.lookupMethod("__rmul__")));
+        Object r;
+        if(rightFirst){r=metaSpecial(b,"__rmul__",a);if(r!=MISSING&&r!=NOT_IMPLEMENTED)return r;}
+        if(ca!=null){r=metaSpecial(a,"__mul__",b);if(r!=MISSING&&r!=NOT_IMPLEMENTED)return r;}
+        if(!rightFirst&&!sameType&&rm!=null){
+            r=cb!=null?metaSpecial(b,"__rmul__",a):invoke(ib,rm,new Object[]{a});
+            if(r!=MISSING&&r!=NOT_IMPLEMENTED)return r;
+        }
+        throw new PyException("TypeError","unsupported operand type(s) for *: '"+(ca!=null&&ma!=null?ma.name:typeName(a))+"' and '"+(cb!=null&&mb!=null?mb.name:typeName(b))+"'");
     }
 
     static Object repeatBytes(PyByteSequence seq,BigInteger count,boolean mutable){
@@ -4132,6 +4152,10 @@ public final class PyRuntime {
         if(namespaceObj instanceof PyInstance wrapped && wrapped.payload instanceof Map<?,?>) namespaceObj=wrapped.payload;
         if(!(namespaceObj instanceof Map<?,?> namespace))throw new PyException("TypeError","type.__new__() argument 3 must be "+(LangVersion.atLeast(3,15)?"dict or frozendict":"dict")+", not "+typeName(namespaceObj));
         Object module=namespace.get("__module__");
+        if(module==null && !namespace.containsKey("__module__")){   // type(name,bases,ns) from code: the calling frame's __name__, as CPython's type_new does
+            try{if(Namespaces.globalsCall() instanceof Map<?,?> globals && globals.get("__name__") instanceof String frameModule)module=frameModule;}
+            catch(PyException noFrame){}
+        }
         PyClass cls=new PyClass(module instanceof String m?m:"__main__",name);
         for(Object base:bases.items)classAddBase(cls,base);
         cls.metaclass=meta;
@@ -4872,7 +4896,7 @@ public final class PyRuntime {
             if(Set.of("conjugate","__complex__","__pos__","__neg__","__abs__","__getnewargs__").contains(name))return new BuiltinBoundMethod(obj,name);
             if(!name.equals("__class__"))throw new PyException("AttributeError","complex has no attribute '"+name+"'");
         }
-        if(obj instanceof PySlice sl) return switch(name){case "start"->sl.start;case "stop"->sl.stop;case "step"->sl.step;case "__class__"->builtinType("slice");default->throw new PyException("AttributeError","slice has no attribute '"+name+"'");};
+        if(obj instanceof PySlice sl) return switch(name){case "start"->sl.start;case "stop"->sl.stop;case "step"->sl.step;case "indices"->SliceMethods.boundIndices(sl);case "__class__"->builtinType("slice");default->throw new PyException("AttributeError","slice has no attribute '"+name+"'");};
         if(name.equals("__class__") && !(obj instanceof PyInstance) && !(obj instanceof PyClass)) return typeOf(obj);
         if (obj instanceof PyModule) return moduleGetattr(obj,nameObj);
         if (obj instanceof PyRange range && Set.of("start","stop","step").contains(name)) return compact(name.equals("start")?range.start:name.equals("stop")?range.stop:range.step);

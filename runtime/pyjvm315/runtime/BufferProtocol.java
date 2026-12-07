@@ -92,6 +92,28 @@ final class BufferProtocol {
             : "__buffer__ returned non-memoryview object");
     }
 
+    /** {@code PyBUF_WRITABLE}: what the {@code w*} converters of the writing consumers ask for. */
+    static final long WRITABLE = 1L;
+
+    /**
+     * The view of an exporting instance for a consumer that writes into it ({@code readinto}, {@code pack_into},
+     * {@code recv_into}, {@code os.readinto}): {@code type(obj).__buffer__(PyBUF_WRITABLE)}, which the caller gives back with
+     * {@link #release} in a {@code finally} once it has written. Null when {@code obj} does not export, and also when
+     * CPython's {@code w*} converter would refuse it: an exception from {@code __buffer__} or a result that is not a
+     * memoryview, a read-only view, or a view that is not C-contiguous. The caller then raises its own
+     * "must be read-write bytes-like object" TypeError. A refused view is never released, as in CPython.
+     */
+    static PyMemoryView acquireWritable(Object obj) {
+        if (!exports(obj)) return null;
+        PyMemoryView view;
+        try {
+            view = acquire(obj, WRITABLE);
+        } catch (PyException e) {
+            return null;
+        }
+        return view.readonly() || !view.contiguous() ? null : view;
+    }
+
     /**
      * Gives back a view that {@link #acquire} returned for {@code obj}: {@code __release_buffer__(view)} when the class
      * defines it (an exception goes to the unraisable hook). The view itself is never released, as in CPython, where

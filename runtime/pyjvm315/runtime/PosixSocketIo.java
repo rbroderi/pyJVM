@@ -159,7 +159,7 @@ final class PosixSocketIo {
     private static Object[] intoArgs(String name, List<Object> a, Map<Object, Object> k) {
         int n = a.size() + k.size();
         if (n > 3) throw new PyException("TypeError", name + "() takes at most 3 arguments (" + n + " given)");
-        Object[] v = {null, 0L, 0L};
+        Object[] v = {null, 0L, 0L, null};
         boolean[] set = new boolean[3];
         for (int i = 0; i < a.size(); i++) { v[i] = a.get(i); set[i] = true; }
         for (Map.Entry<Object, Object> e : k.entrySet()) {
@@ -170,10 +170,24 @@ final class PosixSocketIo {
             set[i] = true;
         }
         if (!set[0]) throw new PyException("TypeError", name + "() missing required argument 'buffer' (pos 1)");
-        v[0] = writable(v[0], name);
-        v[1] = set[1] ? ssize(v[1]) : 0L;
-        v[2] = set[2] ? (long) parseInt(v[2]) : 0L;
+        Object arg = v[0];
+        PyMemoryView view = BufferProtocol.acquireWritable(arg);   // an exporter of __buffer__: one writable view for the whole call
+        if (view == null && BufferProtocol.exports(arg)) throw new PyException("TypeError", name + "() argument 1 must be read-write bytes-like object, not " + PyRuntime.typeName(arg));
+        try {
+            v[0] = view != null ? view : writable(arg, name);
+            v[1] = set[1] ? ssize(v[1]) : 0L;
+            v[2] = set[2] ? (long) parseInt(v[2]) : 0L;
+        } catch (RuntimeException e) {
+            if (view != null) BufferProtocol.release(arg, view);
+            throw e;
+        }
+        v[3] = view != null ? arg : null;
         return v;
+    }
+
+    /** Gives back the writable view {@link #intoArgs} took from an exporter of {@code __buffer__} (v[3]); a no-op for any other buffer. */
+    private static void giveBack(Object[] v) {
+        if (v[3] != null) BufferProtocol.release(v[3], (PyMemoryView) v[0]);
     }
 
     private static PyException osError(int errno) { return PosixSocketModule.osError(errno); }
@@ -592,32 +606,40 @@ final class PosixSocketIo {
      */
     public static Object recvInto(Object self, Object args, Object kwargs) {
         Object[] v = intoArgs("recv_into", items(args), kw(kwargs));
-        long n = (Long) v[1];
-        if (n < 0) throw new PyException("ValueError", "negative buffersize in recv_into");
-        int size = IoUtil.bufferSize(v[0]);
-        if (n == 0) n = size;
-        if (size < n) throw new PyException("ValueError", "buffer too small for requested bytes");
-        PosixSocketModule.Sock s = PosixSocketModule.sock(self);
-        if (n == 0) return 0L;
-        long[] got = new long[1];
-        byte[] d = receive(s, n, (int) (long) (Long) v[2], null, got);
-        IoUtil.fill(v[0], d, 0, d.length);
-        return got[0];                                      // MSG_TRUNC: the full length, as CPython (t9r.py)
+        try {
+            long n = (Long) v[1];
+            if (n < 0) throw new PyException("ValueError", "negative buffersize in recv_into");
+            int size = IoUtil.bufferSize(v[0]);
+            if (n == 0) n = size;
+            if (size < n) throw new PyException("ValueError", "buffer too small for requested bytes");
+            PosixSocketModule.Sock s = PosixSocketModule.sock(self);
+            if (n == 0) return 0L;
+            long[] got = new long[1];
+            byte[] d = receive(s, n, (int) (long) (Long) v[2], null, got);
+            IoUtil.fill(v[0], d, 0, d.length);
+            return got[0];                                  // MSG_TRUNC: the full length, as CPython (t9r.py)
+        } finally {
+            giveBack(v);
+        }
     }
 
     /** {@code recvfrom_into(buffer[, nbytes[, flags]])} -> {@code (nbytes, address)}. */
     public static Object recvfromInto(Object self, Object args, Object kwargs) {
         Object[] v = intoArgs("recvfrom_into", items(args), kw(kwargs));
-        long n = (Long) v[1];
-        if (n < 0) throw new PyException("ValueError", "negative buffersize in recvfrom_into");
-        int size = IoUtil.bufferSize(v[0]);
-        if (n == 0) n = size;
-        else if (n > size) throw new PyException("ValueError", "nbytes is greater than the length of the buffer");
-        PosixSocketModule.Sock s = PosixSocketModule.sock(self);
-        Object[] from = new Object[1];
-        long[] got = new long[1];
-        byte[] d = receive(s, n, (int) (long) (Long) v[2], from, got);
-        IoUtil.fill(v[0], d, 0, d.length);
-        return NativeTypes.tuple(got[0], from[0]);
+        try {
+            long n = (Long) v[1];
+            if (n < 0) throw new PyException("ValueError", "negative buffersize in recvfrom_into");
+            int size = IoUtil.bufferSize(v[0]);
+            if (n == 0) n = size;
+            else if (n > size) throw new PyException("ValueError", "nbytes is greater than the length of the buffer");
+            PosixSocketModule.Sock s = PosixSocketModule.sock(self);
+            Object[] from = new Object[1];
+            long[] got = new long[1];
+            byte[] d = receive(s, n, (int) (long) (Long) v[2], from, got);
+            IoUtil.fill(v[0], d, 0, d.length);
+            return NativeTypes.tuple(got[0], from[0]);
+        } finally {
+            giveBack(v);
+        }
     }
 }

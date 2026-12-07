@@ -163,12 +163,18 @@ final class PosixOsFds {
         positional("readinto", a, k, 2);
         long fd = PosixFds.cfd(PosixFiles.fd(a.get(0)));
         Object target = NativeSubclass.unwrap(a.get(1));
-        boolean ok = target instanceof PyByteArray || (target instanceof PyMemoryView v && !v.readonly() && v.contiguous()) || ArrayModule.asArray(target) != null;
-        if (!ok) throw new PyException("TypeError", "readinto() argument 2 must be read-write bytes-like object, not "
-            + (target == null ? "None" : PyRuntime.typeName(a.get(1))));
-        byte[] got = PosixFds.read(fd, Math.min(IoUtil.bufferSize(target), 1 << 30));
-        IoUtil.fill(target, got, 0, got.length);
-        return (long) got.length;
+        PyMemoryView exported = BufferProtocol.acquireWritable(a.get(1));   // an object whose class defines __buffer__: one view for the whole call
+        try {
+            boolean ok = exported != null || !BufferProtocol.exports(a.get(1)) && (target instanceof PyByteArray || (target instanceof PyMemoryView v && !v.readonly() && v.contiguous()) || ArrayModule.asArray(target) != null);
+            if (!ok) throw new PyException("TypeError", "readinto() argument 2 must be read-write bytes-like object, not "
+                + (target == null ? "None" : PyRuntime.typeName(a.get(1))));
+            Object into = exported != null ? exported : target;
+            byte[] got = PosixFds.read(fd, Math.min(IoUtil.bufferSize(into), 1 << 30));
+            IoUtil.fill(into, got, 0, got.length);
+            return (long) got.length;
+        } finally {
+            if (exported != null) BufferProtocol.release(a.get(1), exported);
+        }
     }
 
     private static final String[] SENDFILE_NAMES = {"out_fd", "in_fd", "offset", "count"};
