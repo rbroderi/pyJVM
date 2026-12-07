@@ -3247,3 +3247,26 @@ New ticket 10c (Opus) implements this:
 10c blocks nothing and runs when a slot is free. Details: `work/n6/ctypes/import_cost.md`.
 
 Next: tickets 11 (simple types) and 12 (pointers and arrays) in parallel.
+
+### 2026-12-07 N6 `_ctypes` ticket 12: pointers, arrays, memory functions
+
+Committed on `ctypes` after two Opus fix rounds. The case `ctypes_pointers_arrays` passes on three lanes on both OSes, and K-min and W-min pass.
+
+**What it adds:**
+- Pointers: NULL access raises instead of crashing the JVM.
+- Pointer types on 3.14+: `__pointer_type__` lives in the type's own `__dict__`, so user registration, `_pointer_type_cache` and POINTER agree, and gc frees a type together with its pointer type. Two small differences remain, listed in PATCHES.md.
+- Arrays follow `resize`.
+- Indexes go through `__index__`, with the per-lane texts.
+
+**Moved to other tickets (plan amendments f773687):**
+- Ticket 14: function.py swallows exceptions from the `_cast_addr`/`_string_at_addr`/`_memoryview_at_addr` helpers, so `cast(arr, c_int)` returns 0 instead of raising.
+- Ticket 16: memoryview has no `toreadonly`.
+- Ticket 20: runtime gaps:
+  - the "numeric operand required" text;
+  - bool lacks `__index__` on its type;
+  - property-subclass `__delete__` is ignored;
+  - class setattr/delattr skips metaclass data descriptors.
+
+**For ticket 11 (running):** probe_B rows in basics.py/primitive.py, including `sizeof` after `resize`.
+
+During development, hs_err files came from the implementer's own NULL and address-1 probe rows. Those rows are removed, and none is left in the tree.
