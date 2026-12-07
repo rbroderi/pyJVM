@@ -3156,3 +3156,30 @@ The owner approved the one TypeSlots.java line: `add(PySlice.class, SliceMethods
 The case `ctypes_runtime_gaps` uses the method form again, and keeps one `getattr` form. CPython output is unchanged on all three lanes, apart from that added item.
 
 Gates on Windows: javac is clean, methodsize shows 0 over 8000, and the case passes on 3.13, 3.14 and 3.15.
+
+### 2026-12-06 N6 `_ctypes` ticket 10: `import ctypes` works
+
+Committed on `ctypes` after one Opus fix round.
+
+PyPy's `_ctypes` (release-pypy3.12-v8.1.1) is now served as a builtin package, `runtime/pyjvm315/runtime/ctypes/`. The generator is `E:/pyjvm-work/n6/ctypes/t10/mk_pkg.py`; its patch table produces `PATCHES.md`.
+
+`import ctypes` works on 3.13, 3.14 and 3.15 on both OSes.
+
+Speed on 3.15:
+- Cold import takes 104 s on Windows and 69 s on Linux.
+- Warm import takes 0.6 s.
+- Ticket 10b, which bundles the compiled package in the build, must bring the cold time under 10 s.
+
+Gaps the cases filter out, now owned by ticket 13 (plan amendment):
+- Runtime gap G9: a metaclass MRO leaves out `type`.
+- PyPy's `StructOrUnion` middle classes show up in the MROs.
+
+Differences that stay, listed in PATCHES.md:
+- `_ctypes` has a visible `__path__`.
+- Its submodules show up as attributes. On 3.14+, `from _ctypes import pointer` succeeds where CPython fails.
+
+Ticket 20 docs note: while one thread runs the cold `_ctypes` import, a second thread importing directly from `_ctypes` can see the half-built module. CjkSource has the same pattern.
+
+Ticket 8 (callbacks) is in its first fix round: struct arguments must be copied, and `long double` callbacks need tests. It found two pyJVM comprehension bugs, written up in `E:/pyjvm-work/n6/ctypes/t8/runtime_bugs.md`:
+- a generator inside a list comprehension raises a NameError for a free variable;
+- a comprehension's result stays alive after `del`.
