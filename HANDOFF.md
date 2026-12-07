@@ -3340,3 +3340,33 @@ Committed on `ctypes` after two Opus fix rounds. The new cases (`ctypes_libc_cal
 - typeMro with object mixins;
 - `type.mro()`;
 - the list IndexError text.
+
+### 2026-12-07 N6 `_ctypes` ticket 13: structures and unions; stop point after tickets 13-14
+
+Committed on `ctypes` after two Opus fix rounds.
+
+**What it adds:**
+- structure.py and union.py are rewritten.
+- New `_cfield.py` (CField, buffer_info), `_layout_pyjvm.py` (ctypes._layout on 3.14+) and `_layout313.py`, which is PSF code with the marked 3.13 cfield.c/stgdict.c rules.
+- The G9 runtime fix: the `__mro__` getter uses typeMro, so ctypes metaclass MROs include `type`.
+- Memory safety:
+  - 3.13 bit-field access stays inside the instance;
+  - a union subclass whose inherited fields reach past its sizeof gets an allocation covering every field (Structure extent, Array minsize, the CtypesMem resize floor), while sizeof keeps CPython's value.
+
+**Combined gates on tickets 13 + 14 (ad8f84e on 493e3ec), all PASS:**
+- W-min;
+- the 10 ctypes cases on three lanes on Windows (30/30) and Linux (30/30);
+- the K-min core, old and L-min sets;
+- methodsize 0 over 8000;
+- no hs_err.
+
+The WSL clone ~/pyjvm-n5-A had lost .venv314/.venv315; the gate agent recreated them offline with uv.
+
+**Stop point:** the plan has the lead stop after ticket 14 and ask the owner whether to continue.
+
+**Left in the plan:**
+- 14c: constant identity, a memory-safety fix for bytes literals passed to ctypes;
+- 15: callbacks and `dllist`;
+- 16: buffers and memoryview;
+- 17-20;
+- then the group PR from `ctypes` to main.
