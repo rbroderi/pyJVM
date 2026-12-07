@@ -1396,3 +1396,539 @@ def test_t7_threads(kit7, tmp_path):
     k, _ = kit7
     r = _run(k, "t7threads", tmp_path)
     _t5_check(r)
+
+
+# --- T8 ---
+# Ticket 8: the callback engine. _pyjvm_rawffi.CallbackPtr (libffi closures on one FFM upcall stub): arguments as PyPy
+# passes them (slot addresses, structure instances), results per type with the ffi_arg widening (read through the
+# _invoke_upcall test hook, since libffi narrows the slot again on the way back), the unraisable texts per lane, the
+# zeroed slot, errno and last error through the closure flags (plan 1.10 C2), calls from a foreign OS thread,
+# re-entrancy, free and the Cleaner. Per plan 1.10 C1 every structure here is aligned.
+
+T8_BODY = r'''
+import gc, math, os, struct, sys, threading, time
+import _pyjvm_rawffi as R
+from _pyjvm_rawffi import alt
+
+T = alt.types
+
+def check(name, ok, detail=""):
+    print(("OK " if ok else "FAIL ") + name + ("" if ok else ": " + repr(detail)))
+
+def raises(fn, exc, text=None):
+    try:
+        fn()
+    except exc as e:
+        return text is None or str(e) == text or (str(e), text)
+    except BaseException as e:
+        return ("other", type(e).__name__, str(e))
+    return "no exception"
+
+def err(name, fn, exc, text=None):
+    r = raises(fn, exc, text)
+    check(name, r is True, r)
+
+def poll(cond):
+    end = time.monotonic() + 10
+    while time.monotonic() < end:
+        if cond():
+            return True
+        gc.collect()
+        time.sleep(0.05)
+    return cond()
+
+def settle():
+    # lets the Cleaner finish with every unreachable callback, so the live count is stable while a check runs
+    last, same_for = -1, 0
+    end = time.monotonic() + 10
+    while same_for < 3 and time.monotonic() < end:
+        gc.collect()
+        time.sleep(0.05)
+        n = R._live_closures()
+        same_for = same_for + 1 if n == last else 0
+        last = n
+
+SHAPES = {}
+def val(letter, addr):
+    if letter not in SHAPES:
+        SHAPES[letter] = R.Array(letter)
+    return SHAPES[letter].fromaddress(addr, 1)[0]
+
+F32 = lambda v: struct.unpack("f", struct.pack("f", v))[0]
+NEW = sys.version_info >= (3, 14)
+CALLING = "Exception ignored " + ("while calling" if NEW else "on calling") + " ctypes callback function"
+CONVERTING = "Exception ignored " + ("while converting result of" if NEW else "on converting result of") + " ctypes callback function"
+CDECL = R.FUNCFLAG_CDECL
+libc = alt.get_libc()
+test = alt.CDLL(os.environ["T8_TESTLIB"])
+apply = test.getfunc("pyjvm_testlib_apply", [T.void_p, T.slonglong], T.slonglong)
+on_thread = test.getfunc("pyjvm_testlib_call_on_thread", [T.void_p, T.slonglong], T.slonglong)
+
+seen = []
+def hook(args):
+    seen.append((args.err_msg, args.object, type(args.exc_value).__name__, str(args.exc_value)))
+sys.unraisablehook = hook
+
+# ---- apply: the CallbackPtr object and its code address as the pointer argument ----------------------------------
+def plus1(a):
+    return val("q", a) + 1
+cb = R.CallbackPtr(plus1, ["q"], "q")
+check("type", type(cb).__name__ == "CallbackPtr" and type(cb).__module__ == "_pyjvm_rawffi", type(cb))
+check("buffer", isinstance(cb.buffer, int) and cb.buffer != 0)
+check("apply object", apply(cb, 41) == 42)
+check("apply address", apply(cb.buffer, -2**63 + 5) == -2**63 + 6)
+bp = cb.byptr()
+check("byptr", bp[0] == cb.buffer and len(bp) == 1, bp[0])
+live0 = R._live_closures()
+check("live closures", live0 >= 1 and R._callback_map_size() >= 1, (live0, R._callback_map_size()))
+
+# ---- qsort: two pointer arguments, an int result ----------------------------------------------------------------
+def cmp(a, b):
+    x, y = val("i", val("P", a)), val("i", val("P", b))
+    return (x > y) - (x < y)
+qcb = R.CallbackPtr(cmp, ["P", "P"], "i")
+qsort = libc.getfunc("qsort", [T.void_p, T.ulonglong, T.ulonglong, T.void_p], T.void)
+arr = R.Array("i")(7, [5, -3, 9, 1, 7, 2**31 - 1, -2**31])
+qsort(arr, 7, 4, qcb)
+check("qsort", [arr[i] for i in range(7)] == sorted([5, -3, 9, 1, 7, 2**31 - 1, -2**31]), [arr[i] for i in range(7)])
+qsort(arr, 7, 4, qcb.buffer)
+check("qsort address", [arr[i] for i in range(7)] == sorted([5, -3, 9, 1, 7, 2**31 - 1, -2**31]))
+
+# ---- every scalar argument type -----------------------------------------------------------------------------------
+got_args = []
+def many(*addrs):
+    got_args.append([val(l, a) for l, a in zip("bBhHiIqQfdcP", addrs)])
+    return 0
+ARGT = [T.sbyte, T.ubyte, T.sshort, T.ushort, T.sint, T.uint, T.slonglong, T.ulonglong, T.float, T.double, T.char, T.void_p]
+ARGV = [-128, 255, -32768, 65535, -2**31, 2**32 - 1, -2**63, 2**64 - 1, 0.1, 1e300, b"Z", 2**64 - 1]
+mcb = R.CallbackPtr(many, list("bBhHiIqQfdcP"), "i")
+mf = alt.FuncPtr.fromaddr(mcb.buffer, "many", ARGT, T.sint)
+check("twelve scalar arguments", mf(*ARGV) == 0 and got_args == [ARGV[:8] + [F32(0.1)] + ARGV[9:]], got_args)
+
+# ---- every scalar result type through a libffi call ---------------------------------------------------------------
+RES = [("b", T.sbyte, -5, -5), ("B", T.ubyte, 250, 250), ("h", T.sshort, -300, -300), ("H", T.ushort, 65000, 65000),
+       ("i", T.sint, -70000, -70000), ("I", T.uint, 2**32 - 1, 2**32 - 1), ("q", T.slonglong, -2**63, -2**63),
+       ("Q", T.ulonglong, 2**64 - 1, 2**64 - 1), ("f", T.float, 0.1, F32(0.1)), ("d", T.double, 0.1, 0.1),
+       ("c", T.char, b"\xfe", b"\xfe"), ("P", T.void_p, 2**64 - 8, 2**64 - 8), ("i", T.sint, 2**32 + 5, 5),
+       ("l", T.slong, -9, -9), ("L", T.ulong, 7, 7), ("u", T.unichar, "\xe9", "\xe9")]
+bad = []
+for letter, t, value, want in RES:
+    c = R.CallbackPtr(lambda value=value: value, [], letter)
+    g = alt.FuncPtr.fromaddr(c.buffer, "r" + letter, [], t)()
+    if type(g) is not type(want) or g != want:
+        bad.append((letter, g, want))
+check("scalar results", not bad, bad)
+vcb = R.CallbackPtr(lambda: 123, [], None)
+check("void result", alt.FuncPtr.fromaddr(vcb.buffer, "v", [], T.void)() is None)
+
+# ---- long double: x87 80-bit on Linux (X87 store and load), double on Windows -------------------------------------
+LD = [1.5, -2.25, 1.7976931348623157e308, 5e-324, 0.1]
+ld_seen = []
+def ldcb(a, b):
+    x = val("g", a)
+    ld_seen.append(x)
+    return x * val("i", b)
+gcb = R.CallbackPtr(ldcb, ["g", "i"], "g")
+gf = alt.FuncPtr.fromaddr(gcb.buffer, "ld", [T.longdouble, T.sint], T.longdouble)
+got = [gf(v, 1) for v in LD]
+check("long double argument and result", got == LD and ld_seen == LD, (got, ld_seen))
+check("long double result arithmetic", gf(1.5, -4) == -6.0)
+gret = R.Array("g")(2, [7.0, 7.0])
+R._invoke_upcall(R.CallbackPtr(lambda: -0.5, [], "g"), gret.buffer, R.Array("P")(1).buffer)
+check("long double slot", gret[0] == -0.5 and gret[1] == 7.0, (gret[0], gret[1]))
+
+# ---- the ffi_arg widening, read through _invoke_upcall ------------------------------------------------------------
+FILL = 0xAAAAAAAAAAAAAAAA
+def slot(letter, value, size=8):
+    c = R.CallbackPtr(lambda: value, [], letter)
+    ret = R.Array("Q")(2, [FILL, FILL])
+    args = R.Array("P")(1)
+    R._invoke_upcall(c, ret.buffer, args.buffer)
+    return ret[0], ret[1]
+WIDE = [("b", -5, 2**64 - 5), ("b", 127, 127), ("B", 250, 250), ("B", -1, 255), ("h", -300, 2**64 - 300),
+        ("H", 65000, 65000), ("i", -7, 2**64 - 7), ("i", 2**31 - 1, 2**31 - 1), ("I", 2**32 - 1, 2**32 - 1),
+        ("I", -1, 2**32 - 1), ("c", b"\xff", 255), ("?", 5, 1), ("?", 0, 0), ("v", True, 2**64 - 1),
+        ("u", "A", 65), ("q", -1, 2**64 - 1), ("P", 2**63, 2**63)]
+WIDE += [("l", -2, 2**64 - 2), ("L", 2**32 - 1, 2**32 - 1)] if WINDOWS else [("l", -2, 2**64 - 2), ("L", 2**64 - 1, 2**64 - 1)]
+bad = []
+for letter, value, want in WIDE:
+    w, after = slot(letter, value)
+    if w != want or after != FILL:
+        bad.append((letter, value, hex(w), hex(after)))
+check("ffi_arg widening", not bad, bad)
+w, _ = slot("f", 1.5)
+check("float result is 4 bytes", w & 0xFFFFFFFF == struct.unpack("I", struct.pack("f", 1.5))[0]
+      and w >> 32 == 0xAAAAAAAA, hex(w))
+w, _ = slot("d", -0.5)
+check("double result", w == struct.unpack("Q", struct.pack("d", -0.5))[0], hex(w))
+vret = R.Array("Q")(1, [FILL])
+R._invoke_upcall(vcb, vret.buffer, R.Array("P")(1).buffer)
+check("void result leaves the slot", vret[0] == FILL)
+
+# ---- exceptions: reported, the slot zeroed --------------------------------------------------------------------------
+def boom(a):
+    raise KeyError("boom")
+bcb = R.CallbackPtr(boom, ["q"], "q")
+del seen[:]
+r = apply(bcb, 5)
+check("raising callback result", r == 0, r)
+check("raising callback report", seen == [(CALLING + " " + repr(boom), None, "KeyError", "'boom'")], seen)
+ret = R.Array("Q")(1, [FILL])
+del seen[:]
+qarg = R.Array("q")(1, [3])
+argv = R.Array("P")(1, [qarg.buffer])
+R._invoke_upcall(bcb, ret.buffer, argv.buffer)
+check("raising callback zeroes the slot", ret[0] == 0 and len(seen) == 1, (hex(ret[0]), seen))
+
+class Named:
+    def __repr__(self):
+        return "<the named report>"
+rep = Named()
+rcb = R.CallbackPtr(boom, ["q"], "q", CDECL, rep)
+del seen[:]
+apply(rcb, 1)
+check("report object", seen == [(CALLING + " <the named report>", None, "KeyError", "'boom'")], seen)
+
+class BadRepr:
+    def __repr__(self):
+        raise ValueError("no repr")
+brcb = R.CallbackPtr(boom, ["q"], "q", CDECL, BadRepr())
+del seen[:]
+check("report repr fails", apply(brcb, 1) == 0 and len(seen) == 1 and seen[0][2] == "KeyError", seen)
+
+def wrong(a):
+    return "not a number"
+wcb = R.CallbackPtr(wrong, ["q"], "q")
+del seen[:]
+r = apply(wcb, 1)
+check("wrong result type", r == 0 and len(seen) == 1 and seen[0][0] == CONVERTING + " " + repr(wrong)
+      and seen[0][1] is None and seen[0][2] == "TypeError", seen)
+w, _ = slot("i", "nope")
+check("wrong result zeroes the slot", w == 0, hex(w))
+
+def deep(n):
+    return deep(n + 1)
+dcb = R.CallbackPtr(lambda a: deep(0), ["q"], "q")
+del seen[:]
+r = apply(dcb, 1)
+check("recursion reported", r == 0 and len(seen) == 1 and seen[0][2] == "RecursionError", seen)
+check("still works after recursion", apply(cb, 1) == 2)
+
+def exits(a):
+    raise SystemExit(3)
+del seen[:]
+check("SystemExit reported, not raised", apply(R.CallbackPtr(exits, ["q"], "q"), 1) == 0 and len(seen) == 1
+      and seen[0][2] == "SystemExit", seen)
+
+# ---- structures (aligned only, plan 1.10 C1) ----------------------------------------------------------------------
+div_t = R.Structure([("quot", "i"), ("rem", "i")])
+Dd = R.Structure([("x", "d"), ("y", "d")])
+Big = R.Structure([("a", "q"), ("b", "q"), ("c", "q")])
+def sarg(s):
+    return s.quot * 100 + s.rem
+scb = R.CallbackPtr(sarg, [(div_t, 1)], "i")
+d = div_t()
+d.quot, d.rem = -3, 7
+check("structure argument", alt.FuncPtr.fromaddr(scb.buffer, "s", [div_t.get_ffi_type()], T.sint)(d) == -293)
+ddcb = R.CallbackPtr(lambda s: s.x * 10 + s.y, [(Dd, 1)], "d")
+e = Dd()
+e.x, e.y = 1.5, 0.25
+check("16-byte structure argument", alt.FuncPtr.fromaddr(ddcb.buffer, "dd", [Dd.get_ffi_type()], T.double)(e) == 15.25)
+# a structure argument is a copy (CPython memcpys it): it stays valid after the callback returns and the slot is reused
+saved = []
+def keepit(s):
+    saved.append(s)
+    return 0
+kcb = R.CallbackPtr(keepit, [(Big, 1)], "i")
+kf = alt.FuncPtr.fromaddr(kcb.buffer, "keep", [Big.get_ffi_type()], T.sint)
+for n in range(3):
+    b = Big()
+    b.a, b.b, b.c = n, -n, 2**40 + n
+    kf(b)
+    b.a = b.b = b.c = 99          # the caller's copy changes; the saved one must not
+junk = [R.Array("q")(64) for _ in range(20)]
+for n in range(50):
+    apply(cb, n)
+check("structure argument kept after return", [(s.a, s.b, s.c) for s in saved] == [(n, -n, 2**40 + n) for n in range(3)]
+      and len({s.buffer for s in saved}) == 3, [(s.a, s.b, s.c) for s in saved])
+check("structure argument is owned", type(saved[0]).__name__ == "StructureInstanceAutoFree", type(saved[0]).__name__)
+del junk
+def mkbig():
+    b = Big()
+    b.a, b.b, b.c = 1, -2, 2**62
+    return b
+bigcb = R.CallbackPtr(mkbig, [], Big)
+r = alt.FuncPtr.fromaddr(bigcb.buffer, "big", [], Big.get_ffi_type())()
+check("structure result", (r.a, r.b, r.c) == (1, -2, 2**62), (r.a, r.b, r.c))
+def mkdiv(a, b):
+    s = div_t()
+    s.quot, s.rem = val("i", a), val("i", b)
+    return s
+dvcb = R.CallbackPtr(mkdiv, ["i", "i"], div_t)
+r = alt.FuncPtr.fromaddr(dvcb.buffer, "div", [T.sint, T.sint], div_t.get_ffi_type())(-4, 9)
+check("8-byte structure result", (r.quot, r.rem) == (-4, 9))
+wbig = R.CallbackPtr(lambda: div_t(), [], Big)
+del seen[:]
+r = alt.FuncPtr.fromaddr(wbig.buffer, "wbig", [], Big.get_ffi_type())()
+check("wrong structure result", (r.a, r.b, r.c) == (0, 0, 0) and len(seen) == 1 and seen[0][0].startswith(CONVERTING)
+      and seen[0][3] == "expected a structure of size 24 and alignment 8, got instead size 8 and alignment 4", seen)
+
+# ---- a foreign OS thread, re-entrancy, many calls -----------------------------------------------------------------
+check("call on a foreign thread", on_thread(cb, 99) == 100)
+del seen[:]
+check("raising on a foreign thread", on_thread(bcb, 1) == 0 and len(seen) == 1 and seen[0][2] == "KeyError", seen)
+names = []
+tcb = R.CallbackPtr(lambda a: names.append(threading.current_thread() is not threading.main_thread()) or 0, ["q"], "q")
+on_thread(tcb, 0)
+check("foreign thread is not the main thread", names == [True], names)
+inner = R.CallbackPtr(lambda a: val("q", a) * 3, ["q"], "q")
+outer = R.CallbackPtr(lambda a: apply(inner, val("q", a) + 1) * 2, ["q"], "q")
+check("re-entrant", apply(outer, 4) == 30)
+check("re-entrant on a foreign thread", on_thread(outer, 1) == 12)
+total = 0
+t0 = time.monotonic()
+for i in range(100000):
+    total += apply(cb, i)
+check("100,000 calls", total == sum(range(100000)) + 100000, total)
+print("time 100k", round(time.monotonic() - t0, 2), file=sys.stderr)
+
+# ---- errno and last error through the closure flags (plan 1.10 C2) ------------------------------------------------
+USE_ERRNO = CDECL | R.FUNCFLAG_USE_ERRNO
+apply_e = test.getfunc("pyjvm_testlib_apply", [T.void_p, T.slonglong], T.slonglong, flags=USE_ERRNO)
+inside = []
+def errcb(a):
+    inside.append(R.get_errno())
+    R.set_errno(77)
+    return 0
+ecb = R.CallbackPtr(errcb, ["q"], "q", USE_ERRNO)
+R.set_errno(5)
+apply_e(ecb, 0)
+check("errno into and out of a callback", inside == [5] and R.get_errno() == 77, (inside, R.get_errno()))
+# Without the flag on the callback nothing is swapped around it: the private value it sets is the one the outer call
+# swapped out (CPython swaps, it does not copy), and the outer call swaps the real errno (still 5) back in.
+necb = R.CallbackPtr(errcb, ["q"], "q")
+R.set_errno(5)
+apply_e(necb, 0)
+check("no errno flag on the callback", R.get_errno() == 5, R.get_errno())
+del inside[:]
+R.set_errno(6)
+apply_e(ecb, 0)
+check("errno flag again", inside == [6] and R.get_errno() == 77, (inside, R.get_errno()))
+R.set_errno(0)
+if WINDOWS:
+    USE_LE = CDECL | R.FUNCFLAG_USE_LASTERROR
+    apply_le = test.getfunc("pyjvm_testlib_apply", [T.void_p, T.slonglong], T.slonglong, flags=USE_LE)
+    def lecb(a):
+        inside.append(R.get_last_error())
+        R.set_last_error(4242)
+        return 0
+    del inside[:]
+    R.set_last_error(17)
+    apply_le(R.CallbackPtr(lecb, ["q"], "q", USE_LE), 0)
+    check("last error into and out of a callback", inside == [17] and R.get_last_error() == 4242, (inside, R.get_last_error()))
+    del inside[:]
+    R.set_last_error(17)
+    apply_le(R.CallbackPtr(lecb, ["q"], "q"), 0)
+    check("no last error flag on the callback", R.get_last_error() == 17, R.get_last_error())
+    R.set_last_error(0)
+
+# ---- free -------------------------------------------------------------------------------------------------------------
+settle()
+n_live, n_map = R._live_closures(), R._callback_map_size()
+fcb = R.CallbackPtr(plus1, ["q"], "q")
+check("one more closure", R._live_closures() == n_live + 1 and R._callback_map_size() == n_map + 1)
+fbp = fcb.byptr()
+fcb.free()
+check("free", fcb.buffer == 0 and R._live_closures() == n_live and R._callback_map_size() == n_map,
+      (fcb.buffer, R._live_closures(), n_live, R._callback_map_size(), n_map))
+fcb.free()
+check("double free", R._live_closures() == n_live)
+err("byptr after free", lambda: fcb.byptr(), RuntimeError, "_pyjvm_rawffi: use of a freed callback")
+err("pointer argument after free", lambda: apply(fcb, 1), RuntimeError, "_pyjvm_rawffi: use of a freed callback")
+ret = R.Array("Q")(1, [FILL])
+del seen[:]
+R._invoke_upcall(fcb, ret.buffer, R.Array("P")(1).buffer)
+check("a late call zeroes the slot, no report", ret[0] == 0 and seen == [], (hex(ret[0]), seen))
+check("byptr made before free still holds the address", fbp[0] != 0)
+del fbp
+
+# ---- argument errors ----------------------------------------------------------------------------------------------
+err("unknown argument letter", lambda: R.CallbackPtr(plus1, ["w"], "q"), ValueError, "Unknown type letter w")
+err("unknown result letter", lambda: R.CallbackPtr(plus1, [], "w"), ValueError, "Unknown type letter w")
+err("bad argument shape", lambda: R.CallbackPtr(plus1, [5], "q"), TypeError,
+    "expected a type letter or a (Structure, 1) tuple, got int")
+err("too many arguments", lambda: R.CallbackPtr(plus1, ["i"] * 1025, "q"), TypeError, "too many arguments (1025), maximum is 1024")
+err("no arguments", lambda: R.CallbackPtr(), TypeError)
+err("no CallbackPtr subclassing", lambda: type("X", (R.CallbackPtr,), {}), TypeError)
+check("keyword arguments", R.CallbackPtr(callable=plus1, argshapes=["q"], resshape="q", flags=CDECL, report=None).buffer != 0)
+
+# ---- lifetime: a callable that refers to its own callback is collected -------------------------------------------
+settle()
+base = R._live_closures()
+class Holder:
+    def __init__(self):
+        self.cb = R.CallbackPtr(self.f, ["q"], "q")
+    def f(self, a):
+        return val("q", a)
+hs = []   # a loop, not a list comprehension: pyJVM keeps a module-level comprehension's list in a frame slot
+for _ in range(50):
+    hs.append(Holder())
+check("holders work", apply(hs[7].cb, 8) == 8)
+del hs
+check("self-referencing callbacks collected", poll(lambda: R._live_closures() <= base), (base, R._live_closures()))
+sys.unraisablehook = sys.__unraisablehook__
+print("DONE")
+'''
+
+T8_THREADS = r'''
+import gc, os, threading, time
+import _pyjvm_rawffi as R
+from _pyjvm_rawffi import alt
+T = alt.types
+test = alt.CDLL(os.environ["T8_TESTLIB"])
+apply = test.getfunc("pyjvm_testlib_apply", [T.void_p, T.slonglong], T.slonglong)
+on_thread = test.getfunc("pyjvm_testlib_call_on_thread", [T.void_p, T.slonglong], T.slonglong)
+Q = R.Array("q")
+N = 20000
+results = [None] * 8
+errors = []
+stop = []
+def work(k):
+    try:
+        cb = R.CallbackPtr(lambda a: Q.fromaddress(a, 1)[0] + k, ["q"], "q")
+        total = 0
+        for i in range(N):
+            total += apply(cb, i)
+            if i % 1000 == 0:
+                total += on_thread(cb, i)
+                tmp = R.CallbackPtr(lambda a: 1, ["q"], "q")
+                total += apply(tmp, 0)
+                tmp.free()
+        results[k] = total
+    except BaseException as e:
+        errors.append(repr(e))
+def collector():
+    while not stop:
+        gc.collect()
+        time.sleep(0.01)
+gcth = threading.Thread(target=collector)
+gcth.start()
+threads = [threading.Thread(target=work, args=(k,)) for k in range(8)]
+t0 = time.monotonic()
+for t in threads:
+    t.start()
+for t in threads:
+    t.join()
+stop.append(1)
+gcth.join()
+want = []
+for k in range(8):
+    extra = 0
+    for i in range(0, N, 1000):
+        extra += i + k + 1
+    want.append(sum(range(N)) + N * k + extra)
+ok = results == want and not errors
+print(("OK" if ok else "FAIL") + " 8 threads x %d callback calls" % N + ("" if ok else ": " + repr((results, want, errors))),
+      round(time.monotonic() - t0, 1))
+print("DONE")
+'''
+
+T8_CYCLES = r'''
+import gc, os, time
+import _pyjvm_rawffi as R
+from _pyjvm_rawffi import alt
+T = alt.types
+test = alt.CDLL(os.environ["T8_TESTLIB"])
+apply = test.getfunc("pyjvm_testlib_apply", [T.void_p, T.slonglong], T.slonglong)
+Q = R.Array("q")
+def f(a):
+    return Q.fromaddress(a, 1)[0] * 2
+def poll(cond):
+    end = time.monotonic() + 20
+    while time.monotonic() < end:
+        if cond():
+            return True
+        gc.collect()
+        time.sleep(0.05)
+    return cond()
+def state():
+    return R._live_closures(), R._callback_map_size(), R._live_blocks()
+gc.collect()
+base = state()
+calls_ok = True
+t0 = time.monotonic()
+for i in range(10000):
+    c = R.CallbackPtr(f, ["q"], "q")
+    if i % 500 == 0:
+        calls_ok = calls_ok and apply(c, i) == 2 * i
+    c.free()
+del c
+after = state()
+print(("OK" if after == base and calls_ok else "FAIL") + " 10,000 create and free cycles" +
+      ("" if after == base and calls_ok else ": " + repr((base, after, calls_ok))), round(time.monotonic() - t0, 1))
+keep = []   # a loop, not a list comprehension: pyJVM keeps a module-level comprehension's list in a frame slot
+for _ in range(1000):
+    keep.append(R.CallbackPtr(f, ["q"], "q"))
+grown = R._live_closures()
+check_sum = 0
+for i in range(0, 1000, 100):
+    check_sum += apply(keep[i], i)
+del keep
+back = poll(lambda: R._live_closures() <= base[0] and R._callback_map_size() <= base[1])
+ok = grown == base[0] + 1000 and check_sum == 2 * sum(range(0, 1000, 100)) and back
+print(("OK" if ok else "FAIL") + " 1000 dropped callbacks freed by the Cleaner" +
+      ("" if ok else ": " + repr((base, grown, check_sum, state()))))
+print("DONE")
+'''
+
+
+@pytest.fixture(scope="module")
+def kit8(kit, tmp_path_factory):
+    """The T8 programs, compiled once, with the runtime of the ticket 4 kit; and the test library's path."""
+    trees, selfhosted = kit
+    testlib = _t7_testlib(tmp_path_factory)
+    with tempfile.TemporaryDirectory(prefix="pyjvm-ctypes-t8-") as td:
+        root = Path(td)
+        out = {}
+        for prog, text in (("t8", f"WINDOWS = {WINDOWS!r}\n" + T8_BODY), ("t8threads", T8_THREADS), ("t8cycles", T8_CYCLES)):
+            src = root / f"{prog}.py"
+            src.write_text(text, encoding="utf-8")
+            out[prog] = root / "out" / prog
+            compile_file(src, out[prog], "ConformanceMain")
+            shutil.copytree(trees["main"] / "pyjvm315", out[prog] / "pyjvm315", dirs_exist_ok=True)
+        yield (out, selfhosted), {"T8_TESTLIB": str(testlib)}
+
+
+def test_t8_callbacks(kit8, tmp_path):
+    """Every T8 check on the 3.15 lane, with the class-load log."""
+    k, env = kit8
+    r = _run(k, "t8", tmp_path, env, java_opts=("-Xlog:class+load:file=classload.log",))
+    assert len(_t5_check(r)) > 50
+    log = (tmp_path / "classload.log").read_text(encoding="utf-8", errors="replace")
+    assert "pyjvm315.runtime.CtypesCallback " in log
+    if WINDOWS:
+        assert "pyjvm315.runtime.PosixNative " not in log and "pyjvm315.runtime.PosixCtypes" not in log
+    else:
+        assert "pyjvm315.runtime.Windows" not in log
+
+
+@pytest.mark.parametrize("lane", ["3.13", "3.14"])
+def test_t8_lanes(kit8, tmp_path, lane):
+    """The unraisable texts of callbacks.c differ between 3.13 and 3.14+."""
+    exe = _lane_python(lane)
+    if exe is None:
+        pytest.skip(f"no Python {lane} interpreter found for the lane")
+    k, env = kit8
+    _t5_check(_run(k, "t8", tmp_path, env, python_exe=exe))
+
+
+def test_t8_threads(kit8, tmp_path):
+    """8 Python threads with their own callbacks, calls from foreign OS threads, a gc thread (threads only)."""
+    k, env = kit8
+    _t5_check(_run(k, "t8threads", tmp_path, env))
+
+
+def test_t8_cycles(kit8, tmp_path):
+    """10,000 create-and-free cycles leave nothing behind; 1000 dropped callbacks are freed by the Cleaner."""
+    k, env = kit8
+    _t5_check(_run(k, "t8cycles", tmp_path, env))
