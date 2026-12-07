@@ -3291,3 +3291,25 @@ Committed on `ctypes` after two Opus fix rounds. The new case `ctypes_simple_typ
   - the ctypes metaclass names itself 'type' in error texts.
 
 **Next:** the ticket 10c review is running. Then tickets 13 and 14; the lead stops after 14 to ask the owner.
+
+### 2026-12-07 N6 `_ctypes` ticket 10c: every shipped jar is precompiled
+
+Committed on `ctypes` after two Opus fix rounds. This implements the owner rule that no shipped Python source compiles on a user's first run.
+
+**What changed:**
+- `build_runtime` now builds a per-lane stdlib jar (`pyjvm315/runtime/stdlib/stdlib<lane>.jar`, 7-8.5 MB).
+- It bundles the frozen importlib/jarimport modules, `_typing` and `cjk` through ClassCache.
+- The build fails on any shipped `.py` without a class.
+- The runtime finds the jar beside its own classes with no environment variable, and serves an entry only for an exact source digest, lane and build key.
+
+**Results:**
+- Cold, empty-cache `import ctypes` takes 0.5-0.6 s, down from 51-77 s; cp932 takes 0.3-0.5 s, down from about 25 s. Both OSes, all three lanes.
+- No shipped source prints a cache miss.
+
+**Where the stdlib build cache lives:**
+- Normal builds use `PYJVM_STDLIB_CACHE`, or by default `~/.cache/pyjvm-native/stdlib-<lane>-<key>`, keeping the 4 most recent.
+- Tests (`tests/conftest.py`, `test_selfhost._env`) and `wmin.ps1`/`kmin.sh` use `<repo>/.pyjvm-cache/stdlib`, which is git-ignored.
+- `/build/` is now git-ignored too.
+- A full build with a cold stdlib cache takes 16-31 s; with a warm one, about 6 s.
+
+`PYJVM_CACHE=off` still serves bundled classes: they are shipped, not cached.
