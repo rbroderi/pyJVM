@@ -3270,3 +3270,24 @@ Committed on `ctypes` after two Opus fix rounds. The case `ctypes_pointers_array
 **For ticket 11 (running):** probe_B rows in basics.py/primitive.py, including `sizeof` after `resize`.
 
 During development, hs_err files came from the implementer's own NULL and address-1 probe rows. Those rows are removed, and none is left in the tree.
+
+### 2026-12-07 N6 `_ctypes` ticket 11: simple types, values, error texts
+
+Committed on `ctypes` after two Opus fix rounds. The new case `ctypes_simple_types` and ticket 12's `ctypes_pointers_arrays` match CPython on 3.13, 3.14 and 3.15 on Windows and Linux. W-min and K-min pass.
+
+**What it adds:**
+- primitive.py is rewritten: every simple type code per lane, values and truncation, byte-swapped variants, the c_char_p/c_wchar_p/c_void_p rules, the C5 owned copies, and from_param with CPython's cparam repr.
+- byref returns an opaque CArgObject. It refuses `.contents`, indexing, `sizeof` and `addressof` with CPython's texts.
+- Field and array-item stores use the value setter for z/Z/P types, and CPython's "incompatible types" text for another ctypes type.
+- The shared error texts are `basics.text_*` functions. There is no `_texts` submodule.
+
+**Moved to other tickets (plan amendments 55e242a, f1aba90):**
+- Ticket 14:
+  - function.py:523 drops the from_param result before the `_string_at_addr` call reads the copy's address. A GC in that window would free it. Found by reading the code; not reproduced.
+  - `from_param(None)` must return None. That needs a guard in `_convert_args_for_callback` first.
+- Ticket 15: its callback texts go in function.py, because basics.py belongs to ticket 16.
+- Ticket 20:
+  - `float(2**2000)` gives inf instead of OverflowError;
+  - the ctypes metaclass names itself 'type' in error texts.
+
+**Next:** the ticket 10c review is running. Then tickets 13 and 14; the lead stops after 14 to ask the owner.
