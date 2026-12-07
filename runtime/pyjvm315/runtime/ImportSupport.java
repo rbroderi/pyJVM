@@ -35,7 +35,7 @@ public final class ImportSupport {
     /** Modules implemented in Java: importlib's BuiltinImporter serves exactly these. */
     static final Set<String> NATIVE_NAMES = platformNames("_string", "ast","_ast", "sys", "builtins", "jvm_io", "_imp", "_thread", "_warnings",
         "_weakref", "_io", "marshal", "itertools", "_collections", "errno", "math", "time", "_contextvars", "_codecs", "_locale", "gc", "atexit", "_sre", "_queue", "_struct", "binascii", "_random", "_md5", "_sha1", "_sha2", "_sha3", "_blake2", "_operator", "array", "zlib", "_signal", "select", "_opcode", "_tokenize", "_socket", "_typing", "_cjkcore", "_multibytecodec", "_codecs_cn", "_codecs_hk", "_codecs_iso2022", "_codecs_jp", "_codecs_kr", "_codecs_tw", "_sqlite3", "_pyjvm_rawffi",
-        "_ctypes", "_ctypes._compat", "_ctypes._lane", "_ctypes.array", "_ctypes.basics", "_ctypes.builtin", "_ctypes.dll", "_ctypes.dummy", "_ctypes.function", "_ctypes.pointer", "_ctypes.primitive", "_ctypes.structure", "_ctypes.union");
+        "_ctypes", "_ctypes._cfield", "_ctypes._compat", "_ctypes._lane", "_ctypes._layout313", "_ctypes._layout_pyjvm", "_ctypes.array", "_ctypes.basics", "_ctypes.builtin", "_ctypes.dll", "_ctypes.dummy", "_ctypes.function", "_ctypes.pointer", "_ctypes.primitive", "_ctypes.structure", "_ctypes.union");
     /** The OS module importlib and os.py are built on. */
     static final String OS_MODULE = WINDOWS ? "nt" : "posix";
     private static final String[] BOOT_ORDER = {"sys", "builtins", "_imp", "_thread", "_warnings", "_weakref", OS_MODULE, "_io", "marshal"};
@@ -87,7 +87,7 @@ public final class ImportSupport {
             case "_posixsubprocess" -> PosixSubprocessModule.create(); case "fcntl" -> PosixFcntlModule.create(); case "pwd" -> PosixAccounts.pwd(); case "grp" -> PosixAccounts.grp(); case "resource" -> PosixResourceModule.create(); case "_socket" -> WINDOWS ? WindowsSocketModule.create() : PosixSocketModule.create(); case "_typing" -> typingModule(); case "_cjkcore" -> CjkModule.create(); case "_multibytecodec", "_codecs_cn", "_codecs_hk", "_codecs_iso2022", "_codecs_jp", "_codecs_kr", "_codecs_tw" -> CjkSource.module(name);
             case "_sqlite3" -> Sqlite3Module.create();
             case "_pyjvm_rawffi" -> CtypesRawModule.create();
-            case "_ctypes", "_ctypes._compat", "_ctypes._lane", "_ctypes.array", "_ctypes.basics", "_ctypes.builtin", "_ctypes.dll", "_ctypes.dummy", "_ctypes.function", "_ctypes.pointer", "_ctypes.primitive", "_ctypes.structure", "_ctypes.union" -> CtypesSource.module(name);
+            case "_ctypes", "_ctypes._cfield", "_ctypes._compat", "_ctypes._lane", "_ctypes._layout313", "_ctypes._layout_pyjvm", "_ctypes.array", "_ctypes.basics", "_ctypes.builtin", "_ctypes.dll", "_ctypes.dummy", "_ctypes.function", "_ctypes.pointer", "_ctypes.primitive", "_ctypes.structure", "_ctypes.union" -> CtypesSource.module(name);
             case "_curses" -> PosixCursesModule.create();
             case "_curses_panel" -> PosixCursesPanel.create();
             case "nt" -> WindowsNtModule.create();

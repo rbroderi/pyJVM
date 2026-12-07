@@ -4998,9 +4998,7 @@ public final class PyRuntime {
             if(name.equals("__mro__")) {
                 PyTuple t=new PyTuple();
                 if(cls.fullMro!=null){t.items.addAll(cls.fullMro);return t;}
-                t.items.addAll(cls.mro);
-                if(cls.builtinBaseName!=null) t.items.add(builtinType(cls.builtinBaseName));
-                if(cls.builtinBaseName==null || !cls.builtinBaseName.equals("object")) t.items.add(builtinType("object"));
+                t.items.addAll(typeMro(cls));   // G9: the builtin base comes from the whole MRO (class M2(M) with class M(type))
                 return t;
             }
             if(name.equals("__dict__")) return classDictView(cls);

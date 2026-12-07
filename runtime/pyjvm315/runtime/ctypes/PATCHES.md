@@ -16,15 +16,37 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 ## Differences from CPython that stay
 
 - `_ctypes` is a package here: it has a visible `__path__` (`[]`), and each submodule that has been imported is an attribute of it
-  (`array`, `basics`, `builtin`, `dll`, `dummy`, `function`, `pointer`, `primitive`, `structure`, `union`, `_lane`, `_compat`).
+  (`array`, `basics`, `builtin`, `dll`, `dummy`, `function`, `pointer`, `primitive`, `structure`, `union`, `_lane`, `_compat`, `_cfield`, `_layout_pyjvm`, `_layout313`).
   They also appear in `dir(_ctypes)`. On 3.14+ `from _ctypes import pointer` therefore succeeds on pyJVM (it is the submodule),
   where CPython has no `pointer` there; on 3.13 the function `pointer` replaces the submodule attribute. `_ctypes` has no `__file__`.
-- The metaclasses' `__mro__` lacks `type` on pyJVM (plan runtime gap G9), and Structure/Union have the extra middle classes;
-  both are filtered in `tests/conformance/ctypes_surface.py` until ticket 13 (plan amendment) removes the filters.
 
 - `byref(x)` returns an instance of a cached subclass of `POINTER(type(x))` named `CArgObject` (module `_ctypes`) with CPython's `<cparam 'P' (...)>` repr, where CPython returns a `_ctypes.CArgObject` that is not a pointer; `isinstance(r, _Pointer)` is true here. It is made opaque like CPython's: `.contents`, indexing and `len()` raise CPython's errors, `sizeof` / `alignment` refuse it, `addressof` names `_ctypes.CArgObject`, a field or item store of it raises "expected LP_x instance, got _ctypes.CArgObject", and `POINTER(T).from_param` of another type says "instead of pointer to U". The result of `from_param` is likewise an instance of the type (or of a private subclass named `CArgObject` for c_char_p / c_wchar_p) that has CPython's `<cparam ...>` repr.
 - A FUNCFLAG_PYTHONAPI function of a library (`pythonapi`, `PyDLL`, a PYFUNCTYPE made from an address or a name) raises NotImplementedError ("pyJVM has no CPython C API: ...") when called (plan 1.5, B7); a PYFUNCTYPE made from a Python callable runs the callable.
 - `FormatError(0)` (and `WinError()`) read the helper's last-error value, where CPython reads the thread's GetLastError(); the text differs whenever the two differ (probe D row "FormatError(0)").
+- Ticket 13, 3.13 only, where CPython 3.13's own layout leads to undefined behaviour:
+  - a field with a negative 3.13 offset (a continued bit field in a union) is accessed at offset 0, where CPython reads
+    and writes before the start of the instance. In the union of the next item CPython gives `b` offset -1, so its bits land
+    in the byte before the union and pyJVM's land in byte 0: `u.a` and `u.b` agree, `bytes(u)[0]` differs;
+  - a bit field whose type reaches past the end of the instance (for example `[('a', c_byte, 4), ('b', c_longlong, 2)]`
+    in a union on Linux, size 7) reads and writes only the bytes inside the instance, the missing bytes counting as
+    zero; CPython reads and writes past the end.
+- Ticket 13, 3.13 only: a bit field placed past its own type's width reproduces what CPython 3.13 does on x86-64 (the
+  negative shift count masked to the operand width), as measured: it reads 0, and a store writes what 3.13's masked
+  shift writes, which can change bits outside the field (for `[('a', c_int, 6), ('b', c_byte, 4)]` on Linux, a store
+  to `b` changes bits 6-7 of byte 3) or nothing.
+- Ticket 13, every lane: a ctypes instance (not a Python int) stored into a bit field sets only the field's bits,
+  through its `.value`. CPython (cfield.c `PyCField_set` with `_PyCData_set`, 3.13 and 3.14+) copies the instance's
+  whole value of the field's packed size over the storage, changing the neighbouring bits too.
+- Ticket 13, every lane: a union subclass with fields of its own is smaller than its base when its own fields are
+  (`class U2(U1)` with `U1._fields_ = [('a', c_char * 16)]` and `U2._fields_ = [('i', c_int)]`: `sizeof(U2)` is 4),
+  but `U2.a` still covers 16 bytes. CPython stays inside its 16-byte inline buffer by chance; pyJVM allocates every
+  owned block (an instance, a call result, an array of such items, a `resize`) with at least the bytes the fields
+  reach (`_cfield._extent`), while `sizeof` keeps CPython's value. Not copied from CPython:
+  - `from_buffer` refuses a buffer shorter than the offset plus that extent (CPython checks only `sizeof` and then
+    reaches past the buffer); the error text is CPython's with the extent as the size;
+  - libffi passes and returns such a type by value with its `sizeof` bytes, as CPython; the wider fields of a call
+    result read zeros past them;
+  - `from_address` and pointers cannot be checked, as in CPython: the memory at the address must be that large.
 
 ## __init__.py
 
@@ -51,6 +73,7 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `__module__`: Array.__module__.
 - `ticket 11`: `_item_cobj` also stores c_char_p / c_wchar_p / c_void_p items through the item type's own setter (code set `zZP`), and refuses a `byref` result with "expected T instance, got _ctypes.CArgObject"; structure.py's field store uses it too.
 - `ticket 12`: CPython's index, length, slice-assign and abstract-class texts; C4 `__module__` of created array types; c_char/c_wchar `value`/`raw` setter texts; `_b_needsfree_`.
+- `ticket 13`: a new array's block is allocated with at least `_cfield._extent` bytes (`minsize=`), for items whose fields reach past their size.
 
 ## basics.py
 
@@ -66,6 +89,7 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `__module__`: _CData.__module__ (appears in CPython's error texts).
 - `ticket 11 texts`: the per-lane and per-OS error texts of the simple types, sizeof, alignment, addressof and byref are the `text_*` functions at the end of the file (`TEXT_SIMPLE_CODES`, the accepted `_type_` codes); a module of their own would need a name in ImportSupport.java and CtypesSource.java.
 - `ticket 11 behaviour`: `_ctypes_property` is a plain data descriptor with a delete message (pyJVM's delattr ignores a property subclass' `__delete__`); `_CData.__hash__` raises TypeError; `c_int * x` uses `operator.index` and CPython's text; sizeof, alignment, addressof and byref take CPython's argument checks and texts; byref marks its result (`_is_byref`) so that addressof refuses it as a `_ctypes.CArgObject`.
+- `ticket 13`: from_buffer also refuses a buffer shorter than the offset plus `_cfield._extent` (see "Differences that stay").
 
 ## builtin.py
 
@@ -136,16 +160,25 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 
 ## structure.py
 
-- `imports`: primitive module name; lane.
-- `imports`: no __pypy__.
-- `class names`: PyPy's Field is the type _ctypes exports as CField on 3.14+.
-- `class names`: alias.
-- `__module__`: StructOrUnion.__module__.
-- `class names`: metaclass name, alias, Structure.__module__ (the StructOrUnion/StructOrUnionMeta middle classes stay in the MROs of Structure and Union: a divergence from CPython that ticket 13, by plan amendment, removes together with the filter in `tests/conformance/ctypes_surface.py`).
-- `__module__`: StructOrUnionMeta.__module__.
-- `ticket 11`: `CField.__set__` stores through `array._item_cobj` (the field type's own setter for c_char_p / c_wchar_p / c_void_p and the plain codes; a byref result is refused), was `fieldtype.from_param(value)`.
+- `ticket 13`: everything after the two header lines is one rewritten region (marked begin and end). It follows CPython's
+  `_ctypes/stgdict.c` (`PyCStructUnionType_update_stginfo`, `MakeFields`, `MakeAnonFields`) and `_ctypes.c`
+  (`StructUnionType_new`/`_init`, `Struct_init`, `_init_pos_args`, `GenericPyCData_new`, `Struct_setattro`): `PyCStructType`
+  derives from `CType_Type` and `Structure` from `_CData` (CPython's MROs, no middle classes); the layout arithmetic is
+  `ctypes._layout.get_layout` on 3.14+ (imported from Lib, not copied) and `_layout313.py` on 3.13; the raw shape is
+  `_pyjvm_rawffi.Structure` built from the computed offsets. `StructOrUnion` stays as a small shim for function.py's
+  `isinstance` checks and result construction (ticket 14 owns function.py).
 
 ## union.py
 
-- `class names`: metaclass name, alias, Union.__module__.
+- `ticket 13`: one rewritten region: `UnionType` derives from `CType_Type` and `Union` from `_CData`; the methods are structure.py's
+  with `is_struct` false.
+
+## In-house and CPython files added by ticket 13
+
+- `_cfield.py` (runtime licence id): `CField` (CPython's `Modules/_ctypes/cfield.c` per lane: constructor on 3.14+, the
+  3.13 "cannot create" text, getters, repr, `__get__`/`__set__`, the bit-field reads and writes) and `buffer_info`.
+- `_layout_pyjvm.py` (runtime licence id): picks `ctypes._layout` (3.14+) or `_layout313` (3.13).
+- `_layout313.py` (PSF-2.0, from CPython v3.14.10 `Lib/ctypes/_layout.py`): the 3.13 lane. Every changed line carries
+  `# pyJVM: 3.13` and the added code is one marked region: 3.13's C layout (`PyCField_FromDesc` with the MSVC rules on Windows
+  and the GCC rules elsewhere, swapped/pack/align checks in 3.13's order). `diff` against the v3.14.10 file shows only marked lines.
 

@@ -403,7 +403,7 @@ final class CtypesCallArgs {
 
     /** A structure result: a new owned {@code StructureInstanceAutoFree} holding a copy. */
     static Object structResult(CtypesRawStruct.StructShape s, PyInstance shapeObj, long rv) {
-        CtypesMem m = CtypesMem.allocate(s.size, 8);
+        CtypesMem m = CtypesMem.allocate(s.size, Math.max(8, s.extent));
         try { MemorySegment.copy(ALL, rv, ALL, m.address(), s.size); }
         finally { Reference.reachabilityFence(m); }
         return NativeTypes.newInstance(CtypesRawStruct.autoFreeClass, new CtypesRawStruct.Inst(s, shapeObj, m));

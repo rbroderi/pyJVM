@@ -1,6 +1,6 @@
 """N6 ticket 10: the surface of the _ctypes package, compared with the host CPython of the lane (3.13, 3.14, 3.15).
 Only names this ticket provides are listed; their presence per lane and OS, __module__, the metaclasses and MROs of Array,
-_Pointer, _SimpleCData and CFuncPtr, and the constants."""
+_Pointer, _SimpleCData, CFuncPtr, Structure and Union (ticket 13), and the constants."""
 import _ctypes
 import os
 
@@ -32,14 +32,10 @@ for name in CLASSES:
     meta = type(cls)
     print("class", name, cls.__module__, cls.__name__, cls.__qualname__, meta.__name__, meta.__module__)
 
-# The MROs of Structure and Union and of their metaclasses are not printed: PyPy's StructOrUnion and StructOrUnionMeta
-# middle classes are a real divergence from CPython. Ticket 13 (plan amendment) removes this filter.
-for name in ("Array", "_Pointer", "_SimpleCData", "CFuncPtr"):
+for name in ("Array", "_Pointer", "_SimpleCData", "CFuncPtr", "Structure", "Union"):
     cls = getattr(_ctypes, name)
     print("mro", name, [c.__name__ for c in cls.__mro__])
-    # pyJVM's __mro__ of a metaclass omits `type` (plan runtime gap G9, a real divergence): ticket 13 (plan amendment)
-    # removes this filter.
-    print("metamro", name, [c.__name__ for c in type(cls).__mro__ if c is not type])
+    print("metamro", name, [c.__name__ for c in type(cls).__mro__])
     print("bases", name, [c.__name__ for c in cls.__bases__])
 
 for name in ("CTYPES_MAX_ARGCOUNT", "FUNCFLAG_CDECL", "FUNCFLAG_PYTHONAPI", "FUNCFLAG_USE_ERRNO", "FUNCFLAG_USE_LASTERROR",

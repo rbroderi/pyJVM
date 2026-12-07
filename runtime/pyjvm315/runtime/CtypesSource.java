@@ -14,7 +14,7 @@ final class CtypesSource {
 
     static final String PACKAGE = "_ctypes";
     /** The submodules, in the order of their files; each is also a name in {@code sys.builtin_module_names}. */
-    static final String[] SUBMODULES = {"_compat", "_lane", "array", "basics", "builtin", "dll", "dummy", "function", "pointer", "primitive", "structure", "union"};
+    static final String[] SUBMODULES = {"_cfield", "_compat", "_lane", "_layout313", "_layout_pyjvm", "array", "basics", "builtin", "dll", "dummy", "function", "pointer", "primitive", "structure", "union"};
     private static final Set<String> SUBS = Set.of(SUBMODULES);
 
     static boolean handles(String name) {

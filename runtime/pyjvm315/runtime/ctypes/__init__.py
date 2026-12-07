@@ -20,7 +20,8 @@ if GE314:  # pyJVM: 3.14+ name
     from _ctypes.builtin import _memoryview_at_addr
 from _ctypes.union import Union
 if GE314:  # pyJVM: CField is a _ctypes name on 3.14+
-    from _ctypes.structure import CField
+    from _ctypes._cfield import CField  # pyJVM: ticket 13
+from _ctypes._cfield import buffer_info  # pyJVM: ticket 13, a _ctypes name on 3.13 as well (measured)
 
 from _ctypes._compat import builtinify  # pyJVM: no __pypy__
 

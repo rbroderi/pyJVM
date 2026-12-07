@@ -263,7 +263,8 @@ class Array(_CData, metaclass=ArrayMeta):
         if self._ffiarray is None:  # pyJVM: CPython's text for the abstract Array class
             raise TypeError("abstract class")
         if not hasattr(self, '_buffer'):
-            self._buffer = self._ffiarray(self._length_, autofree=True)
+            from _ctypes._cfield import _extent  # pyJVM: ticket 13, items whose fields reach past their size
+            self._buffer = self._ffiarray(self._length_, autofree=True, minsize=_extent(type(self)))  # pyJVM: ticket 13
         for i, arg in enumerate(args):
             self[i] = arg
     _init_no_arg_ = __init__

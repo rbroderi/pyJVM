@@ -204,6 +204,21 @@ class SubM(type):
 
 print("g4 super new", SubM("Z", (), {}).__module__ == here, mod.makemeta(SubM).__module__ == here)
 
+
+# ---- G9: the __mro__ of a metaclass keeps `type` (ticket 13) ----------------------------------------------------------
+def names(t):
+    return [c.__name__ for c in t]
+
+
+class MixMeta(SubM, M):
+    pass
+
+
+print("g9 mro", names(M.__mro__), names(M2.__mro__), names(SubM.__mro__), names(MixMeta.__mro__))
+print("g9 type", type.__mro__ == (type, object), M2.__mro__[-2] is type, M2.__mro__[-1] is object)
+print("g9 meta of class", names(type(A3).__mro__), names(type(A2).__mro__), names(A3.__mro__))
+print("g9 bases", names(M2.__bases__), names(M.__bases__), M2.__base__.__name__, issubclass(M2, type))
+
 # ---- G8: writable buffer consumers and an object whose class defines __buffer__ ---------------------------------------
 class B:
     """A buffer exporter over a bytearray; records the flags it is asked for and its releases."""

@@ -149,10 +149,17 @@ final class CtypesRawStruct {
         final ArrayShapes arrayShapes;
         /** {@code get_ffi_type()}: the {@code alt} FFIType of this shape, made once by {@link CtypesCall#structFfiType}. */
         PyInstance ffiType;
+        /**
+         * The bytes an instance may reach from its start ({@code Structure(..., extent=)}, at least {@code size}): a
+         * union subclass keeps its base's wider fields although CPython gives it the smaller size, so every owned block
+         * of this shape is allocated with at least this many bytes (CPython's 16-byte inline buffer covers them).
+         */
+        long extent;
 
         StructShape(Field[] fields, long size, int alignment, boolean isUnion) {
             this.fields = fields;
             this.size = size;
+            this.extent = size;
             this.alignment = alignment;
             for (Field f : fields) byName.put(f.name, f);
             this.descr = buildDescr(fields, size, alignment, isUnion);
@@ -246,9 +253,9 @@ final class CtypesRawStruct {
 
     // ---- Structure(...) ---------------------------------------------------------------------------------------------
 
-    private static final String[] NEW_NAMES = {"shapeinfo", "union", "pack", "layout", "size", "alignment", "is_union"};
+    private static final String[] NEW_NAMES = {"shapeinfo", "union", "pack", "layout", "size", "alignment", "is_union", "extent"};
 
-    /** {@code Structure(shapeinfo, union=0, pack=0)} or {@code Structure(layout=..., size=, alignment=, is_union=)}. */
+    /** {@code Structure(shapeinfo, union=0, pack=0)} or {@code Structure(layout=..., size=, alignment=, is_union=, extent=)}. */
     public static Object structNew(Object cls, Object args, Object kwargs) {
         Object[] v = CtypesRawModule.args("Structure", ((PyTuple) args).items, kwargs instanceof PyDict d ? d : null,
                 NEW_NAMES, new Object[NEW_NAMES.length]);
@@ -257,8 +264,13 @@ final class CtypesRawStruct {
             if (v[0] != null || v[1] != null || v[2] != null) throw new PyException("TypeError", "Structure() takes either shapeinfo or layout=, not both");
             if (v[4] == null || v[5] == null) throw new PyException("TypeError", "Structure(layout=...) needs size= and alignment=");
             s = fromLayout(v[3], CtypesRawArray.index(v[4]), CtypesRawArray.index(v[5]), v[6] != null && PyRuntime.truth(v[6]));
+            if (v[7] != null) {
+                long extent = CtypesRawArray.index(v[7]);
+                if (extent < s.size) throw new PyException("ValueError", "extent must be at least the size");
+                s.extent = extent;
+            }
         } else {
-            if (v[4] != null || v[5] != null || v[6] != null) throw new PyException("TypeError", "Structure(): size=, alignment= and is_union= go with layout=");
+            if (v[4] != null || v[5] != null || v[6] != null || v[7] != null) throw new PyException("TypeError", "Structure(): size=, alignment=, is_union= and extent= go with layout=");
             if (v[0] == null) throw new PyException("TypeError", "Structure() missing required argument 'shapeinfo' (pos 1)");
             boolean union = v[1] != null && CtypesRawArray.index(v[1]) != 0;
             long pack = v[2] == null ? 0 : CtypesRawArray.index(v[2]);
@@ -558,7 +570,7 @@ final class CtypesRawStruct {
     public static Object shapeCall(Object self, Object autofree) {
         StructShape s = shape(self);
         boolean auto = CtypesRawArray.index(autofree) != 0;
-        CtypesMem mem = CtypesMem.allocate(s.size, 8);
+        CtypesMem mem = CtypesMem.allocate(s.size, Math.max(8, s.extent));
         return NativeTypes.newInstance(auto ? autoFreeClass : instanceClass, new Inst(s, (PyInstance) self, mem));
     }
 

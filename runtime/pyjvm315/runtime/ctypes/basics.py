@@ -155,6 +155,10 @@ class CType_Type(type):  # pyJVM: CPython's name for the common metaclass base (
             raise ValueError(
                 "Buffer size too small (%d instead of at least %d bytes)"
                 % (buf.nbytes, offset + size))
+        from _ctypes._cfield import _extent  # pyJVM: ticket 13, a type whose fields reach past its size
+        if buf.nbytes < offset + _extent(self):  # pyJVM: ticket 13, refused where CPython reaches past the buffer
+            raise ValueError("Buffer size too small (%d instead of at least %d bytes)"  # pyJVM: ticket 13
+                             % (buf.nbytes, offset + _extent(self)))  # pyJVM: ticket 13
         raw_addr = _rawffi.raw_address(buf) + offset  # pyJVM: B1, was buf._pypy_raw_address()
         result = self.from_address(raw_addr)
         # Keep the export alive as long as the result, as CPython does by

@@ -82,7 +82,7 @@ final class CtypesRawArray {
             PyClass a = NativeTypes.define(MODULE, "Array", null);
             PyRuntime.classAddMethodEx(a, "__new__", c, "arrayNew", "static", "", "cls", "", "args", "kwargs", new PyDict(), "<native>", 0L);
             PyRuntime.classAddAttr(a, "__new__", a.methods.get("__new__").function);
-            NativeTypes.method(a, c, "__call__", "shapeCall", "self,length,items,autofree", NativeTypes.defaults("items", null, "autofree", 0L));
+            NativeTypes.method(a, c, "__call__", "shapeCall", "self,length,items,autofree,minsize", NativeTypes.defaults("items", null, "autofree", 0L, "minsize", 0L));
             NativeTypes.method(a, c, "__repr__", "shapeRepr", "self");
             NativeTypes.method(a, c, "fromaddress", "fromAddress", "self,address,length");
             NativeTypes.method(a, c, "size_alignment", "sizeAlignment", "self,n", NativeTypes.defaults("n", 1L));
@@ -162,11 +162,14 @@ final class CtypesRawArray {
 
     private static Shape shape(Object self) { return NativeTypes.state(self, Shape.class, "Array"); }
 
-    /** {@code shape(length, items=None, autofree=False)}. */
-    public static Object shapeCall(Object self, Object lengthObj, Object items, Object autofree) {
+    /**
+     * {@code shape(length, items=None, autofree=False, minsize=0)}; {@code minsize} (pyJVM) is the least number of bytes
+     * allocated, for items whose fields reach past their size (see {@code CtypesRawStruct.StructShape.extent}).
+     */
+    public static Object shapeCall(Object self, Object lengthObj, Object items, Object autofree, Object minsize) {
         Shape s = shape(self);
         long length = index(lengthObj);
-        PyInstance inst = allocate((PyInstance) self, s, length, PyRuntime.truth(autofree));
+        PyInstance inst = allocate((PyInstance) self, s, length, PyRuntime.truth(autofree), index(minsize));
         if (items != null) {
             ArrayList<Object> values = new ArrayList<>();
             for (Object v : PyRuntime.iterable(items)) values.add(v);
@@ -179,11 +182,16 @@ final class CtypesRawArray {
 
     /** A new owned, zeroed array instance of {@code length} items of {@code s}. */
     static PyInstance allocate(PyInstance shapeObj, Shape s, long length, boolean autofree) {
+        return allocate(shapeObj, s, length, autofree, 0);
+    }
+
+    /** As above, with at least {@code minimum} bytes allocated (the block's size stays the array's). */
+    static PyInstance allocate(PyInstance shapeObj, Shape s, long length, boolean autofree, long minimum) {
         if (length < 0) throw new PyException("ValueError", "negative array length");
         long bytes;
         try { bytes = Math.multiplyExact(s.size, length); }
         catch (ArithmeticException x) { throw new PyException("MemoryError", null); }
-        CtypesMem mem = CtypesMem.allocate(bytes, 8);
+        CtypesMem mem = CtypesMem.allocate(bytes, Math.max(8, minimum));
         return NativeTypes.newInstance(autofree ? autoFreeClass : instanceClass, new Inst(s, shapeObj, length, mem));
     }
 

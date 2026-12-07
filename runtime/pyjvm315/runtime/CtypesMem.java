@@ -58,13 +58,16 @@ final class CtypesMem implements PyWritableBytes {
     private final long borrowed;          // the address of a borrowed block
     private final Cleaner.Cleanable cleanable;
     private volatile long size;
+    /** The bytes an owned block always has at least (allocate's {@code minimum}; resize keeps it); 0 if borrowed. */
+    private final long floor;
     /** What a borrowed block keeps alive (the instance whose memory it views), or null. */
     final Object keep;
 
-    private CtypesMem(Owned owned, long borrowed, long size, Object keep) {
+    private CtypesMem(Owned owned, long borrowed, long size, long floor, Object keep) {
         this.owned = owned;
         this.borrowed = borrowed;
         this.size = size;
+        this.floor = floor;
         this.keep = keep;
         this.cleanable = owned == null ? null : CLEANER.register(this, owned);
     }
@@ -78,13 +81,13 @@ final class CtypesMem implements PyWritableBytes {
         long n = Math.max(size, minimum);
         long p = CtypesNative.alloc(n);
         LIVE.incrementAndGet();
-        return new CtypesMem(new Owned(p), 0, size, null);
+        return new CtypesMem(new Owned(p), 0, size, Math.max(minimum, 0), null);
     }
 
     /** A borrowed view of {@code size} bytes at {@code address}, keeping {@code keep} alive. */
     static CtypesMem borrow(long address, long size, Object keep) {
         if (size < 0) throw new PyException("ValueError", "negative size");
-        return new CtypesMem(null, address, size, keep);
+        return new CtypesMem(null, address, size, 0, keep);
     }
 
     static long liveBlocks() { return LIVE.get(); }
@@ -124,16 +127,17 @@ final class CtypesMem implements PyWritableBytes {
     }
 
     /**
-     * Gives an owned block {@code newSize} bytes: a new zeroed block, the old contents copied (up to the smaller size),
-     * the old block freed. Views keep reading through this object, so they see the new address.
+     * Gives an owned block {@code newSize} bytes: a new zeroed block (never fewer than the floor), the old contents
+     * copied (up to the smaller allocation), the old block freed. Views keep reading through this object, so they see
+     * the new address.
      */
     void resize(long newSize) {
         if (owned == null) throw new PyException("ValueError", "Memory cannot be resized because this object doesn't own it");
         synchronized (owned) {
             try {
                 long old = address();
-                long p = CtypesNative.alloc(Math.max(newSize, 8));
-                MemorySegment.copy(ALL, old, ALL, p, Math.min(size, newSize));
+                long p = CtypesNative.alloc(Math.max(Math.max(newSize, floor), 8));
+                MemorySegment.copy(ALL, old, ALL, p, Math.min(Math.max(size, floor), Math.max(newSize, floor)));
                 owned.address = p;
                 CtypesNative.free(old);
                 size = newSize;

@@ -96,7 +96,8 @@ def test_vendored_ctypes_sources_are_marked():
     """Each file of the vendored PyPy _ctypes package starts with its SPDX line and an origin line (MIT, PyPy tag and
     path); the two in-house files carry the runtime id; PATCHES.md exists; THIRD_PARTY_LICENSES has PyPy's notice."""
     folder = ROOT / "runtime" / "pyjvm315" / "runtime" / "ctypes"
-    in_house = {"_lane.py", "_compat.py"}
+    in_house = {"_lane.py", "_compat.py", "_cfield.py", "_layout_pyjvm.py"}
+    from_cpython = {"_layout313.py": "# From CPython v3.14.10, Lib/ctypes/_layout.py; modified for pyJVM"}
     files = sorted(folder.glob("*.py"))
     assert {p.name for p in files} >= {"__init__.py", "basics.py", "function.py", "_lane.py", "_compat.py"}
     bad = []
@@ -104,6 +105,8 @@ def test_vendored_ctypes_sources_are_marked():
         lines = p.read_text(encoding="utf-8").splitlines()[:2]
         if p.name in in_house:
             ok = RUNTIME_ID in lines[0]
+        elif p.name in from_cpython:
+            ok = lines[0] == "# SPDX-License-Identifier: PSF-2.0" and lines[1].startswith(from_cpython[p.name])
         else:
             ok = (lines[0] == "# SPDX-License-Identifier: MIT"
                   and lines[1].startswith("# From PyPy release-pypy3.12-v8.1.1, lib_pypy/_ctypes/" + p.name))
