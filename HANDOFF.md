@@ -3183,3 +3183,35 @@ Ticket 20 docs note: while one thread runs the cold `_ctypes` import, a second t
 Ticket 8 (callbacks) is in its first fix round: struct arguments must be copied, and `long double` callbacks need tests. It found two pyJVM comprehension bugs, written up in `E:/pyjvm-work/n6/ctypes/t8/runtime_bugs.md`:
 - a generator inside a list comprehension raises a NameError for a free variable;
 - a comprehension's result stays alive after `del`.
+
+### 2026-12-06 N6 `_ctypes` ticket 8: the callback engine
+
+Committed on `ctypes` after one Opus fix round.
+
+**What it does:** CtypesCallback builds one FFM upcall stub per process, with libffi closures through the helper. Nothing escapes into native code. Arguments and results:
+- Structure arguments are copied into owned instances, as CPython does.
+- Results are widened through `ffi_arg`.
+- `long double` uses x87 on Linux.
+
+**Divergences accepted in review:**
+- Pointer arguments arrive at the upcall as `JAVA_LONG`.
+- Structure results are accepted.
+- A call to a freed callback zeroes the result without a report.
+- Three test-only hooks are listed in plan 1.5: `_live_closures`, `_callback_map_size` and `_invoke_upcall`.
+
+**Moved to ticket 15:**
+- `use_errno` sync so that `ctypes.get_errno()` inside a callback sees C's errno;
+- copying pointer arguments;
+- `c_void_p` returning `None`.
+
+**Two pyJVM runtime bugs found, not fixed.** They are written up in `E:/pyjvm-work/n6/ctypes/t8/runtime_bugs.md`, with repro files beside it:
+1. A generator inside a list comprehension raises `NameError: free variable 'k'`.
+2. A list comprehension's result stays alive after `del`.
+
+They need an owner; they are candidates for a runtime-gaps ticket.
+
+**Gates:** T8 passes 3x plus 10 thread/cycle repeats on both OSes; K-min and W-min pass (measured at 196dee7, before ticket 10).
+- After the rebase onto ticket 10 the combination was not rerun.
+- Tickets 11 and 12 run the combined gates.
+
+Next: ticket 10b (the bundled compiled package) is running in slot B. Then tickets 11 and 12.
