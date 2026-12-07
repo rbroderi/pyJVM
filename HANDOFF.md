@@ -3313,3 +3313,30 @@ Committed on `ctypes` after two Opus fix rounds. This implements the owner rule 
 - A full build with a cold stdlib cache takes 16-31 s; with a warm one, about 6 s.
 
 `PYJVM_CACHE=off` still serves bundled classes: they are shipped, not cached.
+
+### 2026-12-07 N6 `_ctypes` ticket 14: function calls at Python level
+
+Committed on `ctypes` after two Opus fix rounds. The new cases (`ctypes_libc_calls`, `ctypes_windows`, `ctypes_posix`) and every earlier ctypes case pass on three lanes on Windows and Linux. W-min and K-min pass. No Java changed.
+
+**What it fixes or adds:**
+- PYTHONAPI helper exceptions now propagate.
+- Converted arguments stay alive until the call returns.
+- Bytes arguments hand C the copy owned by the bytes object itself, so a returned pointer (strchr, strtod's endptr) stays valid like CPython's.
+- COM `this` is checked before any dereference; before, a bad `this` crashed the JVM.
+- `from_param(None)` returns None.
+- dlopen defaults to RTLD_NOW|RTLD_LOCAL.
+- `_check_HRESULT` builds CPython's OSError args.
+
+**New ticket 14c (plan 7844b34), memory safety:**
+- pyJVM builds a new bytes object every time a literal is evaluated (`lit() is lit()` is False).
+- So `libc.strtod(b"1.5x", byref(end)); end.value` reads freed memory after a gc.
+- The fix is runtime constant identity per code object; a ctypes-local cache would leak.
+- It should land before the ctypes group merges to main.
+
+**Ticket 20 gets these runtime gaps (plan 3a87b1f):**
+- the dlsym text;
+- the os.RTLD_* names;
+- an unbound COMError global on 3.13;
+- typeMro with object mixins;
+- `type.mro()`;
+- the list IndexError text.
