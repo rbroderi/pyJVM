@@ -3370,3 +3370,22 @@ The WSL clone ~/pyjvm-n5-A had lost .venv314/.venv315; the gate agent recreated 
 - 16: buffers and memoryview;
 - 17-20;
 - then the group PR from `ctypes` to main.
+
+### 2026-12-07 N6 `_ctypes` ticket 15: callbacks at Python level and `dllist`
+
+Committed on `ctypes` after one Opus fix round; the reviewer's recheck resolved all three findings.
+
+**What it adds:**
+- Python-level callbacks in function.py: argument and result conversion, `report=` naming the user's callable, errno copying, SystemExit per lane, and the callback texts as `text_*` functions in function.py.
+- `_ctypes.dllist` on Linux 3.14+.
+- New case ctypes_callbacks.py; probe E has SystemExit rows and a non-greedy scrub, with its six outputs regenerated from CPython.
+
+**Review fixes:**
+- A C-called callback with a c_char_p/c_wchar_p restype now returns a live pointer. The converted result is kept for the life of the process, with CPython's "memory leak in callback function." warning.
+- A failed callback returns a zeroed value of its restype, not None.
+
+**Gates:** ctypes_callbacks and probe E pass on 315/314/313 on both OSes. The 11 ctypes cases pass on Linux on three lanes. methodsize shows 0 methods over 8000. No hs_err file appeared.
+
+**Rule note:** the implementer wrote some files through Bash in its first round. The control-byte scan was clean, and the reviewer found no backslash damage.
+
+**Open, for the ticket 20 amendment:** pyJVM's `len(None)` text is "object has no len(): NoneType"; CPython says "object of type 'NoneType' has no len()".
