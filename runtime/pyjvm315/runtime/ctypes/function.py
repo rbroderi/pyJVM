@@ -14,6 +14,7 @@ import sys
 
 
 from _ctypes._compat import builtinify  # pyJVM: no __pypy__
+from _ctypes._lane import GE314 as _GE314  # pyJVM: ticket 15, the lane of the callback texts
 
 # XXX this file needs huge refactoring I fear
 
@@ -71,6 +72,89 @@ def _pyapi_helpers():
         found.append(builtin._memoryview_at_addr)
     return found
 # pyJVM: ticket 14, region ends
+
+# pyJVM: ticket 15, region begins: the texts CPython's callbacks.c reports a failed callback with (3.14 changed
+# 'on' to 'while'); each is the lane's text, a space and the repr of the user's callable (the case rows measure them)
+def text_callback_calling(obj):
+    return ('Exception ignored while calling ctypes callback function ' if _GE314
+            else 'Exception ignored on calling ctypes callback function ') + repr(obj)
+
+
+def text_callback_result(obj):
+    return ('Exception ignored while converting result of ctypes callback function ' if _GE314
+            else 'Exception ignored on converting result of ctypes callback function ') + repr(obj)
+
+
+def _report(text, exc):
+    from _ctypes._compat import write_unraisable
+    write_unraisable(text, exc, None)  # the object of the hook's argument is None, as CPython's
+
+
+def _callback_arg(argtype, arg):
+    "One argument of a C-called callback: arg is the address of its slot, or (a structure by value) an owned raw copy."
+    shape = argtype._ffishape_
+    if is_struct_shape(shape):
+        return argtype._CData_retval(arg)
+    slot = argtype.from_address(arg)._buffer
+    if not (argtype.__bases__[0] is _SimpleCData and not argtype._is_pointer_like()):
+        # the result would share the libffi slot, which is gone when the callback returns (ticket 8 review, a)
+        own = _rawffi.Array(shape)(1, autofree=True)
+        own[0] = slot[0]
+        slot = own
+    return argtype._CData_retval(slot)
+
+
+_leaked_results = []  # pyJVM: ticket 15 fix round 1, CPython deliberately leaks a c_char_p / c_wchar_p result
+
+
+def _callback_result(restype, res, to_call):
+    "The result of a C-called callback, in the form the Java upcall stub takes (an int address for a pointer-like type)."
+    if res is None:
+        return 0 if restype._ffishape_ in ('z', 'Z', 'P') else res
+    if getattr(restype, '_type_', None) in ('z', 'Z'):
+        if isinstance(res, int):
+            return res
+        try:
+            inst = restype(res)
+        except BaseException as e:
+            _report(text_callback_result(to_call), e)
+            return 0
+        if isinstance(res, (bytes, str)):
+            import warnings
+            warnings.warn("memory leak in callback function.", RuntimeWarning, stacklevel=2)
+            _leaked_results.append(inst)
+        import ctypes
+        return ctypes.cast(inst, ctypes.c_void_p).value or 0
+    return res
+
+
+def _zero_result(restype):
+    "The result of a Python-called callback that failed: a zeroed result slot, converted as a result is (B3)."
+    if restype is None:
+        return None
+    if not isinstance(restype, _CDataMeta):
+        try:
+            return restype(0)
+        except BaseException:
+            return None
+    if restype._ffishape_ == 'O':
+        return None
+    res = restype()
+    return res.value if '_type_' in restype.__dict__ else res
+
+
+def _swap_errno():
+    # the callback trampoline moved C's errno into the helper's slot; ctypes.get_errno() reads the Python one (B8)
+    tmp = _rawffi.get_errno()
+    _rawffi.set_errno(get_errno())
+    set_errno(tmp)
+
+
+def _swap_last_error():
+    tmp = _rawffi.get_last_error()
+    _rawffi.set_last_error(get_last_error())
+    set_last_error(tmp)
+# pyJVM: ticket 15, region ends
 
 def get_com_error(errcode, riid, pIunk):
     "Win32 specific: build a COM Error exception"
@@ -327,7 +411,8 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
                 ffires = None
             self._ptr = _rawffi.CallbackPtr(self._wrap_callable(argument,
                                                                 self.argtypes),
-                                            ffiargs, ffires, self._flags_)
+                                            ffiargs, ffires, self._flags_,
+                                            argument)  # pyJVM: ticket 15, report= is the user's callable, not the wrapper
             self._buffer = self._ptr.byptr()
             return
 
@@ -354,12 +439,32 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
     _init_no_arg_ = __init__
 
     def _wrap_callable(self, to_call, argtypes):
+        # pyJVM: ticket 15, region begins: the errno / last-error swaps of callbacks.c (ticket 8 review, amendment b); the
+        # flags are copied so that the wrapper does not own the function object
+        flags = self._flags_
+        use_errno = flags & _rawffi.FUNCFLAG_USE_ERRNO
+        use_last_error = flags & _rawffi.FUNCFLAG_USE_LASTERROR
+        restype = self._restype_  # pyJVM: ticket 15 fix round 1
+        restype_checked = (restype is not None and isinstance(restype, _CDataMeta)
+                           and restype._ffishape_ != 'O' and not is_struct_shape(restype._ffishape_))  # pyJVM: ticket 15 fix round 1
+
         def f(*args):
-            if argtypes:
-                args = [argtype._CData_retval(argtype.from_address(arg)._buffer)
-                        for argtype, arg in zip(argtypes, args)]
-            # pyJVM: B5, the PyPy-only 'exit the interpreter on SystemExit' path is removed
-            return to_call(*args)
+            if use_errno:
+                _swap_errno()
+            if use_last_error:
+                _swap_last_error()
+            try:
+                if argtypes:
+                    args = [_callback_arg(argtype, arg) for argtype, arg in zip(argtypes, args)]  # pyJVM: ticket 15
+                # pyJVM: B5, the PyPy-only 'exit the interpreter on SystemExit' path is removed
+                res = to_call(*args)
+                return _callback_result(restype, res, to_call) if restype_checked else res  # pyJVM: ticket 15 fix round 1
+            finally:
+                if use_last_error:
+                    _swap_last_error()
+                if use_errno:
+                    _swap_errno()
+        # pyJVM: ticket 15, region ends
 
         return f
 
@@ -391,12 +496,11 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
             # pyJVM: B5, the PyPy-only 'exit the interpreter on SystemExit' path is removed
             try:
                 res = self.callable(*newargs)
-            except Exception as e:
+            except BaseException as e:  # pyJVM: ticket 15, CPython reports every exception, SystemExit included
                 if self._raises_:  # the B7 helpers raise, as CPython's C functions do
                     raise
-                from _ctypes._compat import write_unraisable  # pyJVM: B3, no __pypy__
-                write_unraisable('in calling ctypes callback function', e, self.callable)
-                return 0
+                _report(text_callback_calling(self.callable), e)  # pyJVM: ticket 15, B3
+                return _zero_result(self._restype_)  # pyJVM: ticket 15 fix round 1, a zeroed result of the restype's type
             finally:
                 keepalives.clear()  # a use after the call (a list mutation is never optimized away)
             restype = self._restype_
@@ -405,20 +509,24 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
                 import ctypes
                 try:
                     res = ctypes.c_int(res).value
-                except Exception as e:
-                    from _ctypes._compat import write_unraisable
-                    write_unraisable("on converting result of ctypes callback function", e, self.callable)
-                    return
+                except BaseException as e:  # pyJVM: ticket 15
+                    _report(text_callback_result(self.callable), e)  # pyJVM: ticket 15, B3
+                    return _zero_result(restype)  # pyJVM: ticket 15 fix round 1
                 return self._do_errcheck(restype(res), callargs)[0]
             if restype is not None and restype._ffishape_ != 'O':  # a py_object result is the object itself
                 try:
-                    res = restype(res).value
-                except Exception as e:
-                    from _ctypes._compat import write_unraisable  # pyJVM: B3, no __pypy__
-                    write_unraisable(
-                        "on converting result of ctypes callback function",
-                        e, self.callable)
-                    return
+                    res = restype(res)
+                    # pyJVM: ticket 15, GetResult: a subclass of a simple type gives the instance, the type itself its value
+                    if '_type_' in restype.__dict__:
+                        res = res.value
+                except BaseException as e:  # pyJVM: ticket 15
+                    _report(text_callback_result(self.callable), e)  # pyJVM: ticket 15, B3
+                    return _zero_result(restype)  # pyJVM: ticket 15 fix round 1
+                # pyJVM: ticket 15, _CallPythonObject: a c_char_p / c_wchar_p result is a pointer into an object that is
+                # not kept alive
+                if isinstance(res, (bytes, str)) and getattr(restype, '_type_', None) in ('z', 'Z'):
+                    import warnings
+                    warnings.warn("memory leak in callback function.", RuntimeWarning, stacklevel=2)
                 checker = getattr(restype, '_check_retval_', None)  # GetResult: the result type's checker (HRESULT)
                 if checker is not None:
                     res = checker(res)

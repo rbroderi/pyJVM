@@ -39,10 +39,15 @@ wrong arg count to proto	!TypeError: this function takes at least 2 arguments (1
 from address	3
 == callback exceptions
 raising callback runs	1
-unraisable message	('Exception ignored on calling ctypes callback function <repr>', 'ValueError', True)
-result conversion failure	Exception ignored on converting result of ctypes callback function <repr>.<repr>.<repr> at 0xADDR>
+unraisable message	('Exception ignored on calling ctypes callback function {function boom at 0xADDR}', 'ValueError', True)
+result conversion failure	Exception ignored on converting result of ctypes callback function {function [lambda].[locals].[lambda] at 0xADDR}
 result conversion exc type	TypeError
 raising in qsort callback keeps going	True
+SystemExit in C-called callback runs	('returned', True)
+SystemExit in C-called unraisable	('Exception ignored on calling ctypes callback function {function _cmp_sysexit at 0xADDR}', 'SystemExit', True)
+SystemExit in Python-called callback	None
+SystemExit in Python-called reported	1
+process alive after SystemExit rows	alive
 == lifetime
 weakref to callback	True
 gc keeps registered	1

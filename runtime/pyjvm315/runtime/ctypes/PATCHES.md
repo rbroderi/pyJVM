@@ -98,6 +98,7 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `B9 removals`: set_conversion_mode is not exported.
 - `intrinsics`: _memoryview_at_addr exists on 3.14+; Lib/ctypes/__init__.py wraps it with PYFUNCTYPE at import.
 - `ticket 12`: `_memoryview_at_addr` rejects a negative size with CPython's text.
+- `ticket 15`: on POSIX 3.14+ `dllist` is a Python function over `_pyjvm_rawffi.dllist` that gives a METH_NOARGS function's argument texts (`_ctypes.dllist() takes no arguments (N given)`, `... takes no keyword arguments`).
 
 ## dll.py
 
@@ -129,6 +130,12 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `ticket 14 keep-alive`: every converted parameter of a call (and of a callable-backed function object) stays referenced until the call returns (`keepalives.clear()` in a `finally`); the JVM may otherwise free the owned copy of a bytes/str argument mid-call.
 - `ticket 14 PYTHONAPI`: a PYFUNCTYPE over one of the B7 helpers (`_pyapi_helpers`) lets the helper's exception propagate, as CPython's C helpers raise; a user callable keeps the unraisable behaviour. None arguments of such a call convert to `argtype(None)` for the P/z/Z types.
 - `ticket 14 misc`: a function found by name keeps the name in `_getfuncptr_fromaddress` (the PYTHONAPI refusal text names it); `del f.argtypes`, `__bool__` of a function made without address, and `__repr__` with CPython's `<%s object at %p>` / COM method form.
+- `ticket 15 texts`: `text_callback_calling` and `text_callback_result` (module-level, in function.py because ticket 16 owns basics.py) give the lane text of callbacks.c (`on` on 3.13, `while` on 3.14+), a space and `repr(callable)`; a callback-type object called from Python reports through `write_unraisable(text, exc, None)`, as CPython's `PyErr_FormatUnraisable` with no object; the case rows (`ctypes_callbacks`: `unraisable message`, `result conversion failure`, the `via C` rows) are the reference rows, measured on CPython 3.13, 3.14 and 3.15 on both OSes.
+- `ticket 15 report=`: `CallbackPtr(..., report=callable)` is the user's callable, so Java's text for a C-called callback names it and not `_wrap_callable`'s wrapper (plan 1.9 B3).
+- `ticket 15 SystemExit`: a callback reports every exception, `SystemExit` and `KeyboardInterrupt` included, and never ends the process (probe E rows, measured: no lane's CPython exits); a failed void callback called from Python gives None, a failed callback of any other restype a zeroed value of the restype's type (`_zero_result`: `0`, `0.0`, the `c_void_p` / `c_char_p` `None`, an instance of a simple subclass; fix round 1).
+- `ticket 15 results`: a callback whose restype is a subclass of a simple type gives the instance (GetResult), the simple type itself its value; a `c_char_p` / `c_wchar_p` result warns `RuntimeWarning: memory leak in callback function.` as `_CallPythonObject` does. On the C-called path `_callback_result` (fix round 1) converts the result to the restype instance, keeps it for the life of the process (CPython leaks it on purpose: that is what the warning says) and hands the upcall stub its address as an int; a `None` pointer-like result is the int 0, a result that the restype refuses is reported with the result text.
+- `ticket 15 C-called arguments`: `_callback_arg` converts each argument of a C-called callback: a structure by value is the owned raw copy the primitive made, any other type that would share the libffi slot (pointer-like and simple-subclass types) is copied into an owned one-item array first (ticket 8 review, a: the slot is gone when the callback returns).
+- `ticket 15 errno`: with `use_errno` / `use_last_error` the wrapper of a C-called callback swaps the helper's errno / last error with `builtin._err` on entry and exit (`_swap_errno`, `_swap_last_error`: ticket 8 review, b), so `ctypes.get_errno()` inside the callback sees C's errno, on foreign threads too.
 
 ## pointer.py
 

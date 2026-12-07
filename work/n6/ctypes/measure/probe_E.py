@@ -59,6 +59,10 @@ old_hook = sys.unraisablehook
 
 def hook(u):
     msg = u.err_msg
+    # ticket 15 fix round 1: non-greedy, so the qualified name stays visible and only the address is masked; the '<' and '>'
+    # of '<lambda>' and '<locals>' become '[' and ']' so that the generic mask below leaves the name alone
+    msg = re.sub(r"<function ((?:[^<>]|<\w+>)*?) at 0x[0-9a-fA-F]+>",
+                 lambda m: "{function " + m.group(1).replace("<", "[").replace(">", "]") + " at 0xADDR}", msg)
     msg = re.sub(r"<[^>]*>", "<repr>", msg)
     captured.append((msg, type(u.exc_value).__name__, u.object is None))
 
@@ -76,6 +80,20 @@ try:
     show("result conversion failure", lambda: (CFUNCTYPE(c_int, c_int)(lambda x: "notint")(1) and None, captured[-1][0])[1])
     show("result conversion exc type", lambda: captured[-1][1])
     show("raising in qsort callback keeps going", lambda: (c.qsort(vals, 6, 4, CMP(lambda a, b: 1 / 0)), len(captured) > 1)[1])
+    # Ticket 15 (plan 1.9 B5): SystemExit inside a callback, C-called and Python-called.
+    def _sysexit(x):
+        raise SystemExit(3)
+
+    def _cmp_sysexit(a, b):
+        raise SystemExit(4)
+
+    n0 = len(captured)
+    show("SystemExit in C-called callback runs", lambda: (c.qsort(vals, 6, 4, CMP(_cmp_sysexit)), "returned", len(captured) - n0 > 0)[1:])
+    show("SystemExit in C-called unraisable", lambda: captured[-1])
+    n1 = len(captured)
+    show("SystemExit in Python-called callback", lambda: CFUNCTYPE(None, c_int)(_sysexit)(1))
+    show("SystemExit in Python-called reported", lambda: len(captured) - n1)
+    show("process alive after SystemExit rows", lambda: "alive")
 finally:
     sys.unraisablehook = old_hook
 show("lifetime")

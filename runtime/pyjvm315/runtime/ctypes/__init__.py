@@ -94,7 +94,15 @@ else:  # pyJVM: the POSIX names of CPython's _ctypes
     from _ctypes.dll import dlopen
     from _pyjvm_rawffi import dlclose, dlsym
     if GE314:
-        from _pyjvm_rawffi import dllist
+        from _pyjvm_rawffi import dllist as _rawffi_dllist
+
+        def dllist(*args, **kwargs):  # pyJVM: ticket 15, a METH_NOARGS function: CPython's argument texts
+            if kwargs:
+                raise TypeError('_ctypes.dllist() takes no keyword arguments')
+            if args:
+                raise TypeError('_ctypes.dllist() takes no arguments (%d given)' % len(args))
+            return _rawffi_dllist()
+        dllist.__module__ = '_ctypes'  # pyJVM: ticket 15
 
 from _pyjvm_rawffi import FUNCFLAG_CDECL, FUNCFLAG_PYTHONAPI  # pyJVM: _rawffi is _pyjvm_rawffi; FUNCFLAG_STDCALL is Windows only
 from _pyjvm_rawffi import FUNCFLAG_USE_ERRNO, FUNCFLAG_USE_LASTERROR  # pyJVM: same
