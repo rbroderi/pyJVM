@@ -89,6 +89,15 @@ final class CtypesMem implements PyWritableBytes {
 
     static long liveBlocks() { return LIVE.get(); }
 
+    /**
+     * Also frees this owned block once {@code owner} is unreachable: the Cleaner action holds the address cell only,
+     * never {@code owner} or this object (a {@code bytes} argument's copy lives as long as the bytes object).
+     */
+    void freeWith(Object owner) {
+        if (owned == null) throw new IllegalStateException("_pyjvm_rawffi: a borrowed block has no owner");
+        CLEANER.register(owner, owned);
+    }
+
     boolean owned() { return owned != null; }
 
     /** The block's address; a RuntimeError once an owned block was freed. */

@@ -147,6 +147,8 @@ final class CtypesRawStruct {
         final int alignment;
         final Descr descr;
         final ArrayShapes arrayShapes;
+        /** {@code get_ffi_type()}: the {@code alt} FFIType of this shape, made once by {@link CtypesCall#structFfiType}. */
+        PyInstance ffiType;
 
         StructShape(Field[] fields, long size, int alignment, boolean isUnion) {
             this.fields = fields;
@@ -195,6 +197,7 @@ final class CtypesRawStruct {
             NativeTypes.method(s, c, "fieldoffset", "fieldOffset", "self,attr");
             NativeTypes.method(s, c, "fieldsize", "fieldSize", "self,attr");
             NativeTypes.method(s, c, "size_alignment", "sizeAlignment", "self,n", NativeTypes.defaults("n", 1L));
+            NativeTypes.method(s, c, "get_ffi_type", "getFfiType", "self");
             PyRuntime.classAddProperty(s, "size", c.getName(), "sizeOf", null);
             PyRuntime.classAddProperty(s, "alignment", c.getName(), "alignmentOf", null);
             sealUp(s);
@@ -585,6 +588,9 @@ final class CtypesRawStruct {
         StructShape s = shape(self);
         return NativeTypes.tuple(PyRuntime.compact(BigInteger.valueOf(s.size).multiply(BigInteger.valueOf(CtypesRawArray.index(n)))), (long) s.alignment);
     }
+
+    /** {@code get_ffi_type()}: the {@code alt} FFIType with this shape's descriptor (N6 ticket 7, PyPy {@code interp_rawffi.py:345}). */
+    public static Object getFfiType(Object self) { return CtypesCall.structFfiType((PyInstance) self, shape(self)); }
 
     public static Object sizeOf(Object self) { return shape(self).size; }
 

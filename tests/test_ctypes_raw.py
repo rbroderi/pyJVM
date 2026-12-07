@@ -931,3 +931,468 @@ def test_t5_lanes(kit5, tmp_path, lane):
     if exe is None:
         pytest.skip(f"no Python {lane} interpreter found for the lane")
     _t5_check(_run(kit5, "t5", tmp_path, python_exe=exe))
+
+
+# --- T7 ---
+# Ticket 7: the call engine. alt.types, alt.FuncPtr (fromaddr, getfunc, Python values), the raw FuncPtr and CDLL.ptr
+# (length-1 arrays and structure instances), results per type, the cif cache, the variadic split, the errno and last
+# error flags, the FUNCFLAG_PYTHONAPI refusal and CTYPES_MAX_ARGCOUNT. C functions from the C library and from
+# pyjvm-testlib (built here into a temporary cache, as test_ctypes_helper.py does). Per plan 1.10 C1 the packed
+# structure is passed by value on Windows only.
+
+T7_BODY = r'''
+import gc, math, os, struct, sys, threading, time
+import _pyjvm_rawffi as R
+from _pyjvm_rawffi import alt
+
+T = alt.types
+
+def check(name, ok, detail=""):
+    print(("OK " if ok else "FAIL ") + name + ("" if ok else ": " + repr(detail)))
+
+def raises(fn, exc, text=None):
+    try:
+        fn()
+    except exc as e:
+        return text is None or str(e) == text or (str(e), text)
+    except BaseException as e:
+        return ("other", type(e).__name__, str(e))
+    return "no exception"
+
+def err(name, fn, exc, text=None):
+    r = raises(fn, exc, text)
+    check(name, r is True, r)
+
+def same(a, b):
+    return type(a) is type(b) and (repr(a) == repr(b) if isinstance(a, float) else a == b)
+
+libc = alt.get_libc()
+rlibc = R.get_libc()
+test = alt.CDLL(os.environ["T7_TESTLIB"])
+rtest = R.CDLL(os.environ["T7_TESTLIB"])
+SIZE_T = T.ulonglong
+LONG_MAX = 2**31 - 1 if WINDOWS else 2**63 - 1
+
+# ---- alt.types ---------------------------------------------------------------------------------------------------
+NAMES = ["slong", "sint", "sshort", "sbyte", "slonglong", "ulong", "uint", "ushort", "ubyte", "ulonglong", "char",
+         "unichar", "double", "float", "void", "void_p", "char_p", "unichar_p", "longdouble"]
+check("types names", [getattr(T, n).name for n in NAMES] == NAMES)
+check("types repr", repr(T.sint) == "<ffi type sint>" and repr(T.char_p) == "<ffi type char_p>", repr(T.sint))
+SIZEOF = {"slong": 4 if WINDOWS else 8, "sint": 4, "sshort": 2, "sbyte": 1, "slonglong": 8, "ulong": 4 if WINDOWS else 8,
+          "uint": 4, "ushort": 2, "ubyte": 1, "ulonglong": 8, "char": 1, "unichar": 2 if WINDOWS else 4, "double": 8,
+          "float": 4, "void": 1, "void_p": 8, "char_p": 8, "unichar_p": 8, "longdouble": 8 if WINDOWS else 16}
+check("types sizeof", {n: getattr(T, n).sizeof() for n in NAMES} == SIZEOF, {n: getattr(T, n).sizeof() for n in NAMES})
+check("Pointer(char)", T.Pointer(T.char) is T.char_p and T.Pointer(T.unichar) is T.unichar_p)
+pint = T.Pointer(T.sint)
+check("Pointer cached", pint is T.Pointer(T.sint) and pint.name == "(pointer to sint)" and pint.sizeof() == 8)
+check("deref_pointer", pint.deref_pointer() is T.sint and T.char_p.deref_pointer() is T.char and T.sint.deref_pointer() is None)
+check("Pointer of Pointer", T.Pointer(pint).name == "(pointer to (pointer to sint))")
+err("Pointer of int", lambda: T.Pointer(5), TypeError, "expected FFIType, got int object")
+err("no FFIType()", lambda: type(T.sint)(), TypeError)
+err("no FuncPtr()", lambda: alt.FuncPtr(), TypeError)
+
+# ---- get_ffi_type ------------------------------------------------------------------------------------------------
+div_t = R.Structure([("quot", "i"), ("rem", "i")])
+dt = div_t.get_ffi_type()
+check("get_ffi_type", dt is div_t.get_ffi_type() and repr(dt) == "<ffi type <unknown>>" and dt.sizeof() == 8
+      and dt.deref_pointer() is None, repr(dt))
+check("get_ffi_type descriptor", R._ffi_type(div_t) != 0)
+
+# ---- every scalar type as argument and result (pyjvm-testlib echo functions) -------------------------------------
+F32 = lambda v: struct.unpack("f", struct.pack("f", v))[0]
+LONGW, ULONGW, WCH = ("i32", "u32", "u16") if WINDOWS else ("i64", "u64", "u32")
+ECHO = [
+    ("i8", "sbyte", [(-128, -128), (127, 127), (255, -1), (-1, -1), (True, 1)]),
+    ("u8", "ubyte", [(0, 0), (255, 255), (256, 0), (-1, 255)]),
+    ("i16", "sshort", [(-32768, -32768), (32767, 32767), (65535, -1)]),
+    ("u16", "ushort", [(65535, 65535), (65536, 0), (-1, 65535)]),
+    ("i32", "sint", [(-2**31, -2**31), (2**31 - 1, 2**31 - 1), (2**32 + 5, 5), (2**31, -2**31)]),
+    ("u32", "uint", [(2**32 - 1, 2**32 - 1), (-1, 2**32 - 1), (2**32, 0)]),
+    ("i64", "slonglong", [(-2**63, -2**63), (2**63 - 1, 2**63 - 1), (2**64 - 1, -1), (2**64 + 3, 3)]),
+    ("u64", "ulonglong", [(2**64 - 1, 2**64 - 1), (-1, 2**64 - 1), (2**63, 2**63), (0, 0)]),
+    (LONGW, "slong", [(-5, -5), (2**31 - 1, 2**31 - 1)] + ([(2**40, 2**40)] if not WINDOWS else [(2**32 - 1, -1)])),
+    (ULONGW, "ulong", [(2**32 - 1, 2**32 - 1)] + ([(2**64 - 1, 2**64 - 1)] if not WINDOWS else [(2**32, 0)])),
+    ("ptr", "void_p", [(0, 0), (2**64 - 1, 2**64 - 1), (None, 0), (-1, 2**64 - 1)]),
+    ("u8", "char", [(b"A", b"A"), ("\xff", b"\xff"), (b"\x00", b"\x00")]),
+    (WCH, "unichar", [("A", "A"), ("\xe9", "\xe9"), ("￿", "￿")] + ([] if WINDOWS else [("\U0001F600", "\U0001F600")])),
+    ("f32", "float", [(1.5, 1.5), (-0.0, -0.0), (3.0e38, F32(3.0e38)), (1e-40, F32(1e-40)), (math.inf, math.inf), (2, 2.0)]),
+    ("f64", "double", [(1.5, 1.5), (5e-324, 5e-324), (1.7976931348623157e308, 1.7976931348623157e308), (-math.inf, -math.inf), (7, 7.0)]),
+]
+for fname, tname, pairs in ECHO:
+    t = getattr(T, tname)
+    f = test.getfunc("pyjvm_testlib_echo_" + fname, [t], t)
+    got = [f(a) for a, _ in pairs]
+    check("echo " + tname, all(same(g, w) for g, (_, w) in zip(got, pairs)), list(zip(got, [w for _, w in pairs])))
+nanf = test.getfunc("pyjvm_testlib_echo_f64", [T.double], T.double)(math.nan)
+check("echo nan", math.isnan(nanf))
+check("echo float is 4 bytes", test.getfunc("pyjvm_testlib_echo_f32", [T.float], T.float)(0.1) == F32(0.1))
+arr = R.Array("i")(1)
+check("echo raw instance as pointer", test.getfunc("pyjvm_testlib_echo_ptr", [T.void_p], T.void_p)(arr) == arr.buffer)
+
+MIXT = [T.sbyte, T.ushort, T.sint, T.float, T.double, T.slonglong, T.ubyte, T.double, T.sshort, T.float, T.ulonglong, T.double]
+MIXV = [1, 2, 3, 0.5, 0.25, -4, 200, 1.5, -7, 2.5, 2**40, -0.125]
+mix = test.getfunc("pyjvm_testlib_mix", MIXT, T.double)
+check("twelve mixed arguments", mix(*MIXV) == sum(float(v) * (i + 1) for i, v in enumerate(MIXV)), mix(*MIXV))
+
+# ---- the C library -----------------------------------------------------------------------------------------------
+strlen = libc.getfunc("strlen", [T.char_p], SIZE_T)
+check("strlen", [strlen(b"hello"), strlen(b""), strlen(b"a\x00bc")] == [5, 0, 1])
+strlen.free_temp_buffers()
+check("getaddr", strlen.getaddr() == libc.getaddressindll("strlen"))
+c_abs = libc.getfunc("abs", [T.sint], T.sint)
+check("abs", [c_abs(-5), c_abs(7), c_abs(-2**31 + 1)] == [5, 7, 2**31 - 1])
+labs = libc.getfunc("labs", [T.slong], T.slong)
+check("labs", labs(-70000) == 70000 and (labs(2**32 - 7) == 7 if WINDOWS else labs(-2**40) == 2**40))
+strchr = libc.getfunc("strchr", [T.char_p, T.sint], T.char_p)
+p = strchr(b"hello", ord("l"))
+check("strchr", p != 0 and R.charp2string(p) == b"llo", p)
+check("strchr missing", strchr(b"hello", ord("z")) == 0)
+strchr.free_temp_buffers()
+atoi = libc.getfunc("atoi", [T.char_p], T.sint)
+check("atoi", [atoi(b"-123"), atoi(b"42abc"), atoi(b"x")] == [-123, 42, 0])
+atoi.free_temp_buffers()
+memcmp = libc.getfunc("memcmp", [T.void_p, T.void_p, SIZE_T], T.sint)
+ma = R.Array("c")(3, [b"a", b"b", b"c"])
+mb = R.Array("c")(3, [b"a", b"b", b"d"])
+check("memcmp", memcmp(ma, mb, 3) < 0 and memcmp(mb, ma, 3) > 0 and memcmp(ma, mb, 2) == 0 and memcmp(ma.buffer, ma, 3) == 0
+      and memcmp(None, None, 0) == 0)
+wcslen = libc.getfunc("wcslen", [T.unichar_p], SIZE_T)
+check("wcslen units", wcslen("a\U0001F600b") == (4 if WINDOWS else 3) and wcslen("") == 0)
+wcslen.free_temp_buffers()
+
+class AsPointer:
+    seen = []
+    def __init__(self, target):
+        self.target = target
+    def _as_ffi_pointer_(self, ffitype):
+        AsPointer.seen.append(ffitype)
+        return self.target
+hello = R.Array("c")(6, [b"h", b"e", b"l", b"l", b"o", b"\x00"])
+strlen_v = libc.getfunc("strlen", [T.void_p], SIZE_T)
+check("_as_ffi_pointer_", strlen_v(AsPointer(hello)) == 5 and strlen_v(AsPointer(hello.buffer)) == 5
+      and AsPointer.seen == [T.void_p, T.void_p], AsPointer.seen)
+check("char_p takes a raw instance", strlen(hello) == 5)
+
+# a later argument's conversion frees an earlier argument's block: the address is read only at the call
+class Hook:
+    def __init__(self, fn, v):
+        self.fn, self.v = fn, v
+    def __index__(self):
+        self.fn()
+        return self.v
+mc = R.Array("c")(3, [b"a", b"b", b"c"])
+err("freed before the call", lambda: memcmp(mc, mb, Hook(mc.free, 3)), RuntimeError, "_pyjvm_rawffi: use of freed memory")
+
+# a bytes argument's copy lives as long as the bytes object (CPython passes the object's own buffer): a pointer the
+# callee returns into it stays valid after the call and after free_temp_buffers; one copy serves every call
+strtol0 = libc.getfunc("strtol", [T.char_p, T.void_p, T.sint], T.slong)
+src = b"12" + b"abc"
+endp = R.Array("P")(1)
+v = strtol0(src, endp, 10)
+strtol0.free_temp_buffers()
+gc.collect()
+check("strtol end pointer after the call", v == 12 and R.charp2string(endp[0]) == b"abc", (v, endp[0]))
+strchr_v = libc.getfunc("strchr", [T.char_p, T.sint], T.void_p)
+hay = b"hay" + b"stack"
+p = strchr_v(hay, ord("s"))
+a1 = R.charp2string(p)
+strchr_v.free_temp_buffers()
+gc.collect()
+a2 = R.charp2string(p)
+check("strchr void_p result after the call", a1 == a2 == b"stack" and strchr_v(hay, ord("h")) == p - 3, (a1, a2))
+check("one copy per bytes object", strtol0(src, endp, 10) == 12 and R.charp2string(endp[0]) == b"abc"
+      and strchr_v(src, ord("a")) == endp[0])
+
+# 10,000 distinct bytes arguments, dropped: the Cleaner frees their copies
+gc.collect()
+time.sleep(0.2)
+n0 = R._live_blocks()
+for i in range(10000):
+    strlen(b"%d" % i)
+deadline = time.monotonic() + 60
+while R._live_blocks() - n0 > 100 and time.monotonic() < deadline:
+    gc.collect()
+    time.sleep(0.1)
+check("dropped bytes copies freed", R._live_blocks() - n0 <= 100, (n0, R._live_blocks()))
+
+# a str argument's copy lives for its call only, freed even when a later argument fails
+wcslen2 = alt.FuncPtr.fromaddr(wcslen.getaddr(), "wcslen", [T.unichar_p, T.sint], SIZE_T)
+word = "w" * 3 + "ord"
+n3 = R._live_blocks()
+ok = wcslen2(word, 0) == 6
+n4 = R._live_blocks()
+err("failed call", lambda: wcslen2(word, "x"), TypeError)
+check("str copies freed after the call", ok and n4 <= n3 and R._live_blocks() <= n3, (n3, n4, R._live_blocks()))
+
+# ---- snprintf: the declared variadic split (and CPython's undeclared form on Windows) ----------------------------
+fmt_lib = alt.CDLL("msvcrt") if WINDOWS else libc
+SNPRINTF = "_snprintf" if WINDOWS else "snprintf"
+buf = R.Array("c")(64)
+snp = fmt_lib.getfunc(SNPRINTF, [T.void_p, SIZE_T, T.char_p, T.sint, T.char_p, T.double], T.sint, variadic_args=3)
+n = snp(buf, 64, b"%d %s %.2f", 7, b"x", 1.5)
+snp.free_temp_buffers()
+check("snprintf declared", n == 8 and buf[0:8] == b"7 x 1.50", (n, buf[0:12]))
+if WINDOWS:
+    buf2 = R.Array("c")(64)
+    und = fmt_lib.getfunc(SNPRINTF, [T.void_p, SIZE_T, T.char_p, T.sint, T.char_p, T.double], T.sint, variadic_args=6)
+    n = und(buf2, 64, b"%d %s %.2f", 7, b"x", 1.5)
+    und.free_temp_buffers()
+    check("_snprintf undeclared", n == 8 and buf2[0:8] == b"7 x 1.50", (n, buf2[0:12]))
+err("variadic_args range", lambda: fmt_lib.getfunc(SNPRINTF, [T.void_p], T.sint, variadic_args=2), ValueError,
+    "variadic_args must be in range(0, 2), not 2")
+
+# ---- structures by value ------------------------------------------------------------------------------------------
+cdiv = libc.getfunc("div", [T.sint, T.sint], dt)
+r = cdiv(-7, 2)
+check("div", type(r).__name__ == "StructureInstanceAutoFree" and (r.quot, r.rem) == (-3, -1) and r.shape is div_t, (r.quot, r.rem))
+tdiv = test.getfunc("pyjvm_testlib_div", [T.sint, T.sint], dt)
+check("testlib div", [(x.quot, x.rem) for x in (tdiv(-7, 2), tdiv(2**31 - 1, -1), tdiv(1, 0))] == [(-3, -1), (-(2**31 - 1), 0), (0, 0)])
+Big = R.Structure([("a", "q"), ("b", "q"), ("c", "q")])
+big = test.getfunc("pyjvm_testlib_big", [], Big.get_ffi_type())
+r = big()
+check("testlib big", (r.a, r.b, r.c) == (1, -2, 3))
+Dd = R.Structure([("x", "d"), ("y", "d")])
+dd = test.getfunc("pyjvm_testlib_dd", [Dd.get_ffi_type()], T.double)
+d = Dd()
+d.x, d.y = 1.5, 0.25
+check("testlib dd", dd(d) == 15.25 and (d.x, d.y) == (1.5, 0.25))
+err("struct of the wrong size", lambda: dd(div_t()), TypeError,
+    "Argument 1 should be a structure of size 16 and alignment 8, got instead size 8 and alignment 4")
+err("struct argument not a struct", lambda: dd(1.5), TypeError, "expected StructureInstance, got float object")
+if WINDOWS:   # plan 1.10 C1: a packed structure by value (by reference on Win64); never on Linux
+    P5 = R.Structure([("c", "B"), ("i", "i")], 0, 1)
+    makep5 = test.getfunc("pyjvm_testlib_makep5", [T.ubyte, T.sint], P5.get_ffi_type())
+    r = makep5(9, 70000)
+    check("packed result", (P5.size, P5.alignment) == (5, 1) and (r.c, r.i) == (9, 70000), (r.c, r.i))
+    sump5 = test.getfunc("pyjvm_testlib_sump5", [P5.get_ffi_type()], T.sint)
+    q = P5()
+    q.c, q.i = 3, -5
+    check("packed argument", sump5(q) == 2995 and sump5(makep5(1, 2)) == 1002)
+
+# ---- long double ------------------------------------------------------------------------------------------------
+if WINDOWS:   # long double is double on Windows
+    lfabs = libc.getfunc("fabs", [T.longdouble], T.longdouble)
+    check("longdouble", lfabs(-2.25) == 2.25)
+else:
+    libm = alt.CDLL("libm.so.6")
+    lfabs = libm.getfunc("fabsl", [T.longdouble], T.longdouble)
+    ldexpl = libm.getfunc("ldexpl", [T.longdouble, T.sint], T.longdouble)
+    check("longdouble", [lfabs(-2.25), lfabs(1.7976931348623157e308), ldexpl(1.5, 3), ldexpl(5e-324, 1)]
+          == [2.25, 1.7976931348623157e308, 12.0, 1e-323])
+    rf = R.CDLL("libm.so.6").ptr("fabsl", ["g"], "g")
+    check("raw longdouble", rf(R.Array("g")(1, [-1.5]))[0] == 1.5)
+
+# ---- argument errors ----------------------------------------------------------------------------------------------
+err("argument count", lambda: strlen(b"a", b"b"), TypeError, "strlen() takes exactly 1 argument (2 given)")
+err("argument count plural", lambda: memcmp(), TypeError, "memcmp() takes exactly 3 arguments (0 given)")
+err("void argument", lambda: alt.FuncPtr.fromaddr(strlen.getaddr(), "f", [T.void], T.sint), TypeError, "void is not a valid argument type")
+err("int argument from str", lambda: c_abs("x"), TypeError)
+err("int argument from float", lambda: c_abs(1.5), TypeError)
+err("double argument from str", lambda: test.getfunc("pyjvm_testlib_echo_f64", [T.double], T.double)("1.5"), TypeError,
+    "must be real number, not str")
+echo_c = test.getfunc("pyjvm_testlib_echo_u8", [T.char], T.char)
+err("char from int", lambda: echo_c(65), TypeError, "ord() expected string of length 1, but int found")
+err("char of length 2", lambda: echo_c(b"ab"), TypeError, "ord() expected a character, but string of length 2 found")
+err("argtypes not FFIType", lambda: alt.FuncPtr.fromaddr(1, "f", ["i"], T.sint), TypeError, "expected FFIType, got str object")
+err("name not str", lambda: alt.FuncPtr.fromaddr(1, 5, [], T.sint), TypeError)
+if WINDOWS:
+    err("getfunc missing", lambda: libc.getfunc("no_such_function_t7", [], T.sint), AttributeError, "function 'no_such_function_t7' not found")
+    err("getfunc missing ordinal", lambda: libc.getfunc(2**16 + 65535, [], T.sint), AttributeError, "function ordinal 65535 not found")
+else:
+    try:
+        libc.getfunc("no_such_function_t7", [], T.sint)
+        text = "no exception"
+    except AttributeError as e:
+        text = str(e)
+    check("getfunc missing", text.endswith("undefined symbol: no_such_function_t7"), text)
+
+# ---- errno and last error flags -----------------------------------------------------------------------------------
+USE_ERRNO = R.FUNCFLAG_CDECL | R.FUNCFLAG_USE_ERRNO
+strtol = libc.getfunc("strtol", [T.char_p, T.void_p, T.sint], T.slong, flags=USE_ERRNO)
+R.set_errno(0)
+v = strtol(b"99999999999999999999999", None, 10)
+strtol.free_temp_buffers()
+mine = R.get_errno()
+other = []
+th = threading.Thread(target=lambda: other.append(R.get_errno()))
+th.start()
+th.join()
+check("strtol errno flag", v == LONG_MAX and mine == 34 and other == [0], (v, mine, other))
+seterr = test.getfunc("pyjvm_testlib_set_errno", [T.sint], T.void, flags=USE_ERRNO)
+R.set_errno(0)
+check("errno copied out", seterr(7) is None and R.get_errno() == 7)
+seterr_noflag = test.getfunc("pyjvm_testlib_set_errno", [T.sint], T.void)
+R.set_errno(0)
+seterr_noflag(9)
+check("no errno flag, no swap", R.get_errno() == 0)
+seterr_addr = alt.FuncPtr.fromaddr(seterr.getaddr(), "set_errno", [T.sint], T.void, USE_ERRNO)
+seterr_addr(11)
+check("errno flag through fromaddr", R.get_errno() == 11)
+R.set_errno(0)
+if WINDOWS:
+    USE_LE = R.FUNCFLAG_USE_LASTERROR
+    k32 = alt.WinDLL("kernel32")
+    SetLastError = k32.getfunc("SetLastError", [T.uint], T.void, flags=USE_LE)
+    GetLastError = k32.getfunc("GetLastError", [], T.uint, flags=USE_LE)
+    R.set_last_error(0)
+    SetLastError(1234)
+    a1 = R.get_last_error()
+    R.set_last_error(4321)
+    a2 = GetLastError()
+    SetLastError_nf = k32.getfunc("SetLastError", [T.uint], T.void)
+    SetLastError_nf(55)
+    a3 = R.get_last_error()
+    check("SetLastError round trip", (a1, a2, a3) == (1234, 4321, 4321), (a1, a2, a3))
+    R.set_last_error(0)
+
+# ---- the cif cache ------------------------------------------------------------------------------------------------
+TEN = [T.sbyte, T.ubyte, T.sshort, T.ushort, T.sint, T.uint, T.slonglong, T.ulonglong, T.float, T.double]
+addr = c_abs.getaddr()
+def signatures():
+    for i in range(1000):
+        args = [TEN[i // 100], TEN[i // 10 % 10], TEN[i % 10], T.double, T.ushort, T.sbyte, T.float, T.ubyte]
+        alt.FuncPtr.fromaddr(addr, "sig", args, T.sshort)
+base = R._cif_cache_size()
+signatures()
+first = R._cif_cache_size() - base
+signatures()
+second = R._cif_cache_size() - base
+check("cif cache", (first, second) == (1000, 1000), (first, second))
+
+# ---- CTYPES_MAX_ARGCOUNT, FUNCFLAG_PYTHONAPI ----------------------------------------------------------------------
+err("1025 arguments", lambda: alt.FuncPtr.fromaddr(addr, "abs", [T.sint] * 1025, T.sint), TypeError,
+    "too many arguments (1025), maximum is 1024")
+err("1025 raw arguments", lambda: R.FuncPtr(addr, ["i"] * 1025, "i"), TypeError, "too many arguments (1025), maximum is 1024")
+wide = alt.FuncPtr.fromaddr(addr, "abs", [T.sint] * 1024, T.sint)
+check("1024 arguments", wide(-9, *([0] * 1023)) == 9)
+api = alt.FuncPtr.fromaddr(addr, "Py_IncRef", [T.void_p], T.void, R.FUNCFLAG_CDECL | R.FUNCFLAG_PYTHONAPI)
+err("PYTHONAPI refused", lambda: api(0), NotImplementedError, "pyJVM has no CPython C API: Py_IncRef cannot be called through ctypes")
+anon = alt.FuncPtr.fromaddr(addr, "", [T.sint], T.sint, R.FUNCFLAG_PYTHONAPI)
+err("PYTHONAPI refused unnamed", lambda: anon(1), NotImplementedError,
+    "pyJVM has no CPython C API: the function at 0x%x cannot be called through ctypes" % addr)
+err("raw PYTHONAPI refused", lambda: R.FuncPtr(addr, ["i"], "i", R.FUNCFLAG_PYTHONAPI)(R.Array("i")(1)), NotImplementedError)
+
+# ---- the raw FuncPtr and CDLL.ptr --------------------------------------------------------------------------------
+I = R.Array("i")
+rabs = R.FuncPtr(rlibc.getaddressindll("abs"), ["i"], "i")
+r = rabs(I(1, [-42]))
+check("raw call", type(r).__name__ == "ArrayInstanceAutoFree" and len(r) == 1 and r[0] == 42)
+check("raw buffer", rabs.buffer == rlibc.getaddressindll("abs") and rabs.byptr()[0] == rabs.buffer)
+err("raw count", lambda: rabs(), TypeError, "Wrong number of arguments: expected 1, got 0")
+err("raw length", lambda: rabs(I(2)), TypeError, "Argument 1 should be an array of length 1, got length 2")
+err("raw typecode", lambda: rabs(R.Array("h")(1)), TypeError, "Argument 1 should be typecode i, got h")
+err("raw not an array", lambda: rabs(5), TypeError, "expected ArrayInstance, got int object")
+rstrlen = rlibc.ptr("strlen", ["P"], "Q")
+check("raw pointer letters mix", rstrlen(R.Array("z")(1, [hello.buffer]))[0] == 5 and rstrlen(R.Array("P")(1, [hello.buffer]))[0] == 5)
+rdiv = rlibc.ptr("div", ["i", "i"], (div_t, 1))
+r = rdiv(I(1, [-7]), I(1, [2]))
+check("raw struct result", type(r).__name__ == "StructureInstanceAutoFree" and (r.quot, r.rem) == (-3, -1))
+rdd = R.FuncPtr(rtest.getaddressindll("pyjvm_testlib_dd"), [(Dd, 1)], "d")
+check("raw struct argument", rdd(d)[0] == 15.25)
+err("raw struct mismatch", lambda: rdd(div_t()), TypeError,
+    "Argument 1 should be a structure of size 16 and alignment 8, got instead size 8 and alignment 4")
+rseterr = R.FuncPtr(rtest.getaddressindll("pyjvm_testlib_set_errno"), ["i"], None, R.FUNCFLAG_CDECL | R.FUNCFLAG_USE_ERRNO)
+R.set_errno(0)
+check("raw void result and errno flag", rseterr(I(1, [5])) is None and R.get_errno() == 5)
+R.set_errno(0)
+RAW_ECHO = [("i8", "b", -1, -1), ("u8", "B", 255, 255), ("i16", "h", -2, -2), ("u16", "H", 65535, 65535),
+            ("i32", "i", -3, -3), ("u32", "I", 2**32 - 1, 2**32 - 1), ("i64", "q", -2**63, -2**63),
+            ("u64", "Q", 2**64 - 1, 2**64 - 1), ("f32", "f", 0.1, F32(0.1)), ("f64", "d", 0.1, 0.1),
+            ("u8", "c", b"Z", b"Z"), ("u8", "?", True, True), ("ptr", "P", 2**64 - 1, 2**64 - 1)]
+bad = []
+for fname, letter, value, want in RAW_ECHO:
+    f = rtest.ptr("pyjvm_testlib_echo_" + fname, [letter], letter)
+    got = f(R.Array(letter)(1, [value]))[0]
+    if not same(got, want):
+        bad.append((letter, got, want))
+check("raw echo", not bad, bad)
+err("raw missing symbol", lambda: rlibc.ptr("no_such_function_t7", [], "i"), AttributeError)
+err("raw unknown letter", lambda: R.FuncPtr(addr, ["w"], "i"), ValueError, "Unknown type letter w")
+print("DONE")
+'''
+
+T7_THREADS = r'''
+import threading, time
+import _pyjvm_rawffi as R
+from _pyjvm_rawffi import alt
+T = alt.types
+strlen = alt.get_libc().getfunc("strlen", [T.char_p], T.ulonglong)
+N = 100000
+results = [None] * 8
+def work(k):
+    s = b"y" * (k + 1)
+    total = 0
+    for _ in range(N):
+        total += strlen(s)
+        strlen.free_temp_buffers()
+    results[k] = total
+threads = [threading.Thread(target=work, args=(k,)) for k in range(8)]
+t0 = time.monotonic()
+for t in threads:
+    t.start()
+for t in threads:
+    t.join()
+ok = results == [(k + 1) * N for k in range(8)]
+print(("OK" if ok else "FAIL") + " 8 threads x %d strlen calls" % N + ("" if ok else ": " + repr(results)), round(time.monotonic() - t0, 1))
+print("DONE")
+'''
+
+
+def _t7_testlib(tmp_path_factory) -> Path:
+    sys.path.insert(0, str(ROOT / "tools"))
+    import native_build
+    if native_build.find_cargo() is None:
+        if os.environ.get("PYJVM_REQUIRE_RUST") == "1":
+            pytest.fail("PYJVM_REQUIRE_RUST=1 but no cargo was found")
+        pytest.skip("no cargo found (set PYJVM_REQUIRE_RUST=1 to make this a failure)")
+    cache = tmp_path_factory.mktemp("t7-native-cache")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv(native_build.CACHE_ENV, str(cache))
+        mp.delenv(native_build.SOURCE_ENV, raising=False)
+        return native_build.build("pyjvm-testlib")
+
+
+@pytest.fixture(scope="module")
+def kit7(kit, tmp_path_factory):
+    """The T7 programs, compiled once, with the runtime of the ticket 4 kit; and the test library's path."""
+    trees, selfhosted = kit
+    testlib = _t7_testlib(tmp_path_factory)
+    with tempfile.TemporaryDirectory(prefix="pyjvm-ctypes-t7-") as td:
+        root = Path(td)
+        out = {}
+        for prog, text in (("t7", f"WINDOWS = {WINDOWS!r}\n" + T7_BODY), ("t7threads", T7_THREADS)):
+            src = root / f"{prog}.py"
+            src.write_text(text, encoding="utf-8")
+            out[prog] = root / "out" / prog
+            compile_file(src, out[prog], "ConformanceMain")
+            shutil.copytree(trees["main"] / "pyjvm315", out[prog] / "pyjvm315", dirs_exist_ok=True)
+        yield (out, selfhosted), testlib
+
+
+def test_t7_calls(kit7, tmp_path):
+    """Every T7 check on the 3.15 lane, with the class-load log."""
+    k, testlib = kit7
+    r = _run(k, "t7", tmp_path, {"T7_TESTLIB": str(testlib)}, java_opts=("-Xlog:class+load:file=classload.log",))
+    assert len(_t5_check(r)) > 70
+    log = (tmp_path / "classload.log").read_text(encoding="utf-8", errors="replace")
+    assert "pyjvm315.runtime.CtypesCall " in log and "pyjvm315.runtime.CtypesCallArgs " in log
+    if WINDOWS:
+        assert "pyjvm315.runtime.PosixNative " not in log and "pyjvm315.runtime.PosixCtypes" not in log
+    else:
+        assert "pyjvm315.runtime.Windows" not in log
+
+
+@pytest.mark.parametrize("lane", ["3.13", "3.14"])
+def test_t7_lanes(kit7, tmp_path, lane):
+    exe = _lane_python(lane)
+    if exe is None:
+        pytest.skip(f"no Python {lane} interpreter found for the lane")
+    k, testlib = kit7
+    _t5_check(_run(k, "t7", tmp_path, {"T7_TESTLIB": str(testlib)}, python_exe=exe))
+
+
+def test_t7_threads(kit7, tmp_path):
+    """8 threads calling strlen 100,000 times each through one alt.FuncPtr (threads only, no processes)."""
+    k, _ = kit7
+    r = _run(k, "t7threads", tmp_path)
+    _t5_check(r)
