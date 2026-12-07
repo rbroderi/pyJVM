@@ -3221,3 +3221,29 @@ Next: ticket 10b (the bundled compiled package) is running in slot B. Then ticke
 **Q9, decided: document it.** The prebuilt Linux `_ctypes` helper's minimum is glibc 2.38, documented as is. Release helpers are not built on an older-glibc system. On an older glibc, `import ctypes` gives the helper's load error, and the rest of pyJVM works. Ticket 20 writes this into `JVM_BACKEND.md`. The plan's open question 9 records the decision.
 
 **`os.uname` is not a gap.** The N3 note that pyJVM has no `os.uname` is out of date. C1 ticket 3 (fbcb06b, 2026-12-01) added it on POSIX: libc `uname` and `posix.uname_result`, with case `os_uname_mkfifo`. Windows correctly has none, as in CPython. No ticket is needed.
+
+### 2026-12-07 N6 `_ctypes` ticket 10b: the ctypes package is precompiled; new ticket 10c
+
+Committed on `ctypes`. The Opus review found no correctness bugs.
+
+**What changed:**
+- `build_runtime` precompiles the 13 package files into `.cls` entries.
+- `ClassCache.bundle` serves them only for an exact source digest, mode exec and optimize 0.
+- The package's own modules import in 0.04-0.08 s. The bundled bytes are identical to the self-hosted compiler's.
+
+**Cold import:** the 10 s gate was not met as worded.
+- A release build's cold whole-process `import ctypes` takes 47-64 s, because the stdlib modules it imports compile in the JVM.
+- With a full stdlib jar it takes 13.3-13.7 s (Windows 3.15, review measurement).
+- Owner decision: the gate is re-scoped, and the whole-process time is reported, not gated.
+
+**Owner rule (2026-12-07): every shipped jar is precompiled.** No Python source pyJVM ships may compile on a user's first run. That covers the stdlib jar, the frozen importlib/jarimport modules, the `cjk` package and any later runtime `.py`.
+
+New ticket 10c (Opus) implements this:
+- `build_runtime` produces and ships the stdlib jar, found without an environment variable;
+- the frozen modules and `cjk` are bundled;
+- the build fails on any shipped `.py` without a class;
+- the gate is a cold `import ctypes` under 10 s on both OSes and all lanes.
+
+10c blocks nothing and runs when a slot is free. Details: `work/n6/ctypes/import_cost.md`.
+
+Next: tickets 11 (simple types) and 12 (pointers and arrays) in parallel.
