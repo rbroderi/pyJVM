@@ -55,10 +55,15 @@ final class CtypesSource {
     static PyModule module(String name) {
         boolean pkg = name.equals(PACKAGE);
         String file = "ctypes/" + (pkg ? "__init__" : name.substring(PACKAGE.length() + 1)) + ".py";
+        String filename = "<" + name + ">";
         try (InputStream in = CtypesSource.class.getResourceAsStream(file)) {
             if (in == null) throw new IllegalStateException("missing module source " + file);
             String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-            return ImportSupport.execText(name, text, "<" + name + ">", m -> {
+            // C3: the build compiled this text; a missing or stale entry only means the ordinary (slow) compile path
+            try (InputStream cls = CtypesSource.class.getResourceAsStream(file + LangVersion.MAJOR + LangVersion.MINOR + ".cls")) {
+                if (cls != null) ClassCache.bundle(filename, text, cls.readAllBytes());
+            }
+            return ImportSupport.execText(name, text, filename, m -> {
                 if (pkg) m.dict.put("__path__", new ArrayList<Object>());   // a package, with no search path: submodules are builtin
                 m.dict.put("__package__", pkg ? "" : PACKAGE);               // G1b: CPython's _ctypes.__package__ is ''
             });

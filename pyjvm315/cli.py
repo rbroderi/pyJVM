@@ -22,6 +22,28 @@ def _runtime_sources() -> list[Path]:
     return sorted(_runtime_class_source().parent.parent.rglob("*.java"))
 
 
+def precompile_ctypes(output_dir: Path) -> None:
+    """Compiles the copied ``_ctypes`` package files (plan N6 ctypes 1.10 C3) so that the first import compiles nothing.
+
+    Each ``pyjvm315/runtime/ctypes/<stem>.py`` gets ``<stem>.py<major><minor>.cls`` beside it, in the ClassCache entry
+    format (magic, format 1, SHA-256 of the source text, length, class bytes); ``CtypesSource`` hands it to
+    ``ClassCache.bundle``. The class bytes are what the runtime's own compile of the same text and file name returns.
+    A file that does not compile fails the build."""
+    import hashlib
+    import struct
+    from .exec_compile import compile_for_exec
+    package = output_dir / "pyjvm315" / "runtime" / "ctypes"
+    for path in sorted(package.glob("*.py")):
+        text = path.read_bytes().decode("utf-8")
+        name = "_ctypes" if path.stem == "__init__" else "_ctypes." + path.stem
+        try:
+            data = compile_for_exec(text, "<" + name + ">", "exec")
+        except Exception as exc:
+            raise RuntimeError(f"cannot compile {path.name} of the _ctypes package ({name}): {type(exc).__name__}: {exc}") from exc
+        entry = struct.pack(">ii", 0x50594A43, 1) + hashlib.sha256(text.encode("utf-8")).digest() + struct.pack(">i", len(data)) + data
+        path.with_name(f"{path.name}{sys.version_info.major}{sys.version_info.minor}.cls").write_bytes(entry)
+
+
 def build_runtime(output_dir: Path) -> None:
     source = _runtime_class_source()
     if not source.exists():
@@ -37,6 +59,7 @@ def build_runtime(output_dir: Path) -> None:
             dest = output_dir / res.relative_to(rt_root)
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(res, dest)
+    precompile_ctypes(Path(output_dir))
     # The vendored SQLite library (plan N6 1.2) goes to pyjvm315/runtime/native/<os>-<arch>/, compiled into a cache
     # outside the repository on first use; without a source or a compiler the runtime is still built, with a notice.
     vendor = sys.modules.get("vendor_sqlite")

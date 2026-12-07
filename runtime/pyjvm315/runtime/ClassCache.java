@@ -284,8 +284,29 @@ final class ClassCache {
 
     // ---- lookup / store ---------------------------------------------------------------------------
 
+    /** Entries that ship inside the runtime build (N6 ctypes 1.10 C3): file name to the source digest and class bytes. */
+    private record Bundled(byte[] digest, byte[] cls) {}
+    private static final java.util.concurrent.ConcurrentHashMap<String, Bundled> BUNDLED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Registers an entry built into the runtime for {@code filename} (the on-disk entry format: magic, format, SHA-256 of the
+     * source text, length, class bytes). It is kept in memory only; an entry whose digest is not that of {@code source} is
+     * ignored and noted {@code bundled-stale}.
+     */
+    static void bundle(String filename, String source, byte[] entry) {
+        byte[] digest = sourceDigest(source);
+        byte[] cls;
+        try { cls = parse(entry, digest); } catch (RuntimeException e) { cls = null; }
+        if (cls == null) { note("bundled-stale " + filename); return; }
+        BUNDLED.put(filename, new Bundled(digest, cls));
+    }
+
     /** The cached class bytes for exactly this source and compile options, or null. */
     static byte[] lookup(String filename, String mode, int optimize, int featureMinor, String source) {
+        if (!BUNDLED.isEmpty() && mode.equals("exec") && optimize == 0 && featureMinor == Integer.MAX_VALUE) {
+            Bundled b = BUNDLED.get(filename);   // before disabled(): PYJVM_CACHE=off must not bring the cold compile back
+            if (b != null && Arrays.equals(b.digest(), sourceDigest(source))) { note("bundled " + filename); return b.cls(); }
+        }
         if (disabled()) return null;
         try {
             byte[] digest = null;
