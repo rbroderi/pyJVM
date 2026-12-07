@@ -92,6 +92,29 @@ def test_third_party_lists_vendored_crates():
     assert not missing, missing
 
 
+def test_vendored_ctypes_sources_are_marked():
+    """Each file of the vendored PyPy _ctypes package starts with its SPDX line and an origin line (MIT, PyPy tag and
+    path); the two in-house files carry the runtime id; PATCHES.md exists; THIRD_PARTY_LICENSES has PyPy's notice."""
+    folder = ROOT / "runtime" / "pyjvm315" / "runtime" / "ctypes"
+    in_house = {"_lane.py", "_compat.py"}
+    files = sorted(folder.glob("*.py"))
+    assert {p.name for p in files} >= {"__init__.py", "basics.py", "function.py", "_lane.py", "_compat.py"}
+    bad = []
+    for p in files:
+        lines = p.read_text(encoding="utf-8").splitlines()[:2]
+        if p.name in in_house:
+            ok = RUNTIME_ID in lines[0]
+        else:
+            ok = (lines[0] == "# SPDX-License-Identifier: MIT"
+                  and lines[1].startswith("# From PyPy release-pypy3.12-v8.1.1, lib_pypy/_ctypes/" + p.name))
+        if not ok:
+            bad.append(p.name)
+    assert not bad, bad
+    assert (folder / "PATCHES.md").is_file()
+    text = (ROOT / "THIRD_PARTY_LICENSES").read_text(encoding="utf-8")
+    assert "5. PyPy lib_pypy/_ctypes (MIT)" in text and "The MIT License" in text and "Armin Rigo" in text
+
+
 def test_license_files_present():
     for name in ("LICENSE", "LICENSE-EXCEPTION", "THIRD_PARTY_LICENSES", "CLA.md", "CONTRIBUTING.md", "runtime/LICENSE"):
         assert (ROOT / name).is_file(), name

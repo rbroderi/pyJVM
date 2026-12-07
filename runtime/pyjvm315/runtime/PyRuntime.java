@@ -163,6 +163,7 @@ public final class PyRuntime {
     public static Object importNative(Object nameObj) {
         String name=(String)nameObj;
         PyModule cached=ImportSupport.cachedModule(name); if(cached!=null) return cached;
+        if (CtypesSource.handles(name)) return CtypesSource.load(name);
         if (CjkSource.handles(name)) return CjkSource.load(name);   // Python-source modules compile on another thread: not under NATIVE_LOCK
         synchronized (NATIVE_LOCK) {
         cached=ImportSupport.cachedModule(name); if(cached!=null) return cached;
