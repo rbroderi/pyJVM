@@ -28,20 +28,65 @@ import os as _os
 
 if _os.name in ("nt", "ce"):
     from _pyjvm_rawffi import FormatError  # pyJVM: _rawffi is _pyjvm_rawffi
-    from _pyjvm_rawffi import check_HRESULT as _check_HRESULT  # pyJVM: same
+    from _pyjvm_rawffi import check_HRESULT as _check_HRESULT_raw  # pyJVM: same; ticket 14, wrapped below
+
+    # pyJVM: ticket 14, region begins: PyErr_SetFromWindowsErr builds OSError(code, text, None, code): the class follows
+    # the winerror, and winerror_to_errno maps an HRESULT of FACILITY_WIN32 like its Win32 code (E_ACCESSDENIED is a
+    # PermissionError); the runtime's OSError does not strip the facility, so the class and errno come from the code
+    @builtinify
+    def _check_HRESULT(result):
+        err = None
+        try:
+            return _check_HRESULT_raw(result)
+        except OSError as e:
+            code = e.winerror
+            low = code & 0xFFFF if (code & 0xFFFF0000) == 0x80070000 else code
+            mapped = OSError(low, "", None, low)  # the class and errno winerror_to_errno gives
+            err = type(mapped)(code, e.strerror, None, code, None)
+            err.errno = mapped.errno
+            err.args = (mapped.errno, e.strerror, None, code, None)  # OSError's args: (errno, text, None, code, None)
+        raise err
+    # pyJVM: ticket 14, region ends
     # pyJVM: the Windows names of CPython's _ctypes that PyPy's package lacks
     from _pyjvm_rawffi import LoadLibrary, FreeLibrary, FUNCFLAG_STDCALL, FUNCFLAG_HRESULT
     from _ctypes.basics import COMError
 
+    # pyJVM: ticket 14, region begins: CopyComPointer is callproc.c copy_com_pointer (was PyPy's src[0][0].AddRef)
+    def _com_param(obj, index):
+        "ConvParam's value as a pointer: (address, the object that keeps it valid)"
+        import struct
+        from _ctypes.function import CFuncPtr
+        keep, value, _ = CFuncPtr._conv_param(None, obj, index)
+        if isinstance(value, bytes):  # a bytes value, which a call passes as a char_p: here a c_char_p copy's address
+            from ctypes import c_char_p
+            keep = c_char_p(value)
+            value = keep._to_ffi_param()
+        if isinstance(value, int):
+            return value & ((1 << (8 * struct.calcsize('P'))) - 1), keep
+        if isinstance(value, float):
+            return struct.unpack('<Q', struct.pack('<d', value))[0], keep
+        return value.buffer, keep  # a structure passed by value: CPython passes its address
+
     @builtinify
-    def CopyComPointer(src, dst):
-        from ctypes import c_void_p, cast
-        if src:
-            hr = src[0][0].AddRef(src)
-            if hr & 0x80000000:
-                return hr
-        dst[0] = cast(src, c_void_p).value
-        return 0
+    def CopyComPointer(*args):
+        if len(args) != 2:  # PyArg_ParseTuple "OO:CopyComPointer"
+            raise TypeError("CopyComPointer() takes exactly 2 arguments (%d given)" % len(args))
+        src, dst = args
+        from ctypes import c_void_p, c_ulong, WINFUNCTYPE
+        psrc, keep_src = _com_param(src, 0)
+        pdst, keep_dst = _com_param(dst, 1)
+        keep = [keep_src, keep_dst]
+        try:
+            if not pdst:
+                return -2147467261  # E_POINTER
+            if psrc:
+                vtbl = c_void_p.from_address(psrc).value
+                WINFUNCTYPE(c_ulong, c_void_p)(c_void_p.from_address(vtbl + 8).value)(psrc)  # IUnknown::AddRef, slot 1
+            c_void_p.from_address(pdst).value = psrc
+            return 0
+        finally:
+            keep.clear()  # the converted parameters live until here
+    # pyJVM: ticket 14, region ends
 
     # pyJVM: 'LoadLibrary = dlopen' removed (LoadLibrary is imported above)
 else:  # pyJVM: the POSIX names of CPython's _ctypes
@@ -53,12 +98,41 @@ else:  # pyJVM: the POSIX names of CPython's _ctypes
 from _pyjvm_rawffi import FUNCFLAG_CDECL, FUNCFLAG_PYTHONAPI  # pyJVM: _rawffi is _pyjvm_rawffi; FUNCFLAG_STDCALL is Windows only
 from _pyjvm_rawffi import FUNCFLAG_USE_ERRNO, FUNCFLAG_USE_LASTERROR  # pyJVM: same
 from _pyjvm_rawffi import SIZEOF_TIME_T  # pyJVM: same
+from _pyjvm_rawffi import sizeof as _rawffi_sizeof  # pyJVM: ticket 14, the C long width for _c_int_arg
 CTYPES_MAX_ARGCOUNT = 1024
 
 
-from _ctypes.builtin import get_errno, set_errno
+from _ctypes.builtin import get_errno  # pyJVM: ticket 14
 if _os.name in ("nt", "ce"):
-    from _ctypes.builtin import get_last_error, set_last_error
+    from _ctypes.builtin import get_last_error  # pyJVM: ticket 14
+
+
+# pyJVM: ticket 14, region begins: set_errno / set_last_error take a C int (PyArg_ParseTuple "i": its checks and texts)
+def _c_int_arg(value):
+    import operator
+    v = operator.index(value)
+    long_max = (1 << (8 * _rawffi_sizeof('l') - 1)) - 1
+    if not -long_max - 1 <= v <= long_max:
+        raise OverflowError("Python int too large to convert to C long")
+    if v > 2147483647:
+        raise OverflowError("signed integer is greater than maximum")
+    if v < -2147483648:
+        raise OverflowError("signed integer is less than minimum")
+    return v
+
+
+@builtinify
+def set_errno(value):
+    from _ctypes import builtin
+    return builtin.set_errno(_c_int_arg(value))
+
+
+if _os.name in ("nt", "ce"):
+    @builtinify
+    def set_last_error(value):
+        from _ctypes import builtin
+        return builtin.set_last_error(_c_int_arg(value))
+# pyJVM: ticket 14, region ends
 
 # pyJVM: B9, the darwin block (the _ctypes_cffi import) is removed
 import sys as _sys

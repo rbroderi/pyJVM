@@ -33,6 +33,45 @@ WIN64 = sys.platform == 'win32' and sys.maxsize == 2**63 - 1
 
 CTYPES_MAX_ARGCOUNT = 1024
 
+# pyJVM: ticket 14, region begins: every line from here to the next "region ends" marker is added (CPython's call rules)
+_LONG_BITS = 8 * _rawffi.sizeof('l')  # C long: 32 bits on Windows, 64 on Linux (ConvParam's int range)
+
+
+def _arg_error(index, exc):
+    "callproc.c _ctypes_extend_error: ArgumentError('argument N: <exception type name>: <message>')"
+    return ArgumentError("argument %d: %s: %s" % (index, type(exc).__name__, exc))
+
+
+def _plural(n):
+    return "" if n == 1 else "s"
+
+
+def _check_argtypes(argtypes):
+    "_ctypes.c converters_from_argtypes: the checks and texts"
+    try:
+        seq = tuple(argtypes)
+    except Exception:
+        seq = None
+    if seq is None:
+        raise TypeError("_argtypes_ must be a sequence of types")
+    if len(seq) > CTYPES_MAX_ARGCOUNT:
+        raise ArgumentError("_argtypes_ has too many arguments (%d), maximum is %d" % (len(seq), CTYPES_MAX_ARGCOUNT))
+    for i, tp in enumerate(seq):
+        if not hasattr(tp, 'from_param'):
+            raise TypeError("item %d in _argtypes_ has no from_param method" % (i + 1,))
+    return seq
+
+
+def _pyapi_helpers():
+    "the Python functions that pyJVM's _ctypes gives in place of CPython's C helpers (B7): their exceptions propagate"
+    # the submodules from sys.modules: on 3.13 the attribute _ctypes.pointer is the function pointer()
+    builtin, pointer_module = sys.modules['_ctypes.builtin'], sys.modules['_ctypes.pointer']
+    found = [pointer_module._cast_addr, builtin._string_at_addr, builtin._wstring_at_addr]
+    if hasattr(builtin, '_memoryview_at_addr'):
+        found.append(builtin._memoryview_at_addr)
+    return found
+# pyJVM: ticket 14, region ends
+
 def get_com_error(errcode, riid, pIunk):
     "Win32 specific: build a COM Error exception"
     # XXX need C support code
@@ -54,12 +93,18 @@ class PyCFuncPtrType(_CDataMeta):  # pyJVM: CPython's metaclass name (alias CFun
 
     def __init__(cls, name, bases, clsdict):
         super().__init__(name, bases, clsdict)
+        # pyJVM: ticket 14, region begins: make_funcptrtype_dict's checks and texts (CFuncPtr itself is _ctypes' base)
+        if not any(isinstance(b, PyCFuncPtrType) for b in bases):
+            return
+        if not isinstance(clsdict.get('_flags_'), int):
+            raise TypeError("class must define _flags_ which must be an integer")
         if '_argtypes_' in clsdict:
-            argtypes = clsdict['_argtypes_']
-            if argtypes is not None and len(argtypes) > CTYPES_MAX_ARGCOUNT:
-                raise ArgumentError(
-                    "_argtypes_ has too many arguments (%d), maximum is %d"
-                    % (len(argtypes), CTYPES_MAX_ARGCOUNT))
+            _check_argtypes(clsdict['_argtypes_'])
+        if '_restype_' in clsdict:
+            restype = clsdict['_restype_']
+            if restype is not None and not callable(restype):
+                raise TypeError("_restype_ must be a type, a callable, or None")
+        # pyJVM: ticket 14, region ends
 
     def _sizeofinstances(self):
         return _rawffi.sizeof('P')
@@ -100,6 +145,7 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
     _com_index = None
     _com_iid = None
     _is_fastpath = False
+    _raises_ = False  # pyJVM: ticket 14, set for the B7 helpers: their exceptions propagate
 
     def _getargtypes(self):
         return self._argtypes_
@@ -107,58 +153,61 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
     def _setargtypes(self, argtypes):
         self._ptr = None
         if argtypes is None:
-            self._argtypes_ = ()
+            # pyJVM: ticket 14, None (or del) drops the instance's own argtypes: the class's apply again (CPython)
+            self.__dict__.pop('_argtypes_', None)  # pyJVM: ticket 14
         else:
-            for i, argtype in enumerate(argtypes):
-                if not hasattr(argtype, 'from_param'):
-                    raise TypeError(
-                        "item %d in _argtypes_ has no from_param method" % (
-                            i + 1,))
-            self._argtypes_ = list(argtypes)
+            seq = _check_argtypes(argtypes)  # pyJVM: ticket 14, CPython's checks and texts
+            self._validate_paramflags(self._paramflags, seq)  # pyJVM: ticket 14, paramflags are checked again (CPython)
+            self._argtypes_ = list(seq)  # pyJVM: ticket 14
 
-    argtypes = property(_getargtypes, _setargtypes)
+    def _delargtypes(self):  # pyJVM: ticket 14, CPython's argtypes has a deleter
+        self._setargtypes(None)  # pyJVM: ticket 14
+
+    argtypes = property(_getargtypes, _setargtypes, _delargtypes)  # pyJVM: ticket 14, deleter
 
     def _getparamflags(self):
         return self._paramflags
 
     def _setparamflags(self, paramflags):
-        if paramflags is None or not self._argtypes_:
+        # pyJVM: ticket 14, the checks are _validate_paramflags (CPython's)
+        if paramflags is None:  # pyJVM: ticket 14
             self._paramflags = None
+            return
+        self._validate_paramflags(paramflags, self._argtypes_)  # pyJVM: ticket 14
+        self._paramflags = paramflags  # pyJVM: ticket 14
+
+    # pyJVM: ticket 14, region begins: _ctypes.c _validate_paramflags and _check_outarg_type
+    @staticmethod
+    def _validate_paramflags(paramflags, argtypes):
+        if paramflags is None or argtypes is None:
             return
         if not isinstance(paramflags, tuple):
             raise TypeError("paramflags must be a tuple or None")
-        if len(paramflags) != len(self._argtypes_):
+        if len(paramflags) != len(argtypes):
             raise ValueError("paramflags must have the same length as argtypes")
         for idx, paramflag in enumerate(paramflags):
-            paramlen = len(paramflag)
-            name = default = None
-            if paramlen == 1:
-                flag = paramflag[0]
-            elif paramlen == 2:
-                flag, name = paramflag
-            elif paramlen == 3:
-                flag, name, default = paramflag
-            else:
+            if (not isinstance(paramflag, tuple) or not 1 <= len(paramflag) <= 3
+                    or not isinstance(paramflag[0], int)
+                    or (len(paramflag) > 1 and not (paramflag[1] is None or isinstance(paramflag[1], str)))):
                 raise TypeError(
                     "paramflags must be a sequence of (int [,string [,value]]) "
                     "tuples"
                 )
-            if not isinstance(flag, int):
-                raise TypeError(
-                    "paramflags must be a sequence of (int [,string [,value]]) "
-                    "tuples"
-                )
+            flag = paramflag[0]
             _flag = flag & PARAMFLAG_COMBINED
             if _flag == PARAMFLAG_FOUT:
-                typ = self._argtypes_[idx]
-                if getattr(typ, '_ffiargshape_', None) not in ('P', 'z', 'Z'):
+                typ = argtypes[idx]
+                from _ctypes.pointer import _Pointer
+                from _ctypes.array import Array
+                if not (isinstance(typ, type) and issubclass(typ, (_Pointer, Array))
+                        or getattr(typ, '_type_', None) in ('P', 'z', 'Z')):
                     raise TypeError(
                         "'out' parameter %d must be a pointer type, not %s"
-                        % (idx + 1, type(typ).__name__)
+                        % (idx + 1, typ.__name__ if isinstance(typ, type) else type(typ).__name__)
                     )
             elif _flag not in VALID_PARAMFLAGS:
                 raise TypeError("paramflag value %d not supported" % flag)
-        self._paramflags = paramflags
+    # pyJVM: ticket 14, region ends
 
     paramflags = property(_getparamflags, _setparamflags)
 
@@ -167,9 +216,7 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
 
     def _setrestype(self, restype):
         self._ptr = None
-        if restype is int:
-            from ctypes import c_int
-            restype = c_int
+        # pyJVM: ticket 14, int is kept as given (CPython): the result is int(<C int>); was converted to c_int
         if not (isinstance(restype, _CDataMeta) or restype is None or
                     callable(restype)):
             raise TypeError("restype must be a type, a callable, or None")
@@ -186,7 +233,7 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
 
     def _seterrcheck(self, errcheck):
         if not callable(errcheck):
-            raise TypeError("The errcheck attribute must be callable")
+            raise TypeError("the errcheck attribute must be callable")  # pyJVM: ticket 14, CPython's text
         self._errcheck_ = errcheck
 
     def _delerrcheck(self):
@@ -230,6 +277,29 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
         argsl = list(args)
         argument = argsl.pop(0)
 
+        # pyJVM: ticket 14, region begins: PyCFuncPtr_FromDll (a tuple first argument is always (name, dll)), its order and texts
+        if isinstance(argument, tuple):
+            import ctypes
+            if len(args) > 2:
+                raise TypeError("function takes at most 2 arguments (%d given)" % len(args))
+            if len(argument) != 2:
+                raise TypeError("illegal func_spec argument")
+            name, dll = argument
+            if not (isinstance(name, (str, bytes)) or sys.platform == 'win32' and isinstance(name, int)):
+                raise TypeError("function name must be string, bytes object or integer")
+            handle = dll._handle
+            if not isinstance(handle, int):
+                raise TypeError("the _handle attribute of the second argument must be an integer")
+            self.name = name.decode('utf-8', 'surrogateescape') if isinstance(name, bytes) else name
+            self.dll = dll
+            ptr = self._getfuncptr([], ctypes.c_int)  # the lookup: AttributeError with the platform's text
+            self._ptr = None  # that function object has a placeholder signature: never reuse it for a call
+            self._set_address(ptr.getaddr())
+            if argsl:
+                self.paramflags = argsl.pop(0)
+            return
+        # pyJVM: ticket 14, region ends
+
         # Direct construction from raw address
         if isinstance(argument, int) and not argsl:
             self._set_address(argument)
@@ -244,9 +314,13 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
 
         # A callback into python
         if callable(argument) and not argsl:
+            if self._argtypes_ is None:  # pyJVM: ticket 14, CPython's check and text
+                raise TypeError("cannot construct instance of this class: no argtypes")  # pyJVM: ticket 14
             self.callable = argument
             # pyJVM: B7, a Python-API function type made from a Python callable makes no closure (py_object cannot cross C)
             if self._flags_ & _rawffi.FUNCFLAG_PYTHONAPI:
+                # pyJVM: ticket 14, the helpers that stand for CPython's C functions raise as those do
+                self._raises_ = any(argument is h for h in _pyapi_helpers())  # pyJVM: ticket 14
                 return
             ffiargs, ffires = self._ffishapes(self._argtypes_, self._restype_)
             if self._restype_ is None:
@@ -257,22 +331,7 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
             self._buffer = self._ptr.byptr()
             return
 
-        # Function exported from a shared library
-        if isinstance(argument, tuple) and len(argument) == 2:
-            import ctypes
-            self.name, dll = argument
-            if isinstance(dll, str):
-                self.dll = ctypes.CDLL(self.dll)
-            else:
-                self.dll = dll
-            if argsl:
-                self.paramflags = argsl.pop(0)
-                if argsl:
-                    raise TypeError("Unknown constructor %s" % (args,))
-            # We need to check dll anyway
-            ptr = self._getfuncptr([], ctypes.c_int)
-            self._set_address(ptr.getaddr())
-            return
+        # pyJVM: ticket 14, the (name, dll) branch moved up (CPython's order)
 
         # A COM function call, by index
         if (sys.platform == 'win32' and isinstance(argument, int)
@@ -288,7 +347,10 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
                         raise TypeError("Unknown constructor %s" % (args,))
             return
 
-        raise TypeError("Unknown constructor %s" % (args,))
+        # pyJVM: ticket 14, PyCFuncPtr_new's texts (was "Unknown constructor ...")
+        if argsl:  # pyJVM: ticket 14
+            raise TypeError("function takes exactly 1 argument (%d given)" % len(args))  # pyJVM: ticket 14
+        raise TypeError("argument must be callable or integer function address")  # pyJVM: ticket 14
     _init_no_arg_ = __init__
 
     def _wrap_callable(self, to_call, argtypes):
@@ -304,49 +366,68 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
     def __call__(self, *args, **kwargs):
         argtypes = self._argtypes_
         if self.callable is not None:
-            if len(args) > CTYPES_MAX_ARGCOUNT:
-                raise ArgumentError("too many arguments (%s), maximum is %s" % (len(args), CTYPES_MAX_ARGCOUNT))
+            # pyJVM: ticket 14, region begins: PyCFuncPtr_call's argument-count texts, then the argument limit of callproc
             if len(args) == len(argtypes):
                 pass
             elif self._flags_ & _rawffi.FUNCFLAG_CDECL:
                 if len(args) < len(argtypes):
-                    plural = len(argtypes) > 1 and "s" or ""
                     raise TypeError(
-                        "This function takes at least %d argument%s (%s given)"
-                        % (len(argtypes), plural, len(args)))
-                else:
-                    # For cdecl functions, we allow more actual arguments
-                    # than the length of the argtypes tuple.
-                    args = args[:len(argtypes)]
+                        "this function takes at least %d argument%s (%d given)"
+                        % (len(argtypes), _plural(len(argtypes)), len(args)))
             else:
-                plural = len(self._argtypes_) > 1 and "s" or ""
                 raise TypeError(
-                    "This function takes %d argument%s (%s given)"
-                    % (len(self._argtypes_), plural, len(args)))
+                    "this function takes %d argument%s (%d given)"
+                    % (len(argtypes), _plural(len(argtypes)), len(args)))
+            if len(args) > CTYPES_MAX_ARGCOUNT:
+                raise ArgumentError("too many arguments (%d), maximum is %d" % (len(args), CTYPES_MAX_ARGCOUNT))
+            # For cdecl functions, we allow more actual arguments
+            # than the length of the argtypes tuple.
+            callargs = args
+            args = args[:len(argtypes)]
 
-            try:
-                newargs = self._convert_args_for_callback(argtypes, args)
-            except (UnicodeError, TypeError, ValueError) as e:
-                raise ArgumentError(str(e))
+            # the converted parameters stay referenced until the callable has returned: a from_param result may be
+            # the only owner of memory whose address is passed (the C5 owned copy of bytes or str)
+            newargs, keepalives = self._convert_args_for_callback(argtypes, args)
             # pyJVM: B5, the PyPy-only 'exit the interpreter on SystemExit' path is removed
             try:
                 res = self.callable(*newargs)
             except Exception as e:
+                if self._raises_:  # the B7 helpers raise, as CPython's C functions do
+                    raise
                 from _ctypes._compat import write_unraisable  # pyJVM: B3, no __pypy__
-                write_unraisable('in calling ctypes callback function', e, self.callable) 
+                write_unraisable('in calling ctypes callback function', e, self.callable)
                 return 0
-            if self._restype_ is not None:
-                if self._restype_._ffishape_ == 'O':
-                    return res
+            finally:
+                keepalives.clear()  # a use after the call (a list mutation is never optimized away)
+            restype = self._restype_
+            if restype is not None and not isinstance(restype, _CDataMeta):
+                # a callable restype that is no ctypes type: the C result is a C int, given to the callable (GetResult)
+                import ctypes
                 try:
-                    return self._restype_(res).value
+                    res = ctypes.c_int(res).value
+                except Exception as e:
+                    from _ctypes._compat import write_unraisable
+                    write_unraisable("on converting result of ctypes callback function", e, self.callable)
+                    return
+                return self._do_errcheck(restype(res), callargs)[0]
+            if restype is not None and restype._ffishape_ != 'O':  # a py_object result is the object itself
+                try:
+                    res = restype(res).value
                 except Exception as e:
                     from _ctypes._compat import write_unraisable  # pyJVM: B3, no __pypy__
                     write_unraisable(
                         "on converting result of ctypes callback function",
                         e, self.callable)
-            return
+                    return
+                checker = getattr(restype, '_check_retval_', None)  # GetResult: the result type's checker (HRESULT)
+                if checker is not None:
+                    res = checker(res)
+            elif restype is None:
+                res = None
+            return self._do_errcheck(res, callargs)[0]
+            # pyJVM: ticket 14, region ends
 
+        declared = argtypes is not None  # pyJVM: ticket 14, CPython checks the argument count only against declared argtypes
         if argtypes is None:
             # XXX this warning was originally meaning "it's going to be
             # really slow".  Now we don't worry that much about slowness
@@ -357,33 +438,50 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
             argtypes = []
 
         if self._com_index:
-            from ctypes import cast, c_void_p, POINTER
+            from ctypes import c_void_p  # pyJVM: ticket 14, cast and POINTER are no longer used here
             if not args:
                 raise ValueError(
-                    "native COM method call without 'this' parameter"
+                    "native com method call without 'this' parameter"  # pyJVM: ticket 14, CPython's text
                 )
+            # pyJVM: ticket 14, region begins: PyCFuncPtr_call's checks before any read through 'this' (CPython's texts);
+            # thisarg is (the interface pointer, the method's address from its vtable)
+            from _ctypes.basics import addressof
             thisvalue = args[0]
-            thisarg = cast(thisvalue, POINTER(POINTER(c_void_p)))
+            if not isinstance(thisvalue, _CData) or '_is_byref' in getattr(thisvalue, '__dict__', ()):
+                raise TypeError("Expected a COM this pointer as first argument")
+            piunk = c_void_p.from_address(addressof(thisvalue)).value
+            if not piunk:
+                raise ValueError("NULL COM pointer access")
+            vtbl = c_void_p.from_address(piunk).value
+            if not vtbl:
+                raise ValueError("COM method call without VTable")
+            proc = c_void_p.from_address(vtbl + (self._com_index - 0x1000) * sizeof(c_void_p)).value
+            thisarg = (piunk, proc)
             keepalives, newargs, argtypes, outargs, errcheckargs, variadic_args = (
-                self._convert_args(argtypes, args[1:], kwargs))
-            newargs.insert(0, thisarg)
+                self._convert_args(argtypes, args[1:], kwargs, declared, this_count=1))
+            newargs.insert(0, piunk)
+            # pyJVM: ticket 14, region ends
             argtypes.insert(0, c_void_p)
         else:
             thisarg = None
             keepalives, newargs, argtypes, outargs, errcheckargs, variadic_args = (
-                self._convert_args(argtypes, args, kwargs))
+                self._convert_args(argtypes, args, kwargs, declared))  # pyJVM: ticket 14, declared
 
-        funcptr = self._getfuncptr(argtypes, self._restype_, thisarg, variadic_args=variadic_args)
-        result = self._call_funcptr(funcptr, *newargs)
+        # pyJVM: ticket 14, region begins: the converted parameters own memory whose address the call passes (a c_char_p
+        # copy, the C5 owned copy): they stay referenced until the result is built
+        try:
+            funcptr = self._getfuncptr(argtypes, self._restype_, thisarg, variadic_args=variadic_args)
+            result = self._call_funcptr(funcptr, *newargs)
+        finally:
+            keepalives.clear()  # a use after the call (a list mutation is never optimized away)
+        # pyJVM: ticket 14, region ends
         result, forced = self._do_errcheck(result, errcheckargs)
 
         if not outargs or forced:
             return result
 
-        from ctypes import c_void_p
-        simple_cdata = type(c_void_p()).__bases__[0]
-        outargs = [x.value if type(x).__bases__[0] is simple_cdata else x
-                   for x in outargs]
+        # pyJVM: ticket 14, _build_result: an 'out' value through __ctypes_from_outparam__, an 'in, out' one as given
+        outargs = [x.__ctypes_from_outparam__() if out else x for x, out in outargs]  # pyJVM: ticket 14
 
         if len(outargs) == 1:
             return outargs[0]
@@ -433,8 +531,9 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
         address = self._get_address()
         ffiargs = [argtype.get_ffi_argtype() for argtype in argtypes]
         ffires = restype.get_ffi_argtype()
-        return _ffi.FuncPtr.fromaddr(address, '', ffiargs, ffires, self._flags_,
-                                     variadic_args=variadic_args)
+        name = getattr(self, 'name', None)  # pyJVM: ticket 14, a function found by name keeps it (refusal texts)
+        return _ffi.FuncPtr.fromaddr(address, name if isinstance(name, str) else '', ffiargs, ffires,  # pyJVM: same
+                                     self._flags_, variadic_args=variadic_args)
 
     def _getfuncptr(self, argtypes, restype, thisarg=None, variadic_args=0):
         if self._ptr is not None and (argtypes is self._argtypes_ or argtypes == self._argtypes_):
@@ -450,9 +549,7 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
 
         if self._com_index:
             # extract the address from the object's virtual table
-            if not thisarg:
-                raise ValueError("COM method call without VTable")
-            ptr = thisarg[0][self._com_index - 0x1000]
+            ptr = thisarg[1]  # pyJVM: ticket 14, the address __call__ read after its checks (was thisarg[0][index])
             ffiargs = [argtype.get_ffi_argtype() for argtype in argtypes]
             ffires = restype.get_ffi_argtype()
             return _ffi.FuncPtr.fromaddr(ptr, '', ffiargs, ffires, self._flags_)
@@ -465,7 +562,7 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
             return self._ptr
         except AttributeError:
             if self._flags_ & _rawffi.FUNCFLAG_CDECL:
-                raise AttributeError("function %r not found" % (self.name,))
+                raise  # pyJVM: ticket 14, getfunc's text is CPython's (dlerror() on Linux); was "function %r not found"
 
             # Win64 has no stdcall calling conv, so it should also not have the
             # name mangling of it.
@@ -486,18 +583,28 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
             raise
 
     @classmethod
-    def _conv_param(cls, argtype, arg):
+    def _conv_param(cls, argtype, arg, index=0):  # pyJVM: ticket 14, index (the argument number of CPython's text)
         if argtype is not None:
             arg = argtype.from_param(arg)
         while hasattr(arg, '_as_parameter_'):
             arg = arg._as_parameter_
         if isinstance(arg, _CData):
+            # pyJVM: ticket 14, region begins: a from_param result of a bytes value (primitive.py _src_bytes): the call
+            # passes the bytes object as a char_p, whose copy _pyjvm_rawffi ties to the object (a pointer the callee
+            # returns into it stays valid while the caller holds it, as in CPython)
+            src = getattr(arg, '__dict__', {}).get('_src_bytes_')
+            if src is not None:
+                from ctypes import c_char_p
+                return arg, src, c_char_p
+            # pyJVM: ticket 14, region ends
             return arg, arg._to_ffi_param(), type(arg)
         #
         # non-usual case: we do the import here to save a lot of code in the
         # jit trace of the normal case
         from ctypes import c_char_p, c_wchar_p, c_void_p, c_int
         #
+        if type(arg) is bytes:  # pyJVM: ticket 14, the bytes object itself, as a char_p (see above)
+            return arg, arg, c_char_p  # pyJVM: ticket 14
         if isinstance(arg, bytes):
             cobj = c_char_p(arg)
         elif isinstance(arg, str):
@@ -505,9 +612,12 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
         elif arg is None:
             cobj = c_void_p()
         elif isinstance(arg, int):
+            # pyJVM: ticket 14, ConvParam: an int must fit a C long (signed or unsigned), then is passed as a C int
+            if not -(1 << (_LONG_BITS - 1)) <= arg < (1 << _LONG_BITS):  # pyJVM: ticket 14
+                raise OverflowError("int too long to convert")  # pyJVM: ticket 14
             cobj = c_int(arg)
         else:
-            raise TypeError("Don't know how to handle %s" % (arg,))
+            raise TypeError("Don't know how to convert parameter %d" % index)  # pyJVM: ticket 14, CPython's text
 
         return cobj, cobj._to_ffi_param(), type(cobj)
 
@@ -516,9 +626,24 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
         #
         assert len(argtypes) == len(args)
         newargs = []
-        for argtype, arg in zip(argtypes, args):
-            param = argtype.from_param(arg)
+        keepalives = []  # pyJVM: ticket 14, every from_param result: the caller keeps the list until the call returned
+        for i, (argtype, arg) in enumerate(zip(argtypes, args)):  # pyJVM: ticket 14, i
+            # pyJVM: ticket 14, region begins: CPython's prefixed ArgumentError; from_param may return None (NULL)
+            err = None
+            try:
+                param = argtype.from_param(arg)
+            except Exception as e:
+                err = _arg_error(i + 1, e)
+            if err is not None:
+                raise err
+            keepalives.append(param)
             _type_ = getattr(argtype, '_type_', None)
+            if param is None:
+                if _type_ not in ('P', 'z', 'Z'):
+                    newargs.append(None)
+                    continue
+                param = argtype(None)
+            # pyJVM: ticket 14, region ends
             if _type_ == 'P':  # special-case for c_void_p
                 param = param._get_buffer_value()
             elif self._is_primitive(argtype):
@@ -528,103 +653,100 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
                 param._copy_to(newparam._buffer.buffer)
                 param = newparam
             newargs.append(param)
-        return newargs
+        return newargs, keepalives  # pyJVM: ticket 14, keepalives
 
-    def _convert_args(self, argtypes, args, kwargs, marker=object()):
+    # pyJVM: ticket 14, region begins: _convert_args follows _ctypes.c _build_callargs (paramflags), the argument-count
+    # check of PyCFuncPtr_call and the conversion loop of callproc.c _ctypes_callproc (texts and order)
+    @staticmethod
+    def _out_instance(argtype):
+        "_build_callargs: the object an 'out' parameter without a default passes"
+        from _ctypes.array import Array
+        proto = getattr(argtype, '_type_', None)
+        if isinstance(proto, str):
+            raise TypeError("%s 'out' parameter must be passed as default value" % argtype.__name__)
+        if isinstance(argtype, type) and issubclass(argtype, Array):
+            return argtype()
+        return proto()
+
+    def _convert_args(self, argtypes, args, kwargs, declared=True, marker=object(), this_count=0):
+        # this_count: 1 for a COM method, whose 'this' argument _build_callargs counts (inargs_index starts at 1)
         newargs = []
-        outargs = []
+        outargs = []  # (value, is_out): an 'out' value goes through __ctypes_from_outparam__, an 'in, out' one does not
         keepalives = []
         newargtypes = []
         total = len(args)
         paramflags = self._paramflags
 
-        if not paramflags and total < len(argtypes):
-            raise TypeError("not enough arguments")
-
-        if paramflags:
-            errcheckargs = []
+        if paramflags and argtypes:
+            callargs = []
             inargs_idx = 0
             for i, argtype in enumerate(argtypes):
-                flag = 0
-                defval = marker
                 paramflag = paramflags[i]
-                paramlen = len(paramflag)
-                name = None
-                if paramlen == 1:
-                    flag = paramflag[0]
-                elif paramlen == 2:
-                    flag, name = paramflag
-                elif paramlen == 3:
-                    flag, name, defval = paramflag
-                flag = flag & PARAMFLAG_COMBINED
+                flag = paramflag[0] & PARAMFLAG_COMBINED
+                has_name = len(paramflag) > 1
+                name = paramflag[1] if has_name else None
+                defval = paramflag[2] if len(paramflag) > 2 else marker
                 if flag == PARAMFLAG_FIN | PARAMFLAG_FLCID:
-                    val = defval
-                    if val is marker:
-                        val = 0
-                    errcheckargs.append(val)
-                    keepalive, newarg, newargtype = self._conv_param(argtype, val)
-                    keepalives.append(keepalive)
-                    newargs.append(newarg)
-                    newargtypes.append(newargtype)
-                elif flag in (0, PARAMFLAG_FIN):
+                    val = 0 if defval is marker else defval
+                elif flag in (0, PARAMFLAG_FIN, PARAMFLAG_FIN | PARAMFLAG_FOUT):
                     if inargs_idx < total:
                         val = args[inargs_idx]
                         inargs_idx += 1
-                    elif kwargs and name in kwargs:
+                    elif kwargs and has_name and name in kwargs:
                         val = kwargs[name]
                         inargs_idx += 1
                     elif defval is not marker:
                         val = defval
-                    elif name:
-                        raise TypeError("required argument '%s' missing" % name)
+                    elif has_name:
+                        raise TypeError("required argument '%s' missing" % (name,))
                     else:
                         raise TypeError("not enough arguments")
-                    errcheckargs.append(val)
-                    keepalive, newarg, newargtype = self._conv_param(argtype, val)
-                    keepalives.append(keepalive)
-                    newargs.append(newarg)
-                    newargtypes.append(newargtype)
+                    if flag == PARAMFLAG_FIN | PARAMFLAG_FOUT:
+                        outargs.append((val, False))
                 elif flag == PARAMFLAG_FOUT:
-                    if defval is not marker:
-                        val = defval
-                        keepalive, newarg, newargtype = self._conv_param(argtype, defval)
-                    else:
-                        import ctypes
-                        val = argtype._type_._newowninstance_()
-                        keepalive = None
-                        newarg = ctypes.byref(val)
-                        newargtype = type(newarg)
-                    errcheckargs.append(val)
-                    outargs.append(val)
-                    keepalives.append(keepalive)
-                    newargs.append(newarg)
-                    newargtypes.append(newargtype)
+                    val = defval if defval is not marker else self._out_instance(argtype)
+                    outargs.append((val, True))
                 else:
                     raise ValueError("paramflag %d not yet implemented" % flag)
+                callargs.append(val)
+            actual = total + (len(kwargs) if kwargs else 0)
+            if actual != inargs_idx:
+                raise TypeError("call takes exactly %d arguments (%d given)"
+                                % (inargs_idx + this_count, actual + this_count))
+            callargs = tuple(callargs)
         else:
-            errcheckargs = args
-            for i, argtype in enumerate(argtypes):
-                try:
-                    keepalive, newarg, newargtype = self._conv_param(argtype, args[i])
-                except (UnicodeError, TypeError, ValueError) as e:
-                    raise ArgumentError(str(e))
-                keepalives.append(keepalive)
-                newargs.append(newarg)
-                newargtypes.append(newargtype)
+            callargs = args
+        errcheckargs = callargs
+
+        required = len(argtypes)
+        if declared:
+            if self._flags_ & _rawffi.FUNCFLAG_CDECL:
+                if required > len(callargs):
+                    raise TypeError("this function takes at least %d argument%s (%d given)"
+                                    % (required, _plural(required), len(callargs)))
+            elif required != len(callargs):
+                raise TypeError("this function takes %d argument%s (%d given)"
+                                % (required, _plural(required), len(callargs)))
+        if len(callargs) > CTYPES_MAX_ARGCOUNT:
+            raise ArgumentError("too many arguments (%d), maximum is %d" % (len(callargs), CTYPES_MAX_ARGCOUNT))
+
+        for i, arg in enumerate(callargs):
+            err = None
+            try:
+                keepalive, newarg, newargtype = self._conv_param(argtypes[i] if i < required else None, arg, i + 1)
+            except Exception as e:
+                err = _arg_error(i + 1, e)
+            if err is not None:
+                raise err
+            keepalives.append(keepalive)
+            newargs.append(newarg)
+            newargtypes.append(newargtype)
 
         variadic_args = 0
-        if len(newargs) < len(args):
-            variadic_args = len(args) - len(newargs)
-            extra = args[len(newargs):]
-            for i, arg in enumerate(extra):
-                try:
-                    keepalive, newarg, newargtype = self._conv_param(None, arg)
-                except (UnicodeError, TypeError, ValueError) as e:
-                    raise ArgumentError(str(e))
-                keepalives.append(keepalive)
-                newargs.append(newarg)
-                newargtypes.append(newargtype)
+        if len(newargs) > required:  # the arguments past argtypes are variadic (callproc.c: nfixed is len(argtypes))
+            variadic_args = len(newargs) - required
         return keepalives, newargs, newargtypes, outargs, errcheckargs, variadic_args
+    # pyJVM: ticket 14, region ends
 
     @staticmethod
     def _is_primitive(argtype):
@@ -671,11 +793,12 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
                 # classes defining a new type, and their subclasses
                 if '_type_' in restype.__dict__:
                     val = val.value
-                # XXX Raise a COMError when restype is HRESULT and
-                # checker(val) fails.  How to check for restype == HRESULT?
-                if self._com_index:
+                # pyJVM: ticket 14, _ctypes_callproc: a COM method with an iid gives a COMError or the int result;
+                # without one (or with no COM index) the result goes through the restype's _check_retval_
+                if self._com_index and self._com_iid is not None:  # pyJVM: ticket 14
                     if result & 0x80000000:
-                        raise get_com_error(result, None, None)
+                        raise get_com_error(result, self._com_iid, None)  # pyJVM: ticket 14, the iid
+                    retval = int(result)  # pyJVM: ticket 14, PyLong_FromLong
                 else:
                     retval = checker(val)
             elif not isinstance(restype, _CDataMeta):
@@ -686,7 +809,16 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
         return retval
 
     def __bool__(self):
+        if self._buffer is None:  # pyJVM: ticket 14, a B7 Python-API object has no slot (it calls its Python callable)
+            return True  # pyJVM: ticket 14
         return self._com_index is not None or bool(self._buffer[0])
+
+    def __repr__(self):  # pyJVM: ticket 14, PyCFuncPtr_repr (the address is the id, printed as C's %p)
+        from _ctypes.primitive import _pointer_text  # pyJVM: ticket 14
+        if self._com_index:  # pyJVM: ticket 14
+            return "<COM method offset %d: %s at %s>" % (  # pyJVM: ticket 14
+                self._com_index - 0x1000, type(self).__name__, _pointer_text(id(self), True))  # pyJVM: ticket 14
+        return "<%s object at %s>" % (type(self).__name__, _pointer_text(id(self), True))  # pyJVM: ticket 14
 
     def __del__(self):
         if self._needs_free:

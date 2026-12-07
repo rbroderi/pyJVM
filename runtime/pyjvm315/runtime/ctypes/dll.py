@@ -5,8 +5,10 @@ import _pyjvm_rawffi as _rawffi  # pyJVM: _rawffi is _pyjvm_rawffi (plan 1.5)
 from _ctypes._compat import builtinify  # pyJVM: no __pypy__
 
 @builtinify
-def dlopen(name, mode):
+def dlopen(name, mode=None):  # pyJVM: ticket 14, py_dl_open's default mode RTLD_NOW | RTLD_LOCAL
     # pyJVM: B6, the mode is honoured and the result is an int handle (was: mode ignored, _rawffi.CDLL(name)); POSIX only
+    if mode is None:  # pyJVM: ticket 14, same (RTLD_NOW is 2 on Linux)
+        mode = 2 | _rawffi.RTLD_LOCAL  # pyJVM: ticket 14, same
     return _rawffi.dlopen(name, mode)
 
 

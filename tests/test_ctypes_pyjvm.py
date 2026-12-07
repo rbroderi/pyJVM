@@ -84,7 +84,36 @@ print("sqlite3", con.execute("select 1 + 1").fetchone())
 con.close()
 '''
 
-PROGRAMS = (("noimport", NO_IMPORT), ("main", MAIN), ("nohelper", NO_HELPER))
+PYAPI = '''
+import os, ctypes
+from ctypes import PYFUNCTYPE, CFUNCTYPE, c_int, c_void_p
+lib = ctypes.CDLL("ucrtbase" if os.name == "nt" else None)
+def show(label, fn):
+    try:
+        r = fn()
+    except BaseException as exc:
+        r = "!%s: %s" % (type(exc).__name__, exc)
+    print(label, r)
+show("by name", lambda: PYFUNCTYPE(c_int, c_int)(("abs", lib))(-3))
+addr = ctypes.cast(lib.abs, c_void_p).value
+try:
+    PYFUNCTYPE(c_int, c_int)(addr)(-3)
+except NotImplementedError as e:
+    print("address refused", str(e) == "pyJVM has no CPython C API: the function at 0x%x cannot be called through ctypes" % addr)
+show("cdecl still works", lambda: CFUNCTYPE(c_int, c_int)(addr)(-3))
+api = ctypes.pythonapi
+print("pythonapi", type(api).__name__, api._func_flags_ == ctypes._FUNCFLAG_PYTHONAPI | ctypes._FUNCFLAG_CDECL)
+show("pythonapi missing", lambda: type(api.Py_GetVersion).__name__)
+show("PyDLL abs", lambda: ctypes.PyDLL("ucrtbase" if os.name == "nt" else None).abs(-4))
+show("python callable", lambda: PYFUNCTYPE(c_int, c_int)(lambda x: x + 1)(2))
+show("cast helper", lambda: ctypes.cast(ctypes.c_char_p(b"ab"), c_void_p).value != 0)
+show("cast helper raises", lambda: ctypes.cast(1, int))
+show("string_at helper", lambda: ctypes.string_at(b"abc", 2))
+show("string_at helper raises", lambda: ctypes.string_at(b"abc", -2))
+show("wstring_at helper", lambda: ctypes.wstring_at("abc"))
+'''
+
+PROGRAMS = (("noimport", NO_IMPORT), ("main", MAIN), ("nohelper", NO_HELPER), ("pyapi", PYAPI))
 
 
 def _need_helper(runtime: Path) -> None:
@@ -222,6 +251,22 @@ def test_without_the_helper(kit, tmp_path, pycache):
         assert lines[i].startswith(head) and lines[i].endswith(tail), lines[i]
         assert lines[i + 1] == "left []", lines[i + 1]      # a failed import leaves nothing half-initialized behind
     assert lines[4] == "sqlite3 (2,)", r.stdout + r.stderr
+
+
+def test_python_api_functions(kit, tmp_path, pycache):
+    """N6 ticket 14 (plan 1.5, B7): a FUNCFLAG_PYTHONAPI function of a library is refused when called; the PYFUNCTYPE
+    helpers of ctypes (cast, string_at, wstring_at) work, and their errors propagate as CPython's C functions raise them."""
+    r = _run(kit, "pyapi", tmp_path, pycache)
+    refused = "!NotImplementedError: pyJVM has no CPython C API: abs cannot be called through ctypes"
+    lines = r.stdout.splitlines()
+    assert lines[:4] == ["by name " + refused, "address refused True", "cdecl still works 3", "pythonapi PyDLL True"], \
+        r.stdout + r.stderr
+    assert lines[4].startswith("pythonapi missing !AttributeError: "), lines[4]
+    assert lines[5:] == ["PyDLL abs " + refused, "python callable 3", "cast helper True",
+                         "cast helper raises !TypeError: cast() argument 2 must be a pointer type",
+                         "string_at helper b'ab'",
+                         "string_at helper raises !SystemError: Negative size passed to PyBytes_FromStringAndSize",
+                         "wstring_at helper abc"], r.stdout + r.stderr
 
 
 def _zip_trees(jar: Path, trees: list[Path]) -> None:

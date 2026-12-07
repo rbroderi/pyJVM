@@ -222,11 +222,11 @@ _NO_PARAM = object()
 def generic_xxx_p_from_param(cls, value):
     "c_char_p.from_param / c_wchar_p.from_param / c_void_p.from_param: None, an instance, text of the right kind"
     tp = cls._type_
-    if value is None:  # pyJVM: an instance, not CPython's None: function.py's callback conversion (ticket 14) needs one
-        return _cparam_new(cls, 'none', None)
+    if value is None:  # pyJVM: ticket 14, None itself, as CPython (function.py passes it as NULL)
+        return None
     if isinstance(value, _SimpleCData) and type(value)._type_ in 'zZP':
         return value
-    return None  # eventually raise
+    return _NO_PARAM  # pyJVM: ticket 14, not handled here (was None)
 
 
 def _fallback(cls, value, typename):
@@ -242,10 +242,10 @@ def from_param_char_p(cls, value):
     "used by c_char_p and c_wchar_p subclasses"
     tp = cls._type_
     res = generic_xxx_p_from_param(cls, value)
-    if res is not None:
+    if res is not _NO_PARAM:  # pyJVM: ticket 14, was 'is not None'
         return res
     if tp == 'z' and isinstance(value, bytes) or tp == 'Z' and isinstance(value, str):
-        return _cparam_new(cls, tp, value)
+        return _src_bytes(_cparam_new(cls, tp, value), value)  # pyJVM: ticket 14, the call passes the bytes themselves
     if isinstance(value, (Array, _Pointer)) and '_is_byref' not in value.__dict__:  # pyJVM: a byref is no array or pointer for CPython
         from ctypes import c_char, c_byte, c_wchar
         if type(value)._type_ in [c_char, c_byte, c_wchar]:
@@ -257,7 +257,7 @@ def from_param_void_p(cls, value):
     "used by c_void_p subclasses"
     from _ctypes.function import CFuncPtr
     res = generic_xxx_p_from_param(cls, value)
-    if res is not None:
+    if res is not _NO_PARAM:  # pyJVM: ticket 14, was 'is not None'
         return res
     if '_is_byref' in getattr(value, '__dict__', ()):  # pyJVM: byref's result is accepted as it is
         return value
@@ -268,7 +268,7 @@ def from_param_void_p(cls, value):
         res = cls()
         res._buffer[0] = array.buffer
         res._objects = keeper
-        return _mark_cparam(res, 'z')
+        return _src_bytes(_mark_cparam(res, 'z'), value)  # pyJVM: ticket 14, the call passes the bytes themselves
     if isinstance(value, str):
         array = _own_text(value)
         res = cls()
@@ -278,8 +278,19 @@ def from_param_void_p(cls, value):
     if isinstance(value, Array):
         return value
     if isinstance(value, (_Pointer, CFuncPtr)):
-        return cls.from_address(value._buffer.buffer)
+        res = cls.from_address(value._buffer.buffer)  # pyJVM: ticket 14, a view of value's memory
+        res.__dict__['_keep_param'] = value  # pyJVM: ticket 14, CPython's cparam holds value (parg->obj)
+        return res  # pyJVM: ticket 14
     return _fallback(cls, value, 'c_void_p')
+
+
+# pyJVM: ticket 14: a 'z' from_param result of a bytes value names it, and the call passes that bytes object with the
+# pyJVM: ticket 14: char_p type, so its NUL-terminated copy lives as long as the object (_pyjvm_rawffi ties it to it),
+# pyJVM: ticket 14: as CPython's pointer into the object's own buffer stays valid while the caller holds the object
+def _src_bytes(res, value):  # pyJVM: ticket 14
+    if type(value) is bytes:  # pyJVM: ticket 14
+        res.__dict__['_src_bytes_'] = value  # pyJVM: ticket 14
+    return res  # pyJVM: ticket 14
 
 FROM_PARAM_BY_TYPE = {
     'z': from_param_char_p,

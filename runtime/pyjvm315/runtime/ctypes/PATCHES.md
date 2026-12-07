@@ -23,7 +23,8 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
   both are filtered in `tests/conformance/ctypes_surface.py` until ticket 13 (plan amendment) removes the filters.
 
 - `byref(x)` returns an instance of a cached subclass of `POINTER(type(x))` named `CArgObject` (module `_ctypes`) with CPython's `<cparam 'P' (...)>` repr, where CPython returns a `_ctypes.CArgObject` that is not a pointer; `isinstance(r, _Pointer)` is true here. It is made opaque like CPython's: `.contents`, indexing and `len()` raise CPython's errors, `sizeof` / `alignment` refuse it, `addressof` names `_ctypes.CArgObject`, a field or item store of it raises "expected LP_x instance, got _ctypes.CArgObject", and `POINTER(T).from_param` of another type says "instead of pointer to U". The result of `from_param` is likewise an instance of the type (or of a private subclass named `CArgObject` for c_char_p / c_wchar_p) that has CPython's `<cparam ...>` repr.
-- `c_char_p.from_param(None)`, `c_wchar_p.from_param(None)` and `c_void_p.from_param(None)` return a marked NULL instance (repr `None`), not None itself: function.py's callback-argument conversion (`_convert_args_for_callback`, ticket 14) calls `param._get_buffer_value()` on the result, which `cast(None, c_char_p)` reaches through the PYFUNCTYPE wrapper of `_cast_addr`. Ticket 14 can return None once that conversion maps None to `argtype(None)`.
+- A FUNCFLAG_PYTHONAPI function of a library (`pythonapi`, `PyDLL`, a PYFUNCTYPE made from an address or a name) raises NotImplementedError ("pyJVM has no CPython C API: ...") when called (plan 1.5, B7); a PYFUNCTYPE made from a Python callable runs the callable.
+- `FormatError(0)` (and `WinError()`) read the helper's last-error value, where CPython reads the thread's GetLastError(); the text differs whenever the two differ (probe D row "FormatError(0)").
 
 ## __init__.py
 
@@ -36,6 +37,9 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `names per lane`: POSIX names; FUNCFLAG_STDCALL only on Windows.
 - `B9 removals`: darwin block.
 - `__version__`: __version__, RTLD_*, PyObj_FromPtr.
+- `ticket 14`: `_check_HRESULT` wraps the primitive's check: the OSError's class and errno follow the winerror as CPython's winerror_to_errno maps it (an HRESULT of FACILITY_WIN32 maps like its Win32 code, so E_ACCESSDENIED is a PermissionError; the runtime's OSError does not strip the facility); its args are PyErr_SetFromWindowsErr's five, `(errno, text, None, hresult, None)`.
+- `ticket 14`: `CopyComPointer` is callproc.c's copy_com_pointer: both arguments go through ConvParam (`CFuncPtr._conv_param`), a NULL destination returns E_POINTER, AddRef (vtable slot 1) is called through a WINFUNCTYPE, the converted values live until it returns (a bytes value, which `_conv_param` hands on as itself, is a c_char_p copy here); "takes exactly 2 arguments" text.
+- `ticket 14`: `set_errno` / `set_last_error` take a C int as PyArg_ParseTuple "i" does (`_c_int_arg`, its checks and texts); `sizeof` of `_pyjvm_rawffi` is imported for the C long width.
 
 ## array.py
 
@@ -75,6 +79,7 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 
 - `imports`: imports.
 - `B6 int handles`: dlopen returns an int; _lib.
+- `ticket 14`: `dlopen`'s mode is optional, RTLD_NOW | RTLD_LOCAL by default (py_dl_open).
 
 ## dummy.py
 
@@ -93,6 +98,13 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `B3 write_unraisable`: second write_unraisable import.
 - `B6 int handles`: _getfuncptr.
 - `B5 PyPy-only exits removed`: handle_system_exit and _rawffi.exit.
+- `ticket 14 texts`: CPython's call texts: the "argument N: <type>: <message>" ArgumentError prefix (`_arg_error`), the argument-count texts of PyCFuncPtr_call and `_build_callargs`, the `_argtypes_` / `_flags_` / `_restype_` checks of converters_from_argtypes and make_funcptrtype_dict, the PyCFuncPtr_FromDll and PyCFuncPtr_new texts and order, "the errcheck attribute must be callable", "native com method call without 'this' parameter", and a missing CDECL function re-raises the lookup's own error.
+- `ticket 14 conversions`: ConvParam for undeclared arguments (`_conv_param`): an int outside the C long range raises "int too long to convert"; anything not convertible raises "Don't know how to convert parameter N"; `_setrestype` no longer turns an int into c_int (`restype is int` holds, as in CPython): a callable restype that is no ctypes type gets the C int result (GetResult), also for a callback object called from Python. A bytes argument (undeclared, or a 'z' from_param result of bytes, marked `_src_bytes_` by primitive.py) is passed as the bytes object itself with the c_char_p ffi type: `_pyjvm_rawffi` ties its NUL-terminated copy to the bytes object (a Cleaner keyed on it), so a pointer the callee returns into it stays valid while the caller holds the object, as CPython's pointer into the object's own buffer.
+- `ticket 14 COM`: PyCFuncPtr_call's checks of `this` before any read through it (CPython's texts: "Expected a COM this pointer as first argument", "NULL COM pointer access", "COM method call without VTable"); the paramflags count texts include `this` (`_convert_args(this_count=1)`); a COM method without an iid returns through the restype's `_check_retval_` (HRESULT raises OSError), with an iid it gives a COMError or the int result (_ctypes_callproc).
+- `ticket 14 paramflags`: `_validate_paramflags` follows _validate_paramflags (an out parameter needs a pointer or array type, or a `_type_` of P/z/Z); out values without a default are made as `_build_callargs` makes them (`_out_instance`) and returned through `__ctypes_from_outparam__`.
+- `ticket 14 keep-alive`: every converted parameter of a call (and of a callable-backed function object) stays referenced until the call returns (`keepalives.clear()` in a `finally`); the JVM may otherwise free the owned copy of a bytes/str argument mid-call.
+- `ticket 14 PYTHONAPI`: a PYFUNCTYPE over one of the B7 helpers (`_pyapi_helpers`) lets the helper's exception propagate, as CPython's C helpers raise; a user callable keeps the unraisable behaviour. None arguments of such a call convert to `argtype(None)` for the P/z/Z types.
+- `ticket 14 misc`: a function found by name keeps the name in `_getfuncptr_fromaddress` (the PYTHONAPI refusal text names it); `del f.argtypes`, `__bool__` of a function made without address, and `__repr__` with CPython's `<%s object at %p>` / COM method form.
 
 ## pointer.py
 
@@ -119,7 +131,7 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `ticket 11 imports`: `operator`, `math`, `GE314` and the `basics` module (for the `text_*` functions).
 - `ticket 11 behaviour`: the `_type_` checks of PyCSimpleType_new per lane and OS (missing, not a string, not one character, a code outside `TEXT_SIMPLE_CODES`, the 3.13 Linux 'X'); the 3.14+ code 's' (an inline pointer-size char buffer); the complex codes stay absent.
 - `ticket 11 behaviour`: every code has its CPython setter and getter: integers wrap modulo the width through `operator.index`, floats take `__float__` then `__index__` (a float above FLT_MAX becomes inf for 'f'), c_char / c_wchar accept CPython's types with the per-lane texts, c_char_p / c_wchar_p / c_void_p take None, an int address (modulo the pointer width) or their text type, `_objects` keeps the NUL-terminated copy alive (`_KeepBytes` is bytes that carry the copy; CPython shows the bytes), py_object stores a handle of the helper's table and keeps the object in `_objects`; deleting `value` raises TypeError("can't delete attribute").
-- `ticket 11 behaviour`: `from_param` follows PyCSimpleType_from_param and the c_char_p / c_wchar_p / c_void_p variants (the cparam repr is a mark on the returned instance, `_cparam`, because the package's callers need an instance); None gives a marked NULL instance; amendment C5: `c_void_p.from_param(bytes)` (and str) is an owned NUL-terminated copy kept alive by the result, tag 'z' ('Z').
+- `ticket 11 behaviour`: `from_param` follows PyCSimpleType_from_param and the c_char_p / c_wchar_p / c_void_p variants (the cparam repr is a mark on the returned instance, `_cparam`, because the package's callers need an instance); None gives None (ticket 14: `_NO_PARAM` marks "not handled" inside `generic_xxx_p_from_param`); amendment C5: `c_void_p.from_param(bytes)` (and str) is an owned NUL-terminated copy kept alive by the result, tag 'z' ('Z'). Ticket 14: a 'z' result of a bytes value names it (`_src_bytes`, `_src_bytes_`, see function.py); `c_void_p.from_param` of a pointer or function keeps the object alive (`_keep_param`, CPython's `parg->obj`).
 - `ticket 11 behaviour`: `__init__` takes at most one positional argument and ignores keywords; `__bool__` looks at every byte of the value; the repr of c_char_p, c_wchar_p and c_void_p shows the address as CPython does; c_char (and c_bool on 3.14+) are their own `__ctype_be__` and `__ctype_le__`; the byte-swapped getters and setters wrap signed integers.
 
 ## structure.py
