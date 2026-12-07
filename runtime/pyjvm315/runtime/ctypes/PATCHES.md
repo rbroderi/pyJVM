@@ -42,6 +42,7 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `class names`: alias.
 - `imports`: alt is reached through the module attribute.
 - `__module__`: Array.__module__.
+- `ticket 12`: CPython's index, length, slice-assign and abstract-class texts; C4 `__module__` of created array types; c_char/c_wchar `value`/`raw` setter texts; `_b_needsfree_`.
 
 ## basics.py
 
@@ -62,6 +63,7 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `intrinsics`: real addresses from the helper.
 - `B9 removals`: set_conversion_mode is not exported.
 - `intrinsics`: _memoryview_at_addr exists on 3.14+; Lib/ctypes/__init__.py wraps it with PYFUNCTYPE at import.
+- `ticket 12`: `_memoryview_at_addr` rejects a negative size with CPython's text.
 
 ## dll.py
 
@@ -70,7 +72,7 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 
 ## dummy.py
 
-- header lines only.
+- `ticket 12`: `resize` is CPython's `_ctypes.resize` on the raw block's Java `resize` (minimum-size and not-owned texts).
 
 ## function.py
 
@@ -93,6 +95,13 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `class names`: metaclass name.
 - `class names`: alias and _Pointer.__module__.
 - `B1 raw_address`: cast(bytes) needs ticket 12 (bytes have no address on pyJVM).
+- `ticket 12`: `B1 raw_address`: cast(bytes/str) makes an owned NUL-terminated copy kept in `_objects['1']` (C5); the cast checks and texts are CPython's.
+- `ticket 12`: `lanes`: `_pointer_type_cache`, `POINTER` and `pointer` are CPython-level on 3.13; on 3.14+ the metaclass has a `__pointer_type__` property (C4 `__module__` from the caller's frame).
+- `ticket 12`: `__pointer_type__` (3.14+) is a data descriptor on the common metaclass that reads the type's own `__dict__['__pointer_type__']`, because that is where the runtime's class setattr puts `Cls.__pointer_type__ = LP` (the runtime skips a metaclass data descriptor's `__set__`/`__delete__`); so user registration, `ctypes._pointer_type_cache[cls] = LP` (Lib code over `__pointer_type__`) and `POINTER` agree, and a type and its pointer type are an ordinary cycle that `gc.collect()` frees. Differences from CPython: `'__pointer_type__'` shows in `vars(Cls)` once set; `del Cls.__pointer_type__` works only when the name is in that dict (it raises "attribute not found" otherwise, where CPython does nothing).
+- `ticket 12`: an `__index__` that returns a non-int gives CPython's per-lane text ("__index__ returned non-int (type X)", and "T.__index__() must return an int, not X" on 3.15).
+- `ticket 12`: bool indexes and lengths work (an int instance is used directly, since the runtime's bool type has no `__index__`); a store through a pointer says "sequence index must be integer, not '<type>'".
+- `ticket 12`: `.raw` and `.value` of char and wchar arrays use the buffer's own size, so they follow `resize`.
+- `ticket 12`: NULL-pointer access raises ValueError, the pointer slice follows CPython's `Pointer_subscript`, `_set_proto` checks `_type_`, `_b_needsfree_` and the item deleters are CPython's.
 
 ## primitive.py
 

@@ -17,6 +17,8 @@ _memmove_addr = _rawffi.memmove_addr  # pyJVM: the helper's addresses (plan 1.5)
 _memset_addr = _rawffi.memset_addr  # pyJVM: same
 
 def _string_at_addr(addr, lgt):
+    if lgt < -1:  # pyJVM: CPython's text (-1 means up to the NUL)
+        raise SystemError("Negative size passed to PyBytes_FromStringAndSize")
     # address here can be almost anything
     import ctypes
     cobj = ctypes.c_void_p.from_param(addr)
@@ -33,6 +35,8 @@ def _wstring_at_addr(addr, lgt):
 
 if GE314:  # pyJVM: 3.14+ name; a memoryview over raw memory (its format and shape rules are ticket 16's)
     def _memoryview_at_addr(addr, size, readonly):
+        if size < 0:  # pyJVM: CPython's text
+            raise ValueError("memoryview_at: size is negative (or overflowed): %d" % size)
         view = memoryview(_rawffi.Array('B').fromaddress(addr, size))
         return view.toreadonly() if readonly else view
 

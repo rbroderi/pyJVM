@@ -6,8 +6,9 @@ from _pyjvm_rawffi import alt as _ffi  # pyJVM: same
 from _ctypes.basics import _CData, _CDataMeta, cdata_from_address, ArgumentError
 from _ctypes.basics import keepalive_key, store_reference, ensure_objects
 from _ctypes.basics import sizeof, byref, as_ffi_pointer
-from _ctypes.array import Array, array_get_slice_params, array_slice_getitem,\
-     array_slice_setitem
+from _ctypes.array import Array  # pyJVM: the slice helpers of array.py are not used here any more
+from _ctypes.array import _caller_module, _needsfree, _item_cobj, _index_of  # pyJVM: C4 and CPython's item rules
+from _ctypes._lane import V313, GE314  # pyJVM: the language lanes
 
 from _ctypes._compat import builtinify  # pyJVM: no __pypy__
 
@@ -15,6 +16,18 @@ from _ctypes._compat import builtinify  # pyJVM: no __pypy__
 _pointer_type_cache = {}
 
 DEFAULT_VALUE = object()
+
+
+def _set_proto(cls, TP):  # pyJVM: CPython's PyCPointerType_SetProto (checks and texts per lane)
+    if not isinstance(TP, type):
+        raise TypeError("_type_ must be a type")
+    if not isinstance(TP, _CDataMeta):
+        if V313:
+            raise TypeError("_type_ must have storage info")
+        raise TypeError("%r must have storage info" % (TP,))
+    if GE314 and '__pointer_type__' not in TP.__dict__:  # pyJVM: the first pointer type made for a type becomes its __pointer_type__
+        type.__setattr__(TP, '__pointer_type__', cls)
+
 
 class PyCPointerType(_CDataMeta):  # pyJVM: CPython's metaclass name (alias PointerType below)
     __module__ = '_ctypes'  # pyJVM: __module__ as CPython's _ctypes types report it
@@ -27,6 +40,11 @@ class PyCPointerType(_CDataMeta):  # pyJVM: CPython's metaclass name (alias Poin
             _ffishape_  = 'P',
             _fficompositesize_ = None,
         )
+        if '__module__' not in typedict:  # pyJVM: C4, CPython names the module of the frame that asked for the type
+            module = _caller_module()
+            if module is not None:
+                typedict = dict(typedict)
+                typedict['__module__'] = module
         # XXX check if typedict['_type_'] is any sane
         # XXX remember about paramfunc
         obj = type.__new__(self, name, cls, typedict)
@@ -36,7 +54,7 @@ class PyCPointerType(_CDataMeta):  # pyJVM: CPython's metaclass name (alias Poin
             self.set_type(obj, typedict['_type_'])
         else:
             def __init__(self, value=None):
-                raise TypeError("%s has no type" % obj)
+                raise TypeError("Cannot create instance: has no _type_")  # pyJVM: CPython's text (PyPy: "%s has no type")
             obj.__init__ = __init__
         return obj
 
@@ -66,8 +84,9 @@ class PyCPointerType(_CDataMeta):  # pyJVM: CPython's metaclass name (alias Poin
         return True
 
     def set_type(self, TP):
-        if self._is_abstract():
+        if self is _Pointer:  # pyJVM: CPython's abstract class is the base _Pointer (PyPy tested for a missing _type_)
             raise TypeError('abstract class')
+        _set_proto(self, TP)  # pyJVM: CPython's checks
         ffiarray = _rawffi.Array('P')
         def __init__(self, value=None):
             if not hasattr(self, '_buffer'):
@@ -95,6 +114,50 @@ class PyCPointerType(_CDataMeta):  # pyJVM: CPython's metaclass name (alias Poin
 PointerType = PyCPointerType  # pyJVM: the in-package name
 
 
+if GE314:  # pyJVM: 3.14+ _ctypes.CType_Type.__pointer_type__ (attribute of every ctypes type; not inherited)
+    # The value lives in the type's own __dict__ under the name __pointer_type__: that is where the runtime's class setattr
+    # puts a user's `S.__pointer_type__ = LP` (and what Lib/ctypes' _pointer_type_cache writes), and a type and its pointer type
+    # form an ordinary reference cycle the collector can free. The descriptor below stops subclasses from inheriting it.
+    def _get_pointer_type(cls):
+        try:
+            return cls.__dict__['__pointer_type__']
+        except KeyError:
+            raise AttributeError("%r has no attribute '__pointer_type__'" % (cls,)) from None
+
+    def _set_pointer_type(cls, value):
+        type.__setattr__(cls, '__pointer_type__', value)
+
+    def _del_pointer_type(cls):  # CPython clears the slot and does not complain when it is empty
+        if '__pointer_type__' in cls.__dict__:
+            type.__delattr__(cls, '__pointer_type__')
+
+    class _PointerTypeSlot(object):  # a data descriptor class: it makes the lookup exact (not inherited)
+        def __get__(self, cls, owner=None):
+            if cls is None:
+                return self
+            return _get_pointer_type(cls)
+        def __set__(self, cls, value):
+            _set_pointer_type(cls, value)
+        def __delete__(self, cls):
+            _del_pointer_type(cls)
+
+    _CDataMeta.__pointer_type__ = _PointerTypeSlot()
+
+
+def _cdiv(a, b):  # pyJVM: C integer division (truncates toward zero); CPython's Pointer_subscript computes lengths with it
+    q = abs(a) // abs(b)
+    return q if (a >= 0) == (b > 0) else -q
+
+def _ssize(value, error=ValueError):  # pyJVM: PyNumber_AsSsize_t(value, error)
+    import operator
+    value = operator.index(value)
+    if not -sys.maxsize - 1 <= value <= sys.maxsize:
+        raise error("cannot fit 'int' into an index-sized integer")
+    return value
+
+import sys  # pyJVM: for _ssize
+
+
 class _Pointer(_CData, metaclass=PointerType):
     __module__ = '_ctypes'  # pyJVM: __module__ as CPython's _ctypes types report it
 
@@ -116,8 +179,46 @@ class _Pointer(_CData, metaclass=PointerType):
         value = value._buffer
         self._buffer[0] = value
 
-    _get_slice_params = array_get_slice_params
-    _slice_getitem = array_slice_getitem
+    def delcontents(self):  # pyJVM: CPython's text
+        raise TypeError("Pointer does not support item deletion")
+
+    _b_needsfree_ = property(_needsfree)  # pyJVM: 1 when the pointer owns its cell, else 0 (CPython's int)
+
+    def _slice_getitem(self, index):
+        # pyJVM: CPython's Pointer_subscript: a pointer has no length, so the slice is taken apart here, including the
+        # C integer division that makes p[2:2:2] one item long
+        step = index.step
+        if step is None:
+            step = 1
+        else:
+            step = _ssize(step)
+            if step == 0:
+                raise ValueError("slice step cannot be zero")
+        start = index.start
+        if start is None:
+            if step < 0:
+                raise ValueError("slice start is required for step < 0")
+            start = 0
+        else:
+            start = _ssize(start)
+        if index.stop is None:
+            raise ValueError("slice stop is required")
+        stop = _ssize(index.stop)
+        if (step > 0 and start > stop) or (step < 0 and start < stop):
+            length = 0
+        elif step > 0:
+            length = _cdiv(stop - start - 1, step) + 1
+        else:
+            length = _cdiv(stop - start + 1, step) + 1
+        if length > 0 and self._buffer[0] == 0:  # pyJVM: CPython would read address 0 here and end the process
+            raise ValueError("NULL pointer access")
+        items = [self[start + i * step] for i in range(length)]
+        letter = getattr(self._type_, '_type_', None)
+        if letter == 'c':
+            return b"".join(items)
+        if letter == 'u':
+            return u"".join(items)
+        return items
 
     def _subarray(self, index=0):
         """Return a _rawffi array of length 1 whose address is the same as
@@ -129,29 +230,41 @@ class _Pointer(_CData, metaclass=PointerType):
     def __getitem__(self, index):
         if isinstance(index, slice):
             return self._slice_getitem(index)
+        index = _index_of(index, "Pointer indices must be integer")  # pyJVM: CPython's text (also accepts the runtime's bool)
+        if self._buffer[0] == 0:  # pyJVM: CPython's NULL check (PyPy read address 0)
+            raise ValueError("NULL pointer access")
         return self._type_._CData_output(self._subarray(index), self, index)
 
     def __setitem__(self, index, value):
-        cobj = self._type_.from_param(value)
+        # pyJVM: CPython's sq_ass_item wrapper text; a slice or a non-index type gets it too
+        index = _index_of(index, "sequence index must be integer, not '%s'" % type(index).__name__)
+        if self._buffer[0] == 0:  # pyJVM: CPython's NULL check
+            raise ValueError("NULL pointer access")
+        cobj = _item_cobj(self._type_, value)  # pyJVM: the item type's setfunc rule, was self._type_.from_param(value)
         if ensure_objects(cobj) is not None:
             store_reference(self, index, cobj._objects)
         address = self._buffer[0]
         address += index * sizeof(self._type_)
         cobj._copy_to(address)
 
+    def __delitem__(self, index):  # pyJVM: CPython's text
+        raise TypeError("Pointer does not support item deletion")
+
     def __bool__(self):
         return self._buffer[0] != 0
 
-    contents = property(getcontents, setcontents)
+    contents = property(getcontents, setcontents, delcontents)  # pyJVM: with CPython's deleter
     _obj = property(getcontents) # byref interface
 
     def _as_ffi_pointer_(self, ffitype):
         return as_ffi_pointer(self, ffitype)
 
 def _cast_addr(ptr, obj, tp):
-    if not (isinstance(tp, _CDataMeta) and tp._is_pointer_like()):
-        raise TypeError("cast() argument 2 must be a pointer type, not %s"
-                        % (tp,))
+    # pyJVM: CPython's checks and texts for argument 2
+    if not isinstance(tp, _CDataMeta):
+        raise TypeError("cast() argument 2 must be a pointer type")
+    if not tp._is_pointer_like():
+        raise TypeError("cast() argument 2 must be a pointer type, not %s" % (tp.__name__,))
     result = tp._newowninstance_()
     if isinstance(obj, int):
         result._buffer[0] = obj
@@ -160,8 +273,15 @@ def _cast_addr(ptr, obj, tp):
         return result
     elif isinstance(obj, Array):
         result._buffer[0] = obj._buffer
-    elif isinstance(obj, bytes):
-        result._buffer[0] = _rawffi.raw_address(memoryview(obj))  # pyJVM: B1, was memoryview(obj)._pypy_raw_address(); bytes copy: ticket 12
+    elif isinstance(obj, (bytes, str)):
+        # pyJVM: B1, bytes and str have no address on pyJVM: C sees an owned NUL-terminated copy that the result keeps alive
+        # (`ptr` is the address of the temporary copy that the c_void_p conversion made, which dies with the call)
+        if isinstance(obj, bytes):
+            copy = _rawffi.Array('c')(len(obj) + 1, obj)
+        else:
+            copy = _rawffi.Array('u')(len(obj) + 1, obj)
+        result._buffer[0] = copy.buffer
+        result._objects = {keepalive_key(1): copy}
         return result
     elif not (isinstance(obj, _CData) and type(obj)._is_pointer_like()):
         raise TypeError("cast() argument 1 must be a pointer, not %s"
@@ -180,27 +300,39 @@ def _cast_addr(ptr, obj, tp):
 
     return result
 
-@builtinify
-def POINTER(cls):
-    try:
-        return _pointer_type_cache[cls]
-    except KeyError:
-        pass
-    if type(cls) is str:
-        klass = type(_Pointer)("LP_%s" % cls,
-                               (_Pointer,),
-                               {})
-        klass._type_ = 'P'
-        _pointer_type_cache[id(klass)] = klass
-        return klass
-    else:
-        name = "LP_%s" % cls.__name__
-        klass = type(_Pointer)(name,
-                               (_Pointer,),
-                               {'_type_': cls})
-        _pointer_type_cache[cls] = klass
-    return klass
+if V313:
+    # pyJVM: 3.13's _ctypes.POINTER (CPython's create_pointer_type): the cache is the dict ctypes.__init__ mutates
+    @builtinify
+    def POINTER(cls):
+        try:
+            return _pointer_type_cache[cls]
+        except KeyError:
+            pass
+        if type(cls) is str:
+            klass = type(_Pointer)("LP_%s" % cls,
+                                   (_Pointer,),
+                                   {})
+            _pointer_type_cache[id(klass)] = klass
+            return klass
+        elif isinstance(cls, type):
+            klass = type(_Pointer)("LP_%s" % cls.__name__,
+                                   (_Pointer,),
+                                   {'_type_': cls})
+            _pointer_type_cache[cls] = klass
+            return klass
+        raise TypeError("must be a ctypes type")
+    _POINTER = POINTER
+else:
+    # pyJVM: 3.14+: ctypes.POINTER is Lib/ctypes code on __pointer_type__; this is the package's own lookup (byref, pointer)
+    def _POINTER(cls):
+        try:
+            return cls.__pointer_type__
+        except AttributeError:
+            pass
+        return type(_Pointer)("LP_%s" % cls.__name__,
+                              (_Pointer,),
+                              {'_type_': cls, '__module__': 'ctypes'})
 
 @builtinify
 def pointer(inst):
-    return POINTER(type(inst))(inst)
+    return _POINTER(type(inst))(inst)
