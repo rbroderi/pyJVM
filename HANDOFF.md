@@ -3096,3 +3096,31 @@ Committed on `ctypes` after one Opus fix round. Wave E (tickets 5 and 6) is done
 - Tickets 5 and 6 were gated separately. Ticket 7 is the first run of the two combined.
 
 Next is wave F: ticket 7 (the call engine, Opus) and ticket 9 (runtime gaps).
+
+### 2026-12-06 N6 `_ctypes` ticket 7: the call engine
+
+Committed on `ctypes` after one Opus fix round.
+
+**New code:** CtypesCall and CtypesCallArgs.
+- **Calls:** every scalar type, pointers, `bytes`/`str`, structs by value, and variadic calls.
+- **Arguments:** each call converts every argument before it reads any address, and is fenced until it returns.
+- **Results:** read with ffi_arg widening.
+- **Cif cache:** immutable once published.
+- **errno and last error:** these move only through the helper's flag bits (C2).
+- **`bytes` copies:** a `bytes` argument's native copy is owned by that `bytes` object, through a weak identity map and a Cleaner. Pointers that the callee returns into it stay valid, as on CPython.
+  - The review found the first version freed these copies after each call, which left those pointers dangling.
+- **`str` copies:** these last one call.
+- **pyjvm-testlib:** gains echo functions and the packed P5. Its Rust test is gated to Windows (C1).
+
+**For ticket 14 (recorded in the plan):**
+- The vendored `function.py:466/482` must pass `flags=self._flags_` to `getfunc`. Until then, `use_errno` and `use_last_error` don't work through `import ctypes`.
+- More than 1024 arguments raises TypeError when the FuncPtr is made. CPython raises ArgumentError at call time.
+
+**For ticket 20's docs:** a callee writing into a `bytes` argument changes the copy, not the object.
+
+**Gates:**
+- T7 passes 3x on both OSes, and the 8-thread test 13 more times.
+- K-min and W-min pass. This was the first combined run of tickets 5 and 6, before the fix round, which touched only Ctypes* classes, the tests and pyjvm-testlib.
+- methodsize 7150 with 0 over 8000.
+
+**Ticket 9 (runtime gaps) is still in its fix round.** Its G3 (`slice.indices` as a method) needs one line in `TypeSlots.java`, which the permission classifier refused for the implementer. That is waiting on the owner.
