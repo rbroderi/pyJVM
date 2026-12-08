@@ -3492,3 +3492,21 @@ Committed on `ctypes` after one Opus review and a small fix round.
 - no hs_err.
 
 **Process note:** the lead's briefs had named `E:\pyjvm\work` as the run-lock directory. The real shared lock files live in `E:\pyjvm-work`, the same files WSL and wmin.ps1 use, so earlier agents' own Windows runs did not exclude those. brief_wave_k.md is corrected.
+
+### 2026-12-07 N6 `_ctypes` ticket 18: threads, lifetime, stress
+
+Committed on `ctypes` after one Opus review and a small fix round.
+
+**What it adds:**
+- tests/test_ctypes_threads.py: type-creation races, per-thread errno, loader races, a callback on a foreign thread during gc, a million short calls, closure release and keep-alive.
+- A race fix: 16 threads making `c_int*7` (or POINTER on 3.13) could get up to 16 different types. A lock around the cache's setdefault now gives one type, as CPython does. The other races (POINTER on 3.14+, CFUNCTYPE, LibraryLoader) are unlocked Python code on CPython too and are left as they are.
+
+**Results:**
+- 10 loops on 3.15 on both OSes (about 1400 s each), and once on 3.14 and 3.13.
+- A million calls: 60-74 us per call; live blocks back to 0 after the poll; heap flat at 0.1-0.3 MB.
+- No hs_err.
+- Gates: K-min and W-min (N6t-min), methodsize 0 over 8000.
+
+**Runtime gap found, recorded for ticket 20 (plan 3b81502):** in straight-line code a pyJVM frame keeps the object from every call site reachable until it returns, so `del cb` frees a callback only when the function returns.
+
+**Next:** ticket 19 (`_ctypes_test` and CPython's test_ctypes), then ticket 20 (docs and N6t-full), then the group PR from `ctypes` to main.
