@@ -259,6 +259,17 @@ manifest has `Enable-Native-Access: ALL-UNNAMED` (`java -jar app.jar` then needs
 no flag, even under `--illegal-native-access=deny`); a runtime packed into a jar
 extracts its bundled libraries to a verified per-user cache (`PYJVM_NATIVE_CACHE`
 names another root), see "Native library loader (R2-01)" in JVM_BACKEND.md.
+`import ctypes` works on Windows x64 and Linux x86-64 on
+Python 3.13, 3.14 and 3.15: CPython's own `Lib/ctypes` runs on PyPy's `_ctypes`
+package over a small Rust helper library with libffi linked in. The helper is
+built from the vendored sources by `build_runtime` (needs `cargo`; nothing is
+compiled or downloaded when `ctypes` is imported); without it `import ctypes`
+raises `ImportError` (the Linux helper built on Ubuntu 24.04 needs glibc 2.38 or
+newer). Not available: the CPython C API through `pythonapi`,
+`from_buffer` on `bytearray`/`array`/`mmap`, the complex types, and
+`linux-aarch64` and `macos-aarch64` (not built or tested). The differences are
+listed under "ctypes (N6: PyPy's `_ctypes` over `_pyjvm_rawffi` and libffi)" in
+JVM_BACKEND.md.
 See [JVM_BACKEND.md](JVM_BACKEND.md) for frame analysis and validation details.
 
 ## Differential tests
