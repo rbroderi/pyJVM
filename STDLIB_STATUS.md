@@ -24,9 +24,9 @@ The manifest below was measured on a POSIX host (Linux, Ubuntu 24.04 in WSL, gli
 
 | Status | 3.13 | 3.15 |
 |---|---|---|
-| smoke | 453 | 473 |
-| imports | 29 | 33 |
-| compiles | 66 | 103 |
+| smoke | 462 | 481 |
+| imports | 29 | 34 |
+| compiles | 57 | 94 |
 | unsupported | 0 | 0 |
 | **total** | **548** | **609** |
 
@@ -38,12 +38,11 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 |---|---|---|
 | 29 | smoke-mismatch | `_colorize`, `_pyrepl._threading_handler`, `_pyrepl.commands`, `_pyrepl.console`, `_pyrepl.pager`, ... |
 | 14 | missing-native: _tkinter | `tkinter`, `tkinter.__main__`, `tkinter.colorchooser`, `tkinter.commondialog`, `tkinter.constants`, ... |
-| 11 | missing-native: _ctypes | `_pyrepl._minimal_curses`, `ctypes`, `ctypes._aix`, `ctypes._endian`, `ctypes.macholib`, ... |
 | 10 | missing-native: unicodedata | `_pyrepl.completing_reader`, `_pyrepl.historical_reader`, `_pyrepl.input`, `_pyrepl.reader`, `_pyrepl.readline`, ... |
 | 5 | missing-native: pyexpat | `plistlib`, `xml.dom.expatbuilder`, `xml.parsers.expat`, `xmlrpc.client`, `xmlrpc.server` |
 | 4 | missing-native: _multiprocessing | `multiprocessing.forkserver`, `multiprocessing.popen_forkserver`, `multiprocessing.resource_tracker`, `multiprocessing.synchronize` |
+| 3 | missing-native: mmap | `multiprocessing.heap`, `multiprocessing.shared_memory`, `multiprocessing.sharedctypes` |
 | 2 | missing-native: _bz2 | `bz2`, `encodings.bz2_codec` |
-| 2 | missing-native: mmap | `multiprocessing.heap`, `multiprocessing.shared_memory` |
 | 2 | missing-native: msvcrt | `_pyrepl.windows_console`, `multiprocessing.popen_spawn_win32` |
 | 2 | runtime-error: ImportError: win32 only | `asyncio.windows_events`, `asyncio.windows_utils` |
 | 1 | missing-native: _csv | `csv` |
@@ -57,6 +56,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 1 | missing-native: codecs.mbcs_encode | `encodings.mbcs` |
 | 1 | missing-native: codecs.oem_encode | `encodings.oem` |
 | 1 | runtime-error: AttributeError: module 'codecs' has no attribute 'utf_7_encode' | `encodings.utf_7` |
+| 1 | runtime-error: ImportError: ObjC runtime library couldn't be loaded | `_ios_support` |
 | 1 | runtime-error: SAXReaderNotAvailable: expat not supported | `xml.sax.expatreader` |
 | 1 | runtime-error: SystemExit: 2 | `venv.__main__` |
 | 1 | runtime-error: SystemExit: 5 | `unittest.__main__` |
@@ -65,10 +65,9 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 
 | Modules | Blocker | Examples |
 |---|---|---|
-| 33 | smoke-mismatch | `_ast_unparse`, `_pyrepl._module_completer`, `_pyrepl._threading_handler`, `_pyrepl.fancycompleter`, `_pyrepl.pager`, ... |
-| 18 | missing-native: unicodedata | `_pyrepl.base_eventqueue`, `_pyrepl.commands`, `_pyrepl.completing_reader`, `_pyrepl.console`, `_pyrepl.content`, ... |
+| 34 | smoke-mismatch | `_ast_unparse`, `_pyrepl._module_completer`, `_pyrepl._threading_handler`, `_pyrepl.fancycompleter`, `_pyrepl.pager`, ... |
+| 19 | missing-native: unicodedata | `_pyrepl.base_eventqueue`, `_pyrepl.commands`, `_pyrepl.completing_reader`, `_pyrepl.console`, `_pyrepl.content`, ... |
 | 14 | missing-native: _tkinter | `tkinter`, `tkinter.__main__`, `tkinter.colorchooser`, `tkinter.commondialog`, `tkinter.constants`, ... |
-| 12 | missing-native: _ctypes | `_pyrepl.windows_console`, `ctypes`, `ctypes._aix`, `ctypes._endian`, `ctypes._layout`, ... |
 | 10 | runtime-error: AttributeError: function has no attribute '__builtins__' | `importlib.metadata`, `importlib.metadata._adapters`, `importlib.metadata._collections`, `importlib.metadata._context`, `importlib.metadata._functools`, ... |
 | 8 | missing-native: _remote_debugging | `asyncio.__main__`, `asyncio.tools`, `profiling.sampling.__main__`, `profiling.sampling._child_monitor`, `profiling.sampling.binary_collector`, ... |
 | 5 | missing-native: pyexpat | `plistlib`, `xml.dom.expatbuilder`, `xml.parsers.expat`, `xmlrpc.client`, `xmlrpc.server` |
@@ -76,9 +75,9 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 4 | missing-native: _lsprof | `cProfile`, `profiling.tracing`, `profiling.tracing.__main__`, `profiling.tracing._utils` |
 | 4 | missing-native: _multiprocessing | `multiprocessing.forkserver`, `multiprocessing.popen_forkserver`, `multiprocessing.resource_tracker`, `multiprocessing.synchronize` |
 | 3 | missing-native: _bz2 | `bz2`, `compression.bz2`, `encodings.bz2_codec` |
+| 3 | missing-native: mmap | `multiprocessing.heap`, `multiprocessing.shared_memory`, `multiprocessing.sharedctypes` |
 | 2 | missing-native: _lzma | `compression.lzma`, `lzma` |
 | 2 | missing-native: _zstd | `compression.zstd`, `compression.zstd._zstdfile` |
-| 2 | missing-native: mmap | `multiprocessing.heap`, `multiprocessing.shared_memory` |
 | 2 | runtime-error: ImportError: win32 only | `asyncio.windows_events`, `asyncio.windows_utils` |
 | 1 | missing-native: _csv | `csv` |
 | 1 | missing-native: _dbm | `dbm.ndbm` |
@@ -90,16 +89,17 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 1 | missing-native: codecs.oem_encode | `encodings.oem` |
 | 1 | missing-native: msvcrt | `multiprocessing.popen_spawn_win32` |
 | 1 | runtime-error: AttributeError: module 'codecs' has no attribute 'utf_7_encode' | `encodings.utf_7` |
+| 1 | runtime-error: ImportError: ObjC runtime library couldn't be loaded | `_ios_support` |
 | 3 | 3 further reasons | |
 
 ## Modules that are not at `smoke`
 
-<details><summary>Lane 3.13: 95 modules</summary>
+<details><summary>Lane 3.13: 86 modules</summary>
 
 | Module | Status | Reason |
 |---|---|---|
 | `_colorize` | imports | smoke-mismatch: names differ: missing annotations; extra none |
-| `_pyrepl._minimal_curses` | compiles | missing-native: _ctypes |
+| `_ios_support` | compiles | runtime-error: ImportError: ObjC runtime library couldn't be loaded |
 | `_pyrepl._threading_handler` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl.commands` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl.completing_reader` | compiles | missing-native: unicodedata |
@@ -121,15 +121,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `bz2` | compiles | missing-native: _bz2 |
 | `cProfile` | compiles | missing-native: _lsprof |
 | `csv` | compiles | missing-native: _csv |
-| `ctypes` | compiles | missing-native: _ctypes |
-| `ctypes._aix` | compiles | missing-native: _ctypes |
-| `ctypes._endian` | compiles | missing-native: _ctypes |
-| `ctypes.macholib` | compiles | missing-native: _ctypes |
-| `ctypes.macholib.dyld` | compiles | missing-native: _ctypes |
-| `ctypes.macholib.dylib` | compiles | missing-native: _ctypes |
-| `ctypes.macholib.framework` | compiles | missing-native: _ctypes |
-| `ctypes.util` | compiles | missing-native: _ctypes |
-| `ctypes.wintypes` | compiles | missing-native: _ctypes |
 | `dbm.gnu` | compiles | missing-native: _gdbm |
 | `dbm.ndbm` | compiles | missing-native: _dbm |
 | `encodings.bz2_codec` | compiles | missing-native: _bz2 |
@@ -152,7 +143,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `multiprocessing.popen_spawn_win32` | compiles | missing-native: msvcrt |
 | `multiprocessing.resource_tracker` | compiles | missing-native: _multiprocessing |
 | `multiprocessing.shared_memory` | compiles | missing-native: mmap |
-| `multiprocessing.sharedctypes` | compiles | missing-native: _ctypes |
+| `multiprocessing.sharedctypes` | compiles | missing-native: mmap |
 | `multiprocessing.synchronize` | compiles | missing-native: _multiprocessing |
 | `os` | imports | smoke-mismatch: names differ: missing CLONE_FILES,CLONE_FS,CLONE_NEWIPC,CLONE_NEWNET,CLONE_NEWNS,CLONE_NEWPID...; extra none |
 | `pickle` | imports | smoke-mismatch: names differ: missing PickleBuffer; extra none |
@@ -196,11 +187,12 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 
 </details>
 
-<details><summary>Lane 3.15: 136 modules</summary>
+<details><summary>Lane 3.15: 128 modules</summary>
 
 | Module | Status | Reason |
 |---|---|---|
 | `_ast_unparse` | imports | smoke-mismatch: names differ: missing PyCF_ALLOW_TOP_LEVEL_AWAIT,PyCF_TYPE_COMMENTS; extra AugLoad,AugStore,ExtSlice,Index... |
+| `_ios_support` | compiles | runtime-error: ImportError: ObjC runtime library couldn't be loaded |
 | `_pyrepl._module_completer` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl._threading_handler` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl.base_eventqueue` | compiles | missing-native: unicodedata |
@@ -221,7 +213,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `_pyrepl.unix_console` | compiles | missing-native: unicodedata |
 | `_pyrepl.unix_eventqueue` | compiles | missing-native: unicodedata |
 | `_pyrepl.utils` | compiles | missing-native: unicodedata |
-| `_pyrepl.windows_console` | compiles | missing-native: _ctypes |
+| `_pyrepl.windows_console` | compiles | missing-native: unicodedata |
 | `_pyrepl.windows_eventqueue` | compiles | missing-native: unicodedata |
 | `ast` | imports | smoke-mismatch: names differ: missing main,unparse; extra none |
 | `asyncio.__main__` | compiles | missing-native: _remote_debugging |
@@ -243,16 +235,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `concurrent.interpreters._crossinterp` | compiles | missing-native: _interpreters |
 | `concurrent.interpreters._queues` | compiles | missing-native: _interpreters |
 | `csv` | compiles | missing-native: _csv |
-| `ctypes` | compiles | missing-native: _ctypes |
-| `ctypes._aix` | compiles | missing-native: _ctypes |
-| `ctypes._endian` | compiles | missing-native: _ctypes |
-| `ctypes._layout` | compiles | missing-native: _ctypes |
-| `ctypes.macholib` | compiles | missing-native: _ctypes |
-| `ctypes.macholib.dyld` | compiles | missing-native: _ctypes |
-| `ctypes.macholib.dylib` | compiles | missing-native: _ctypes |
-| `ctypes.macholib.framework` | compiles | missing-native: _ctypes |
-| `ctypes.util` | compiles | missing-native: _ctypes |
-| `ctypes.wintypes` | compiles | missing-native: _ctypes |
+| `ctypes` | imports | smoke-mismatch: names differ: missing c_double_complex,c_float_complex,c_longdouble_complex; extra none |
 | `dbm.gnu` | compiles | missing-native: _gdbm |
 | `dbm.ndbm` | compiles | missing-native: _dbm |
 | `encodings.bz2_codec` | compiles | missing-native: _bz2 |
@@ -284,7 +267,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `multiprocessing.popen_spawn_win32` | compiles | missing-native: msvcrt |
 | `multiprocessing.resource_tracker` | compiles | missing-native: _multiprocessing |
 | `multiprocessing.shared_memory` | compiles | missing-native: mmap |
-| `multiprocessing.sharedctypes` | compiles | missing-native: _ctypes |
+| `multiprocessing.sharedctypes` | compiles | missing-native: mmap |
 | `multiprocessing.synchronize` | compiles | missing-native: _multiprocessing |
 | `os` | imports | smoke-mismatch: names differ: missing AT_NO_AUTOMOUNT,CLONE_FILES,CLONE_FS,CLONE_NEWCGROUP,CLONE_NEWIPC,CLONE_NEWNET...; extra none |
 | `pathlib._os` | imports | smoke-mismatch: names differ: missing EHWPOISON; extra none |
