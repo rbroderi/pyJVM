@@ -50,6 +50,7 @@ PINNED: dict[str, dict[str, tuple[int, int]]] = {
     "test_sizes": {"win": (7, 0), "linux": (7, 0)},
     "test_slicing": {"win": (6, 0), "linux": (6, 0)},      # group (ii): needs _ctypes_test (HAVE_WCHAR_H build)
     "test_unicode": {"win": (7, 0), "linux": (7, 0)},      # group (ii): my_wcslen
+    "test_as_parameter": {"win": (40, 0), "linux": (40, 0)},   # group (ii); ticket 21: test_recursive_as_param (4) no longer loops
 
     "test_unaligned_structures": {"win": (2, 0), "linux": (2, 0)},
     "test_varsize_struct": {"win": (3, 0), "linux": (3, 0)},

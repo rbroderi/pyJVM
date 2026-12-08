@@ -33,10 +33,29 @@ Notes on the corpus and the harness:
 | `test_as_parameter` `*.test_recursive_as_param` (4 classes) | both | never returns: an infinite loop in `_conv_param` following `_as_parameter_` (not a recursion, so no RecursionError); killed by hand, then deselected | passes (RecursionError is raised) |
 | `test_numbers.NumberTestCase.test_int_from_address`, `test_float_from_address`, `test_char_from_address` | Windows (`hs_err_25880`: `ScopedMemoryAccess.getByte`, `Unsafe.getLongUnaligned`) and Linux (`hs_err_2147420`: `VarHandleSegmentAsBytes.get`, `Unsafe.getLongUnaligned`) | the JVM dies (SIGSEGV / access violation): the tests read memory at `array.array.buffer_info()[0]`, an address that is not a native address in pyJVM | all 19 tests pass (2 skipped) |
 
-These four are deselected through `C1_DESELECT_FILE` (`work/n6/ctypes/t19/deselect.txt` in the scratch area, read by the guard;
-a deselected test prints `RESULT <id> deselected` on both lanes), so the rest of both files could run. They are pyJVM gaps to
-fix (the first as a loop bound in `_conv_param`, the second as bounds-checked reads in `ctypes.from_address` of an unmapped or
-Java-heap address).
+Ticket 19 deselected these four through `C1_DESELECT_FILE` (`work/n6/ctypes/t19/deselect.txt` in the scratch area, read by the
+guard; a deselected test prints `RESULT <id> deselected` on both lanes), so the rest of both files could run.
+
+**Ticket 21 fixed both; nothing is deselected any more** (the ticket 21 runs use an empty deselect file):
+
+* `from_address`: the cause was `array.array.buffer_info()`, which returned `System.identityHashCode(array) * 16`, a number that
+  is no address at all. An array now keeps its elements in a Java `byte[]` until `buffer_info()` is first called, and in a native
+  block from then on (`ArrayData`: `Arena.ofAuto`, 16-byte aligned like malloc, freed with the array; every array method goes
+  through the storage methods). The address is real, so `from_address` reads and writes the array's own elements in both
+  directions, as in CPython. `buffer_info()` of an array that never had storage is `(0, 0)`, as in CPython. The fix is in the
+  runtime's `array` module, not in ctypes: `from_address` of a wrong address still ends the JVM, as it ends CPython.
+* `test_recursive_as_param`: `_conv_param` follows `_as_parameter_` in a loop; it now raises
+  `RecursionError("maximum recursion depth exceeded while processing _as_parameter_")` after 100000 links, which the call turns
+  into `ArgumentError: argument 1: RecursionError: ...`. Measured on CPython (Windows): 3.14 and 3.15 raise `ArgumentError:
+  argument 1: RecursionError: Stack overflow (used 1952 kB) while processing _as_parameter_` for an undeclared argument (a chain
+  of 20000 links converts; the limit depends on the C stack: 50000 raises on 3.14, 30000 already on 3.15); `from_param` of every type raises `RecursionError` on all three lanes; 3.13 has no
+  check on the undeclared path and dies of a stack overflow (`0xC00000FD`). The `from_param` paths already recursed in Python and
+  raised `RecursionError`; only the undeclared-argument loop hung.
+* `test_float_overflow` (P6) is fixed too: the ctypes float types raise `OverflowError: int too large to convert to float`
+  for an int beyond the double range (`primitive._int_to_float` and `CtypesCodes.realValue`; measured, the same text on
+  3.13-3.15). The test builds its int with `int(sys.float_info.max)`, and the runtime's `int()` of a float clamped to the 64-bit
+  range (`int(1e19)` gave 9223372036854775807); `PyRuntime.int_` now converts a float outside that range exactly, and raises
+  CPython's errors for inf and NaN.
 
 ## Causes (every non-ok test has one)
 
@@ -48,10 +67,10 @@ limit (the test cannot pass on this build of the corpus or needs CPython's own C
 | D1.7 | `from_buffer` refuses `bytearray`, `array`, `memoryview` ("cannot share the memory ... use from_buffer_copy()") | test_aligned_structures (8), test_bitfields (3: uint32 swap x2, union_bitfield), test_frombuffer (3) |
 | P1 | `test_type_flags` / `test_cfield_type_flags`: `Py_TPFLAGS` bits of the ctypes types are 0 (the type has no flag word) | test_arrays, test_funcptr, test_pointers, test_simplesubclasses, test_structunion (Structure, Union), test_struct_fields |
 | P2 | `test_metaclass_details`: the metaclass `__init__` does not validate (SystemError / TypeError not raised, or `_length_` / `_type_` message differs) | test_arrays, test_funcptr, test_pointers, test_simplesubclasses, test_structunion (x2) |
-| P3 | `CArgObject` is not interchangeable with CPython's: `type(byref(x))` identity (`test_byref`), `_obj` missing (`test_cstrings`), `byref` refused as a `c_char_p` / `c_wchar_p` argument (test_prototypes, 4), `test_int_pointers` | test_numbers (test_byref), test_parameters (2), test_prototypes (4) |
+| P3 | `CArgObject` is not interchangeable with CPython's: `type(byref(x))` identity (`test_byref`; `test_from_param` wants `from_param` of a number type to return that same class), `_obj` missing (`test_cstrings`), `byref` refused as a `c_char_p` / `c_wchar_p` argument (test_prototypes, 4), `test_int_pointers` | test_numbers (2: test_byref, test_from_param), test_parameters (2), test_prototypes (4) |
 | P4 | `test_slots` and `test_mro` of the ctypes classes differ from CPython's | test_byteswap, test_functions |
 | P5 | pointer-type cache of custom ctypes types (`test_creating_pointer_in_dunder_init_3`, `test_custom_pointer_cache_for_ctypes_type1/2`, `test_deprecated_cache_with_ints`) | test_c_simple_type_meta (3), test_pointers (1) |
-| P6 | `c_double(big_int)` does not raise OverflowError; `test_from_param` | test_numbers (2) |
+| P6 | resolved in ticket 21: `c_double(big_int)` raises OverflowError (`test_float_overflow`). `test_numbers.test_from_param` (listed here before) is P3: it compares `type(c_int.from_param(0))` with `type(byref(c_int(0)))` | none |
 | P7 | pickling a ctypes object includes the `_rawffi` buffer in its state instead of CPython's `__reduce__` | test_pickling (12: `test_simple` and `test_struct` for six protocols) |
 | P8 | `test_delattr.test_raw`, `test_memfunctions.test_overflow`, `test_pep3118.test_native_types`, `test_structures.test_pass_by_value_finalizer`, `test_win32` (`test_winerror`: GetLastError code, `test_COMError`), `test_errno.test_open` (Windows; CPython skips it: CPython's `find_library("c")` returns None on Windows, so it skips with "Unable to find C library"; pyJVM's returns `msvcrt.dll` (the `sys.version` "MSC v." gap of the ticket 17 amendment), so the test runs and fails), `test_dlerror.test_null_dlsym` (Linux), `test_buffers.test_create_unicode_buffer_non_bmp` (Windows), `test_strings.test_del_segfault`, `test_loading` (`test_1703286_B`, `test_load_dll_with_flags`: Windows), `test_find.test_shell_injection` (Windows), `test_random_things.test_TypeErrorDivisionError` and `call_function_TestCase.test` ("this function takes 0 arguments (1 given)") | one line each; the assertion text is in `out-*/<file>.jvm.err` of the run, not analysed further |
 | H1 | `_ctypes_test` functions the stub build cannot reach: `get_last_tf_arg_s`, `get_last_tf_arg_u`, `get_generated_test_data` | test_cfuncs (56 on Windows pyJVM; on Linux the reference fails the same 28), test_generated_structs |
@@ -100,7 +119,7 @@ same for CPython; "none" means the file gave no result.
 | test_keeprefs | 8/0/0/0/0 | 8/0/0/0/0 | 8/0/0/0/0 | 8/0/0/0/0 |
 | test_macholib | 1/3/0/0/0 | 1/3/0/0/0 | 1/3/0/0/0 | 1/3/0/0/0 |
 | test_memfunctions | 6/1/1/0/0 | 8/0/0/0/0 | 6/1/1/0/0 | 8/0/0/0/0 |
-| test_numbers | 11/2/3/0/3 | 14/2/0/0/3 | 11/2/3/0/3 | 16/0/0/0/3 |
+| test_numbers | 15/2/2/0/0 | 17/2/0/0/0 | 15/2/2/0/0 | 19/0/0/0/0 |
 | test_objects | none | 1/0/0/0/0 | none | 1/0/0/0/0 |
 | test_pep3118 | 1/0/1/0/0 | 2/0/0/0/0 | 1/0/1/0/0 | 2/0/0/0/0 |
 | test_repr | 2/0/0/0/0 | 2/0/0/0/0 | 2/0/0/0/0 | 2/0/0/0/0 |
@@ -118,7 +137,7 @@ same for CPython; "none" means the file gave no result.
 
 | file | win pyJVM (ok/skip/fail/err/desel) | win CPython | linux pyJVM | linux CPython |
 |---|---|---|---|---|
-| test_as_parameter | 36/0/0/0/4 | 36/0/0/0/4 | 36/0/0/0/4 | 36/0/0/0/4 |
+| test_as_parameter | 40/0/0/0/0 | 40/0/0/0/0 | 40/0/0/0/0 | 40/0/0/0/0 |
 | test_bitfields | 29/0/0/3/0 | 32/0/0/0/0 | 29/0/0/3/0 | 32/0/0/0/0 |
 | test_callbacks | 47/0/0/2/0 | 48/1/0/0/0 | 26/2/0/1/0 | 27/2/0/0/0 |
 | test_cfuncs | 0/2/0/56/0 | 56/2/0/0/0 | 0/1/0/28/0 | 0/1/0/28/0 |
@@ -169,5 +188,9 @@ clone's `.venv315` and `.venv313` first.
 R4-01 "core cases pass": the repo's 13 ctypes cases pass (see the ticket report), but CPython's own group (i) files do **not**
 all pass. Of the 29 group (i) files, 13 pass completely on Windows and 15 on Linux; 15 (Windows) and 12 (Linux) have failures
 or errors, one (test_objects) gives no result, and test_win32_com_foreign_func is skipped as a module on Linux. The causes are
-D1.7 and P1 to P8 above. The only crash is `test_numbers` (three `*_from_address` tests, deselected). So "core cases pass" is
-met for the pinned list only, not for group (i) as a whole.
+D1.7 and P1 to P8 above. The only crash was `test_numbers` (three `*_from_address` tests, deselected in ticket 19, fixed in
+ticket 21). So "core cases pass" is met for the pinned list only, not for group (i) as a whole.
+
+Ticket 21: `test_as_parameter` passes completely on both OSes (40/0) and is pinned. `test_numbers` is **not** pinned: after the
+fix its three `*_from_address` tests and `test_float_overflow` pass, but `test_byref` and `test_from_param` still fail (P3,
+`CArgObject` identity, a design difference of plan 1.7 that ticket 21 does not change).

@@ -87,8 +87,8 @@ final class ArrayOps {
             int cnt = (int) r[2];
             out.ensure(cnt);
             out.n = cnt;
-            if (r[1] == 1) System.arraycopy(a.buf, (int) r[0] * a.isz, out.buf, 0, cnt * a.isz);
-            else for (int k = 0; k < cnt; k++) System.arraycopy(a.buf, (int) (r[0] + k * r[1]) * a.isz, out.buf, k * a.isz, a.isz);
+            if (r[1] == 1) ArrayData.copy(a, (int) r[0] * a.isz, out, 0, cnt * a.isz);
+            else for (int k = 0; k < cnt; k++) ArrayData.copy(a, (int) (r[0] + k * r[1]) * a.isz, out, k * a.isz, a.isz);
             return like(self, out);
         }
         return a.get(index(idx, a.n, "array index out of range"));
@@ -117,17 +117,21 @@ final class ArrayOps {
             return;
         }
         if (v.n != cnt) throw new PyException("ValueError", "attempt to assign array of size " + v.n + " to extended slice of size " + cnt);
-        for (int k = 0; k < cnt; k++) System.arraycopy(v.buf, k * a.isz, a.buf, (int) (r[0] + k * r[1]) * a.isz, a.isz);
+        for (int k = 0; k < cnt; k++) ArrayData.copy(v, k * a.isz, a, (int) (r[0] + k * r[1]) * a.isz, a.isz);
     }
 
+    /**
+     * Replaces the items {@code [start, stop)} with {@code v} (not {@code a} itself) in place, as CPython's
+     * array_ass_subscr does: the tail moves inside the storage, which is reallocated only when the array grows past its
+     * capacity, so a native block keeps its address for a same-size or shrinking assignment and a slice delete
+     * (N6 ctypes ticket 21).
+     */
     static void replaceRange(ArrayData a, int start, int stop, ArrayData v) {
         int tail = a.n - stop;
         int newLen = start + v.n + tail;
-        byte[] out = new byte[Math.max(newLen * a.isz, 0)];
-        System.arraycopy(a.buf, 0, out, 0, start * a.isz);
-        System.arraycopy(v.buf, 0, out, start * a.isz, v.n * a.isz);
-        System.arraycopy(a.buf, stop * a.isz, out, (start + v.n) * a.isz, tail * a.isz);
-        a.buf = out;
+        a.ensure(newLen);
+        a.move(stop * a.isz, (start + v.n) * a.isz, tail * a.isz);
+        ArrayData.copy(v, 0, a, start * a.isz, v.n * a.isz);
         a.n = newLen;
     }
 
@@ -148,7 +152,7 @@ final class ArrayOps {
             return null;
         }
         int i = index(idx, a.n, "array assignment index out of range");
-        System.arraycopy(a.buf, (i + 1) * a.isz, a.buf, i * a.isz, (a.n - i - 1) * a.isz);
+        a.move((i + 1) * a.isz, i * a.isz, (a.n - i - 1) * a.isz);
         a.n--;
         return null;
     }
@@ -157,7 +161,7 @@ final class ArrayOps {
         int w = 0;
         for (int i = 0; i < a.n; i++) {
             if (drop[i]) continue;
-            if (w != i) System.arraycopy(a.buf, i * a.isz, a.buf, w * a.isz, a.isz);
+            if (w != i) a.move(i * a.isz, w * a.isz, a.isz);
             w++;
         }
         a.n = w;
@@ -183,9 +187,10 @@ final class ArrayOps {
         if (b == null) throw new PyException("TypeError", "can only append array (not \"" + PyRuntime.typeName(other) + "\") to array");
         if (a.tc != b.tc) throw new PyException("TypeError", "bad argument type for built-in operation");
         ArrayData out = new ArrayData(a.tc);
-        out.buf = new byte[(a.n + b.n) * a.isz];
-        System.arraycopy(a.buf, 0, out.buf, 0, a.n * a.isz);
-        System.arraycopy(b.buf, 0, out.buf, a.n * a.isz, b.n * a.isz);
+        byte[] sum = new byte[(a.n + b.n) * a.isz];
+        System.arraycopy(a.bytes(0, a.n * a.isz), 0, sum, 0, a.n * a.isz);
+        System.arraycopy(b.bytes(0, b.n * a.isz), 0, sum, a.n * a.isz, b.n * a.isz);
+        out.setContents(sum);
         out.n = a.n + b.n;
         return like(self, out);
     }
@@ -211,7 +216,8 @@ final class ArrayOps {
         if (a.n != 0 && times > Integer.MAX_VALUE / Math.max(1, (long) a.n * a.isz)) throw new PyException("MemoryError", "");
         byte[] out = new byte[(int) total];
         int unit = a.n * a.isz;
-        for (long k = 0; k < times; k++) System.arraycopy(a.buf, 0, out, (int) (k * unit), unit);
+        byte[] one = a.bytes(0, unit);
+        for (long k = 0; k < times; k++) System.arraycopy(one, 0, out, (int) (k * unit), unit);
         return out;
     }
 
@@ -220,7 +226,7 @@ final class ArrayOps {
         long t = count(count);
         if (t == Long.MIN_VALUE) throw new PyException("TypeError", "can't multiply sequence by non-int of type '" + PyRuntime.typeName(count) + "'");
         ArrayData out = new ArrayData(a.tc);
-        if (a.n > 0 && t > 0) { out.buf = repeat(a, t); out.n = (int) (a.n * t); }
+        if (a.n > 0 && t > 0) { out.setContents(repeat(a, t)); out.n = (int) (a.n * t); }
         return like(self, out);
     }
 
@@ -229,8 +235,12 @@ final class ArrayOps {
         long t = count(count);
         if (t == Long.MIN_VALUE) big(count);
         if (a.n == 0 || t == 1) return self;
-        if (t <= 0) { a.buf = new byte[0]; a.n = 0; return self; }
-        a.buf = repeat(a, t);
+        if (t <= 0) { a.reset(); return self; }
+        // in place, as CPython's array_inplace_repeat: the storage is reallocated only past its capacity (ticket 21)
+        int unit = a.n * a.isz;
+        if (t > Integer.MAX_VALUE / Math.max(1, (long) unit)) throw new PyException("MemoryError", "");
+        a.ensure((int) (a.n * t));
+        for (long k = 1; k < t; k++) ArrayData.copy(a, 0, a, (int) (k * unit), unit);
         a.n = (int) (a.n * t);
         return self;
     }
@@ -285,5 +295,5 @@ final class ArrayOps {
         return name + "('" + a.code() + "', " + PyRuntime.pyRepr(body) + ")";
     }
 
-    static byte[] range(ArrayData a, int from, int to) { return Arrays.copyOfRange(a.buf, from * a.isz, to * a.isz); }
+    static byte[] range(ArrayData a, int from, int to) { return a.bytes(from * a.isz, to * a.isz); }
 }

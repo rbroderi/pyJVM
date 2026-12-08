@@ -36,6 +36,10 @@ CTYPES_MAX_ARGCOUNT = 1024
 
 # pyJVM: ticket 14, region begins: every line from here to the next "region ends" marker is added (CPython's call rules)
 _LONG_BITS = 8 * _rawffi.sizeof('l')  # C long: 32 bits on Windows, 64 on Linux (ConvParam's int range)
+# ticket 21: how many _as_parameter_ links a call argument may follow before RecursionError. CPython recurses on the C
+# stack, so its limit depends on the stack size (measured on Windows: a chain of 20000 converts on 3.14 and 3.15, 50000 raises on 3.14 and 30000 on 3.15;
+# 3.13 has no check and crashes); pyJVM loops, so the bound is a fixed number, not CPython's limit.
+_AS_PARAMETER_DEPTH = 100000
 
 
 def _arg_error(index, exc):
@@ -708,7 +712,11 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
     def _conv_param(cls, argtype, arg, index=0):  # pyJVM: ticket 14, index (the argument number of CPython's text)
         if argtype is not None:
             arg = argtype.from_param(arg)
+        depth = 0  # pyJVM: ticket 21, ConvParam's _Py_EnterRecursiveCall: a chain that does not end raises RecursionError
         while hasattr(arg, '_as_parameter_'):
+            depth += 1  # pyJVM: ticket 21
+            if depth > _AS_PARAMETER_DEPTH:  # pyJVM: ticket 21
+                raise RecursionError("maximum recursion depth exceeded while processing _as_parameter_")  # pyJVM: ticket 21
             arg = arg._as_parameter_
         if isinstance(arg, _CData):
             # pyJVM: ticket 14, region begins: a from_param result of a bytes value (primitive.py _src_bytes): the call

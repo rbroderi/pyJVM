@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-pyJVM-Linking-Exception
 package pyjvm315.runtime;
 
+import static java.lang.foreign.ValueLayout.JAVA_BYTE;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
 import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.Iterator;
@@ -14,13 +18,103 @@ import java.util.Iterator;
 final class ArrayData implements PyByteSequence {
     final char tc;          // typecode; 'F' stands for 'Zf' and 'D' for 'Zd'
     final int isz;          // itemsize
-    byte[] buf;
+    /**
+     * The storage: a Java byte array, until {@code buffer_info()} hands out the address of the elements; from then on
+     * (for the life of the array) a native block, so that the address is real memory that C code and
+     * {@code ctypes.from_address} read and write, and both sides see each other's writes, as with CPython's
+     * {@code ob_item} (N6 ctypes ticket 21). All access goes through the methods below.
+     *
+     * <p>One field holds either kind, so a reader that reads it once into a local never sees a half-made switch (the
+     * runtime has no GIL); it is volatile so a native block is seen with the contents copied into it. As with any other
+     * resize of an array, a write by another thread racing with the switch itself may be lost.
+     */
+    private volatile Object store;   // byte[] or MemorySegment; never null
     int n;
+
+    private static final byte[] EMPTY = new byte[0];
 
     ArrayData(char tc) {
         this.tc = tc;
         this.isz = sizeOf(tc);
-        this.buf = new byte[0];
+        this.store = EMPTY;
+    }
+
+    // ---- storage ---------------------------------------------------------------------------------------------
+    private static MemorySegment seg(Object s) { return s instanceof byte[] h ? MemorySegment.ofArray(h) : (MemorySegment) s; }
+
+    /** The allocated size of the storage in bytes (CPython's {@code allocated * itemsize}). */
+    int capacity() { Object s = store; return s instanceof byte[] h ? h.length : (int) ((MemorySegment) s).byteSize(); }
+
+    private byte at(int off) { Object s = store; return s instanceof byte[] h ? h[off] : ((MemorySegment) s).get(JAVA_BYTE, off); }
+
+    private void put(int off, byte v) {
+        Object s = store;
+        if (s instanceof byte[] h) h[off] = v; else ((MemorySegment) s).set(JAVA_BYTE, off, v);
+    }
+
+    /** Copies {@code len} bytes from {@code src} at {@code srcOff} to {@code dst} at {@code dstOff}; the ranges may overlap (one array). */
+    static void copy(ArrayData src, int srcOff, ArrayData dst, int dstOff, int len) {
+        if (len <= 0) return;
+        Object s = src.store, d = dst.store;
+        if (s instanceof byte[] sh && d instanceof byte[] dh) System.arraycopy(sh, srcOff, dh, dstOff, len);
+        else MemorySegment.copy(seg(s), srcOff, seg(d), dstOff, len);
+    }
+
+    /** Moves {@code len} bytes inside this array (overlap allowed). */
+    void move(int from, int to, int len) { copy(this, from, this, to, len); }
+
+    /** A copy of the bytes {@code [from, to)} of the storage. */
+    byte[] bytes(int from, int to) {
+        Object s = store;
+        if (s instanceof byte[] h) return Arrays.copyOfRange(h, from, to);
+        byte[] out = new byte[to - from];
+        if (out.length > 0) MemorySegment.copy((MemorySegment) s, JAVA_BYTE, from, out, 0, out.length);
+        return out;
+    }
+
+    /** Writes {@code len} bytes of {@code src} from {@code srcOff} into the storage at {@code off}. */
+    void write(byte[] src, int srcOff, int off, int len) {
+        if (len <= 0) return;
+        Object s = store;
+        if (s instanceof byte[] h) System.arraycopy(src, srcOff, h, off, len);
+        else MemorySegment.copy(src, srcOff, (MemorySegment) s, JAVA_BYTE, off, len);
+    }
+
+    /** Makes {@code data} the whole storage (the capacity becomes its length); a native array stays native. {@code n} is not changed. */
+    void setContents(byte[] data) {
+        if (store instanceof byte[]) { store = data; return; }
+        MemorySegment s = allocateNative(data.length);
+        if (data.length > 0) MemorySegment.copy(data, 0, s, JAVA_BYTE, 0, data.length);
+        store = s;
+    }
+
+    /** Empties the array and drops its storage (CPython's {@code array_resize(0)} frees {@code ob_item}). */
+    void reset() { setContents(EMPTY); n = 0; }
+
+    /**
+     * The address of the elements ({@code buffer_info()[0]}): 0 for an array that never had storage (CPython's NULL
+     * {@code ob_item}); otherwise the storage moves to a native block first (once). As in CPython, the block stays
+     * when the array keeps its size or shrinks, and moves only when the array grows past its capacity.
+     */
+    long address() {
+        Object s = store;
+        if (s instanceof byte[]) {
+            synchronized (this) {   // one switch, even when two threads ask at once
+                s = store;
+                if (s instanceof byte[] h) {
+                    if (h.length == 0) return 0L;
+                    MemorySegment m = allocateNative(h.length);
+                    MemorySegment.copy(h, 0, m, JAVA_BYTE, 0, h.length);
+                    store = s = m;
+                }
+            }
+        }
+        return ((MemorySegment) s).address();
+    }
+
+    /** A zeroed native block of {@code size} bytes, 16-byte aligned (as malloc), freed when it is no longer reachable. */
+    private static MemorySegment allocateNative(int size) {
+        return Arena.ofAuto().allocate(size, 16);
     }
 
     /** Windows x64 (LLP64): C long is 4 bytes and wchar_t is 2 (UTF-16 code units). */
@@ -46,53 +140,65 @@ final class ArrayData implements PyByteSequence {
 
     // ---- PyByteSequence ------------------------------------------------------------------------------------
     public int byteSize() { return n * isz; }
-    public int unsignedAt(int index) { return buf[index] & 0xff; }
-    public byte[] toByteArray() { return Arrays.copyOf(buf, n * isz); }
+    public int unsignedAt(int index) { return at(index) & 0xff; }
+    public byte[] toByteArray() { return bytes(0, n * isz); }
     public Iterator<Object> iterator() {
         return new Iterator<>() {
             int i = 0;
             public boolean hasNext() { return i < n * isz; }
-            public Object next() { return (long) (buf[i++] & 0xff); }
+            public Object next() { return (long) (at(i++) & 0xff); }
         };
     }
+
+    /** Swaps the bytes at {@code i} and {@code j} (byteswap). */
+    void swapBytes(int i, int j) { byte t = at(i); put(i, at(j)); put(j, t); }
 
     // ---- sizing ----------------------------------------------------------------------------------------------
     void ensure(int items) {
         long need = (long) items * isz;
         if (need > Integer.MAX_VALUE - 16) throw new PyException("MemoryError", "");
-        if (need > buf.length) buf = Arrays.copyOf(buf, (int) Math.max(need, Math.min(Integer.MAX_VALUE - 16, (long) buf.length * 3 / 2 + 16)));
+        int cap = capacity();
+        if (need <= cap) return;
+        int newCap = (int) Math.max(need, Math.min(Integer.MAX_VALUE - 16, (long) cap * 3 / 2 + 16));
+        Object s = store;
+        if (s instanceof byte[] h) { store = Arrays.copyOf(h, newCap); return; }
+        MemorySegment m = allocateNative(newCap);
+        MemorySegment.copy((MemorySegment) s, 0, m, 0, cap);
+        store = m;
     }
 
     void setLength(int items) {
-        if (items > n) { ensure(items); Arrays.fill(buf, n * isz, items * isz, (byte) 0); }
+        if (items > n) {
+            ensure(items);
+            Object s = store;
+            if (s instanceof byte[] h) Arrays.fill(h, n * isz, items * isz, (byte) 0);
+            else ((MemorySegment) s).asSlice(n * isz, (long) (items - n) * isz).fill((byte) 0);
+        }
         n = items;
     }
 
     ArrayData copyOf() {
         ArrayData c = new ArrayData(tc);
-        c.buf = Arrays.copyOf(buf, n * isz);
+        c.store = bytes(0, n * isz);
         c.n = n;
         return c;
     }
 
     // ---- raw little-endian access ----------------------------------------------------------------------------
     long raw(int index, int size) {
-        long v = 0;
-        int base = index * isz;
-        for (int k = size - 1; k >= 0; k--) v = (v << 8) | (buf[base + k] & 0xff);
-        return v;
+        return rawAt(index * isz, size);
     }
 
     void putRaw(int index, int off, int size, long v) {
         int base = index * isz + off;
-        for (int k = 0; k < size; k++) { buf[base + k] = (byte) v; v >>>= 8; }
+        for (int k = 0; k < size; k++) { put(base + k, (byte) v); v >>>= 8; }
     }
 
     // ---- element access --------------------------------------------------------------------------------------
     Object get(int i) {
         switch (tc) {
-            case 'b': return (long) buf[i];
-            case 'B': return (long) (buf[i] & 0xff);
+            case 'b': return (long) at(i);
+            case 'B': return (long) (at(i) & 0xff);
             case 'h': return (long) (short) raw(i, 2);
             case 'H': return raw(i, 2);
             case 'i': return (long) (int) raw(i, 4);
@@ -124,7 +230,7 @@ final class ArrayData implements PyByteSequence {
 
     private long rawAt(int base, int size) {
         long v = 0;
-        for (int k = size - 1; k >= 0; k--) v = (v << 8) | (buf[base + k] & 0xff);
+        for (int k = size - 1; k >= 0; k--) v = (v << 8) | (at(base + k) & 0xff);
         return v;
     }
 

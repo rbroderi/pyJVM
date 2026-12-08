@@ -1503,7 +1503,12 @@ public final class PyRuntime {
     public static Object repr_(Object value) { return pyRepr(value); }
     public static Object int_(Object value) {
         if (isIntLike(value)) return compact(bigInt(value));
-        if (value instanceof Double d) return compact(BigInteger.valueOf(d.longValue()));
+        if (value instanceof Double d) {   // N6 ctypes ticket 21: was d.longValue(), which clamps to the long range (int(1e19), int(inf))
+            if (Double.isNaN(d)) throw new PyException("ValueError", "cannot convert float NaN to integer");
+            if (Double.isInfinite(d)) throw new PyException("OverflowError", "cannot convert float infinity to integer");
+            if (Math.abs(d) < 9.0e18) return (long) (double) d;
+            return compact(new java.math.BigDecimal(d).toBigInteger());
+        }
         if (value instanceof String || value instanceof PyByteSequence) return NativeSubclass.parseInt(value, 10);   // ValueError for a malformed literal; int(b'32') as pickle protocol 0 does
         if (value instanceof PyInstance w) {Object viaAttr=classAttrDunder(w,"__int__");if(viaAttr!=MISSING)return viaAttr;return NativeSubclass.intOf(w);}
         throw typeError("int() argument must be a string or a number", value);

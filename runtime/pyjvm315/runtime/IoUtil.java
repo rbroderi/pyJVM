@@ -77,7 +77,7 @@ final class IoUtil {
         if (raw instanceof PyWritableBytes w) { for (int i = 0; i < n; i++) w.setUnsigned(i, src[off + i] & 0xFF); return; }
         if (raw instanceof PyMemoryView m && !m.readonly()) { for (int i = 0; i < n; i++) m.setUnsigned(i, src[off + i] & 0xFF); return; }
         ArrayData arr = ArrayModule.asArray(raw);
-        if (arr != null) { System.arraycopy(src, off, arr.buf, 0, n); return; }
+        if (arr != null) { arr.write(src, off, 0, n); return; }
         throw notWritable(arg, raw);
     }
 
