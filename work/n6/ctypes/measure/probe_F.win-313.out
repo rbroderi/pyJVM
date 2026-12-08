@@ -74,3 +74,4 @@ names seen	['ctypes.addressof', 'ctypes.cdata/buffer', 'ctypes.create_string_buf
 dlsym args	[('CDLL', 'str')]
 dlopen args	[('str',)]
 call_function	[]
+memoryview_at	[]

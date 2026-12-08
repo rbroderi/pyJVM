@@ -27,6 +27,14 @@ final class PyMemoryView implements PyByteSequence {
     final int step;      // stride in bytes over the source; anything but 1 makes the view non-contiguous
     char fmt='B';        // item format set by cast() (native sizes, little endian)
     int itemsize=1;
+    // pyJVM: N6 ctypes ticket 16, region begins. A view made by newmemoryview carries what the ctypes object exports: a format
+    // string that is not one native character ('<l', 'T{...}') and a shape. Both null for every other view (one dimension of
+    // length/itemsize items, the one-character fmt). CPython refuses item access, tolist and iteration for such a format
+    // (NotImplementedError "memoryview: unsupported format ...") and reads the bytes only (tobytes, hex, cast to a byte format).
+    String format;
+    int[] shape;
+    private boolean readOnlyView;   // toreadonly(): the view refuses writes whatever its source accepts
+    // pyJVM: N6 ctypes ticket 16, region ends
     PyMemoryView(PyByteSequence source){this(source,0,source.byteSize());}
     PyMemoryView(PyByteSequence source,int start,int length){this(source,start,length,1);}
     PyMemoryView(PyByteSequence source,int start,int length,int step){this.source=source;this.start=start;this.length=length;this.step=step;}
@@ -75,12 +83,178 @@ final class PyMemoryView implements PyByteSequence {
     public int unsignedAt(int index){return source.unsignedAt(start+index*step);}
     public byte[] toByteArray(){checkReleased();byte[] out=new byte[length];for(int i=0;i<length;i++)out[i]=(byte)unsignedAt(i);return out;}
     void setUnsigned(int index,int value){
-        if(!(source instanceof PyWritableBytes target)) throw new PyException("TypeError","cannot modify read-only memory");
+        if(readOnlyView||!(source instanceof PyWritableBytes target)) throw new PyException("TypeError","cannot modify read-only memory");   // pyJVM: ticket 16, readOnlyView
         target.setUnsigned(start+index*step,value);
     }
-    boolean readonly(){return !(source instanceof PyWritableBytes);}
+    boolean readonly(){return readOnlyView||!(source instanceof PyWritableBytes);}   // pyJVM: ticket 16, readOnlyView
+    // pyJVM: N6 ctypes ticket 16, region begins (to "region ends": the layout of a ctypes view)
+    /** True for a view with a format string or a shape of its own (a ctypes export): its items cannot be read as Python values. */
+    boolean opaque(){return format!=null;}
+    String formatString(){return format!=null?format:String.valueOf(fmt);}
+    /** A union exports format B, no dimensions and an item as wide as the union: CPython reads its first byte as the value. */
+    boolean unionScalar(){return format!=null&&format.equals("B")&&shape!=null&&shape.length==0;}
+    private static int[] dims(PyByteSequence x){
+        if(x instanceof PyMemoryView m)return m.shape!=null?m.shape:new int[]{m.length/Math.max(m.itemsize,1)};
+        return new int[]{x.byteSize()};
+    }
+    /** The items of a buffer as Python values, as the struct module reads them; null for a format struct cannot unpack (T{...}, u, s). */
+    private static Object[] unpack(PyByteSequence x){
+        int n=1;for(int d:dims(x))n*=d;
+        Object[] out=new Object[n];
+        if(!(x instanceof PyMemoryView m)){for(int i=0;i<n;i++)out[i]=(long)x.unsignedAt(i);return out;}
+        String f=m.formatString();
+        boolean big=false,standard=false;
+        if(!f.isEmpty()&&"@=<>!".indexOf(f.charAt(0))>=0){big=f.charAt(0)=='>'||f.charAt(0)=='!';standard=f.charAt(0)!='@';f=f.substring(1);}
+        if(f.length()!=1)return null;
+        char c=f.charAt(0);
+        int size=m.itemsize;
+        if(m.narrow()&&c=='B'&&!standard){for(int i=0;i<n;i++)out[i]=(long)m.unsignedAt(i*size);return out;}   // wide items of one native byte format: the first byte
+        if(standard){   // struct's standard sizes: no P, n or N, and the item must be as wide as the format says
+            int std=switch(c){case 'b','B','?','c' -> 1; case 'h','H' -> 2; case 'i','I','l','L','f' -> 4; case 'q','Q','d' -> 8; default -> -1;};
+            if(std!=size)return null;
+        }
+        if(size<1||size>8||m.length<n*size)return null;
+        for(int i=0;i<n;i++){
+            long v=0;
+            for(int k=0;k<size;k++){int b=m.unsignedAt(i*size+(big?k:size-1-k));v=(v<<8)|b;}
+            switch(c){
+                case 'b','h','i','l','q','n' -> {if(size<8){long sign=1L<<(8*size-1);if((v&sign)!=0)v-=sign<<1;}out[i]=v;}
+                case 'B','H','I','L','Q','N','P' -> out[i]=size==8&&v<0?new BigInteger(Long.toUnsignedString(v)):(Object)v;
+                case '?' -> out[i]=v;
+                case 'f' -> {if(size!=4)return null;out[i]=(double)Float.intBitsToFloat((int)v);}
+                case 'd' -> {if(size!=8)return null;out[i]=Double.longBitsToDouble(v);}
+                case 'c' -> {if(size!=1)return null;out[i]=new PyBytes(new byte[]{(byte)v});}
+                default -> {return null;}
+            }
+        }
+        return out;
+    }
+    /** {@code a == b} when one side is a ctypes view: equal shapes, then item by item through the struct unpackers; a format struct cannot unpack is never equal. */
+    static boolean opaqueEquals(Object a,Object b){
+        if(!(a instanceof PyByteSequence x&&b instanceof PyByteSequence y))return false;
+        if(!Arrays.equals(dims(x),dims(y)))return false;
+        Object[] u=unpack(x),v=unpack(y);
+        if(u==null||v==null)return false;
+        for(int i=0;i<u.length;i++)if(!truth(eq(u[i],v[i])))return false;
+        return true;
+    }
+    int ndim(){return shape==null?1:shape.length;}
+    /** A view made from {@code parent} (slice, copy, toreadonly) keeps its layout and its read-only mark. */
+    PyMemoryView layoutFrom(PyMemoryView parent){
+        fmt=parent.fmt;itemsize=parent.itemsize;format=parent.format;shape=parent.shape;readOnlyView=parent.readOnlyView;ctypesView=parent.ctypesView;
+        return this;
+    }
+    /** {@code view.obj}: the instance whose __buffer__ gave the buffer, else the byte source. */
+    Object exporter(){Managed m=managed;return m!=null&&ctypesView?m.exporter:source;}   // only a ctypes view reports its exporter; a PEP 688 view keeps the old answer
+    private boolean ctypesView;   // made by newmemoryview (or derived from such a view)
+    PyMemoryView inheritReadOnly(PyMemoryView parent){readOnlyView=parent.readOnlyView;ctypesView=parent.ctypesView;return this;}
+    PyMemoryView markReadOnly(){readOnlyView=true;return this;}
+    /** The layout newmemoryview sets: a plain one-character, one-dimensional layout stays unmarked. */
+    void setLayout(int size,String formatText,int[] dims){
+        itemsize=size;ctypesView=true;
+        boolean plain=formatText.length()==1&&"bBcB?hHiIlLqQnNfdP".indexOf(formatText.charAt(0))>=0&&(dims==null||dims.length==1)
+            &&size==switch(formatText.charAt(0)){case 'b','B','c','?' -> 1; case 'h','H' -> 2; case 'i','I','f' -> 4; default -> 8;};   // the item is as wide as the one-character format says
+        if(formatText.length()==1)fmt=formatText.charAt(0);
+        if(plain){format=null;shape=null;return;}
+        format=formatText;shape=dims==null?new int[]{size==0?0:length/size}:dims;
+    }
+    /** len(view): items along the first dimension; a zero-dimensional view has no length. */
+    int itemCount(){
+        checkReleased();
+        if(shape==null)return length/itemsize;
+        if(shape.length==0)throw new PyException("TypeError","0-dim memory has no length");
+        return shape[0];
+    }
+    /** CPython's C-contiguous strides of the shape, in bytes. */
+    long[] strides(){
+        long[] out=new long[shape.length];
+        long stride=(long)itemsize*step;   // a strided one-byte view keeps its stride
+        for(int i=shape.length-1;i>=0;i--){out[i]=stride;stride*=Math.max(shape[i],1);}
+        return out;
+    }
+    boolean fContiguous(){
+        if(shape==null||shape.length<2)return contiguous();
+        int big=0;for(int n:shape){if(n==0)return true;if(n>1)big++;}
+        return big<=1;
+    }
+    /** Item access (get or set) on a view whose items cannot be unpacked: CPython's errors, in its order. */
+    PyException refuseItem(Object key){
+        checkReleased();
+        if(shape.length>0&&key==ELLIPSIS)return new PyException("TypeError","memoryview: invalid slice key");
+        if(shape.length==0&&!(key instanceof PyTuple)&&!(key instanceof PySlice))return new PyException("TypeError","invalid indexing of 0-dim memory");
+        return new PyException("NotImplementedError","memoryview: unsupported format "+format);
+    }
+    /** Item or slice assignment on a ctypes view: the format is checked first, then (union only) the read-only mark, then the missing dimension. */
+    PyException refuseSet(){
+        checkReleased();
+        if(!unionScalar())return new PyException("NotImplementedError","memoryview: unsupported format "+format);
+        if(readonly())return new PyException("TypeError","cannot modify read-only memory");
+        return new PyException("TypeError","invalid indexing of 0-dim memory");
+    }
+    /** A one-dimensional view whose format is one native character but whose items are wider (an array of unions: format B, items of the union's size): CPython reads the first byte of each item. */
+    boolean narrow(){return format!=null&&format.length()==1&&shape!=null&&shape.length==1;}
+    /** {@code view[key] = item} for the byte items a union exports (m[()] and m[...] on its 0-dim view, m[i] on an array of unions); false when the key is not one of those. */
+    boolean setByteItem(Object key,Object item){
+        checkReleased();
+        int at;
+        if(unionScalar()){
+            if(!(key==ELLIPSIS||key instanceof PyTuple t&&t.items.isEmpty()))return false;
+            at=0;
+        }else if(narrow()&&key!=ELLIPSIS&&!(key instanceof PyTuple))at=narrowAt(key);
+        else return false;
+        if(readonly())throw new PyException("TypeError","cannot modify read-only memory");
+        if(!isIntLike(item))throw new PyException("TypeError","memoryview: invalid type for format '"+format+"'");
+        if(item instanceof BigInteger||((Number)item).longValue()<0||((Number)item).longValue()>255)throw new PyException("ValueError","memoryview: invalid value for format '"+format+"'");
+        setUnsigned(at,(int)((Number)item).longValue());
+        return true;
+    }
+    /** The byte offset of item {@code key} of a narrow view: CPython's bounds text for a ctypes view. */
+    int narrowAt(Object key){
+        int i=asIndex(key),n=shape[0];
+        if(i<0)i+=n;
+        if(i<0||i>=n)throw new PyException("IndexError","index out of bounds on dimension 1");
+        return i*itemsize;
+    }
+    /** iter(view) and everything that iterates it. */
+    void refuseIteration(){
+        checkReleased();
+        if(shape.length==0)throw new PyException("TypeError","invalid indexing of 0-dim memory");
+        if(shape.length>1)throw new PyException("NotImplementedError","multi-dimensional sub-views are not implemented");
+        throw new PyException("NotImplementedError","memoryview: unsupported format "+format);
+    }
+    /** {@code view[slice]} on a ctypes view: the first dimension is sliced, the format and the trailing dimensions stay. */
+    PyMemoryView sliceOpaque(PySlice sl){
+        checkReleased();
+        if(shape.length==0)throw new PyException("TypeError","invalid indexing of 0-dim memory");
+        int n=shape[0];
+        int stepArg=sl.step==null?1:asIndex(sl.step);
+        if(stepArg==0)throw new PyException("ValueError","slice step cannot be zero");
+        int first=sl.start==null?(stepArg>0?0:n-1):normalizeSliceIndex(asIndex(sl.start),n,stepArg>0);
+        int stop=sl.stop==null?(stepArg>0?n:-1):normalizeSliceStop(asIndex(sl.stop),n,stepArg>0);
+        int count=stepArg>0?(stop>first?(stop-first+stepArg-1)/stepArg:0):(first>stop?(first-stop-stepArg-1)/(-stepArg):0);
+        long row=itemsize;for(int i=1;i<shape.length;i++)row*=shape[i];
+        PyMemoryView out;
+        boolean bytes1=itemsize==1&&shape.length==1;
+        if(count==0)out=new PyMemoryView(source,start,0,1);
+        else if(bytes1)out=new PyMemoryView(source,start+first*step,count,step*stepArg);   // composes with the parent's own stride
+        else if(step!=1)throw new PyException("NotImplementedError","memoryview: a slice of a strided view with items of more than one byte is not supported by pyJVM");
+        else if(stepArg==1||count==1)out=new PyMemoryView(source,start+(int)(first*row),(int)(count*row),1);
+        else throw new PyException("NotImplementedError","memoryview: a slice with a step over items of more than one byte is not supported by pyJVM");
+        out.derivedFrom(this).layoutFrom(this);
+        int[] dims=shape.clone();dims[0]=count;
+        out.shape=dims;
+        return out;
+    }
+    // pyJVM: N6 ctypes ticket 16, region ends
     public Iterator<Object> iterator(){
         checkReleased();
+        if(narrow()){   // pyJVM: ticket 16, the first byte of each wide item
+            return new Iterator<>() {
+                int i=0;
+                public boolean hasNext(){return i<shape[0];}
+                public Object next(){if(!hasNext())throw new NoSuchElementException();return (long)unsignedAt(i++*itemsize);}
+            };
+        }
         return new Iterator<>() {
             int i=0;
             public boolean hasNext(){return i<length;}

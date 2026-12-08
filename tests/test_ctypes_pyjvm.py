@@ -113,7 +113,49 @@ show("string_at helper raises", lambda: ctypes.string_at(b"abc", -2))
 show("wstring_at helper", lambda: ctypes.wstring_at("abc"))
 '''
 
-PROGRAMS = (("noimport", NO_IMPORT), ("main", MAIN), ("nohelper", NO_HELPER), ("pyapi", PYAPI))
+FROMBUF = '''
+import array
+import ctypes
+from ctypes import c_int, c_char
+try:
+    import mmap
+except ImportError:
+    mmap = None
+def show(label, fn):
+    try:
+        r = fn()
+    except BaseException as exc:
+        r = "!%s: %s" % (type(exc).__name__, exc)
+    print(label, r)
+def with_mmap():
+    if mmap is None:
+        return "!TypeError: pyJVM cannot share the memory of 'mmap' with ctypes; use from_buffer_copy()"
+    m = mmap.mmap(-1, 16)
+    try:
+        return c_int.from_buffer(m)
+    finally:
+        m.close()
+def shared_value():
+    a = (c_int * 2)(1, 2)
+    c_int.from_buffer(a, 4).value = 9
+    return a[1]
+show("bytearray", lambda: c_int.from_buffer(bytearray(8)))
+show("bytearray offset", lambda: c_int.from_buffer(bytearray(8), 4))
+show("array.array", lambda: c_int.from_buffer(array.array("i", [1, 2])))
+show("mmap", with_mmap)
+show("memoryview of bytearray", lambda: c_int.from_buffer(memoryview(bytearray(8))))
+show("memoryview slice of bytearray", lambda: c_int.from_buffer(memoryview(bytearray(8))[2:]))
+show("readonly bytes", lambda: c_int.from_buffer(b"abcd"))
+show("readonly memoryview", lambda: c_int.from_buffer(memoryview(b"abcd")))
+show("readonly view of bytearray", lambda: c_int.from_buffer(memoryview(bytearray(8)).toreadonly()))
+show("too small is checked first", lambda: c_int.from_buffer(bytearray(2)))
+show("copy of bytearray", lambda: c_int.from_buffer_copy(bytearray(b"\\x07\\x00\\x00\\x00")).value)
+show("copy of array", lambda: c_int.from_buffer_copy(array.array("i", [7])).value)
+show("ctypes array shares", shared_value)
+show("ctypes char array", lambda: c_int.from_buffer((c_char * 8)()).value)
+'''
+
+PROGRAMS = (("noimport", NO_IMPORT), ("main", MAIN), ("nohelper", NO_HELPER), ("pyapi", PYAPI), ("frombuf", FROMBUF))
 
 
 def _need_helper(runtime: Path) -> None:
@@ -267,6 +309,30 @@ def test_python_api_functions(kit, tmp_path, pycache):
                          "string_at helper b'ab'",
                          "string_at helper raises !SystemError: Negative size passed to PyBytes_FromStringAndSize",
                          "wstring_at helper abc"], r.stdout + r.stderr
+
+
+def test_from_buffer_shares_only_ctypes_memory(kit, tmp_path, pycache):
+    """N6 ticket 16 (plan 1.7): a bytearray, array.array or mmap (or a view of one) has no raw address in pyJVM, so
+    from_buffer says so and points at from_buffer_copy; a read-only source keeps CPython's text; ctypes memory is shared."""
+    r = _run(kit, "frombuf", tmp_path, pycache)
+    refused = "!TypeError: pyJVM cannot share the memory of '%s' with ctypes; use from_buffer_copy()"
+    readonly = "!TypeError: underlying buffer is not writable"
+    assert r.stdout.splitlines() == [
+        "bytearray " + refused % "bytearray",
+        "bytearray offset " + refused % "bytearray",
+        "array.array " + refused % "array",
+        "mmap " + refused % "mmap",
+        "memoryview of bytearray " + refused % "bytearray",
+        "memoryview slice of bytearray " + refused % "bytearray",
+        "readonly bytes " + readonly,
+        "readonly memoryview " + readonly,
+        "readonly view of bytearray " + readonly,
+        "too small is checked first !ValueError: Buffer size too small (2 instead of at least 4 bytes)",
+        "copy of bytearray 7",
+        "copy of array 7",
+        "ctypes array shares 9",
+        "ctypes char array 0",
+    ], r.stdout + r.stderr
 
 
 def _zip_trees(jar: Path, trees: list[Path]) -> None:

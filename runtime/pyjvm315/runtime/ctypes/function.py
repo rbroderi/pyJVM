@@ -371,10 +371,11 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
             name, dll = argument
             if not (isinstance(name, (str, bytes)) or sys.platform == 'win32' and isinstance(name, int)):
                 raise TypeError("function name must be string, bytes object or integer")
+            self.name = name.decode('utf-8', 'surrogateescape') if isinstance(name, bytes) else name
+            sys.audit("ctypes.dlsym", dll, self.name)  # pyJVM: ticket 16, raised after the name check and before the handle is read (bytes names arrive decoded)
             handle = dll._handle
             if not isinstance(handle, int):
                 raise TypeError("the _handle attribute of the second argument must be an integer")
-            self.name = name.decode('utf-8', 'surrogateescape') if isinstance(name, bytes) else name
             self.dll = dll
             ptr = self._getfuncptr([], ctypes.c_int)  # the lookup: AttributeError with the platform's text
             self._ptr = None  # that function object has a placeholder signature: never reuse it for a call
@@ -468,6 +469,15 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
 
         return f
 
+    def _audit_call(self, args):
+        # pyJVM: ticket 16, "ctypes.call_function" (function address, argument tuple): raised from 3.14 on, as CPython does
+        if _GE314:
+            try:
+                address = self._get_address() or 0
+            except Exception:
+                address = 0
+            sys.audit("ctypes.call_function", address, tuple(args))
+
     def __call__(self, *args, **kwargs):
         argtypes = self._argtypes_
         if self.callable is not None:
@@ -485,6 +495,7 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
                     % (len(argtypes), _plural(len(argtypes)), len(args)))
             if len(args) > CTYPES_MAX_ARGCOUNT:
                 raise ArgumentError("too many arguments (%d), maximum is %d" % (len(args), CTYPES_MAX_ARGCOUNT))
+            self._audit_call(args)  # pyJVM: ticket 16
             # For cdecl functions, we allow more actual arguments
             # than the length of the argtypes tuple.
             callargs = args
@@ -565,6 +576,8 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
                 raise ValueError("COM method call without VTable")
             proc = c_void_p.from_address(vtbl + (self._com_index - 0x1000) * sizeof(c_void_p)).value
             thisarg = (piunk, proc)
+            if _GE314:
+                sys.audit("ctypes.call_function", proc, tuple(args))  # pyJVM: ticket 16
             keepalives, newargs, argtypes, outargs, errcheckargs, variadic_args = (
                 self._convert_args(argtypes, args[1:], kwargs, declared, this_count=1))
             newargs.insert(0, piunk)
@@ -572,6 +585,7 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
             argtypes.insert(0, c_void_p)
         else:
             thisarg = None
+            self._audit_call(args)  # pyJVM: ticket 16
             keepalives, newargs, argtypes, outargs, errcheckargs, variadic_args = (
                 self._convert_args(argtypes, args, kwargs, declared))  # pyJVM: ticket 14, declared
 

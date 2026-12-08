@@ -63,6 +63,16 @@ final class AuditEvents {
         });
     }
 
+    /**
+     * N6 ctypes ticket 16: the library-loading functions of the raw ctypes module raise {@code ctypes.dlopen} (name) as
+     * CPython's {@code _ctypes.dlopen} and {@code LoadLibrary} do, before they do anything else.
+     */
+    static void ctypes(PyModule m) {
+        Args name = (a, k) -> new Object[]{arg(a, k, 0, "name")};
+        wrap(m, "dlopen", "ctypes.dlopen", 1, name);
+        wrap(m, "LoadLibrary", "ctypes.dlopen", 1, name);
+    }
+
     /** The {@code sqlite3} audit events (N6): raised by the {@code Sqlite3*} classes through {@link #sqlite3}. */
     static final String SQLITE3_CONNECT = "sqlite3.connect";                        // (database)
     static final String SQLITE3_CONNECT_HANDLE = "sqlite3.connect/handle";          // (connection)

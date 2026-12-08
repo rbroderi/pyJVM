@@ -16,13 +16,17 @@ class ConvMode:
 _memmove_addr = _rawffi.memmove_addr  # pyJVM: the helper's addresses (plan 1.5)
 _memset_addr = _rawffi.memset_addr  # pyJVM: same
 
+def _signed(address):  # pyJVM: ticket 16, the audit events carry the address as a Py_ssize_t
+    return address - (sys.maxsize * 2 + 2) if address > sys.maxsize else address
+
 def _string_at_addr(addr, lgt):
-    if lgt < -1:  # pyJVM: CPython's text (-1 means up to the NUL)
-        raise SystemError("Negative size passed to PyBytes_FromStringAndSize")
     # address here can be almost anything
     import ctypes
     cobj = ctypes.c_void_p.from_param(addr)
     arg = cobj._get_buffer_value()
+    sys.audit("ctypes.string_at", _signed(arg), lgt)  # pyJVM: ticket 16, raised before the size is looked at
+    if lgt < -1:  # pyJVM: CPython's text (-1 means up to the NUL)
+        raise SystemError("Negative size passed to PyBytes_FromStringAndSize")
     return _rawffi.charp2rawstring(arg, lgt)
 
 # pyJVM: B9, set_conversion_mode is removed (CPython's _ctypes has none)
@@ -31,10 +35,12 @@ def _wstring_at_addr(addr, lgt):
     import ctypes
     cobj = ctypes.c_void_p.from_param(addr)
     arg = cobj._get_buffer_value()
+    sys.audit("ctypes.wstring_at", _signed(arg), lgt)  # pyJVM: ticket 16
     return _rawffi.wcharp2rawunicode(arg, lgt)
 
 if GE314:  # pyJVM: 3.14+ name; a memoryview over raw memory (its format and shape rules are ticket 16's)
     def _memoryview_at_addr(addr, size, readonly):
+        sys.audit("ctypes.memoryview_at", _signed(addr), size, int(bool(readonly)))  # pyJVM: ticket 16, raised before the size is looked at
         if size < 0:  # pyJVM: CPython's text
             raise ValueError("memoryview_at: size is negative (or overflowed): %d" % size)
         view = memoryview(_rawffi.Array('B').fromaddress(addr, size))

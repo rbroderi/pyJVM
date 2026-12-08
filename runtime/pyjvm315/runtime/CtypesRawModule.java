@@ -78,6 +78,7 @@ final class CtypesRawModule {
         m.attrs.put("memset_addr", CtypesCodes.unsigned64(CtypesNative.memsetAddr()));
         CtypesRawStruct.install(m);
         CtypesDl.install(m);
+        AuditEvents.ctypes(m);   // pyJVM: ticket 16, ctypes.dlopen
         CtypesCall.install(m);
         CtypesCallback.install(m);
         return m;
@@ -213,14 +214,40 @@ final class CtypesRawModule {
 
     // ---- buffers ----------------------------------------------------------------------------------------------------
 
-    /** {@code newmemoryview(view, itemsize, format, shape=None)} (PyPy's signature): the byte view itself until ticket 16. */
+    /**
+     * {@code newmemoryview(view, itemsize, format, shape=None)} (PyPy's signature): a view of the same bytes that reports
+     * {@code format}, {@code itemsize} and {@code shape} (a list or tuple of dimensions; None: one dimension of
+     * length/itemsize items). The shape must cover the view exactly. Item access is CPython's for such a format: refused
+     * unless it is one native character (see PyMemoryView).
+     */
     static Object newmemoryview(List<Object> a, Map<Object, Object> k) {
         Object[] v = args("newmemoryview", a, k, new String[]{"view", "itemsize", "format", "shape"}, new Object[]{REQUIRED, REQUIRED, REQUIRED, null});
         if (!(v[0] instanceof PyMemoryView view)) throw new PyException("TypeError", "newmemoryview() argument 1 must be memoryview, not " + PyRuntime.typeName(v[0]));
         view.checkReleased();
-        CtypesRawArray.index(v[1]);
-        if (!(v[2] instanceof String)) throw new PyException("TypeError", "newmemoryview() argument 3 must be str, not " + PyRuntime.typeName(v[2]));
-        return view;
+        long size = CtypesRawArray.index(v[1]);
+        if (!(v[2] instanceof String format)) throw new PyException("TypeError", "newmemoryview() argument 3 must be str, not " + PyRuntime.typeName(v[2]));
+        int[] dims = null;
+        long total = size;
+        if (v[3] != null) {
+            Iterable<?> items = v[3] instanceof PyTuple t ? t.items : v[3] instanceof List<?> l ? l : null;
+            if (items == null) throw new PyException("TypeError", "newmemoryview() argument 4 must be a list or tuple, not " + PyRuntime.typeName(v[3]));
+            java.util.ArrayList<Integer> list = new java.util.ArrayList<>();
+            for (Object d : items) {
+                long n = CtypesRawArray.index(d);
+                if (n < 0 || n > Integer.MAX_VALUE) throw new PyException("ValueError", "newmemoryview(): a dimension is out of range");
+                list.add((int) n);
+                total = Math.multiplyExact(total, n);
+            }
+            dims = new int[list.size()];
+            for (int i = 0; i < dims.length; i++) dims[i] = list.get(i);
+            if (dims.length != 0 && total != view.length) throw new PyException("ValueError", "newmemoryview(): the shape and itemsize do not cover the view");
+        } else if (size <= 0 ? view.length != 0 : view.length % size != 0) {
+            throw new PyException("ValueError", "newmemoryview(): the itemsize does not divide the size of the view");
+        }
+        if (size < 0 || size > Integer.MAX_VALUE) throw new PyException("ValueError", "newmemoryview(): itemsize is out of range");
+        PyMemoryView out = new PyMemoryView(view.source, view.start, view.length, view.step).derivedFrom(view).inheritReadOnly(view);
+        out.setLayout((int) size, format, dims);
+        return out;
     }
 
     /** {@code raw_address(view)}: the address of the first byte of a unit-stride view over raw memory (plan 1.9 B1). */

@@ -110,8 +110,11 @@ get_errno()
 set_errno(0)
 c_int.from_buffer(bytearray(4)) if False else None
 c_int.from_buffer_copy(b"\0\0\0\0")
+if sys.version_info >= (3, 14):
+    memoryview_at(create_string_buffer(b"abcd"), 3)
 resize(x, 8)
 show("names seen", lambda: sorted({e[0] for e in events}))
 show("dlsym args", lambda: [e[1] for e in events if e[0] == "ctypes.dlsym"][:1])
 show("dlopen args", lambda: [e[1] for e in events if e[0] == "ctypes.dlopen"][:1])
 show("call_function", lambda: [e[1] for e in events if e[0] == "ctypes.call_function"][:1])
+show("memoryview_at", lambda: [e[1] for e in events if e[0] == "ctypes.memoryview_at"][:1])

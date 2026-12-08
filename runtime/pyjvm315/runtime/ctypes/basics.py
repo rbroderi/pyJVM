@@ -134,23 +134,37 @@ class CType_Type(type):  # pyJVM: CPython's name for the common metaclass base (
         return False
 
     def in_dll(self, dll, name):
+        sys.audit("ctypes.dlsym", dll, name)  # pyJVM: ticket 16, CPython raises it before it reads dll._handle
         try:
             addr = _lib(dll._handle).getaddressindll(name)  # pyJVM: B6, _handle is an int
         except ValueError:
             raise ValueError("symbol %r not found" % (name,))
+        sys.audit("ctypes.cdata", addr)  # pyJVM: ticket 16, CPython's PyCData_AtAddress
         return self.from_address(addr)
 
     def from_buffer(self, obj, offset=0):
+        # pyJVM: ticket 16, region begins: CPython's order per lane (3.15 checks the offset first, 3.13 and 3.14 after the
+        # buffer), its texts, the audit events, and plan 1.7's text for a buffer whose memory pyJVM cannot share
+        offset = operator.index(offset)
+        if GE315 and offset < 0:
+            raise ValueError("offset cannot be negative")
         if self._is_abstract():
             raise TypeError('abstract class')
-        if offset < 0:
-            raise ValueError("offset cannot be negative")
         size = self._sizeofinstances()
-        buf = memoryview(obj)
+        try:
+            buf = memoryview(obj)
+        except TypeError:
+            raise TypeError("memoryview: a bytes-like object is required, not '%s'" % type(obj).__name__) from None
+        owner = buf.obj if isinstance(obj, memoryview) else obj
+        if type(owner).__module__ in ('array', 'mmap') and not (isinstance(obj, memoryview) and obj.readonly):
+            # pyJVM's array.array exports a read-only buffer, and neither it nor mmap has memory ctypes can share (plan 1.7)
+            raise TypeError("pyJVM cannot share the memory of '%s' with ctypes; use from_buffer_copy()" % type(owner).__name__)
         if buf.readonly:
             raise TypeError("underlying buffer is not writable")
         if not buf.c_contiguous:
             raise TypeError("underlying buffer is not C contiguous")
+        if offset < 0:
+            raise ValueError("offset cannot be negative")
         if buf.nbytes < offset + size:
             raise ValueError(
                 "Buffer size too small (%d instead of at least %d bytes)"
@@ -159,8 +173,17 @@ class CType_Type(type):  # pyJVM: CPython's name for the common metaclass base (
         if buf.nbytes < offset + _extent(self):  # pyJVM: ticket 13, refused where CPython reaches past the buffer
             raise ValueError("Buffer size too small (%d instead of at least %d bytes)"  # pyJVM: ticket 13
                              % (buf.nbytes, offset + _extent(self)))  # pyJVM: ticket 13
-        raw_addr = _rawffi.raw_address(buf) + offset  # pyJVM: B1, was buf._pypy_raw_address()
+        try:
+            base_addr = _rawffi.raw_address(buf)  # pyJVM: B1, was buf._pypy_raw_address()
+        except ValueError:
+            owner = buf.obj if isinstance(obj, memoryview) else obj
+            raise TypeError("pyJVM cannot share the memory of '%s' with ctypes; use from_buffer_copy()"
+                            % type(owner).__name__) from None
+        sys.audit("ctypes.cdata/buffer", base_addr, buf.nbytes, offset)
+        raw_addr = base_addr + offset
+        sys.audit("ctypes.cdata", raw_addr)  # CPython's PyCData_AtAddress
         result = self.from_address(raw_addr)
+        # pyJVM: ticket 16, region ends
         # Keep the export alive as long as the result, as CPython does by
         # storing the memoryview.  A memoryview of a memoryview does not
         # hold the export itself, so keep the argument in that case.
@@ -174,6 +197,9 @@ class CType_Type(type):  # pyJVM: CPython's name for the common metaclass base (
         return result
 
     def from_buffer_copy(self, obj, offset=0):
+        offset = operator.index(offset)  # pyJVM: ticket 16
+        if GE315 and offset < 0:  # pyJVM: ticket 16, 3.15 checks the offset before the abstract class
+            raise ValueError("offset cannot be negative")
         if self._is_abstract():
             raise TypeError('abstract class')
         if offset < 0:
@@ -185,11 +211,16 @@ class CType_Type(type):  # pyJVM: CPython's name for the common metaclass base (
             raise TypeError("a bytes-like object is required, not '%s'"  # pyJVM: ticket 11
                             % type(obj).__name__)  # pyJVM: ticket 11
         if not buf.c_contiguous:
-            raise TypeError("underlying buffer is not C contiguous")
+            raise BufferError("memoryview: underlying buffer is not C-contiguous")  # pyJVM: ticket 16, CPython's text (its y* converter)
         if buf.nbytes < offset + size:
             raise ValueError(
                 "Buffer size too small (%d instead of at least %d bytes)"
                 % (buf.nbytes, offset + size))
+        try:  # pyJVM: ticket 16, the audit event carries the address when the source has one
+            audit_addr = _rawffi.raw_address(buf)
+        except ValueError:
+            audit_addr = 0
+        sys.audit("ctypes.cdata/buffer", audit_addr, buf.nbytes, offset)
         result = self._newowninstance_()
         dest = result._buffer.buffer
         try:
@@ -292,21 +323,65 @@ class _CData(bufferable, metaclass=_CDataMeta):
         except AttributeError:
             return None
     _b_base_ = property(_get_b_base)
-    _b_needsfree_ = False
+    # pyJVM: ticket 16, region begins: CPython's b_needsfree is 1 for an object that owns its memory (an autofree raw
+    # structure or array), else 0; the pickle protocol follows CPython's texts and argument rules
+    def _get_needsfree(self):
+        buf = self.__dict__.get('_buffer')
+        return 1 if isinstance(buf, (_rawffi.ArrayInstanceAutoFree, _rawffi.StructureInstanceAutoFree)) else 0
+    _b_needsfree_ = property(_get_needsfree)
 
-    def __reduce__(self):
+    def __reduce__(self, *args):
+        if args:
+            raise TypeError("__reduce__() takes no arguments")
         if type(self)._is_pointer_like() or type(self)._has_pointer():
             raise ValueError("ctypes objects containing pointers cannot be pickled")
-        d = dict(self.__dict__)
-        del d['_buffer']
+        d = {k: v for k, v in self.__dict__.items() if k not in _INTERNAL_ATTRS}
         return (_unpickle, (type(self), (d, bytes(self))))
 
+    def __setstate__(self, *args, **kwds):
+        if kwds:
+            raise TypeError("_CData.__setstate__() takes no keyword arguments")
+        pre = "" if V313 else "__setstate__() "
+        if len(args) != 2:
+            raise TypeError("%s takes exactly 2 arguments (%d given)" % ("function" if V313 else "__setstate__()", len(args)))
+        state, data = args
+        if not isinstance(state, dict):
+            raise TypeError("%sargument 1 must be dict, not %s" % (pre, type(state).__name__))
+        if isinstance(data, str):
+            data = data.encode('utf-8')
+        elif isinstance(data, _CData):   # pyJVM: ticket 16, a ctypes instance is accepted (CPython takes its buffer)
+            data = bytes(memoryview(data))
+        elif isinstance(data, (bytearray, memoryview)) or type(data).__module__ == 'array':
+            raise TypeError("%sargument 2 must be read-only bytes-like object, not %s" % (pre, 'array.array' if type(data).__module__ == 'array' else type(data).__name__))
+        elif not isinstance(data, bytes):
+            raise TypeError("a bytes-like object is required, not '%s'" % type(data).__name__)
+        size = min(len(data), _instance_size(self))
+        if size:
+            _rawffi.rawstring2charp(self._buffer.buffer, memoryview(data), 0, size)
+        self.__dict__.update(state)
+        return None
+    # pyJVM: ticket 16, region ends
+
+_INTERNAL_ATTRS = ('_buffer', '_objects', '_base', '_index', '_is_byref')  # pyJVM: ticket 16, the package's own instance attributes
+
 @builtinify
-def _unpickle(cls, tup):
-    dct, buf = tup
-    res = cls.from_buffer_copy(buf)
-    res.__dict__.update(dct)
+def _unpickle(*args):
+    # pyJVM: ticket 16, CPython's _unpickle: type.__new__(cls), then obj.__setstate__(*state)
+    if len(args) != 2:
+        raise TypeError("function takes exactly 2 arguments (%d given)" % len(args))
+    cls, tup = args
+    if not isinstance(tup, tuple):
+        raise TypeError("argument 2 must be tuple, not %s" % type(tup).__name__)
+    if isinstance(cls, _CDataMeta):
+        if cls._is_abstract():
+            raise TypeError('abstract class')
+        res = cls._newowninstance_()
+    else:
+        res = cls.__new__(cls)
+    res.__setstate__(*tup)
     return res
+
+_unpickle.__module__ = '_ctypes'  # pyJVM: ticket 16, pickle finds the function by this module and name (_ctypes._unpickle)
 
 @builtinify
 def sizeof(tp):
@@ -385,6 +460,14 @@ def cdata_from_address(self, address):
         except TypeError:  # pyJVM: ticket 11
             raise TypeError("integer expected") from None  # pyJVM: ticket 11
     address = address & (sys.maxsize * 2 + 1)
+    # pyJVM: ticket 16, CPython's PyCData_AtAddress raises ctypes.cdata with the signed address for the public from_address,
+    # not for the package's own reads (a pointer's contents and items), which CPython does not do through it
+    try:
+        caller = sys._getframe(1).f_globals.get('__name__')
+    except (AttributeError, ValueError):
+        caller = None
+    if not (isinstance(caller, str) and (caller == '_ctypes' or caller.startswith('_ctypes.'))):
+        sys.audit("ctypes.cdata", address - (sys.maxsize * 2 + 2) if address > sys.maxsize else address)
     instance = self.__new__(self)
     lgt = getattr(self, '_length_', 1)
     instance._buffer = self._ffiarray.fromaddress(address, lgt)
@@ -396,6 +479,7 @@ def addressof(tp):
         raise TypeError(text_addressof_type(tp))  # pyJVM: ticket 11
     if '_is_byref' in tp.__dict__:  # pyJVM: byref's result is a pointer here, CPython's is a CArgObject
         raise TypeError(text_addressof_type(tp, '_ctypes.CArgObject'))  # pyJVM: ticket 11
+    sys.audit("ctypes.addressof", tp)  # pyJVM: ticket 16
     return tp._buffer.buffer
 
 

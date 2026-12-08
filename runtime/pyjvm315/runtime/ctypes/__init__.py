@@ -111,9 +111,9 @@ from _pyjvm_rawffi import sizeof as _rawffi_sizeof  # pyJVM: ticket 14, the C lo
 CTYPES_MAX_ARGCOUNT = 1024
 
 
-from _ctypes.builtin import get_errno  # pyJVM: ticket 14
+from _ctypes.builtin import get_errno as _builtin_get_errno  # pyJVM: ticket 14 (ticket 16: the public name below raises the audit event)
 if _os.name in ("nt", "ce"):
-    from _ctypes.builtin import get_last_error  # pyJVM: ticket 14
+    from _ctypes.builtin import get_last_error as _builtin_get_last_error  # pyJVM: ticket 14
 
 
 # pyJVM: ticket 14, region begins: set_errno / set_last_error take a C int (PyArg_ParseTuple "i": its checks and texts)
@@ -145,6 +145,43 @@ if _os.name in ("nt", "ce"):
 
 # pyJVM: B9, the darwin block (the _ctypes_cffi import) is removed
 import sys as _sys
+
+# pyJVM: ticket 16, region begins: the audit events of the public errno accessors (function.py reads builtin's own on every call)
+_set_errno_unaudited = set_errno
+def _no_args(name, args):
+    if args:
+        raise TypeError("_ctypes.%s() takes no arguments (%d given)" % (name, len(args)))
+
+def _one_arg(args):
+    if len(args) != 1:
+        raise TypeError("function takes exactly 1 argument (%d given)" % len(args))
+
+@builtinify
+def get_errno(*args):
+    _no_args("get_errno", args)
+    _sys.audit("ctypes.get_errno")
+    return _builtin_get_errno()
+
+@builtinify
+def set_errno(*args):
+    _sys.audit("ctypes.set_errno", *args)  # measured: raised first, with the arguments as given
+    _one_arg(args)
+    return _set_errno_unaudited(args[0])
+
+if _os.name in ("nt", "ce"):
+    _set_last_error_unaudited = set_last_error
+    @builtinify
+    def get_last_error(*args):
+        _no_args("get_last_error", args)
+        _sys.audit("ctypes.get_last_error")
+        return _builtin_get_last_error()
+
+    @builtinify
+    def set_last_error(*args):
+        _sys.audit("ctypes.set_last_error", *args)
+        _one_arg(args)
+        return _set_last_error_unaudited(args[0])
+# pyJVM: ticket 16, region ends
 
 del builtinify
 

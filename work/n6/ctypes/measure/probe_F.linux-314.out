@@ -70,7 +70,8 @@ _b_needsfree_	1
 _objects	None
 _CData name	('_CData', '_ctypes')
 == audit events
-names seen	['ctypes.addressof', 'ctypes.call_function', 'ctypes.cdata/buffer', 'ctypes.create_string_buffer', 'ctypes.create_unicode_buffer', 'ctypes.dlopen', 'ctypes.dlsym', 'ctypes.get_errno', 'ctypes.set_errno', 'ctypes.string_at', 'ctypes.wstring_at']
+names seen	['ctypes.addressof', 'ctypes.call_function', 'ctypes.cdata/buffer', 'ctypes.create_string_buffer', 'ctypes.create_unicode_buffer', 'ctypes.dlopen', 'ctypes.dlsym', 'ctypes.get_errno', 'ctypes.memoryview_at', 'ctypes.set_errno', 'ctypes.string_at', 'ctypes.wstring_at']
 dlsym args	[('CDLL', 'str')]
 dlopen args	[('NoneType',)]
 call_function	[('int', 'tuple')]
+memoryview_at	[('int', 'int', 'int')]

@@ -190,8 +190,7 @@ final class BufferProtocol {
         PyMemoryView inner = acquire(obj, FULL_RO);
         if (inner == null) return null;
         PyMemoryView outer = new PyMemoryView(inner.source, inner.start, inner.length, inner.step);
-        outer.fmt = inner.fmt;
-        outer.itemsize = inner.itemsize;
+        outer.layoutFrom(inner);   // pyJVM: ticket 16 (was fmt and itemsize only): the format string, shape and read-only mark of a ctypes view too
         outer.exportedBy(obj, inner);
         return outer;
     }
