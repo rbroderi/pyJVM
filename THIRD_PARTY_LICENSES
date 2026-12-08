@@ -341,3 +341,669 @@ dedication in place of a licence (quoted from the head of sqlite3.c):
        May you do good and not evil.
        May you find forgiveness for yourself and forgive others.
        May you share freely, never taking more than you give.
+
+4. libffi and the Rust crates of the _ctypes helper (MIT)
+---------------------------------------------------------
+
+The _ctypes runtime module calls native code through a small helper library,
+rust/pyjvm-ffi (pyJVM's own code, licensed like the runtime). It links libffi
+statically. Its build dependencies are vendored unmodified in rust/vendor/
+(made by `cargo vendor --locked --versioned-dirs`) and built offline by
+tools/native_build.py; no binary is stored in this repository. Every crate is
+offered under "MIT OR Apache-2.0"; pyJVM uses it under the MIT license, whose
+text is reproduced below for each.
+
+4.1 libffi 3.6.0 (inside the libffi-sys crate, rust/vendor/libffi-sys-4.2.4/libffi)
+
+Compiled into the helper library. License (libffi/LICENSE):
+
+    libffi - Copyright (c) 1996-2025  Anthony Green, Red Hat, Inc and others.
+    See source files for details.
+
+    Permission is hereby granted, free of charge, to any person obtaining
+    a copy of this software and associated documentation files (the
+    ``Software''), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be
+    included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED ``AS IS'', WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The libffi source tree also carries build and test tooling that is not part
+of libffi and is not compiled into the helper (msvcc.sh and
+testsuite/libffi.bhaible, GNU GPL version 2; see libffi/LICENSE-BUILDTOOLS,
+kept in the vendored tree).
+
+4.2 libffi-sys 4.2.4 (Rust bindings to libffi and the build of libffi)
+
+Compiled into the helper library. Author (its Cargo.toml): Jesse A. Tov;
+repository https://github.com/libffi-rs/libffi-rs. The published crate
+declares `license = "MIT OR Apache-2.0"` in its Cargo.toml and ships no
+license file; the MIT license text is:
+
+    Permission is hereby granted, free of charge, to any person obtaining
+    a copy of this software and associated documentation files (the
+    "Software"), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be
+    included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+4.3 cc 1.13.0 (build tool: runs the C compiler for libffi-sys)
+
+Used at build time only; nothing of it is in the helper library.
+License (LICENSE-MIT):
+
+    Copyright (c) 2014 Alex Crichton
+
+    Permission is hereby granted, free of charge, to any
+    person obtaining a copy of this software and associated
+    documentation files (the "Software"), to deal in the
+    Software without restriction, including without
+    limitation the rights to use, copy, modify, merge,
+    publish, distribute, sublicense, and/or sell copies of
+    the Software, and to permit persons to whom the Software
+    is furnished to do so, subject to the following
+    conditions:
+
+    The above copyright notice and this permission notice
+    shall be included in all copies or substantial portions
+    of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+    ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+    TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+    PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+    SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+    OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+    IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+
+4.4 find-msvc-tools 0.1.17 (build tool: finds the MSVC compiler for cc)
+
+Used at build time only; nothing of it is in the helper library.
+License (LICENSE-MIT):
+
+    Copyright (c) 2014 Alex Crichton
+
+    Permission is hereby granted, free of charge, to any
+    person obtaining a copy of this software and associated
+    documentation files (the "Software"), to deal in the
+    Software without restriction, including without
+    limitation the rights to use, copy, modify, merge,
+    publish, distribute, sublicense, and/or sell copies of
+    the Software, and to permit persons to whom the Software
+    is furnished to do so, subject to the following
+    conditions:
+
+    The above copyright notice and this permission notice
+    shall be included in all copies or substantial portions
+    of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+    ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+    TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+    PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+    SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+    OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+    IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+
+4.5 shlex 2.0.1 (build tool: splits compiler flags for cc)
+
+Used at build time only; nothing of it is in the helper library.
+License (LICENSE-MIT):
+
+    The MIT License (MIT)
+
+    Copyright (c) 2015 Nicholas Allegra (comex).
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+    THE SOFTWARE.
+
+5. PyPy lib_pypy/_ctypes (MIT)
+------------------------------
+
+The Python half of the _ctypes package (runtime/pyjvm315/runtime/ctypes/) is PyPy's lib_pypy/_ctypes,
+tag release-pypy3.12-v8.1.1 (commit 332f95ac), with the mechanical patches listed in
+runtime/pyjvm315/runtime/ctypes/PATCHES.md. Every vendored file carries an SPDX line and
+an origin line. The two files _lane.py and _compat.py are pyJVM's own.
+The Java primitives (_pyjvm_rawffi: CtypesRawModule.java and the other Ctypes*.java classes of the runtime) are
+pyJVM's own code, written to follow PyPy's pypy/module/_rawffi (same names and behaviour); no PyPy source is
+copied into them.
+PyPy's own license notice follows, as it appears in the PyPy LICENSE file
+(the copyright holders are those of the whole PyPy project):
+
+License
+=======
+
+Except when otherwise stated (look for LICENSE files in directories
+or information at the beginning of each file) all software and
+documentation in the 'rpython', 'pypy', 'ctype_configure', 'dotviewer',
+'demo', 'extra_tests', 'include', 'lib_pypy', 'py', and '_pytest'
+directories is licensed as follows:
+
+    The MIT License
+
+    Permission is hereby granted, free of charge, to any person
+    obtaining a copy of this software and associated documentation
+    files (the "Software"), to deal in the Software without
+    restriction, including without limitation the rights to use,
+    copy, modify, merge, publish, distribute, sublicense, and/or
+    sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included
+    in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+    THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+
+
+PyPy Copyright holders 2003
+---------------------------
+
+Except when otherwise stated (look for LICENSE files or information at
+the beginning of each file) the files in the 'pypy' directory are each
+copyrighted by one or more of the following people and organizations:
+
+  Armin Rigo
+  Matti Picus
+  Carl Friedrich Bolz-Tereick
+  Maciej Fijałkowski
+  Antonio Cuni
+  Amaury Forgeot d'Arc
+  Ronan Lamy
+  Samuele Pedroni
+  Alex Gaynor
+  Richard Plangger
+  Brian Kearns
+  Philip Jenvey
+  Michael Hudson-Doyle
+  Manuel Jacob
+  David Schneider
+  Christian Tismer
+  Holger Krekel
+  Håkan Ardö
+  Anders Chrigstrom
+  Benjamin Peterson
+  Wim Lavrijsen
+  Eric van Riet Paap
+  Remi Meier
+  Richard Emslie
+  Sven Hager
+  Lukas Diekmann
+  Anders Lehmann
+  Aurelien Campeas
+  Edd Barrett
+  Niklaus Haldimann
+  Yusuke Izawa
+  Seo Sanghyeon
+  Laura Creighton
+  Leonardo Santagada
+  Alexander Schremmer
+  David Edelsohn
+  Stefano Rivera
+  Raffael Tfirst
+  Lawrence Oluyede
+  Ronny Pfannschmidt
+  Gregor Wegberg
+  Jakub Gustak
+  Romain Guillebert
+  Batuhan Taskaya
+  Guido Wesdorp
+  Nico Rittinghaus
+  Alexander Hesse
+  Justin Peel
+  Niko Matsakis
+  Toon Verwaest
+  Ludovic Aubry
+  stian
+  Alex Martelli
+  Adrien Di Mascio
+  Oskar Haarklou Veileborg
+  Anders Hammarquist
+  Ondrej Baranovič
+  Logan Chien
+  Mark Young
+  Dan Villiom Podlaski Christiansen
+  muke101
+  Vincent Legoll
+  Spenser Bauman
+  Stefan Beyer
+  Jacob Hallen
+  Stephan Diehl
+  Stefan Schwarzer
+  Valentino Volonghi
+  Tomek Meka
+  Andrew Lawrence
+  Patrick Maupin
+  David Malcolm
+  Bob Ippolito
+  Bruno Gola
+  Devin Jeanpierre
+  Stan Ulbrych
+  Yannick Jadoul
+  Daniel Roberts
+  Marius Gedminas
+  Squeaky
+  Camillo Bruni
+  Maxwell Bernstein
+  Nicolas Truessel
+  Simon Burton
+  Bartosz Skowron
+  Michael Foord
+  Jean-Paul Calderone
+  Timo Paulssen
+  Alexandre Fayolle
+  Martin Matusiak
+  Konstantin Lopuhin
+  Michał Górny
+  Simon Cross
+  Laurence Tratt
+  Greg Price
+  Jeremy Thurgood
+  Mark Pearse
+  Julian Berman
+  Ivan Sichmann Freitas
+  Adrian Kuhn
+  olliemath
+  Wenzhu Man
+  Guido van Rossum
+  Stian Andreassen
+  Mikael Schönenberg
+  Tobias Pape
+  Tyler Wade
+  Paul deGrandis
+  Tadeu Zagallo
+  quejebo
+  Dario Bertini
+  tav
+  Jeongseop Lim
+  Paweł Piotr Przeradowski
+  Mike Blume
+  Oscar Nierstrasz
+  Wanja Saatkamp
+  Gerald Klix
+  Taavi Burns
+  Tobias Oberstein
+  Stefan H. Muller
+  Jan de Mooij
+  Christoph Jung
+  Dodan Mihai
+  Rami Chowdhury
+  Jeong YunWon
+  Colin Valliant
+  Eugene Oden
+  marky1991
+  Vasily Kuznetsov
+  Boris Feigin
+  David Ripton
+  Ilya Osadchiy
+  Lukas Renggli
+  Joannah Nanjekye
+  Tim Felgentreff
+  Guenter Jantzen
+  Pierre-Yves Le Borgne
+  Georg Brandl
+  Andrew Chambers
+  Preston Timmons
+  Jeff Terrace
+  Ben Young
+  Nicolas Chauvat
+  Vanessa Freudenberg
+  Samuel Ytterbrink
+  Yusuke Tsutsumi
+  Dusty Phillips
+  Jasper Schulz
+  Jason Chu
+  Michael Twomey
+  Rocco Moretti
+  da-woods
+  Andrews Medina
+  Tim Matussek
+  Pieter Zieschang
+  William Leslie
+  anatoly techtonik
+  Yichao Yu
+  Ned Batchelder
+  Łukasz Langa
+  Alecsandru Patrascu
+  Anton Gulenko
+  Wouter van Heyst
+  Beatrice During
+  Jared Grubb
+  Olivier Dormond
+  Hyunbin Kim
+  Nils Müller
+  Sergey Matyunin
+  Brian Dorsey
+  Mariano Anaya
+  Daniel Patrick
+  Sebastian Pawluś
+  Christian Hudon
+  Gabriel Lavoie
+  Michal Bendowski
+  Jason Creighton
+  Stuart Williams
+  Gintautas Miliauskas
+  Daniel Diniz
+  Matt Jackson
+  Berkin Ilbeyi
+  Stanislaw Halik
+  Michael Cheng
+  Lucian Branescu Mihaila
+  Justas Sadzevicius
+  Philipp Lachowski
+  Justin Turner Arthur
+  Oliver Margetts
+  Ricky Zhou
+  Mihnea Saracin
+  Chirag Jadwani
+  Elmo Mäntynen
+  Anders Qvist
+  Jonathan David Riehl
+  Mathieu Dupuy
+  Rodrigo Tobar
+  Felix C. Stegerman
+  cptpcrd
+  David C Ellis
+  Floris Bruynooghe
+  Robert Zaremba
+  Reuben Cummings
+  Faye Zhao
+  Corbin Simpson
+  Christopher Pope
+  Mike Pavone
+  Alan McIntyre
+  Avasam
+  Thomas Grainger
+  Caleb Burns
+  Sebastian Berg
+  Matt Billenstein
+  Anthony Sottile
+  Arianna Avanzini
+  Tristan Arthur
+  touilleMan
+  Aaron Gallagher
+  Vaibhav Sood
+  Attila Gobi
+  Marc Abramowitz
+  Alexis Daboville
+  Andreas Stührk
+  Gasper Zejn
+  Jens-Uwe Mager
+  gianw-k
+  Charalampos Stratakis
+  Petr Vaněk
+  Wenzel Jakob
+  Pauli Virtanen
+  Tomasz Dziopa
+  Barry Hart
+  Thomas Hisch
+  Mark Williams
+  Florin Papa
+  Kunal Grover
+  Omer Katz
+  Jakub Stasiak
+  Valentina Mukhamedzhanova
+  Lukas Vacek
+  Karl Ramm
+  Nathan Taylor
+  Gabriel
+  Aaron Iles
+  Jacek Generowicz
+  Dennis Sweeney
+  Pierre Augier
+  Ilya Egorov
+  Paul Gey
+  Alessandro Ogier
+  Chris Burr
+  nimaje
+  Bernd Schoeller
+  Miro Hrončok
+  Catalin Fierut
+  Catalin Gabriel Manciu
+  Philipp Rustemeuer
+  David Lievens
+  Ian Foote
+  Arjun Naik
+  Ryan Gonzalez
+  Sergey Kishchenko
+  Dan Buch
+  Neil Blakey-Milner
+  Alex Perry
+  Miguel de Val Borro
+  Artur Lisiecki
+  Michael Schneider
+  Lene Wagner
+  Jacob Oscarson
+  Ignas Mikalajunas
+  Lutz Paelike
+  Victorien
+  Julian Waters
+  Sam James
+  Christian Clauss
+  Benjamin Moody
+  Renaud Blanch
+  h-vertini
+  Alex Orange
+  alexprengere
+  Georges Racinet
+  Lin Cheng
+  Bystroushaak
+  Ram Rachum
+  Vincent Michel
+  Michal Kuffa
+  Ryan Hileman
+  Sreepathi Pai
+  Paul Ganssle
+  Carl Bordum Hansen
+  ashwinahuja
+  Radu Ciorba
+  Andrew Stepanov
+  afteryu
+  Nate Bragg
+  Fabio Niephaus
+  Vasantha Ganesh K
+  florinpapa
+  Amber Brown
+  Matt Bogosian
+  Kim Jin Su
+  Richard Lancaster
+  Markus Holtermann
+  Ruochen Huang
+  Lucas Stadler
+  Toni Mattis
+  Jason Michalski
+  Yury V. Zaytsev
+  Laurens Van Houtven
+  Juan Francisco Cantero Hurtado
+  Anna Katrina Dominguez
+  Yasir Suhail
+  Christoph Gerum
+  Bobby Impollonia
+  Dan Colish
+  Akira Li
+  Toby Watson
+  Godefroid Chappelle
+  Stephan Busemann
+  Christopher Armstrong
+  Yusei Tahara
+  Joshua Gilbert
+  Andrew Thompson
+  Sivakorn Lerttripinyo
+  Ferdinando Ametrano
+  CaQtimlTP_WSL
+  Stanley C
+  Alex Willmer
+  Ariel Volovik
+  Martin Teichmann
+  diath
+  robinverduijn
+  obafgkmdh
+  Karl Otness
+  Blackasthesky
+  Isuru Fernando
+  h-vetinari
+  David Hewitt
+  Ian Clester
+  Michael Cho
+  Kevin Lee
+  Christoph Reiter
+  Chris AtLee
+  shaolo1
+  Tomas Hrnciar
+  Bolutife Ogunsola
+  mark doerr
+  kotus9
+  Ihar Shabes
+  Sam Edwards
+  Jesdi
+  Ivan
+  Yasen Kiprov
+  Zsolt Cserna
+  DeVerne Jones
+  whitequark
+  Alex Kashirin
+  Joannah Nanjekye nanjekyejoannah@gmail.com
+  Paul Graydon
+  Hervé Beraud
+  John Aldis
+  Evgenii Gorinov
+  Antoine Dupre
+  Johan Forsberg
+  Filip Salomonsson
+  Steve Papanik
+  Caleb Hattingh
+  Min RK
+  Petre Vijiac
+  Iraklis D.
+  Stanisław Halik
+  Graham Markall
+  PavloKapyshin
+  Tomáš Pružina
+  Daniil Yarancev
+  pizi
+  Eli Stevens
+  Diana Popa
+  JohnDoe
+  werat
+  Nikolay Zinov
+  Aaron Tubbs
+  Jonas Pfannschmidt
+  Jason Madden
+  Tobias Diaz
+  Zearin
+  Yaroslav Fedevych
+  Niclas Olofsson
+  Andrey Churin
+  Volodymyr Vladymyrov
+  Donald Stufft
+  Nikolaos-Digenis Karagiannis
+  Roman Podoliaka
+  Henri Tuhola
+  Berker Peksag
+  halgari
+  Chris Pressey
+  Ben Mather
+  Mike Kaplinskiy
+  Dan Sanders
+  Dan Crosta
+  Mads Kiilerich
+  Boglarka Vezer
+  Stefan Marr
+  Asmo Soinio
+  Kurt Griffiths
+  Matthew Miller
+  aliceinwire
+  jiaaro
+  OlivierBlanvillain
+  Rafał Gałczyński
+  Mike Bayer
+  Ben Darnell
+  Markus Unterwaditzer
+  Flavio Percoco
+  Tomer Chachamu
+  Carl Meyer
+  Lars Wassermann
+  shoma hosaka
+  Julien Phalip
+  Kristoffer Kleine
+  yrttyr
+  James Lan
+  Antony Lee
+  Even Wiik Thomassen
+  soareschen
+  Buck Golemon
+  Christopher Groskopf
+  Tomo Cocoa
+  Dan Loewenherz
+  Chris Lambacher
+  Brett Cannon
+  Christian Muirhead
+  Armin Ronacher
+  Rodrigo Araújo
+  Konrad Delong
+  Daniel Neuhäuser
+  Victor Stinner
+  Anders Sigfridsson
+  Martin Blais
+  Michael Chermside
+  Dinu Gherman
+  Anna Ravencroft
+
+  Heinrich-Heine University, Germany
+  Open End AB (formerly AB Strakt), Sweden
+  merlinux GmbH, Germany
+  tismerysoft GmbH, Germany
+  Logilab Paris, France
+  DFKI GmbH, Germany
+  Impara, Germany
+  Change Maker, Sweden
+  University of California Berkeley, USA
+  Google Inc.
+  King's College London

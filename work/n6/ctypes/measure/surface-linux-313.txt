@@ -1,0 +1,102 @@
+# python 3.13.18 on linux
+## dir(_ctypes) (46 names)
+ArgumentError	class
+Array	class
+CFuncPtr	class
+CTYPES_MAX_ARGCOUNT	value = 1024
+FUNCFLAG_CDECL	value = 1
+FUNCFLAG_PYTHONAPI	value = 4
+FUNCFLAG_USE_ERRNO	value = 8
+FUNCFLAG_USE_LASTERROR	value = 16
+POINTER	function
+PyObj_FromPtr	function
+Py_DECREF	function
+Py_INCREF	function
+RTLD_GLOBAL	value = 256
+RTLD_LOCAL	value = 0
+SIZEOF_TIME_T	value = 8
+Structure	class
+Union	class
+_Pointer	class
+_SimpleCData	class
+__doc__	value
+__loader__	class
+__name__	value
+__package__	value
+__spec__	value
+__version__	value = '1.1.0'
+_cast_addr	value = <address>
+_memmove_addr	value = <address>
+_memset_addr	value = <address>
+_pointer_type_cache	value = {<class 'ctypes.c_wchar'>: <class 'ctypes.LP_c_wchar'>, <class 'ctypes.c_char'>: <class 'ctypes.LP_c_char'>, None: <class 'ctypes.c_void_p'>}
+_string_at_addr	value = <address>
+_unpickle	function
+_wstring_at_addr	value = <address>
+addressof	function
+alignment	function
+buffer_info	function
+byref	function
+call_cdeclfunction	function
+call_function	function
+dlclose	function
+dlopen	function
+dlsym	function
+get_errno	function
+pointer	function
+resize	function
+set_errno	function
+sizeof	function
+## classes: module, bases, metaclass, mro, dict keys
+ArgumentError	module=ctypes	bases=['Exception']	meta=type	mro=['ArgumentError', 'Exception', 'BaseException', 'object']
+  dict: []
+Array	module=_ctypes	bases=['_CData']	meta=PyCArrayType	mro=['Array', '_CData', 'object']
+  dict: ['__buffer__', '__class_getitem__', '__delitem__', '__getitem__', '__init__', '__len__', '__new__', '__setitem__']
+  metaclass dict (PyCArrayType, module _ctypes): ['__init__', 'from_address', 'from_buffer', 'from_buffer_copy', 'from_param', 'in_dll']
+  metaclass mro: ['PyCArrayType', 'CType_Type', 'type', 'object']
+CFuncPtr	module=_ctypes	bases=['_CData']	meta=PyCFuncPtrType	mro=['CFuncPtr', '_CData', 'object']
+  dict: ['__bool__', '__buffer__', '__call__', '__new__', '__repr__', 'argtypes', 'errcheck', 'restype']
+  metaclass dict (PyCFuncPtrType, module _ctypes): ['__init__', 'from_address', 'from_buffer', 'from_buffer_copy', 'from_param', 'in_dll']
+  metaclass mro: ['PyCFuncPtrType', 'CType_Type', 'type', 'object']
+Structure	module=_ctypes	bases=['_CData']	meta=PyCStructType	mro=['Structure', '_CData', 'object']
+  dict: ['__buffer__', '__init__', '__new__']
+  metaclass dict (PyCStructType, module _ctypes): ['__delattr__', '__init__', '__setattr__', 'from_address', 'from_buffer', 'from_buffer_copy', 'from_param', 'in_dll']
+  metaclass mro: ['PyCStructType', 'CType_Type', 'type', 'object']
+Union	module=_ctypes	bases=['_CData']	meta=UnionType	mro=['Union', '_CData', 'object']
+  dict: ['__buffer__', '__init__', '__new__']
+  metaclass dict (UnionType, module _ctypes): ['__delattr__', '__init__', '__setattr__', 'from_address', 'from_buffer', 'from_buffer_copy', 'from_param', 'in_dll']
+  metaclass mro: ['UnionType', 'CType_Type', 'type', 'object']
+_Pointer	module=_ctypes	bases=['_CData']	meta=PyCPointerType	mro=['_Pointer', '_CData', 'object']
+  dict: ['__bool__', '__buffer__', '__delitem__', '__getitem__', '__init__', '__new__', '__setitem__', 'contents']
+  metaclass dict (PyCPointerType, module _ctypes): ['__init__', 'from_address', 'from_buffer', 'from_buffer_copy', 'from_param', 'in_dll', 'set_type']
+  metaclass mro: ['PyCPointerType', 'CType_Type', 'type', 'object']
+_SimpleCData	module=_ctypes	bases=['_CData']	meta=PyCSimpleType	mro=['_SimpleCData', '_CData', 'object']
+  dict: ['__bool__', '__buffer__', '__ctypes_from_outparam__', '__init__', '__new__', '__repr__', 'value']
+  metaclass dict (PyCSimpleType, module _ctypes): ['__init__', 'from_address', 'from_buffer', 'from_buffer_copy', 'from_param', 'in_dll']
+  metaclass mro: ['PyCSimpleType', 'CType_Type', 'type', 'object']
+__loader__	module=_frozen_importlib	bases=['object']	meta=type	mro=['BuiltinImporter', 'object']
+  dict: ['_ORIGIN', '__firstlineno__', '__static_attributes__', 'create_module', 'exec_module', 'find_spec', 'get_code', 'get_source', 'is_package', 'load_module']
+## ctypes module
+ctypes names: 108
+ctypes has __version__: True
+_ctypes.__version__: '1.1.0'
+version warnings: []
+ctypes.RTLD_LOCAL: 0 / _ctypes.RTLD_LOCAL: 0
+ctypes.RTLD_GLOBAL: 256 / _ctypes.RTLD_GLOBAL: 256
+ctypes.DEFAULT_MODE: 0 / _ctypes.DEFAULT_MODE: absent
+ctypes.SIZEOF_TIME_T: 8 / _ctypes.SIZEOF_TIME_T: 8
+ctypes.CTYPES_MAX_ARGCOUNT: absent / _ctypes.CTYPES_MAX_ARGCOUNT: 1024
+FUNCFLAG_CDECL: 1
+FUNCFLAG_PYTHONAPI: 4
+FUNCFLAG_USE_ERRNO: 8
+FUNCFLAG_USE_LASTERROR: 16
+_FUNCFLAG_CDECL: 1
+_FUNCFLAG_PYTHONAPI: 4
+_FUNCFLAG_USE_ERRNO: 8
+_FUNCFLAG_USE_LASTERROR: 16
+_FUNCFLAG_STDCALL: absent
+_FUNCFLAG_HRESULT: absent
+posix-names in _ctypes: {'dlopen': True, 'dlclose': True, 'dlsym': True, 'dllist': False}
+windows-names in _ctypes: {'LoadLibrary': False, 'FreeLibrary': False, 'FormatError': False, 'COMError': False, 'CopyComPointer': False, 'get_last_error': False, 'set_last_error': False, '_check_HRESULT': False, 'FUNCFLAG_STDCALL': False, 'FUNCFLAG_HRESULT': False}
+ctypes.util.dllist: False
+sys.dllhandle present: False
+ctypes names absent in this lane among 3.13/3.14/3.15 set: ['CField', '_memoryview_at_addr', 'memoryview_at', 'c_float_complex', 'c_double_complex', 'c_longdouble_complex']

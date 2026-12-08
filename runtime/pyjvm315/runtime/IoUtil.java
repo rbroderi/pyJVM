@@ -49,22 +49,56 @@ final class IoUtil {
         throw new PyException("TypeError", "a bytes-like object is required, not '" + PyRuntime.typeName(o) + "'");
     }
 
-    /** Copy {@code n} bytes into a writable buffer object (bytearray or memoryview over one). */
-    static void fill(Object target, byte[] src, int off, int n) {
-        target = NativeSubclass.unwrap(target);
-        if (target instanceof PyByteArray a) { for (int i = 0; i < n; i++) a.data.set(i, src[off + i]); return; }
-        if (target instanceof PyMemoryView m && !m.readonly()) { for (int i = 0; i < n; i++) m.setUnsigned(i, src[off + i] & 0xFF); return; }
-        ArrayData arr = ArrayModule.asArray(target);
-        if (arr != null) { System.arraycopy(src, off, arr.buf, 0, n); return; }
-        throw new PyException("TypeError", "readinto() argument 1 must be read-write bytes-like object, not " + PyRuntime.typeName(target));
+    /** The TypeError of a {@code w*} argument that is not a writable buffer: "{@code arg} must be read-write bytes-like object, not T". */
+    private static PyException notWritable(String arg, Object target) {
+        return new PyException("TypeError", arg + " must be read-write bytes-like object, not " + (target == null ? "None" : PyRuntime.typeName(target)));
     }
 
-    static int bufferSize(Object target) {
-        target = NativeSubclass.unwrap(target);
-        if (target instanceof PyByteSequence s) return s.byteSize();
-        ArrayData arr = ArrayModule.asArray(target);
+    /** Copy {@code n} bytes into a writable buffer object (bytearray, raw ctypes memory, a writable memoryview over one, or an exporter of {@code __buffer__}). */
+    static void fill(Object target, byte[] src, int off, int n) { fill(target, src, off, n, "readinto() argument 1"); }
+
+    /**
+     * {@link #fill(Object, byte[], int, int)} with the caller's argument text ({@code arg}: "readinto() argument 2"). An object whose
+     * class defines {@code __buffer__} is asked for a writable view, which is written and given back in a {@code finally}.
+     */
+    static void fill(Object target, byte[] src, int off, int n, String arg) {
+        if (BufferProtocol.exports(target)) {
+            PyMemoryView view = BufferProtocol.acquireWritable(target);
+            if (view == null) throw notWritable(arg, target);
+            try {
+                if (view.byteSize() < n) throw new PyException("BufferError", "the exported buffer is smaller than the data read");
+                fill(view, src, off, n, arg);
+            } finally {
+                BufferProtocol.release(target, view);
+            }
+            return;
+        }
+        Object raw = NativeSubclass.unwrap(target);
+        if (raw instanceof PyWritableBytes w) { for (int i = 0; i < n; i++) w.setUnsigned(i, src[off + i] & 0xFF); return; }
+        if (raw instanceof PyMemoryView m && !m.readonly()) { for (int i = 0; i < n; i++) m.setUnsigned(i, src[off + i] & 0xFF); return; }
+        ArrayData arr = ArrayModule.asArray(raw);
+        if (arr != null) { System.arraycopy(src, off, arr.buf, 0, n); return; }
+        throw notWritable(arg, raw);
+    }
+
+    static int bufferSize(Object target) { return bufferSize(target, "readinto() argument 1"); }
+
+    /** The size in bytes of a buffer a reader writes into; an exporter of {@code __buffer__} is asked and gives its view back at once ({@link #fill} asks again). */
+    static int bufferSize(Object target, String arg) {
+        if (BufferProtocol.exports(target)) {
+            PyMemoryView view = BufferProtocol.acquireWritable(target);
+            if (view == null) throw notWritable(arg, target);
+            try {
+                return view.byteSize();
+            } finally {
+                BufferProtocol.release(target, view);
+            }
+        }
+        Object raw = NativeSubclass.unwrap(target);
+        if (raw instanceof PyByteSequence s) return s.byteSize();
+        ArrayData arr = ArrayModule.asArray(raw);
         if (arr != null) return arr.byteSize();
-        throw new PyException("TypeError", "readinto() argument 1 must be read-write bytes-like object, not " + PyRuntime.typeName(target));
+        throw notWritable(arg, raw);
     }
 
     // ---- writers with unflushed data ---------------------------------------------------------------

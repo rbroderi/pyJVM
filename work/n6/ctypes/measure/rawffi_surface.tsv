@@ -1,0 +1,77 @@
+name	kind	used_at	ticket	pypy_interp_note	covered_by_plan_1_5
+_rawffi.sizeof	function	function.py:64,pointer.py:57,pointer.py:20,primitive.py:399,primitive.py:190	4	interp_rawffi.sizeof: size of a one-char type code or a shape (Array/Structure); letters as in interp_rawffi.TYPEMAP	C
+_rawffi.alignment	function	function.py:67,pointer.py:60,pointer.py:21,primitive.py:402	4	interp_rawffi.alignment: same arguments as sizeof; type-code alignment or shape alignment	C
+_rawffi.Array	class	array.py:25,function.py:87,function.py:209,function.py:650,pointer.py:68,primitive.py:183,+5	4	interp_array.W_Array: Array(code_or_shape); __call__(length, items=None, autofree=False); fromaddress(addr, length); size_alignment(n)	C
+_rawffi.charp2string	function	array.py:29,array.py:98,primitive.py:201	4	interp_rawffi.charp2string(address, maxlen=-1): bytes up to NUL (or maxlen); reads raw memory at an int address	C
+_rawffi.charp2rawstring	function	array.py:45,builtin.py:21	4	interp_rawffi.charp2rawstring(address, maxlen=-1): bytes of exactly maxlen when given (no NUL stop)	C
+_rawffi.wcharp2unicode	function	array.py:100,array.py:55,primitive.py:222	4	interp_rawffi.wcharp2unicode(address, maxlen=-1): str up to NUL of wchar_t units	C
+_rawffi.wcharp2rawunicode	function	builtin.py:33,primitive.py:305	4	interp_rawffi.wcharp2rawunicode(address, maxlen=-1): str of exactly maxlen wchar_t units	C
+_rawffi.rawstring2charp	function	array.py:51,array.py:36,basics.py:162	4	interp_rawffi.rawstring2charp(address, newcontent): memcpy of a bytes object to an address	C
+_rawffi.Structure	class	basics.py:314,structure.py:158	5	structure.W_Structure: Structure(fields, is_union=False, pack=0) or (size, alignment); size, alignment, fieldoffset, fieldsize, fromaddress, __call__(autofree=False)	C
+_rawffi.StructureInstance	class (isinstance test)	structure.py:232	5	structure.W_StructureInstance: the type of instances made by Structure(); used only in isinstance at structure.py:232	C
+_rawffi.CDLL	class	dll.py:9	6	interp_rawffi.W_CDLL(name): dlopen handle; PyPy exposes ptr(), getaddressindll(), name; NO getfunc (see the _rawffi.alt.CDLL.getfunc row)	C
+_rawffi.get_libc	function	builtin.py:13,builtin.py:14	6	interp_rawffi.get_libc(): CDLL of libc ('msvcrt' or C runtime on Windows); used for getaddressindll('memmove'/'memset')	C
+_rawffi.FormatError	function (Windows)	__init__.py:22	6	interp_rawffi.FormatError(code=GetLastError()): message text from FormatMessageW; defined on nt only	C
+_rawffi.check_HRESULT	function (Windows)	__init__.py:23	6	interp_rawffi.check_HRESULT(hr): raises OSError (WindowsError) if hr < 0 (FAILED), else returns hr; nt only	C
+_rawffi.FUNCFLAG_STDCALL	constant	__init__.py:37	7	moduledef.py: copied from clibffi (FUNCFLAG_*); nt-only flags are defined only on Windows	C
+_rawffi.FUNCFLAG_CDECL	constant	function.py:306,function.py:469,__init__.py:37	7	moduledef.py: copied from clibffi (FUNCFLAG_*); nt-only flags are defined only on Windows	C
+_rawffi.FUNCFLAG_PYTHONAPI	constant	__init__.py:37	7	moduledef.py: copied from clibffi (FUNCFLAG_*); nt-only flags are defined only on Windows	C
+_rawffi.FUNCFLAG_USE_ERRNO	constant	function.py:395,function.py:406,__init__.py:38	7	moduledef.py: copied from clibffi (FUNCFLAG_*); nt-only flags are defined only on Windows	C
+_rawffi.FUNCFLAG_USE_LASTERROR	constant	function.py:399,function.py:410,__init__.py:38	7	moduledef.py: copied from clibffi (FUNCFLAG_*); nt-only flags are defined only on Windows	C
+_rawffi.SIZEOF_TIME_T	constant	__init__.py:39	7	moduledef.py: size of time_t from rffi; 1.5 lists it among the pyJVM extensions, PyPy does define it	C
+_rawffi.get_errno	function	function.py:396,function.py:407	7	interp_rawffi.get_errno(): the saved ctypes-private errno (rposix saved errno)	C
+_rawffi.set_errno	function	function.py:397,function.py:408	7	interp_rawffi.set_errno(n): sets the saved errno, returns the old value	C
+_rawffi.get_last_error	function (Windows)	function.py:400,function.py:411	7	interp_rawffi.get_last_error(): saved GetLastError value; nt only	C
+_rawffi.set_last_error	function (Windows)	function.py:401,function.py:412	7	interp_rawffi.set_last_error(n): nt only, returns old value	C
+_rawffi.CallbackPtr	class	function.py:246,function.py:700	8	callback.W_CallbackPtr(callable, argshapes, resshape, flags=FUNCFLAG_CDECL): closure; buffer, byptr, free	C
+_rawffi.exit	function	function.py:722	7	interp_exit.exit(status): immediate process exit via C exit(); used by function.py:722 in a COM-style helper; no group -> first use is function.py, but the body is one call: owner ticket 7 (function.py)	NEW
+_rawffi.alt	submodule	array.py:1,basics.py:2,function.py:7,pointer.py:3,primitive.py:1	7	alt/moduledef.py: types, CDLL, FuncPtr, get_libc, _StructDescr, Field (plus Structure in app_struct, WinDLL on nt)	C
+_rawffi.alt.FuncPtr.fromaddr	classmethod	function.py:438,function.py:460	7	interp_funcptr.descr_fromaddr(addr, name, argtypes, restype, flags=FUNCFLAG_CDECL, keepalive=None): FuncPtr at a raw address; argtypes are alt.types objects	C
+_rawffi.alt.FuncPtr instance __call__	method	function.py:404 (funcptr(*newargs))	7	interp_funcptr.W_FuncPtr.call: arguments are Python values converted by type_converter; result by restype; _handle libffi call	C
+_rawffi.alt.FuncPtr instance getaddr	method	function.py:266	7	interp_funcptr.W_FuncPtr.getaddr: address of the function as int	C
+_rawffi.alt.FuncPtr instance free_temp_buffers	method	function.py:418	7	interp_funcptr.W_FuncPtr.free_temp_buffers: frees temporary buffers made for pointer arguments during the last call	C
+_rawffi.alt.CDLL.getfunc	method on dll._handle	function.py:466,482	7	interp_funcptr.W_CDLL.getfunc(name, argtypes, restype, variadic_args=0): raises AttributeError (not found) -> the stdcall mangling loop at function.py:476. OPEN POINT: dll.py:9 makes dll._handle a _rawffi.CDLL, which has ptr() but no getfunc(); PyPy's own lib-python ctypes (not in the sparse clone) must wrap it, so ticket 6 gives _handle the alt.CDLL surface (getfunc, getaddressindll, __int__)	C
+_rawffi.alt.CDLL/_rawffi.CDLL .getaddressindll	method on dll._handle	basics.py:109,builtin.py:13,builtin.py:14	6	getaddressindll(name) -> int address; ValueError('No symbol %s found in library %s') when absent (basics.py:110 catches ValueError)	C
+_rawffi.alt.types.char	attribute	basics.py:346,primitive.py:213	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.sbyte	attribute	basics.py:347	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.ubyte	attribute	basics.py:348,basics.py:367	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.sshort	attribute	basics.py:349,basics.py:366	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.ushort	attribute	basics.py:351	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.sint	attribute	basics.py:352	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.uint	attribute	basics.py:353	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.slong	attribute	basics.py:354	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.ulong	attribute	basics.py:355	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.slonglong	attribute	basics.py:356	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.ulonglong	attribute	basics.py:357	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.float	attribute	basics.py:358	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.double	attribute	basics.py:359	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.unichar	attribute	basics.py:350,primitive.py:234	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.void_p	attribute	basics.py:360,basics.py:361,basics.py:362,basics.py:363,basics.py:364,basics.py:365,+1	7	interp_ffitype.W_FFIType in app_types: libffi type object; name, sizeof(), deref_pointer()	C
+_rawffi.alt.types.char_p	attribute	array.py:94	7	synthesised by build_ffi_types: a pointer ffitype with w_pointer_to=char/unichar (compared by identity at array.py:94)	C
+_rawffi.alt.types.unichar_p	attribute	array.py:94	7	synthesised by build_ffi_types: a pointer ffitype with w_pointer_to=char/unichar (compared by identity at array.py:94)	C
+_rawffi.alt.types.Pointer	attribute	array.py:142,pointer.py:82,primitive.py:213,primitive.py:234	7	interp_ffitype.descr_new_pointer(w_pointer_to): types.Pointer(char)=char_p, Pointer(unichar)=unichar_p, otherwise a new pointer ffitype; classmethod	C
+_rawffi.alt.types (as module)	attribute	array.py:88	7	array.py:88 'from _rawffi.alt import types'; same object as above	C
+Array instance .buffer	method/attr on result object	array.py:29,36,45,51,55,98,262,basics.py:157,304	4	address of the block as int (GetSetProperty getbuffer)	C
+Array instance __getitem__/__setitem__/__len__	method/attr on result object	array.py:41,242,basics.py:226,291	4	typed element access by index; stores truncate as in C	C
+Array instance .itemaddress(i)	method/attr on result object	array.py:229,246	4	address of element i as int (descr_itemaddress)	C
+Array instance .byptr()	method/attr on result object	array.py:259	4	returns a length-1 'P' Array holding the block's address	C
+Array instance .free()	method/attr on result object	basics.py:190	4	explicit free; absent on the AutoFree class; later access raises	C
+Array(...) autofree=True keyword	method/attr on result object	array.py:209,function.py:650,primitive.py:*	4	W_ArrayInstanceAutoFree: freed by finalizer	C
+Array.fromaddress(addr, length)	method/attr on result object	array.py:102,230,basics.py:299	4	borrowed block of given length, not freed	C
+Array.size_alignment(n)	method/attr on result object	array.py:81	4	(size, alignment) of an n-element array of that shape	C
+memoryview(Array instance) (buffer protocol)	method/attr on result object	array.py:278,basics.py:239,structure.py:349	4	W_DataInstance is a W_BufferExporter: instances export a writable buffer over the raw block; this is core-side	C
+Structure instance __getattr__/__setattr__ by field name	method/attr on result object	structure.py:*	5	W_StructureInstance.getattr/setattr: typed field access by name (no layout logic in Python)	C
+Structure.fieldoffset(name)/fieldsize(name)	method/attr on result object	structure.py:67,68,77,281,287	5	byte offset and size of a field; bit-fields come as (name, shape, bits) triples in the fields list	C
+Structure.size/alignment (attributes)	method/attr on result object	structure.py:161,242,245,288	5	computed by interp-level layout (C rules, pack= supported); plan 1.6 replaces this with an explicit layout argument	C
+Structure.fromaddress(addr)	method/attr on result object	structure.py:236,258	5	borrowed instance	C
+Structure(...)(autofree=True)	method/attr on result object	structure.py:308	5	W_StructureInstanceAutoFree	C
+Structure instance .fieldaddress(name)	method/attr on result object	structure.py:148,327	5	address of a field as int	C
+Structure instance .buffer/.byptr()/.free()	method/attr on result object	structure.py (via _buffer) ,basics.py:157	5	same meaning as the Array instance methods	C
+CallbackPtr instance .buffer/.free()/.byptr()	method/attr on result object	function.py:249,700,701	8	address of the closure; free() releases closure and keepalive	C
+__pypy__.builtinify	decorator	__init__.py:16,basics.py:7,dll.py:3,function.py:14,pointer.py:10	10	not in interp _rawffi; identity at runtime on pyJVM (marks a function as builtin so it has no __get__ binding quirks); plan 1.5/1.6: _compat.py	C
+__pypy__.newmemoryview	function	array.py:278,structure.py:349,basics.py:3,function.py:8	4	pypy/module/__pypy__ not in the sparse clone. Used as newmemoryview(memoryview_of_raw, itemsize, fmt, shape) with 4 positional args (basics.py:242 passes shape=()); 1.5 lists a 5th arg readonly as pyJVM extension	C
+__pypy__.bufferable.bufferable	class (base of _CData, and bufferable.__new__)	basics.py:12,84,202	10	NEW KIND: a base class from __pypy__ that lets an object implement the buffer protocol by returning self._buffer's memory (W_Bufferable); not an object-level function, so it is a type the Python code subclasses (_CData). On pyJVM: `bufferable = object` fallback exists at basics.py:14, but then memoryview(_CData instance) does not work	NEW
+__pypy__.write_unraisable	function	function.py:337,346	8	NEW NAME: write_unraisable(msg, exc, obj) -> sys.unraisablehook-style report; plan 1.5 lists report= on CallbackPtr but not this name	NEW
+_pypy_generic_alias.GenericAlias	class	array.py:7,281	10	NEW KIND: a PyPy-private module; on pyJVM replace with types.GenericAlias (CPython 3.9+) -> a one-line import patch	NEW
+memoryview._pypy_raw_address()	method on a CORE type	basics.py:129,basics.py:160,pointer.py:157	4	NEW KIND: a method PyPy adds to memoryview (and buffer-like objects) returning the address of the first byte; used by from_buffer (basics.py:129,160) and pointer.py:157. On pyJVM it cannot exist on core memoryview objects unless ticket 4 adds it to PyMemoryView/CtypesMem (or the vendored code gets a different route)	NEW
+_ctypes_cffi.lib.dyld_shared_cache_contains_path	cffi lib function (darwin only)	__init__.py:50,54	0	darwin only (sys.platform == 'darwin' guard); _ctypes_build.py builds it with cffi; irrelevant to Windows and Linux, drop the block	C

@@ -1,0 +1,77 @@
+# probe_F os=posix lane=3.15
+== memoryview
+c_int	('<i', 4, 0, (), False, 4)
+c_int bytes	b'\x05\x00\x00\x00'
+c_double	('<d', 8, 0, (), False, 8)
+c_char	('<c', 1, 0, (), False, 1)
+c_bool	('<?', 1, 0, (), False, 1)
+c_int * 3	('<i', 4, 1, (3,), False, 12)
+c_int * 3 bytes	b'\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00'
+(c_int * 2) * 2	('<i', 4, 2, (2, 2), False, 16)
+c_char * 4	('<c', 1, 1, (4,), False, 4)
+Sample	('T{<c:a:3x<i:b:<h:c:<h:d:7x<d:e:}', 24, 0, (), False, 24)
+BigEndianStructure	('T{>i:a:}', 4, 0, (), False, 4)
+c_void_p	('<P', 8, 0, (), False, 8)
+POINTER	('&<i', 8, 0, (), False, 8)
+c_wchar	('<u', 4, 0, (), False, 4)
+write through view	9
+view keeps object	7
+== buffer_info (_ctypes)
+c_int	('<i', 0, ())
+c_int * 3	('<i', 1, (3,))
+POINTER(c_int)	('&<i', 0, ())
+Sample	('T{<c:a:3x<i:b:<h:c:<h:d:7x<d:e:}', 0, ())
+== bytes and friends
+bytes(c_int(1))	b'\x01\x00\x00\x00'
+bytes(arr)	b'\x01\x02\x03'
+bytearray(arr)	bytearray(b'\x01\x02\x03')
+b''.join	b'\x05xz'
+len(bytes(Sample()))	24
+io.BytesIO(arr)	b'\x03'
+== readinto
+BytesIO readinto array	b'wxyz'
+BytesIO readinto c_int	1
+readinto too short	b'ab\x00\x00'
+== from_buffer_copy
+c_int.from_buffer_copy	5
+short	!ValueError: Buffer size too small (1 instead of at least 4 bytes)
+bytearray	6
+memoryview	7
+offset	8
+Sample roundtrip	(b'k', 3, 2, 7, 0.5)
+not a buffer	!TypeError: a bytes-like object is required, not 'int'
+== from_buffer
+bytes (read-only)	!TypeError: underlying buffer is not writable
+short bytearray	!ValueError: Buffer size too small (2 instead of at least 4 bytes)
+negative offset	!ValueError: offset cannot be negative
+from ctypes object	99
+from ctypes object offset	2
+from memoryview of ctypes	!AttributeError: 'c_int' object has no attribute '__setitem__'
+from bytearray (pyJVM refuses)	b'\x05\x00\x00\x00'
+from bytearray initial	0
+not a buffer	!TypeError: memoryview: a bytes-like object is required, not 'int'
+== pickling and copying
+pickle c_int	5
+pickle c_double	1.5
+pickle array	!PicklingError: Can't pickle <class '__main__.c_int_Array_3'>: it's not found as __main__.c_int_Array_3
+pickle Sample	(b'k', 3, 2, 7, 0.5)
+pickle pointer	!ValueError: ctypes objects containing pointers cannot be pickled
+pickle c_char_p	!ValueError: ctypes objects containing pointers cannot be pickled
+pickle c_void_p	!ValueError: ctypes objects containing pointers cannot be pickled
+pickle type	True
+pickle Structure type	b'\x80\x05\x95\x17\x00\x00\x00\x00\x00\x00\x00\x8c\x08__main__\x94\x8c\x06Sample\x94\x93\x94.'
+copy.copy c_int	9
+copy.deepcopy array	[1, 2]
+__reduce__ shape	('_unpickle', 2)
+__setstate__	!TypeError: __setstate__() takes exactly 2 arguments (1 given)
+== _CData attrs
+_b_base_	None
+_b_needsfree_	1
+_objects	None
+_CData name	('_CData', '_ctypes')
+== audit events
+names seen	['ctypes.addressof', 'ctypes.call_function', 'ctypes.cdata/buffer', 'ctypes.create_string_buffer', 'ctypes.create_unicode_buffer', 'ctypes.dlopen', 'ctypes.dlsym', 'ctypes.get_errno', 'ctypes.memoryview_at', 'ctypes.set_errno', 'ctypes.string_at', 'ctypes.wstring_at']
+dlsym args	[('CDLL', 'str')]
+dlopen args	[('NoneType',)]
+call_function	[('int', 'tuple')]
+memoryview_at	[('int', 'int', 'int')]

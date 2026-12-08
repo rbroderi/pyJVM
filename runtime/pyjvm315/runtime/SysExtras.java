@@ -250,6 +250,9 @@ final class SysExtras {
         // CPython on Windows: platlibdir is "DLLs" and there is no abiflags
         m.attrs.put("platlibdir", ImportSupport.WINDOWS ? "DLLs" : "lib");
         if (!ImportSupport.WINDOWS) m.attrs.put("abiflags", "");
+        // CPython on Windows: the module handle of its own DLL; here the JVM's (plan 1.7). Not set elsewhere, and
+        // WindowsNative is named only behind the Windows check, so sys on Linux is unchanged.
+        if (ImportSupport.WINDOWS) m.attrs.put("dllhandle", WindowsNative.jvmModuleHandle());
         m.attrs.put("float_repr_style", "short");
         m.attrs.put("api_version", 1013L);
         m.attrs.put("hexversion", hexversion());

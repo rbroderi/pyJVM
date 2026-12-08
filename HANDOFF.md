@@ -2918,3 +2918,677 @@ The owner's GitHub token lacks the `workflow` scope, and Actions storage is used
 **Still to do:**
 - Until then, the four `native / loader` jobs (U2, U3) have never run.
 - The docs' "pending the pull request's CI run" wording still applies.
+
+### 2026-12-06 N6 `_ctypes`: plan, owner answers, ticket 0
+
+**Branch `ctypes`** was cut from main after R2-01 merged (PR #46). The Fable plan is `work/n6_ctypes_plan.md`: 21 tickets.
+
+**Owner answers:**
+- Commit `rust/vendor/` whole.
+- Prebuilt helpers go in the git-ignored `prebuilt/native/<tag>/`. Releases cover windows-x86_64 and linux-x86_64 for now.
+- No complex types.
+- The lead stops after ticket 14 and asks the owner whether to continue.
+- Download policy: development may download what it needs; end users download nothing beyond pyJVM.
+
+**Ticket 0** is done in three commits (fd84cb1, 4b22698 and 010e95d).
+
+- **Staging and evidence:**
+  - the skeleton crate `rust/pyjvm-ffi` and the licence tests for vendored crates;
+  - CPython reference outputs on both OSes and three lanes;
+  - 140 lane rows.
+- **Fetches by the lead:**
+  - `rust/vendor/`: libffi-sys 4.2.4 (libffi 3.6.0), cc 1.13.0, find-msvc-tools 0.1.17 and shlex 2.0.1. 548 files, 6.6 MB, all MIT OR Apache-2.0.
+  - PyPy `release-pypy3.12-v8.1.1` (332f95ac), sparse-cloned outside the repo to `E:\pyjvm-work\n6\ctypes\src\pypy`. Its 11 `_ctypes` files are kept pristine under `work/n6/ctypes/src/pristine/`.
+- **Vendor checker:** `check_vendor.py` had two false positives, fixed: libffi's DejaGnu `.exp` scripts, and a licence declared in `Cargo.toml`.
+- **Checks:**
+  - The baseline equals R2-full on both OSes.
+  - `cargo metadata --offline --locked` exits 0 on both OSes.
+  - `test_licenses` 6 passed on both OSes.
+  - WSL has make, cc and ar.
+- **Step 8 stopped:** PyPy uses 5 internal names that the plan did not cover, plus a `getfunc` bridge. The planner resolved them in plan section 1.9 (B1-B11), with no new owner question:
+  - `raw_address` and `write_unraisable` move to `_pyjvm_rawffi`;
+  - `bufferable = object`;
+  - `types.GenericAlias` replaces PyPy's own;
+  - `_rawffi.exit` is dropped;
+  - an int `_handle` plus `CDLL.fromhandle` replaces the bridge.
+- **Not reviewed by Opus:** ticket 0 changed no runtime code.
+
+Next is wave B: ticket 1 (native spike, Opus) and ticket 2 (Python spike).
+
+### 2026-12-06 N6 `_ctypes` tickets 1 and 2: the spikes
+
+**Ticket 1, native spike (b4b0a44):**
+- **Build:** libffi-sys 4.2.4 builds offline on both OSes. Windows takes about 2 s (`cl`/`ml64` through find-msvc-tools, CRT `-MD`). Linux takes about 6 s (configure and make, no autotools).
+- **Exports and glibc:** only the 17 `pyjvm_ffi_*` names are exported. The Linux helper needs GLIBC_2.38.
+- **Checks:** Windows 47 checks, 0 differences. On Linux, everything matches except packed structs passed by value: wrong results and one JVM crash (hs_err kept in `E:\pyjvm-work\n6\ctypes\t1\logs`). CPython 3.13-3.15 on the same machine behave the same, because of how libffi classifies them.
+  - **Lead decision:** accept as CPython parity. No refusal is added, the limit is documented, and no case exercises it.
+- **Error codes:** the Windows last error is overwritten between FFM calls (19 of 20,000), so it moves only through the helper. errno was not overwritten.
+
+**Ticket 2, Python spike (4d743a8):**
+- The pristine PyPy `_ctypes` package runs on a pure-Python fake, and CPython's `import ctypes` completes on it on both OSes.
+- **Cold import:** 38-123 s (warm about 0.6 s), so new ticket 10b precompiles the package at build time.
+- **Runtime gaps:**
+  - G2 (metaclass `__mul__`), G3 (`slice.indices`), G4 (`__module__`) and G8 (`readinto`/`pack_into` ignore `__buffer__`) go to ticket 9;
+  - G6/G7 (Windows `sys.dllhandle`, `nt._LOAD_LIBRARY_*`) go to ticket 6;
+  - G1 (a `PyRuntime.importNative` hook) goes to ticket 10;
+  - G5 (compiler, nested lambda) is left open.
+
+**Plan:** the planner folded both spikes into plan section 1.10 (C1-C7), and 13 tickets are amended.
+
+**Owner question Q9:** the glibc 2.38 floor for the Linux helper. Assumed accepted and documented.
+
+Next is ticket 3: the helper crate and the build tooling. Tag `pre-n6-ctypes` was set at this point.
+
+### 2026-12-06 N6 `_ctypes` ticket 3: the pyjvm-ffi helper and its build tooling
+
+Committed on `ctypes` after one Opus review round, with two low findings fixed.
+
+**`rust/pyjvm-ffi`:** exports exactly the 17 `pyjvm_ffi_*` names over the vendored libffi 3.6.0.
+- **Descriptors:** cif and struct descriptors.
+- **Calls:** errno and the Windows last error are swapped only through the flag bits, in the same order as CPython's `callproc.c`.
+- **Closures:** `closure_free` is not safe against a closure that is still running, so ticket 8 must order the two.
+
+**`tools/native_build.py`:**
+- New `install`, `key_material`, `dist` and `glibc_floor`.
+- Copies are atomic.
+- A prebuilt tree without a matching `.sha256` is refused whole.
+- `SubprocessError` becomes `BuildError`, so `install` always returns a reason.
+
+**Runtime build:**
+- `build_runtime` puts the helper into `pyjvm315/runtime/native/<tag>/`, or prints the notice.
+- `selfhost.build_key` now hashes the runtime `.py` and `.bin` files and the ffi key material.
+- `dist` writes `glibc: GLIBC_2.38` on Linux.
+- THIRD_PARTY_LICENSES section 4 covers libffi and the four vendored crates.
+
+**Tests:**
+- New `tests/test_ctypes_helper.py`.
+- `test_native_build`: `_copy_workspace` skips only the top-level `target/`.
+- `test_sqlite3_vendor`: three tests stub the helper, since `build_runtime` now always creates `native/`.
+- Each changed file passed three runs alone on both OSes.
+
+**Gates:** W-min and K-min pass, methodsize 6760 with 0 over 8000, no hs_err file.
+
+**Warning for tickets 4-8:** once `prebuilt/` exists (after `native_build.py dist`), `install` and `key_material` use it, and edits to `rust/pyjvm-ffi` stop reaching runtime builds without any message. Delete `prebuilt/` while developing the helper.
+
+**Owner question Q9 is still open:** the glibc 2.38 floor.
+
+### 2026-12-06 N6 `_ctypes` ticket 4: the `_pyjvm_rawffi` core
+
+Committed on `ctypes` after two Opus fix rounds.
+
+**New runtime classes:**
+- **CtypesNative:** loads the helper on first import; the trace line is `pyjvm: _ctypes helper <path> abi=1`.
+- **CtypesMem:** raw blocks.
+  - A Cleaner frees owned blocks, and a block is freed only once.
+  - Freeing a borrowed block raises RuntimeError.
+  - Every raw access holds a `reachabilityFence`.
+- **CtypesCodes:** the type codes for each OS, including Linux's x87 `long double`.
+  - `store` is split into `convert` then `write`, so a `__index__`, `__float__` or `__bool__` that frees or resizes the block cannot make the store write into freed memory.
+- **CtypesRawArray** with memoryview support through the new PyWritableBytes.
+- **CtypesRawModule:** string helpers, the weak handle table, errno and last error (only through the helper), `raw_address` and `write_unraisable`.
+- **Empty shells:** CtypesRawStruct, CtypesDl, CtypesCall and CtypesCallback, for tickets 5-8.
+
+**Existing files edited:** ImportSupport, PyByteArray, PyMemoryView and IoUtil, the three edits of plan 1.5. Ticket 9 still owns the `__buffer__` work in IoUtil (G8).
+
+**Review findings, fixed:**
+- **Medium, Cleaner race:** with no reachability fence, a temporary array could be freed during a copy.
+- **Defect, convert-then-free:** the address was read before the value was converted.
+- Two of the new slice checks are only regression guards: the slice path already converted before reading the address.
+
+**Known deviation:** `memoryview(raw).obj` returns the Java block until ticket 16, which owns PyMemoryView.
+
+**Tests and gates:**
+- `test_ctypes_raw` passes 3x on both OSes, and the 3.13, 3.14 and 3.15 lanes all ran in WSL.
+- W-min and K-min pass (before the fix rounds, which touched only Ctypes* classes).
+- methodsize 6932 with 0 over 8000; no hs_err file.
+
+Next is wave E: ticket 5 (structures) and ticket 6 (library loading, `sys.dllhandle`). Owner question Q9, the glibc 2.38 floor, is still open.
+
+### 2026-12-06 N6 `_ctypes` ticket 6: library loading and `sys.dllhandle`
+
+Committed on `ctypes` after one Opus fix round.
+
+**New classes:** CtypesDl, PosixCtypesDl and WindowsCtypesDl.
+- `dlopen` and `LoadLibrary` return int handles.
+- `dlsym` exists on POSIX only.
+- Linux gets `dllist`, through `dl_iterate_phdr`.
+- `alt.CDLL.fromhandle` gives a borrowed library: nothing ever closes a handle it did not open.
+- Windows ordinals are masked `& 0xFFFF`, as CPython does.
+
+**`sys.dllhandle`:** set on Windows only, as the JVM's module handle through `WindowsNative.jvmModuleHandle`. `nt` gains the two `_LOAD_LIBRARY_SEARCH_*` constants (G7).
+
+**Tests:**
+- They live in the new `tests/test_ctypes_dl.py`, a lead decision, so they don't conflict with ticket 5. The plan's section T6 of `test_ctypes_raw.py` is not used.
+- New case `ctypes_dllhandle`.
+
+**Review fixes:** two test weaknesses, a handle-survival check that could not fail and missing-library checks with no else branch, plus ordinal masking, `dlsym` limited to POSIX, and one duplicated helper.
+
+**Recorded for later:**
+- `FormatError()` reads ctypes' saved last-error copy, not the live `GetLastError`. This goes to ticket 20's docs.
+- Plan amendments were added to tickets 7 and 20.
+
+**Gates:** `test_ctypes_dl` 3x on both OSes; the case passes on three lanes on both OSes; K-min and W-min pass; methodsize 6987 with 0 over 8000.
+
+### 2026-12-06 N6 `_ctypes` ticket 5: structures and aggregate descriptors
+
+Committed on `ctypes` after one Opus fix round. Wave E (tickets 5 and 6) is done.
+
+**CtypesRawStruct:**
+- All three Structure forms, nested structs and arrays, and a writable `memoryview`.
+- Bit-fields follow CPython's `cfield.c`.
+  - `?` and `v` bit-fields use the whole storage unit, as CPython does. PyPy keeps the field's own bits, so this is a deliberate departure from PyPy.
+- The libffi descriptor follows CPython's `stgdict.c` for each lane.
+
+**Review fixes:**
+- `?`/`v` bit-fields: medium.
+- An overflow-safe layout fit check: low. A huge offset could have caused a wild read.
+- A temporary-shape use-after-free in one test: low.
+- `_cif_status` now raises MemoryError: low.
+
+**Open items:**
+- A `v` field reads back the raw short, not a bool. Tickets 11 and 13 must convert it.
+- `get_ffi_type` and the Windows packed by-value call moved to ticket 7, recorded in the plan.
+
+**Gates:**
+- The T5 tests pass 3x on both OSes.
+- W-min and K-min pass, but only before the fix round, which changed only CtypesRawStruct and the tests.
+- methodsize 7001 with 0 over 8000.
+- Tickets 5 and 6 were gated separately. Ticket 7 is the first run of the two combined.
+
+Next is wave F: ticket 7 (the call engine, Opus) and ticket 9 (runtime gaps).
+
+### 2026-12-06 N6 `_ctypes` ticket 7: the call engine
+
+Committed on `ctypes` after one Opus fix round.
+
+**New code:** CtypesCall and CtypesCallArgs.
+- **Calls:** every scalar type, pointers, `bytes`/`str`, structs by value, and variadic calls.
+- **Arguments:** each call converts every argument before it reads any address, and is fenced until it returns.
+- **Results:** read with ffi_arg widening.
+- **Cif cache:** immutable once published.
+- **errno and last error:** these move only through the helper's flag bits (C2).
+- **`bytes` copies:** a `bytes` argument's native copy is owned by that `bytes` object, through a weak identity map and a Cleaner. Pointers that the callee returns into it stay valid, as on CPython.
+  - The review found the first version freed these copies after each call, which left those pointers dangling.
+- **`str` copies:** these last one call.
+- **pyjvm-testlib:** gains echo functions and the packed P5. Its Rust test is gated to Windows (C1).
+
+**For ticket 14 (recorded in the plan):**
+- The vendored `function.py:466/482` must pass `flags=self._flags_` to `getfunc`. Until then, `use_errno` and `use_last_error` don't work through `import ctypes`.
+- More than 1024 arguments raises TypeError when the FuncPtr is made. CPython raises ArgumentError at call time.
+
+**For ticket 20's docs:** a callee writing into a `bytes` argument changes the copy, not the object.
+
+**Gates:**
+- T7 passes 3x on both OSes, and the 8-thread test 13 more times.
+- K-min and W-min pass. This was the first combined run of tickets 5 and 6, before the fix round, which touched only Ctypes* classes, the tests and pyjvm-testlib.
+- methodsize 7150 with 0 over 8000.
+
+**Ticket 9 (runtime gaps) is still in its fix round.** Its G3 (`slice.indices` as a method) needs one line in `TypeSlots.java`, which the permission classifier refused for the implementer. That is waiting on the owner.
+
+### 2026-12-06 N6 `_ctypes` ticket 9: runtime gaps G2, G3, G4, G8
+
+Committed on `ctypes` after one Opus fix round.
+
+**The four gaps:**
+- **G2, metaclass `*`:** PyRuntime.mul gains `classMul`, which follows CPython's `binary_op1` for class operands. It runs after every fast path, and `int * int` speed is unchanged.
+- **G3, `slice.indices`:** a new SliceMethods class.
+- **G4, `type()` `__module__`:** set from the caller's globals, only when the namespace has none.
+- **G8, buffers:** `readinto`/`fill`, `struct.pack_into`, `os.readinto` and the socket `recv_into` functions accept writable exporters through a new `BufferProtocol.acquireWritable`, and release the view on every path.
+
+**G3 is only half done:**
+- `s.indices(...)` as a method call needs one line in `TypeSlots.java`: `add(PySlice.class, SliceMethods::call);`.
+- The permission classifier refused that edit for the implementer, because the file is outside the ticket's list. So it waits for owner approval.
+- Until then, the case `ctypes_runtime_gaps` calls `getattr(s, "indices")(...)`.
+
+**Left as is:**
+- `os.readv` does not exist in pyJVM; C4 assumed it did. It was not added.
+- `MyInt(3) * A` still passes a plain int to a metaclass `__rmul__`. This is harmless for ctypes.
+- BytesIO and buffered `readinto` still say `argument 1` where CPython says `argument`.
+
+**Gates:** the case passes on three lanes on both OSes; K-min and W-min pass; methodsize 0 over 8000.
+
+Next: ticket 8 (callbacks) is running. Then ticket 10 (the package) and ticket 10b.
+
+### 2026-12-06 N6 `_ctypes` ticket 9 follow-up: `slice.indices` as a method
+
+The owner approved the one TypeSlots.java line: `add(PySlice.class, SliceMethods::call);`. `s.indices(n)` now works as a method call, and G3 is complete.
+
+The case `ctypes_runtime_gaps` uses the method form again, and keeps one `getattr` form. CPython output is unchanged on all three lanes, apart from that added item.
+
+Gates on Windows: javac is clean, methodsize shows 0 over 8000, and the case passes on 3.13, 3.14 and 3.15.
+
+### 2026-12-06 N6 `_ctypes` ticket 10: `import ctypes` works
+
+Committed on `ctypes` after one Opus fix round.
+
+PyPy's `_ctypes` (release-pypy3.12-v8.1.1) is now served as a builtin package, `runtime/pyjvm315/runtime/ctypes/`. The generator is `E:/pyjvm-work/n6/ctypes/t10/mk_pkg.py`; its patch table produces `PATCHES.md`.
+
+`import ctypes` works on 3.13, 3.14 and 3.15 on both OSes.
+
+Speed on 3.15:
+- Cold import takes 104 s on Windows and 69 s on Linux.
+- Warm import takes 0.6 s.
+- Ticket 10b, which bundles the compiled package in the build, must bring the cold time under 10 s.
+
+Gaps the cases filter out, now owned by ticket 13 (plan amendment):
+- Runtime gap G9: a metaclass MRO leaves out `type`.
+- PyPy's `StructOrUnion` middle classes show up in the MROs.
+
+Differences that stay, listed in PATCHES.md:
+- `_ctypes` has a visible `__path__`.
+- Its submodules show up as attributes. On 3.14+, `from _ctypes import pointer` succeeds where CPython fails.
+
+Ticket 20 docs note: while one thread runs the cold `_ctypes` import, a second thread importing directly from `_ctypes` can see the half-built module. CjkSource has the same pattern.
+
+Ticket 8 (callbacks) is in its first fix round: struct arguments must be copied, and `long double` callbacks need tests. It found two pyJVM comprehension bugs, written up in `E:/pyjvm-work/n6/ctypes/t8/runtime_bugs.md`:
+- a generator inside a list comprehension raises a NameError for a free variable;
+- a comprehension's result stays alive after `del`.
+
+### 2026-12-06 N6 `_ctypes` ticket 8: the callback engine
+
+Committed on `ctypes` after one Opus fix round.
+
+**What it does:** CtypesCallback builds one FFM upcall stub per process, with libffi closures through the helper. Nothing escapes into native code. Arguments and results:
+- Structure arguments are copied into owned instances, as CPython does.
+- Results are widened through `ffi_arg`.
+- `long double` uses x87 on Linux.
+
+**Divergences accepted in review:**
+- Pointer arguments arrive at the upcall as `JAVA_LONG`.
+- Structure results are accepted.
+- A call to a freed callback zeroes the result without a report.
+- Three test-only hooks are listed in plan 1.5: `_live_closures`, `_callback_map_size` and `_invoke_upcall`.
+
+**Moved to ticket 15:**
+- `use_errno` sync so that `ctypes.get_errno()` inside a callback sees C's errno;
+- copying pointer arguments;
+- `c_void_p` returning `None`.
+
+**Two pyJVM runtime bugs found, not fixed.** They are written up in `E:/pyjvm-work/n6/ctypes/t8/runtime_bugs.md`, with repro files beside it:
+1. A generator inside a list comprehension raises `NameError: free variable 'k'`.
+2. A list comprehension's result stays alive after `del`.
+
+They need an owner; they are candidates for a runtime-gaps ticket.
+
+**Gates:** T8 passes 3x plus 10 thread/cycle repeats on both OSes; K-min and W-min pass (measured at 196dee7, before ticket 10).
+- After the rebase onto ticket 10 the combination was not rerun.
+- Tickets 11 and 12 run the combined gates.
+
+Next: ticket 10b (the bundled compiled package) is running in slot B. Then tickets 11 and 12.
+
+### 2026-12-06 Owner decisions: Q9 (glibc floor); os.uname is not open
+
+**Q9, decided: document it.** The prebuilt Linux `_ctypes` helper's minimum is glibc 2.38, documented as is. Release helpers are not built on an older-glibc system. On an older glibc, `import ctypes` gives the helper's load error, and the rest of pyJVM works. Ticket 20 writes this into `JVM_BACKEND.md`. The plan's open question 9 records the decision.
+
+**`os.uname` is not a gap.** The N3 note that pyJVM has no `os.uname` is out of date. C1 ticket 3 (fbcb06b, 2026-12-01) added it on POSIX: libc `uname` and `posix.uname_result`, with case `os_uname_mkfifo`. Windows correctly has none, as in CPython. No ticket is needed.
+
+### 2026-12-07 N6 `_ctypes` ticket 10b: the ctypes package is precompiled; new ticket 10c
+
+Committed on `ctypes`. The Opus review found no correctness bugs.
+
+**What changed:**
+- `build_runtime` precompiles the 13 package files into `.cls` entries.
+- `ClassCache.bundle` serves them only for an exact source digest, mode exec and optimize 0.
+- The package's own modules import in 0.04-0.08 s. The bundled bytes are identical to the self-hosted compiler's.
+
+**Cold import:** the 10 s gate was not met as worded.
+- A release build's cold whole-process `import ctypes` takes 47-64 s, because the stdlib modules it imports compile in the JVM.
+- With a full stdlib jar it takes 13.3-13.7 s (Windows 3.15, review measurement).
+- Owner decision: the gate is re-scoped, and the whole-process time is reported, not gated.
+
+**Owner rule (2026-12-07): every shipped jar is precompiled.** No Python source pyJVM ships may compile on a user's first run. That covers the stdlib jar, the frozen importlib/jarimport modules, the `cjk` package and any later runtime `.py`.
+
+New ticket 10c (Opus) implements this:
+- `build_runtime` produces and ships the stdlib jar, found without an environment variable;
+- the frozen modules and `cjk` are bundled;
+- the build fails on any shipped `.py` without a class;
+- the gate is a cold `import ctypes` under 10 s on both OSes and all lanes.
+
+10c blocks nothing and runs when a slot is free. Details: `work/n6/ctypes/import_cost.md`.
+
+Next: tickets 11 (simple types) and 12 (pointers and arrays) in parallel.
+
+### 2026-12-07 N6 `_ctypes` ticket 12: pointers, arrays, memory functions
+
+Committed on `ctypes` after two Opus fix rounds. The case `ctypes_pointers_arrays` passes on three lanes on both OSes, and K-min and W-min pass.
+
+**What it adds:**
+- Pointers: NULL access raises instead of crashing the JVM.
+- Pointer types on 3.14+: `__pointer_type__` lives in the type's own `__dict__`, so user registration, `_pointer_type_cache` and POINTER agree, and gc frees a type together with its pointer type. Two small differences remain, listed in PATCHES.md.
+- Arrays follow `resize`.
+- Indexes go through `__index__`, with the per-lane texts.
+
+**Moved to other tickets (plan amendments f773687):**
+- Ticket 14: function.py swallows exceptions from the `_cast_addr`/`_string_at_addr`/`_memoryview_at_addr` helpers, so `cast(arr, c_int)` returns 0 instead of raising.
+- Ticket 16: memoryview has no `toreadonly`.
+- Ticket 20: runtime gaps:
+  - the "numeric operand required" text;
+  - bool lacks `__index__` on its type;
+  - property-subclass `__delete__` is ignored;
+  - class setattr/delattr skips metaclass data descriptors.
+
+**For ticket 11 (running):** probe_B rows in basics.py/primitive.py, including `sizeof` after `resize`.
+
+During development, hs_err files came from the implementer's own NULL and address-1 probe rows. Those rows are removed, and none is left in the tree.
+
+### 2026-12-07 N6 `_ctypes` ticket 11: simple types, values, error texts
+
+Committed on `ctypes` after two Opus fix rounds. The new case `ctypes_simple_types` and ticket 12's `ctypes_pointers_arrays` match CPython on 3.13, 3.14 and 3.15 on Windows and Linux. W-min and K-min pass.
+
+**What it adds:**
+- primitive.py is rewritten: every simple type code per lane, values and truncation, byte-swapped variants, the c_char_p/c_wchar_p/c_void_p rules, the C5 owned copies, and from_param with CPython's cparam repr.
+- byref returns an opaque CArgObject. It refuses `.contents`, indexing, `sizeof` and `addressof` with CPython's texts.
+- Field and array-item stores use the value setter for z/Z/P types, and CPython's "incompatible types" text for another ctypes type.
+- The shared error texts are `basics.text_*` functions. There is no `_texts` submodule.
+
+**Moved to other tickets (plan amendments 55e242a, f1aba90):**
+- Ticket 14:
+  - function.py:523 drops the from_param result before the `_string_at_addr` call reads the copy's address. A GC in that window would free it. Found by reading the code; not reproduced.
+  - `from_param(None)` must return None. That needs a guard in `_convert_args_for_callback` first.
+- Ticket 15: its callback texts go in function.py, because basics.py belongs to ticket 16.
+- Ticket 20:
+  - `float(2**2000)` gives inf instead of OverflowError;
+  - the ctypes metaclass names itself 'type' in error texts.
+
+**Next:** the ticket 10c review is running. Then tickets 13 and 14; the lead stops after 14 to ask the owner.
+
+### 2026-12-07 N6 `_ctypes` ticket 10c: every shipped jar is precompiled
+
+Committed on `ctypes` after two Opus fix rounds. This implements the owner rule that no shipped Python source compiles on a user's first run.
+
+**What changed:**
+- `build_runtime` now builds a per-lane stdlib jar (`pyjvm315/runtime/stdlib/stdlib<lane>.jar`, 7-8.5 MB).
+- It bundles the frozen importlib/jarimport modules, `_typing` and `cjk` through ClassCache.
+- The build fails on any shipped `.py` without a class.
+- The runtime finds the jar beside its own classes with no environment variable, and serves an entry only for an exact source digest, lane and build key.
+
+**Results:**
+- Cold, empty-cache `import ctypes` takes 0.5-0.6 s, down from 51-77 s; cp932 takes 0.3-0.5 s, down from about 25 s. Both OSes, all three lanes.
+- No shipped source prints a cache miss.
+
+**Where the stdlib build cache lives:**
+- Normal builds use `PYJVM_STDLIB_CACHE`, or by default `~/.cache/pyjvm-native/stdlib-<lane>-<key>`, keeping the 4 most recent.
+- Tests (`tests/conftest.py`, `test_selfhost._env`) and `wmin.ps1`/`kmin.sh` use `<repo>/.pyjvm-cache/stdlib`, which is git-ignored.
+- `/build/` is now git-ignored too.
+- A full build with a cold stdlib cache takes 16-31 s; with a warm one, about 6 s.
+
+`PYJVM_CACHE=off` still serves bundled classes: they are shipped, not cached.
+
+### 2026-12-07 N6 `_ctypes` ticket 14: function calls at Python level
+
+Committed on `ctypes` after two Opus fix rounds. The new cases (`ctypes_libc_calls`, `ctypes_windows`, `ctypes_posix`) and every earlier ctypes case pass on three lanes on Windows and Linux. W-min and K-min pass. No Java changed.
+
+**What it fixes or adds:**
+- PYTHONAPI helper exceptions now propagate.
+- Converted arguments stay alive until the call returns.
+- Bytes arguments hand C the copy owned by the bytes object itself, so a returned pointer (strchr, strtod's endptr) stays valid like CPython's.
+- COM `this` is checked before any dereference; before, a bad `this` crashed the JVM.
+- `from_param(None)` returns None.
+- dlopen defaults to RTLD_NOW|RTLD_LOCAL.
+- `_check_HRESULT` builds CPython's OSError args.
+
+**New ticket 14c (plan 7844b34), memory safety:**
+- pyJVM builds a new bytes object every time a literal is evaluated (`lit() is lit()` is False).
+- So `libc.strtod(b"1.5x", byref(end)); end.value` reads freed memory after a gc.
+- The fix is runtime constant identity per code object; a ctypes-local cache would leak.
+- It should land before the ctypes group merges to main.
+
+**Ticket 20 gets these runtime gaps (plan 3a87b1f):**
+- the dlsym text;
+- the os.RTLD_* names;
+- an unbound COMError global on 3.13;
+- typeMro with object mixins;
+- `type.mro()`;
+- the list IndexError text.
+
+### 2026-12-07 N6 `_ctypes` ticket 13: structures and unions; stop point after tickets 13-14
+
+Committed on `ctypes` after two Opus fix rounds.
+
+**What it adds:**
+- structure.py and union.py are rewritten.
+- New `_cfield.py` (CField, buffer_info), `_layout_pyjvm.py` (ctypes._layout on 3.14+) and `_layout313.py`, which is PSF code with the marked 3.13 cfield.c/stgdict.c rules.
+- The G9 runtime fix: the `__mro__` getter uses typeMro, so ctypes metaclass MROs include `type`.
+- Memory safety:
+  - 3.13 bit-field access stays inside the instance;
+  - a union subclass whose inherited fields reach past its sizeof gets an allocation covering every field (Structure extent, Array minsize, the CtypesMem resize floor), while sizeof keeps CPython's value.
+
+**Combined gates on tickets 13 + 14 (ad8f84e on 493e3ec), all PASS:**
+- W-min;
+- the 10 ctypes cases on three lanes on Windows (30/30) and Linux (30/30);
+- the K-min core, old and L-min sets;
+- methodsize 0 over 8000;
+- no hs_err.
+
+The WSL clone ~/pyjvm-n5-A had lost .venv314/.venv315; the gate agent recreated them offline with uv.
+
+**Stop point:** the plan has the lead stop after ticket 14 and ask the owner whether to continue.
+
+**Left in the plan:**
+- 14c: constant identity, a memory-safety fix for bytes literals passed to ctypes;
+- 15: callbacks and `dllist`;
+- 16: buffers and memoryview;
+- 17-20;
+- then the group PR from `ctypes` to main.
+
+### 2026-12-07 N6 `_ctypes` ticket 15: callbacks at Python level and `dllist`
+
+Committed on `ctypes` after one Opus fix round; the reviewer's recheck resolved all three findings.
+
+**What it adds:**
+- Python-level callbacks in function.py: argument and result conversion, `report=` naming the user's callable, errno copying, SystemExit per lane, and the callback texts as `text_*` functions in function.py.
+- `_ctypes.dllist` on Linux 3.14+.
+- New case ctypes_callbacks.py; probe E has SystemExit rows and a non-greedy scrub, with its six outputs regenerated from CPython.
+
+**Review fixes:**
+- A C-called callback with a c_char_p/c_wchar_p restype now returns a live pointer. The converted result is kept for the life of the process, with CPython's "memory leak in callback function." warning.
+- A failed callback returns a zeroed value of its restype, not None.
+
+**Gates:** ctypes_callbacks and probe E pass on 315/314/313 on both OSes. The 11 ctypes cases pass on Linux on three lanes. methodsize shows 0 methods over 8000. No hs_err file appeared.
+
+**Rule note:** the implementer wrote some files through Bash in its first round. The control-byte scan was clean, and the reviewer found no backslash damage.
+
+**Open, for the ticket 20 amendment:** pyJVM's `len(None)` text is "object has no len(): NoneType"; CPython says "object of type 'NoneType' has no len()".
+
+### 2026-12-07 N6 `_ctypes` ticket 16: buffers, pickling, audit events, PEP 3118 views
+
+Committed on `ctypes` after one Opus fix round; the reviewer's recheck resolved every finding.
+
+**What it adds:**
+- `__buffer__` on every ctypes type, `from_buffer` (keeps the source alive; refuses read-only, non-contiguous and short buffers; keeps ticket 13's extent rule), `from_buffer_copy`, and pickling with CPython's refusals.
+- Core memoryview support for ctypes views: a format string and shape, strided and reversed one-byte slices, union arrays, 0-dim item access, and `__getitem__`/`__setitem__`/`__len__`. `.obj` is the exporter only for ctypes views.
+- Audit events: dlsym, call_function (3.14+), string_at, wstring_at, memoryview_at, get/set_errno and get/set_last_error. The plan amendment (d8abac7) moved them all to ticket 16.
+
+**Review fixes:**
+- A slice of a strided or reversed view ignored the stride, so `from_buffer` could place an object past the end of the buffer.
+- The PEP 688 `memoryview(obj).obj` regression.
+- Union arrays read bytes instead of items.
+- The `__setstate__` texts.
+
+**Gates (both OSes, PASS):**
+- the 12 ctypes cases and the memoryview/buffer cases on 315/314/313;
+- ctypes_buffers alone x3;
+- W-min and K-min;
+- test_ctypes_pyjvm.py (7 passed);
+- methodsize 0 over 8000;
+- no hs_err.
+
+**Known differences, for ticket 20's docs:**
+- strided slices of multi-byte items and a multi-dimensional cast raise NotImplementedError;
+- call_function with paramflags out parameters passes the arguments as given;
+- a Python-API call_function reports address 0.
+
+**Probe F rows still differing, all outside ticket 16:**
+- G5, the nested-lambda compiler defect;
+- the 1.7 bytearray refusal;
+- the runprobe `__main__` artifact;
+- the 3.13 pickle wording, which comes from the runtime's pickle.
+
+Probe C's "incomplete self" row is the G9 repr gap.
+
+**Process note:** the implementer's Windows chain hung for about 90 minutes, because it dot-sourced RunLock.ps1 without setting `$work`. It was killed and the run repeated under the real lock.
+
+### 2026-12-07 N6 ticket 14c: constant identity per code object
+
+Committed on `ctypes` after two Opus fix rounds.
+
+**What it changes:** constants are one object per code object, as in CPython. Equal constants merge within one compilation unit, and running the same code object twice shares its constants.
+- Constants load through CONSTANT_Dynamic with the bootstrap in the new PyConstants.java.
+- `fold_constant` follows CPython's per-lane folding rules and size limits; anything that raises is left to run time. A fold check of about 300 expressions against `dis` found 0 mismatches on 3.13/3.14/3.15.
+- Literals of any size get one object: payloads are split across UTF8 pool entries.
+- `()`/`b""` are shared singletons, which `tuple()`/`bytes()` now return too.
+
+**Why:** a bytes literal passed to ctypes now keeps its native copy for as long as the code object lives. The strtod row passes an inline literal again, with gc and heavy allocation before the read.
+
+**Review fixes:**
+- large literals;
+- folding (complex literals, concatenation, repetition, powers);
+- the empty singletons;
+- a compile failure on long non-BMP strings, caused by a chunk-size fast path that assumed 3 bytes per character.
+
+**Gates (both OSes, PASS):**
+- const_identity and the 11 ctypes cases on 315/314/313;
+- full W-min and K-min;
+- methodsize 0 over 8000;
+- no hs_err.
+
+**Startup (Windows, median of 5):**
+- 3.15: hello 0.147 to 0.140 s, `import ctypes` 0.571 to 0.562 s;
+- 3.13: hello 0.142 to 0.139 s, `import ctypes` 0.621 to 0.583 s.
+
+The build and compiler keys changed, so caches rebuild once.
+
+**Open, outside this ticket:**
+- empty results of slicing or `*0` are new objects, where CPython uses the singletons;
+- pyJVM `co_consts` does not list constants;
+- 3.13 `~True` gives no DeprecationWarning;
+- str constants are interned JVM-wide;
+- runtime texts: `7//0` gives the 3.13 message on 3.14+; the unary-minus TypeError lacks quotes; `1 << -1` raises ZeroDivisionError instead of ValueError.
+
+### 2026-12-07 N6 `_ctypes` ticket 17: consumers and status files
+
+Committed on `ctypes` after one Opus review and a small fix round.
+
+**What it adds:**
+- The new case ctypes_consumers.py, which smoke-tests the stdlib modules that use ctypes.
+- STDLIB_STATUS.md and the manifest, regenerated by tools/stdlib_status.py (lanes 3.13 and 3.15). The reviewer checked them byte-identical to what the tool renders.
+  - Former `missing-native: _ctypes` rows now at smoke: 10 of 11 on 3.13, 11 of 12 on 3.15. ctypes on 3.15 is "imports" because the complex types are excluded.
+  - Smoke counts: 453 to 462 on 3.13, 473 to 481 on 3.15.
+- consumers.md, with the per-module notes.
+
+**New blockers (reported, not fixed):**
+- multiprocessing.sharedctypes needs `mmap`;
+- `_pyrepl.windows_console` needs `unicodedata`.
+
+**Gaps recorded for ticket 20 (plan amendment 7586da7):**
+- pyJVM's sys.version has no "MSC v." part, so `find_library("c")` returns msvcrt.dll on Windows where CPython returns None.
+- The missing-positional-argument text differs from CPython.
+- `_ios_support` shows `runtime-error` only because stdlib_status.py's probe_one does not check whether CPython fails the same way.
+
+**Gates:**
+- ctypes_consumers plus the 12 ctypes cases on 315/314/313 on both OSes (39/39 each);
+- K-min and W-min (3.15);
+- test_stdlib_status and test_licenses (14 passed);
+- no hs_err.
+
+**Process note:** the lead's briefs had named `E:\pyjvm\work` as the run-lock directory. The real shared lock files live in `E:\pyjvm-work`, the same files WSL and wmin.ps1 use, so earlier agents' own Windows runs did not exclude those. brief_wave_k.md is corrected.
+
+### 2026-12-07 N6 `_ctypes` ticket 18: threads, lifetime, stress
+
+Committed on `ctypes` after one Opus review and a small fix round.
+
+**What it adds:**
+- tests/test_ctypes_threads.py: type-creation races, per-thread errno, loader races, a callback on a foreign thread during gc, a million short calls, closure release and keep-alive.
+- A race fix: 16 threads making `c_int*7` (or POINTER on 3.13) could get up to 16 different types. A lock around the cache's setdefault now gives one type, as CPython does. The other races (POINTER on 3.14+, CFUNCTYPE, LibraryLoader) are unlocked Python code on CPython too and are left as they are.
+
+**Results:**
+- 10 loops on 3.15 on both OSes (about 1400 s each), and once on 3.14 and 3.13.
+- A million calls: 60-74 us per call; live blocks back to 0 after the poll; heap flat at 0.1-0.3 MB.
+- No hs_err.
+- Gates: K-min and W-min (N6t-min), methodsize 0 over 8000.
+
+**Runtime gap found, recorded for ticket 20 (plan 3b81502):** in straight-line code a pyJVM frame keeps the object from every call site reachable until it returns, so `del cb` frees a callback only when the function returns.
+
+**Next:** ticket 19 (`_ctypes_test` and CPython's test_ctypes), then ticket 20 (docs and N6t-full), then the group PR from `ctypes` to main.
+
+### 2026-12-07 N6 `_ctypes` ticket 19: `_ctypes_test` and CPython's test_ctypes
+
+Committed on `ctypes` after one Opus review and one fix round.
+
+**What it adds:**
+- tools/build_ctypes_test.py builds CPython's `_ctypes_test.c` (v3.15.2, unmodified, sha256 checked) against test-only stub headers into the native build cache.
+- tests/test_ctypes_cpython.py pins the test_ctypes files that pass completely: 15 on Windows, 17 on Linux, three clean runs each. The child always runs under the 3.15 lane venv, so the gates' 3.13 pytest works.
+- work/n6/ctypes/cpython_tests.md has counts for all 58 files per OS and a cause line per failing test.
+
+**Divergences:**
+- test_slicing and test_unicode are pinned although they are group (ii), because they pass completely.
+- pytest and pytest-timeout were added to the WSL slot A clone's .venv313 and .venv315 (dev only).
+
+**pyJVM findings (not fixed, for ticket 20 or later):**
+- test_numbers `test_int/float/char_from_address` crash the JVM on both OSes (Unsafe.getLongUnaligned); CPython passes.
+- test_as_parameter `test_recursive_as_param` loops forever in `_conv_param` on both OSes; CPython passes.
+- Windows pyJVM has no `sys.getwindowsversion`, so test.support.os_helper needs a shim (W1).
+- R4-01 "core cases pass" is met only for the pinned list, not for all of group (i): from_buffer on bytearray (1.7), type flags, metaclass details, CArgObject, pickling, slots/mro, the pointer cache, c_double overflow.
+
+**Next:** ticket 20 (docs and N6t-full), then the group PR from `ctypes` to main.
+
+### 2026-12-08 N6 `_ctypes` ticket 20a: regressions found by the first N6t-full run
+
+The first N6t-full run (8b1d211, both OSes) failed `operator_native` on every lane and 14 pytest tests. Ticket 20a fixes them; committed after one Opus review, two small fix rounds and a recheck.
+
+**Fixes:**
+- Multi-dimensional memoryviews work again. Ticket 16 had made every cast to a shape raise; cast, indexing, hash and the error texts now follow CPython.
+- Six test files went stale after tickets 7, 10c, 13 and 16, and were updated without guarding less: test_ctypes_bundle, test_ctypes_dl, test_ctypes_raw, test_native_build, test_class_cache and test_stdlib_bundle.
+- test_ctypes_bundle and test_stdlib_bundle wrote into the real ~/.cache/pyjvm-native; they now use a temporary cache.
+
+**Checks:** W-min and K-min pass; methodsize 0 of 7284 over 8000.
+
+**Left open (go in the ticket 20 docs):**
+- A cast to a 0-dim view raises (pyJVM only).
+- Stepped slices of multi-dimensional views raise.
+- A stepped slice of a 1-D typed view hashes where CPython refuses (older than this ticket).
+- array.array views count as read-only (older than this ticket).
+
+**Next:** put the ticket 20 docs on top, rerun N6t-full on both OSes, then the checkpoint and the group PR.
+
+### 2026-12-08 N6 `_ctypes` ticket 20: documentation and the final gates (N6t-full)
+
+Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a Haiku agent checked every number against the raw logs.
+
+**What it adds:** documentation only, no code. `JVM_BACKEND.md` gets the ctypes section (the layers: CPython's `Lib/ctypes` over PyPy's `_ctypes` over the `_pyjvm_rawffi` module over the `pyjvm_ffi` helper with libffi 3.6.0; the build-time precompiled package; the loader; the audit events; the known differences and the runtime gaps found on the way) and corrections to the table row, the audit list, the `_pyrepl.unix_console` sentence and the loader references. `README.md`, `ROADMAP.md` (the `_ctypes` row is "done, N6"), `NATIVE_EXTENSIONS_PLAN.md` (ctypes/cffi paragraph and an R4-01 status paragraph), `work/native_modules_plan.md` (ctypes, sqlite3 and curses status bullets) and `work/ctypes_plan.md` (status line, questions c and f answered) follow. `THIRD_PARTY_LICENSES` already names libffi, the four crates and PyPy; no edit.
+
+**R4-01 status, stated exactly:** "core cases pass" holds for the 13 `ctypes_*` conformance cases and the pinned list of CPython's own test_ctypes files (15 on Windows, 17 on Linux), not for all of group (i).
+
+**N6t-full, second run, on `4bb1fd7` plus the docs (both OSes; the first run, on `8b1d211`, found the ticket 20a regressions: `operator_native` and 14 pytest tests):**
+- Linux pytest 537 passed, 30 skipped, 2 xfailed (R2-full 431/28/2); Windows pytest 372 passed, 198 skipped, 2 xfailed (R2-full 267/195/2). 108 new tests: nine new ctypes and bundle test files (92), `test_native_build` +13, `test_licenses` +3. The extra skips are `test_ctypes_cpython` (Windows: `test_buffers`, `test_errno`, `test_find`) and one more skip in the Linux files.
+- Conformance: Linux 3.15/3.14/3.13 = 490/3/3, 476/2/18, 466/3/27; Windows = 493/0/3, 478/0/18, 469/0/27 (R2-full Linux 476/3/3, 462/2/18, 453/2/27; Windows 479/0/3, 464/0/18, 455/0/27). Each lane gains 14 PASS (the 13 `ctypes_*` cases and `const_identity`) and loses none, except the 3.13 Linux race below. `difflogs.py` against the R2-full logs shows only those additions; `compare.py`: problems 0 on Windows, 1 on Linux (the race).
+- strict 808 PASS (32 of 32 units fresh); methodsize 7284 methods, 0 over 8000 (largest `PyRuntime.getattrRaw`, 7233 bytes).
+- Timing: Linux 75 min 36 s, Windows 62 min 21 s; nothing hung. Trace lines on both OSes show the `_ctypes` helper found in place with `abi=1`.
+- Leftover check clean on both OSes: no hs_err from these runs, no process, no lock file, trees clean apart from the 6 docs, no binaries, `extracted/` unchanged.
+- No CI result was awaited; aarch64 and macOS are not run.
+
+**Pre-existing race found (not N6):** `tests/conformance/threading_imports.py` fails intermittently on 3.13 (`["KeyError('')"] 7 ...` instead of `[] 8 ...`, eight threads importing the same modules at once). On the pre-N6 base (`6bb9378`) it failed 2 of 30 solo runs; on `4bb1fd7` 0 of 30 (and 1 of 15 earlier, plus the gate's own failure). Not diagnosed and not fixed; it can make the 3.13 Linux lane show one failure.
+
+**Open gaps, all in `JVM_BACKEND.md`:**
+- memoryview: a cast to a 0-dim view raises `NotImplementedError` (pyJVM only); stepped slices of multi-dimensional views raise; a stepped slice of a 1-D typed view and a view of an `array.array` can be hashed where CPython raises `ValueError` (both older than N6); strided slices of multi-byte ctypes items raise.
+- ticket 19: CPython's `test_numbers` `test_int/float/char_from_address` end the JVM; `test_as_parameter.test_recursive_as_param` loops forever in `_conv_param`; Windows pyJVM has no `sys.getwindowsversion`.
+- ticket 17: `sys.version` on Windows has no `MSC v.` part so `find_library("c")` returns `msvcrt.dll`; the missing-positional-argument text; `multiprocessing.sharedctypes` needs `mmap`; `_pyrepl.windows_console` needs `unicodedata`; `stdlib_status.py` `probe_one` mislabels `_ios_support`.
+- ticket 18: in straight-line code a frame keeps the object of every call site reachable until it returns, so `del cb` frees a callback only when the function returns.
+- ticket 14c: empty slice results and `*0` are new objects where CPython uses the singletons; `co_consts` does not list constants; 3.13 `~True` gives no DeprecationWarning; str constants are interned JVM-wide; three runtime texts differ (`7//0`, unary minus, `1 << -1`).
+- the helper needs glibc 2.38 on Linux (owner decision Q9); packed structures by value on Linux misbehave exactly as on CPython (C1); G5, the nested-lambda compiler defect; the 1.7 bytearray `from_buffer` refusal.
+- G5 reproducer: `g = (lambda x, y: (lambda p: y)(x)); print(g(1, 2))` prints `2` on CPython; pyJVM raises `CompileError: Name 'y' referenced before assignment`.
+- C4 minor texts (spike): `types.GenericAlias(list)` says `unsupported builtin constructor GenericAlias` (CPython: `GenericAlias expected 2 arguments, got 1`); `memoryview(object())` lacks CPython's `, not 'object'` suffix; `sys.winver` is missing on Windows (ctypes does not use it).
+- Audit events: pyJVM does not raise `ctypes.set_exception` (Windows SEH; there is no `ctypes.seh_exception` event in CPython), `ctypes.dlsym/handle` (CPython raises it in `_ctypes.dlsym(handle, name)`) or `ctypes.PyObj_FromPtr` (the function is absent); the rest are raised.
+- Every gap above, including the ticket 14c ones, is listed in `JVM_BACKEND.md` (the ctypes section's runtime-gaps list).
+
+**Not verified:**
+- CI: no CI result was awaited or exists; `linux-aarch64`, `macos-aarch64` and Windows on ARM were not run.
+- AddressSanitizer for the Rust side (needs a nightly toolchain).
+- No released, prebuilt pyJVM yet: today every user builds the runtime from a checkout (`javac`, a C compiler for SQLite, cargo for the helper), or copies `prebuilt/` made by `dist`.
+- `VCRUNTIME140.dll` on a clean Windows host (one without it already loaded); the ANSI code page path (a machine whose ANSI code page is UTF-8, and 8.3 short names; the code-page limit itself is documented in `JVM_BACKEND.md`, "Windows code-page limit" in the native library loader section, and the ctypes section points to it).
+- CPython's `test_ctypes` on 3.13 and 3.14 (the corpus imports only on 3.15).
+- Closures (callbacks) with structure or float results.
+- A glibc older than 2.38, a `noexec` cache directory.
+- The cause of the `threading_imports` race; the reasons of the two extra Linux pytest skips (attributed from per-file reruns, the gate log has no skip lines).
+
+**Next:** the group PR from `ctypes` to main, then merge.

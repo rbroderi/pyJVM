@@ -1,0 +1,115 @@
+# probe_D os=nt lane=3.15
+== basic calls
+strlen	5
+strlen with None	skipped
+strlen(5)	!ArgumentError: argument 1: TypeError: 'int' object cannot be interpreted as ctypes.c_char_p
+strlen('x')	!ArgumentError: argument 1: TypeError: 'str' object cannot be interpreted as ctypes.c_char_p
+strlen()	!TypeError: this function takes at least 1 argument (0 given)
+strlen(b'a', b'b')	1
+abs	5
+abs(1.5) no argtypes	!ArgumentError: argument 1: TypeError: Don't know how to convert parameter 1
+abs(2**40) no argtypes	!ArgumentError: argument 1: OverflowError: int too long to convert
+abs('a') no argtypes	skipped
+abs(c_int(-7))	7
+abs(None)	skipped
+llabs	1099511627776
+toupper	65
+strchr	b'llo'
+strchr miss	None
+atoi	123
+memcmp	True
+strtod	2.5
+fabs	1.5
+labs(2**40) argtypes c_longlong	1099511627776
+returns int default	True
+== function object
+repr type	_FuncPtr
+type module	ctypes
+name	strlen
+cached	True
+getitem	False
+missing attr	!AttributeError: function 'no_such_function_xyz' not found
+missing getitem	!AttributeError: function 'no_such_function_xyz' not found
+dunder attr	!AttributeError: __nosuch__
+CDLL repr type	CDLL
+c._name	ucrtbase
+sizeof(c)	True
+restype	('c_ulonglong', 'c_char_p')
+restype bad	!TypeError: restype must be a type, a callable, or None
+argtypes bad	!TypeError: item 1 in _argtypes_ has no from_param method
+argtypes not list	!TypeError: _argtypes_ must be a sequence of types
+restype None	None
+errcheck	(3, (b'abc',))
+errcheck = None	!TypeError: the errcheck attribute must be callable
+errcheck raises	!ZeroDivisionError: division by zero
+errcheck not callable	!TypeError: the errcheck attribute must be callable
+== prototypes
+CFUNCTYPE is cached	True
+CFUNCTYPE repr	<class 'ctypes.CFUNCTYPE.<locals>.CFunctionType'>
+CFUNCTYPE name	CFunctionType
+CFUNCTYPE mro	['CFunctionType', 'CFuncPtr', '_CData', 'object']
+CFUNCTYPE bad restype	!TypeError: _restype_ must be a type, a callable, or None
+CFUNCTYPE bad argtype	!TypeError: item 1 in _argtypes_ has no from_param method
+CFUNCTYPE flags	True
+PYFUNCTYPE exists	CFunctionType
+prototype(address)	4
+prototype((name, dll))	5
+prototype bad tuple	!AttributeError: 'int' object has no attribute '_handle'
+prototype bad type	!TypeError: argument must be callable or integer function address
+paramflags names	3
+paramflags positional	2
+paramflags missing	!TypeError: required argument 's' missing
+paramflags default	4
+paramflags out	2.0
+paramflags bad	<CFunctionType object at 0xADDR>
+paramflags wrong count	!ValueError: paramflags must have the same length as argtypes
+== by-value structures
+div	(3, 2)
+ldiv	(-3, -2)
+div result type	DivT
+== by-pointer out parameter
+strtol endptr byref type	12
+== errno and last error
+set_errno returns old	3
+get_errno initial	0
+strtol ERANGE	34
+strtol no error	True
+errno private copy	77
+errno no use_errno	5
+use_errno attr	True
+set_errno('a')	!TypeError: 'str' object cannot be interpreted as an integer
+== DLL loading
+CDLL missing	!FileNotFoundError: Could not find module 'no_such_lib_xyz_12345' (or one of its dependencies). Try using the full path with constructor syntax.
+CDLL(5)	skipped
+cdll attr missing	!AttributeError: no_such_lib_xyz_12345
+cdll caches	True
+pythonapi missing function	!AttributeError: function 'NoSuchThing_xyz' not found
+RTLD flags	(0, 0)
+DEFAULT_MODE	0
+ctypes.sizeof(c_void_p) == calcsize	True
+== FUNCFLAG values
+flags	(1, 4, 8, 16)
+== OS-specific
+GetCurrentProcessId	True
+windll cached	True
+windll type	WinDLL
+WinDLL flags	0
+oledll type	LibraryLoader
+SetLastError/GetLastError	123
+set_last_error	55
+GetLastError private copy	126
+GetModuleHandleW(None) nonzero	True
+WinError(5)	('PermissionError', 5, 13, 'Access is denied.')
+WinError(0x80070005)	!OverflowError: Python int too large to convert to C long
+FormatError(5)	Access is denied.
+FormatError(0)	The specified procedure could not be found.
+GetLastError()	True
+HRESULT size	4
+HRESULT failure -> OSError	!PermissionError: [WinError -2147024891] Access is denied
+oledll failure	skipped
+WINFUNCTYPE	WinFunctionType
+COMError	('COMError', '_ctypes', 1)
+kernel32 missing	!AttributeError: function 'NoSuchFunctionXyz' not found
+windll missing dll	!AttributeError: no_such_dll_xyz
+sys.dllhandle	True
+pythonapi class	PyDLL

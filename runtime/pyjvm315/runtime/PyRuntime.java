@@ -163,6 +163,7 @@ public final class PyRuntime {
     public static Object importNative(Object nameObj) {
         String name=(String)nameObj;
         PyModule cached=ImportSupport.cachedModule(name); if(cached!=null) return cached;
+        if (CtypesSource.handles(name)) return CtypesSource.load(name);
         if (CjkSource.handles(name)) return CjkSource.load(name);   // Python-source modules compile on another thread: not under NATIVE_LOCK
         synchronized (NATIVE_LOCK) {
         cached=ImportSupport.cachedModule(name); if(cached!=null) return cached;
@@ -532,7 +533,7 @@ public final class PyRuntime {
         if(value instanceof PyDict fd && fd.isFrozen())return normalizeHash((long)fd.hashCode());
         if(value instanceof List<?> || value instanceof Map<?,?> || value instanceof Set<?> || value instanceof PyByteArray)
             throw new PyException("TypeError","unhashable type: '"+typeName(value)+"'");
-        if(value instanceof PyMemoryView view){Object h=view.hashCache;if(h!=null)return h;view.checkReleased();if(!view.readonly())throw new PyException("ValueError","cannot hash writable memoryview object");return view.hashCache=byteHash(view.toByteArray());}   // cached, as CPython (C1 ticket 9)
+        if(value instanceof PyMemoryView view){Object h=view.hashCache;if(h!=null)return h;view.checkReleased();if(!view.readonly())throw new PyException("ValueError","cannot hash writable memoryview object");if(view.opaque()||"Bbc".indexOf(view.fmt)<0)throw new PyException("ValueError","memoryview: hashing is restricted to formats 'B', 'b' or 'c'");{Object ex=view.exporter();if(ex instanceof PyByteArray)hash(ex);}return view.hashCache=byteHash(view.toByteArray());}   // cached, as CPython (C1 ticket 9); pyJVM: ticket 20a, the format check comes before the exporter's hash and covers every view, as memory_hash
         if(value instanceof PyInstance instance) {
             int cut=instance.payload!=null?builtinMroCut(instance.cls):Integer.MAX_VALUE, i=0;
             if(cut<0)cut=Integer.MAX_VALUE;
@@ -981,7 +982,7 @@ public final class PyRuntime {
     }
 
     public static Object mul(Object a, Object b) {
-        if(a instanceof PyInstance || b instanceof PyInstance){Object result=binarySpecial(a,b,"__mul__","__rmul__",false);if(result!=NOT_IMPLEMENTED)return result;}
+        if((a instanceof PyInstance || b instanceof PyInstance) && !(a instanceof PyClass)){Object result=binarySpecial(a,b,"__mul__","__rmul__",false);if(result!=NOT_IMPLEMENTED)return result;}
         if(a instanceof PyComplex x){if(b instanceof PyComplex y)return complexMultiply(x,y);double real=complexReal(b,false);return new PyComplex(x.real*real,x.imag*real);}
         if(b instanceof PyComplex y){double real=complexReal(a,false);return new PyComplex(real*y.real,real*y.imag);}
         if (a instanceof String sa && isIntLike(b)) return repeatString(sa, bigInt(b));
@@ -1001,7 +1002,27 @@ public final class PyRuntime {
             }
             return compact(bigInt(a).multiply(bigInt(b)));
         }
+        if(a instanceof PyClass || b instanceof PyClass) return classMul(a,b);
         return number(a) * number(b);
+    }
+
+    /** binary_op1 (abstract.c) for {@code *} when an operand is a class: its type is the metaclass (null means type). */
+    private static Object classMul(Object a,Object b){
+        PyClass ca=a instanceof PyClass x?x:null, cb=b instanceof PyClass y?y:null;
+        PyClass ma=ca==null?null:ca.metaclass, mb=cb==null?null:cb.metaclass;
+        PyInstance ib=b instanceof PyInstance i?i:null;
+        PyMethod rm=cb!=null?(mb==null?null:mb.lookupMethod("__rmul__")):ib!=null?ib.cls.lookupMethod("__rmul__"):null;
+        boolean sameType=ca!=null&&cb!=null&&ma==mb;
+        boolean rightFirst=ca!=null&&cb!=null&&mb!=null&&mb!=ma&&(ma==null||mb.mro.contains(ma))
+            &&rm!=null&&(ma==null||!rm.equals(ma.lookupMethod("__rmul__")));
+        Object r;
+        if(rightFirst){r=metaSpecial(b,"__rmul__",a);if(r!=MISSING&&r!=NOT_IMPLEMENTED)return r;}
+        if(ca!=null){r=metaSpecial(a,"__mul__",b);if(r!=MISSING&&r!=NOT_IMPLEMENTED)return r;}
+        if(!rightFirst&&!sameType&&rm!=null){
+            r=cb!=null?metaSpecial(b,"__rmul__",a):invoke(ib,rm,new Object[]{a});
+            if(r!=MISSING&&r!=NOT_IMPLEMENTED)return r;
+        }
+        throw new PyException("TypeError","unsupported operand type(s) for *: '"+(ca!=null&&ma!=null?ma.name:typeName(a))+"' and '"+(cb!=null&&mb!=null?mb.name:typeName(b))+"'");
     }
 
     static Object repeatBytes(PyByteSequence seq,BigInteger count,boolean mutable){
@@ -1397,6 +1418,7 @@ public final class PyRuntime {
         if(a instanceof PyTuple x && b instanceof PyTuple y)return sequenceEqual(x.items,y.items);
         if(a instanceof List<?> x && b instanceof List<?> y)return sequenceEqual(x,y);
         if(a instanceof PyMemoryView m && m.released() || b instanceof PyMemoryView n && n.released())return a==b;   // a released view compares by identity (C1 ticket 9)
+        if(a instanceof PyMemoryView m && m.shaped() || b instanceof PyMemoryView n && n.shaped())return PyMemoryView.opaqueEquals(a,b);   // pyJVM: ticket 16, item by item as CPython's unpackers (ticket 20a: shaped, a multi-dimensional cast too)
         return Objects.equals(a,b);
     }
     static boolean integerFloatEqual(BigInteger integer,double number){
@@ -1743,7 +1765,7 @@ public final class PyRuntime {
         {Object meta=metaSpecial(value,"__len__");if(meta!=MISSING)return meta;}
         long n;
         if (value instanceof String s) n = s.codePointCount(0, s.length());
-        else if (value instanceof PyMemoryView mv) n = mv.byteSize() / mv.itemsize;
+        else if (value instanceof PyMemoryView mv) n = mv.itemCount();   // pyJVM: ticket 16 (was byteSize() / itemsize: a zero-dimensional ctypes view has no length)
         else if (value instanceof PyByteSequence seq) n = seq.byteSize();
         else if (value instanceof List<?> xs) n = xs.size();
         else if (value instanceof Map<?, ?> xs) n = xs.size();
@@ -1762,6 +1784,17 @@ public final class PyRuntime {
         if(value instanceof TypeParamsObject || value instanceof PyClass || value instanceof PyBuiltinType)return TypeParamsSupport.subscript(value,key);
         if (key instanceof PySlice sl) return sliceGet(value, sl);
         if (value instanceof PyByteSequence seq) {
+            if(seq instanceof PyMemoryView mv){   // pyJVM: ticket 16, a ctypes view refuses item access as CPython; format c reads a bytes of length 1
+                if(mv.multiDim())return mv.getMulti(key);   // pyJVM: ticket 20a, a tuple of indexes
+                if(mv.opaque()){   // a union exports format B on an item as wide as itself; a 0-dim view answers [...] with itself
+                    mv.checkReleased();
+                    if(mv.shape.length==0&&key==ELLIPSIS)return mv;
+                    if(mv.unionScalar()&&key instanceof PyTuple et&&et.items.isEmpty())return (long)mv.unsignedAt(0);
+                    if(mv.narrow()&&key!=ELLIPSIS&&!(key instanceof PyTuple))return (long)mv.unsignedAt(mv.narrowAt(key));
+                    throw mv.refuseItem(key);
+                }
+                if(mv.fmt=='c'&&mv.itemsize==1){int ci=asIndex(key); return new PyBytes(new byte[]{(byte)mv.unsignedAt(normalizeIndex(ci,mv.byteSize()))});}
+            }
             int i=asIndex(key); return (long)seq.unsignedAt(normalizeIndex(i,seq.byteSize()));
         }
         if (value instanceof Map<?, ?> m) {
@@ -1802,6 +1835,11 @@ public final class PyRuntime {
         if (value instanceof Map<?, ?> m) { ((Map<Object, Object>)m).put(key, item); return; }
         if(key instanceof PySlice sl && value instanceof PyByteArray array){byteArraySetSlice(array,sl,item);return;}
         if(key instanceof PySlice sl && value instanceof List<?>){NativeSubclassMethods.listSetSlice((List<Object>)value,sl,item);return;}
+        if(value instanceof PyMemoryView ov && ov.opaque()){   // pyJVM: ticket 16, a ctypes view refuses item and slice assignment as CPython, except the byte items of a union
+            if(!(key instanceof PySlice)&&ov.setByteItem(key,item))return;
+            throw ov.refuseSet();
+        }
+        if(value instanceof PyMemoryView nd && nd.multiDim()){nd.setMulti(key,item);return;}   // pyJVM: ticket 20a, a multi-dimensional cast
         if(key instanceof PySlice sl && value instanceof PyMemoryView view){memoryViewSetSlice(view,sl,item);return;}
         int i = asIndex(key);
         if(value instanceof PyByteArray array){array.setUnsigned(normalizeIndex(i,array.byteSize()),byteValue(item));return;}
@@ -1839,6 +1877,12 @@ public final class PyRuntime {
         {Object meta=metaSpecial(container,"__contains__",needle);if(meta!=MISSING)return meta;}
         if(container instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__contains__");if(m!=null)return invoke(instance,m,new Object[]{needle});{Object viaAttr=classAttrDunder(instance,"__contains__",needle);if(viaAttr!=MISSING)return truth(viaAttr);}if(instance.payload!=null){container=instance.payload;if(container instanceof String || container instanceof PyByteSequence && !BufferProtocol.exports(needle))needle=NativeSubclass.unwrap(needle);}}
         if (container instanceof String s && needle instanceof String n) return s.contains(n);
+        if(container instanceof PyMemoryView om && om.shaped()){   // pyJVM: ticket 16 (ticket 20a: shaped), CPython: a 0-dim view is no container, the others refuse their items
+            om.checkReleased();
+            if(om.shape.length==0)throw new PyException("TypeError",LangVersion.atLeast(3,14)?"argument of type 'memoryview' is not a container or iterable":"argument of type 'memoryview' is not iterable");
+            if(om.narrow()){for(Object x:om)if(truth(eq(x,needle)))return true;return false;}
+            om.refuseIteration();
+        }
         if(container instanceof PyByteSequence seq) {
             if(isIntLike(needle)) {
                 int v=byteValue(needle); for(int i=0;i<seq.byteSize();i++) if(seq.unsignedAt(i)==v)return true; return false;
@@ -1893,6 +1937,12 @@ public final class PyRuntime {
         int start = sl.start == null ? (step > 0 ? 0 : size - 1) : normalizeSliceIndex(asIndex(sl.start), size, step > 0);
         int stop = sl.stop == null ? (step > 0 ? size : -1) : normalizeSliceStop(asIndex(sl.stop), size, step > 0);
         if (value instanceof String str) {
+            if (step == 1) {
+                // one pass to the start and one over the slice (the loop below walks from 0 for every character)
+                int s = Math.max(0, Math.min(start, size)), e = Math.max(s, Math.min(stop, size));
+                int a = str.offsetByCodePoints(0, s);
+                return str.substring(a, str.offsetByCodePoints(a, e - s));
+            }
             StringBuilder out = new StringBuilder();
             for (int i=start; step>0 ? i<stop : i>stop; i+=step) {
                 if (i < 0 || i >= size) continue;
@@ -1985,6 +2035,7 @@ public final class PyRuntime {
 
     public static Object iter(Object value) {
         if(value instanceof Iterator<?>) return value;
+        if(value instanceof PyMemoryView om && om.shaped() && !om.narrow()) om.refuseIteration();   // pyJVM: ticket 16 (ticket 20a: shaped)
         {Object meta=metaSpecial(value,"__iter__");if(meta!=MISSING)return meta;}
         if(value instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__iter__");if(m!=null){Object r=invoke(instance,m,new Object[0]);return r instanceof Iterator<?> ? r : protocolIterator(r);}}
         return iterable(value).iterator();
@@ -2032,6 +2083,7 @@ public final class PyRuntime {
     public static Object asyncNextValue(Object result){return ((PyAsyncNextResult)result).value;}
 
     static Iterable<?> iterable(Object value) {
+        if(value instanceof PyMemoryView om && om.shaped() && !om.narrow()) om.refuseIteration();   // pyJVM: ticket 16 (ticket 20a: shaped)
         {
             Object it=metaSpecial(value,"__iter__");
             if(it!=MISSING) return () -> new Iterator<Object>() {
@@ -2128,11 +2180,17 @@ public final class PyRuntime {
         BytesSupport.checkConvertible(value,target);
         return bytesFromIterable(value);
     }
-    public static Object bytes0(){return new PyBytes(new byte[0]);}
+    /** bytes(): CPython has one empty bytes object, so `bytes() is b""` (ticket 14c). */
+    public static Object bytes0(){return PyConstants.EMPTY_BYTES;}
     public static Object bytes1(Object value){
         if(value instanceof PyInstance inst){Object viaDunder=BytesSupport.dunderBytes(inst);if(viaDunder!=null)return viaDunder;}
-        return new PyBytes(bytesFromObject(value,"bytes"));
+        byte[] data=bytesFromObject(value,"bytes");
+        return data.length==0?PyConstants.EMPTY_BYTES:new PyBytes(data);
     }
+    /** tuple() and tuple(x) as called: CPython has one empty tuple, so `tuple() is ()` (ticket 14c). tuple0 stays a
+     * fresh tuple: the compiler fills it when it builds a display. */
+    public static Object tupleCall0(){return PyConstants.EMPTY_TUPLE;}
+    public static Object tupleCall1(Object values){PyTuple out=(PyTuple)tupleFrom(values);return out.items.isEmpty()?PyConstants.EMPTY_TUPLE:out;}
     public static Object bytes2(Object value,Object encoding){
         if(!(value instanceof String text) || !(encoding instanceof String enc))
             throw new PyException("TypeError","encoding without a string argument");
@@ -2146,7 +2204,7 @@ public final class PyRuntime {
     public static Object memoryview1(Object value){
         { PyMemoryView exported=BufferProtocol.memoryview(value); if(exported!=null) return exported; }   // PEP 688, before any payload (C1 ticket 9)
         value=NativeSubclass.unwrap(value);
-        if(value instanceof PyMemoryView view) return new PyMemoryView(view.source,view.start,view.length,view.step).derivedFrom(view);
+        if(value instanceof PyMemoryView view) return new PyMemoryView(view.source,view.start,view.length,view.step).derivedFrom(view).layoutFrom(view);   // pyJVM: ticket 16, layoutFrom (format, shape, read-only mark)
         if(value instanceof PyByteSequence seq) return new PyMemoryView(seq);
         { ArrayData arr=ArrayModule.asArray(value); if(arr!=null) return new PyMemoryView(arr); }
         throw new PyException("TypeError","memoryview: a bytes-like object is required");
@@ -2453,6 +2511,7 @@ public final class PyRuntime {
     }
 
     static Object binarySlice(PyByteSequence seq,PySlice sl,boolean asView){
+        if(asView && seq instanceof PyMemoryView om && om.shaped()) return om.sliceOpaque(sl);   // pyJVM: ticket 16, a ctypes view keeps its format and shape (ticket 20a: shaped)
         int size=seq.byteSize();
         int step=sl.step==null?1:asIndex(sl.step);
         if(step==0) throw new PyException("ValueError","slice step cannot be zero");
@@ -2462,7 +2521,7 @@ public final class PyRuntime {
         for(int i=start;step>0?i<stop:i>stop;i+=step) if(i>=0&&i<size) vals.add((byte)seq.unsignedAt(i));
         byte[] raw=new byte[vals.size()];for(int i=0;i<vals.size();i++)raw[i]=vals.get(i);
         // a memoryview slice stays a (possibly strided) view of the same exporter
-        if(asView && seq instanceof PyMemoryView mv) return new PyMemoryView(mv.source,mv.start+start*mv.step,raw.length,mv.step*step).derivedFrom(mv);
+        if(asView && seq instanceof PyMemoryView mv) return new PyMemoryView(mv.source,mv.start+start*mv.step,raw.length,mv.step*step).derivedFrom(mv).inheritReadOnly(mv);   // pyJVM: ticket 16, inheritReadOnly (a slice of a toreadonly view stays read-only)
         if(seq instanceof PyByteArray) return new PyByteArray(raw);
         if(seq instanceof PyMemoryView) return new PyMemoryView(new PyBytes(raw));
         return new PyBytes(raw);
@@ -2916,7 +2975,8 @@ public final class PyRuntime {
                 case "bool" -> args.isEmpty()?false:bool_(value);
                 case "float" -> args.isEmpty()?0.0:float_(value);
                 case "list" -> args.isEmpty()?list0():listFrom(value);
-                case "tuple" -> args.isEmpty()?tuple0():tupleFrom(value);
+                // CPython has one empty tuple and one empty bytes object: `tuple() is ()`, `bytes() is b""` (ticket 14c)
+                case "tuple" -> args.isEmpty()?tupleCall0():tupleCall1(value);
                 case "dict" -> args.isEmpty()?dict0():dictFrom(value);
                 case "set" -> args.isEmpty()?set0():setFrom(value);
                 case "frozenset" -> args.isEmpty()?new PyFrozenSet(List.of()):value instanceof PyFrozenSet?value:new PyFrozenSet(value);
@@ -4132,6 +4192,10 @@ public final class PyRuntime {
         if(namespaceObj instanceof PyInstance wrapped && wrapped.payload instanceof Map<?,?>) namespaceObj=wrapped.payload;
         if(!(namespaceObj instanceof Map<?,?> namespace))throw new PyException("TypeError","type.__new__() argument 3 must be "+(LangVersion.atLeast(3,15)?"dict or frozendict":"dict")+", not "+typeName(namespaceObj));
         Object module=namespace.get("__module__");
+        if(module==null && !namespace.containsKey("__module__")){   // type(name,bases,ns) from code: the calling frame's __name__, as CPython's type_new does
+            try{if(Namespaces.globalsCall() instanceof Map<?,?> globals && globals.get("__name__") instanceof String frameModule)module=frameModule;}
+            catch(PyException noFrame){}
+        }
         PyClass cls=new PyClass(module instanceof String m?m:"__main__",name);
         for(Object base:bases.items)classAddBase(cls,base);
         cls.metaclass=meta;
@@ -4872,7 +4936,7 @@ public final class PyRuntime {
             if(Set.of("conjugate","__complex__","__pos__","__neg__","__abs__","__getnewargs__").contains(name))return new BuiltinBoundMethod(obj,name);
             if(!name.equals("__class__"))throw new PyException("AttributeError","complex has no attribute '"+name+"'");
         }
-        if(obj instanceof PySlice sl) return switch(name){case "start"->sl.start;case "stop"->sl.stop;case "step"->sl.step;case "__class__"->builtinType("slice");default->throw new PyException("AttributeError","slice has no attribute '"+name+"'");};
+        if(obj instanceof PySlice sl) return switch(name){case "start"->sl.start;case "stop"->sl.stop;case "step"->sl.step;case "indices"->SliceMethods.boundIndices(sl);case "__class__"->builtinType("slice");default->throw new PyException("AttributeError","slice has no attribute '"+name+"'");};
         if(name.equals("__class__") && !(obj instanceof PyInstance) && !(obj instanceof PyClass)) return typeOf(obj);
         if (obj instanceof PyModule) return moduleGetattr(obj,nameObj);
         if (obj instanceof PyRange range && Set.of("start","stop","step").contains(name)) return compact(name.equals("start")?range.start:name.equals("stop")?range.stop:range.step);
@@ -4900,12 +4964,14 @@ public final class PyRuntime {
             switch(name) {
                 case "nbytes": return (long)view.byteSize();
                 case "itemsize": return (long)view.itemsize;
-                case "ndim": return 1L;
-                case "format": return String.valueOf(view.fmt);
-                case "shape": { PyTuple t=new PyTuple(); t.items.add((long)(view.byteSize()/view.itemsize)); return t; }
-                case "strides": { PyTuple t=new PyTuple(); t.items.add((long)view.itemsize*view.step); return t; }
-                case "obj": return view.source;
-                case "c_contiguous": case "f_contiguous": case "contiguous": return view.contiguous();
+                case "ndim": return (long)view.ndim();   // pyJVM: ticket 16 (ctypes views: ndim, format, shape and strides come from the exporter)
+                case "format": return view.formatString();
+                case "shape": { PyTuple t=new PyTuple(); if(view.shape!=null){for(int n:view.shape)t.items.add((long)n);} else t.items.add((long)(view.byteSize()/view.itemsize)); return t; }
+                case "strides": { PyTuple t=new PyTuple(); if(view.shape!=null){for(long s:view.strides())t.items.add(s);} else t.items.add((long)view.itemsize*view.step); return t; }
+                case "suboffsets": return new PyTuple();   // pyJVM: ticket 16, no view has suboffsets
+                case "obj": return view.exporter();
+                case "c_contiguous": case "contiguous": return view.contiguous();
+                case "f_contiguous": return view.fContiguous();
                 default: break;
             }
         }
@@ -4973,9 +5039,7 @@ public final class PyRuntime {
             if(name.equals("__mro__")) {
                 PyTuple t=new PyTuple();
                 if(cls.fullMro!=null){t.items.addAll(cls.fullMro);return t;}
-                t.items.addAll(cls.mro);
-                if(cls.builtinBaseName!=null) t.items.add(builtinType(cls.builtinBaseName));
-                if(cls.builtinBaseName==null || !cls.builtinBaseName.equals("object")) t.items.add(builtinType("object"));
+                t.items.addAll(typeMro(cls));   // G9: the builtin base comes from the whole MRO (class M2(M) with class M(type))
                 return t;
             }
             if(name.equals("__dict__")) return classDictView(cls);

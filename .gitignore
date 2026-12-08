@@ -2,6 +2,12 @@ __pycache__/
 .pytest_cache/
 artifacts/
 /rust/target/
+# native libraries written by tools/native_build.py dist (binaries stay out of git)
+/prebuilt/
+# build cache of the precompiled standard library used by the tests and gate scripts (PYJVM_STDLIB_CACHE)
+/.pyjvm-cache/
+# default output of `python -m pyjvm315` (-o build/jvm): classes and the stdlib jar
+/build/
 
 # Claude Code subagent worktrees
 .claude/worktrees/

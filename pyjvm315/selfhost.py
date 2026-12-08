@@ -148,9 +148,12 @@ def build_key() -> str:
     """Identifies what a build is made from: the compiler sources, the runtime sources and the host Python that runs
     stage 1 (its version selects version-dependent code generation), plus the vendored SQLite's VERSION, build options
     and library state (build_runtime copies that library into the build; after a failed library build the key is
-    unique, so a runtime built without the library is never reused once the library builds)."""
+    unique, so a runtime built without the library is never reused once the library builds), the same for the
+    _ctypes helper crate (tools/native_build.py key_material), and the .py and .bin resources under runtime/ that
+    build_runtime copies (so an edited runtime module source gives a new build)."""
     h = hashlib.sha256(("pyjvm-build-1 " + sys.version).encode())
     files = sorted((ROOT / "pyjvm315").glob("*.py")) + sorted((ROOT / "runtime").rglob("*.java"))
+    files += sorted(p for p in (ROOT / "runtime").rglob("*") if p.suffix in (".py", ".bin") and p.is_file())
     for path in files:
         h.update(path.relative_to(ROOT).as_posix().encode() + b"\0")
         h.update(hashlib.sha256(path.read_bytes()).digest())
@@ -162,6 +165,14 @@ def build_key() -> str:
         sys.modules["vendor_sqlite"] = vendor
         spec.loader.exec_module(vendor)
     h.update(b"sqlite\0" + vendor.key_material())
+    native = sys.modules.get("native_build")
+    if native is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("native_build", ROOT / "tools" / "native_build.py")
+        native = importlib.util.module_from_spec(spec)
+        sys.modules["native_build"] = native
+        spec.loader.exec_module(native)
+    h.update(b"pyjvm-ffi\0" + native.key_material("pyjvm-ffi"))
     return h.hexdigest()[:16]
 
 

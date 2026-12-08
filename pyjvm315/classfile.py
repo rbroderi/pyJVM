@@ -31,6 +31,26 @@ def u4(v: int) -> bytes:
     return be(v, 4)
 
 
+UTF8_LIMIT = 65535      # bytes of modified UTF-8 in one CONSTANT_Utf8
+STATIC_ARGS = 100       # static arguments per BootstrapMethods entry made by CodeBuilder.ldc_dynamic
+
+
+def utf8_chunks(text: str, limit: int = UTF8_LIMIT) -> list[str]:
+    """text cut into pieces of at most limit bytes of modified UTF-8 each (whole Python characters per piece)."""
+    if len(text) * 6 <= limit:      # at most 6 bytes per character (a non-BMP one is a surrogate pair)
+        return [text]
+    chunks, start, size = [], 0, 0
+    for index, ch in enumerate(text):
+        code = ord(ch)
+        width = 1 if 0 < code < 0x80 else 2 if code < 0x800 else 3 if code < 0x10000 else 6
+        if size + width > limit:
+            chunks.append(text[start:index])
+            start, size = index, 0
+        size += width
+    chunks.append(text[start:])
+    return chunks
+
+
 class Label:
     def __init__(self, ident):
         self.ident = ident
@@ -47,6 +67,8 @@ class ConstantPool:
         self.entries: list[bytes] = []
         self.cache: dict[tuple, int] = {}
         self.info: dict[int, tuple] = {}
+        self.bootstrap: list[tuple[int, tuple[int, ...]]] = []
+        self.bootstrap_cache: dict[tuple[int, tuple[int, ...]], int] = {}
 
     def _add(self, key: tuple, payload: bytes) -> int:
         if key in self.cache:
@@ -105,6 +127,29 @@ class ConstantPool:
             ("field", owner, name, desc),
             u1(9) + u2(self.class_(owner)) + u2(self.name_and_type(name, desc)),
         )
+
+    def static_method_handle(self, owner: str, name: str, desc: str) -> int:
+        """CONSTANT_MethodHandle of kind REF_invokeStatic (6) for a method of a class (not an interface)."""
+        return self._add(("mh", owner, name, desc), u1(15) + u1(6) + u2(self.methodref(owner, name, desc)))
+
+    def bootstrap_method(self, handle: int, args: tuple[int, ...]) -> int:
+        """Index of the BootstrapMethods entry (handle, static arguments); equal entries are shared."""
+        key = (handle, args)
+        if key not in self.bootstrap_cache:
+            self.bootstrap_cache[key] = len(self.bootstrap)
+            self.bootstrap.append(key)
+        return self.bootstrap_cache[key]
+
+    def dynamic(self, bootstrap: int, name: str, desc: str) -> int:
+        """CONSTANT_Dynamic: resolved once per class by its bootstrap method; every ldc of it pushes that one value."""
+        return self._add(("dynamic", bootstrap, name, desc), u1(17) + u2(bootstrap) + u2(self.name_and_type(name, desc)))
+
+    def bootstrap_attribute(self) -> bytes:
+        """The BootstrapMethods attribute body (count, then handle, argument count and arguments per entry)."""
+        out = bytearray(u2(len(self.bootstrap)))
+        for handle, args in self.bootstrap:
+            out += u2(handle) + u2(len(args)) + b"".join(u2(a) for a in args)
+        return bytes(out)
 
     def render(self) -> bytes:
         return u2(len(self.entries) + 1) + b"".join(self.entries)
@@ -254,6 +299,30 @@ class CodeBuilder:
         else:
             self.emit_u2(0x13, idx)
 
+    def ldc_dynamic(self, owner: str, name: str, desc: str, payload: str) -> None:
+        """Push the CONSTANT_Dynamic Object made by the static bootstrap method owner.name(desc) from the string payload.
+        Equal payloads share one constant-pool entry, so every load of them in this class pushes the same object.
+        A payload longer than one CONSTANT_Utf8 goes in pieces to owner.<name>Parts (desc with String... in place of
+        the String payload), which joins them; past STATIC_ARGS pieces, each group of pieces is first joined by a
+        String condy of owner.join (same descriptor)."""
+        chunks = utf8_chunks(payload)
+        if len(chunks) == 1:
+            handle = self.cp.static_method_handle(owner, name, desc)
+            args = (self.cp.string(payload),)
+        else:
+            parts_desc = desc.replace("Ljava/lang/String;)", "[Ljava/lang/String;)")
+            handle = self.cp.static_method_handle(owner, name + "Parts", parts_desc)
+            args = tuple(self.cp.string(chunk) for chunk in chunks)
+            join = self.cp.static_method_handle(owner, "join", parts_desc)
+            while len(args) > STATIC_ARGS:
+                args = tuple(self.cp.dynamic(self.cp.bootstrap_method(join, args[i:i + STATIC_ARGS]), "p", "Ljava/lang/String;")
+                             for i in range(0, len(args), STATIC_ARGS))
+        idx = self.cp.dynamic(self.cp.bootstrap_method(handle, args), "c", "Ljava/lang/Object;")
+        if idx <= 0xFF:
+            self.emit(0x12, idx)
+        else:
+            self.emit_u2(0x13, idx)
+
     def getstatic(self, owner: str, name: str, desc: str) -> None:
         self.emit_u2(0xB2, self.cp.fieldref(owner, name, desc))
 
@@ -343,6 +412,12 @@ class ClassFile:
             for _, _, _, catch_class in prepared[id(m)][1]:
                 if catch_class is not None:
                     self.cp.class_(catch_class)
+        class_attributes = b""
+        if self.cp.bootstrap:
+            blob = self.cp.bootstrap_attribute()
+            class_attributes = u2(self.cp.utf8("BootstrapMethods")) + u4(len(blob)) + blob
+        if len(self.cp.entries) >= 65535:
+            raise ValueError(f"{self.name}: the constant pool exceeds 65534 entries")
         cp_blob = self.cp.render()
         body = u2(0x0021) + u2(this_idx) + u2(super_idx)  # public + super
         body += u2(0)  # interfaces
@@ -375,5 +450,5 @@ class ClassFile:
                 + code_attr
             )
 
-        body += u2(0)  # class attributes
+        body += u2(1 if class_attributes else 0) + class_attributes
         return header + cp_blob + body

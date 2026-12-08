@@ -1,0 +1,59 @@
+code	accepted	size	alignment	struct_code	struct_size	note
+c	yes	1	1	c	1	
+b	yes	1	1	b	1	
+B	yes	1	1	B	1	
+?	yes	1	1	?	1	
+h	yes	2	2	h	2	
+H	yes	2	2	H	2	
+i	yes	4	4	i	4	
+I	yes	4	4	I	4	
+l	yes	4	4	l	4	
+L	yes	4	4	L	4	
+q	yes	8	8	q	8	
+Q	yes	8	8	Q	8	
+f	yes	4	4	f	4	
+d	yes	8	8	d	8	
+g	yes	8	8			
+P	yes	8	8	P	8	
+u	yes	2	2			
+v	yes	2	2			
+z	yes	8	8	P	8	
+Z	yes	8	8	P	8	
+O	yes	8	8	P	8	
+X	yes	8	8	P	8	
+s	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+F	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+D	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+G	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+w	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+N	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+x	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+y	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+a	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+A	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+e	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+C	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+E	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+j	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+J	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+k	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+K	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+m	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+M	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+n	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+r	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+R	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+S	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+t	no					AttributeError: class must define a '_type_' attribute which must be\na single character string containing one of 'cbBhHiIlLdfuzZqQPXOv?g'.
+Zf	no					ValueError: class must define a '_type_' attribute which must be a string of length 1
+Zd	no					ValueError: class must define a '_type_' attribute which must be a string of length 1
+Zg	no					ValueError: class must define a '_type_' attribute which must be a string of length 1
+name:c_long	yes	4	4			l
+name:c_ulong	yes	4	4			L
+name:c_wchar	yes	2	2			u
+name:c_longdouble	yes	8	8			d
+name:c_size_t	yes	8	8			Q
+name:c_ssize_t	yes	8	8			q
+name:c_time_t	yes	8	8			q
+name:c_void_p	yes	8	8			P
+name:c_bool	yes	1	1			?

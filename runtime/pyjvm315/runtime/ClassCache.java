@@ -64,7 +64,7 @@ final class ClassCache {
     private static volatile Boolean disabled;
 
     private static boolean trace() { return System.getenv("PYJVM_CACHE_VERBOSE") != null; }
-    private static void note(String s) { if (trace()) System.err.println("[pyjvm-cache] " + s); }
+    static void note(String s) { if (trace()) System.err.println("[pyjvm-cache] " + s); }
 
     private static String env(String name) { String v = System.getenv(name); return v == null || v.isEmpty() ? null : v; }
 
@@ -284,8 +284,56 @@ final class ClassCache {
 
     // ---- lookup / store ---------------------------------------------------------------------------
 
+    /** Entries that ship inside the runtime build (N6 ctypes 1.10 C3): file name to the source digest and class bytes. */
+    private record Bundled(byte[] digest, byte[] cls) {}
+    private static final java.util.concurrent.ConcurrentHashMap<String, Bundled> BUNDLED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Registers an entry built into the runtime for {@code filename} (the on-disk entry format: magic, format, SHA-256 of the
+     * source text, length, class bytes). It is kept in memory only; an entry whose digest is not that of {@code source} is
+     * ignored and noted {@code bundled-stale}.
+     */
+    static void bundle(String filename, String source, byte[] entry) {
+        byte[] digest = sourceDigest(source);
+        byte[] cls;
+        try { cls = parse(entry, digest); } catch (RuntimeException e) { cls = null; }
+        if (cls == null) { note("bundled-stale " + filename); return; }
+        BUNDLED.put(filename, new Bundled(digest, cls));
+    }
+
+    /**
+     * Reads the build's entry for an embedded or resource module source ({@code resource} beside {@code anchor}, named
+     * {@code <name>.py<major><minor>.cls} by {@code build_runtime}) and {@link #bundle bundles} it; nothing when it is absent.
+     */
+    static void bundleResource(Class<?> anchor, String resource, String filename, String source) {
+        try (InputStream cls = anchor.getResourceAsStream(resource + LangVersion.MAJOR + LangVersion.MINOR + ".cls")) {
+            if (cls != null) bundle(filename, source, cls.readAllBytes());
+        } catch (IOException e) { note("bundled-unreadable " + filename + ": " + e); }
+    }
+
+    /**
+     * Class bytes that ship with the runtime build for exactly this source (mode {@code exec}, optimize 0, no feature
+     * override): the {@link #bundle bundled} runtime modules, then the precompiled standard library ({@link StdlibBundle}).
+     * Both compiler backends ask here first; it does not depend on {@code PYJVM_CACHE} (off must not bring the cold compile back).
+     */
+    static byte[] bundled(String filename, String mode, int optimize, int featureMinor, String source) {
+        if (!mode.equals("exec") || optimize != 0 || featureMinor != Integer.MAX_VALUE) return null;
+        if (!BUNDLED.isEmpty()) {
+            Bundled b = BUNDLED.get(filename);
+            if (b != null && Arrays.equals(b.digest(), sourceDigest(source))) { note("bundled " + filename); return b.cls(); }
+        }
+        return StdlibBundle.lookup(filename, source);
+    }
+
+    /** The class bytes of an entry in the on-disk format when it was made from exactly {@code source}, else null. */
+    static byte[] parseEntry(byte[] raw, String source) {
+        try { return parse(raw, sourceDigest(source)); } catch (RuntimeException e) { return null; }
+    }
+
     /** The cached class bytes for exactly this source and compile options, or null. */
     static byte[] lookup(String filename, String mode, int optimize, int featureMinor, String source) {
+        byte[] shipped = bundled(filename, mode, optimize, featureMinor, source);
+        if (shipped != null) return shipped;
         if (disabled()) return null;
         try {
             byte[] digest = null;

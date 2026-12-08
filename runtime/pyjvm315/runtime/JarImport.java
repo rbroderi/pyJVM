@@ -214,6 +214,7 @@ final class JarImport {
         m.dict.put("_make_code", fn("_make_code", JarImport::makeCode));
         m.dict.put("_lang", fn("_lang", (a, k) -> LangVersion.MAJOR + "." + LangVersion.MINOR));
         m.dict.put("_fingerprint", fn("_fingerprint", (a, k) -> ClassCache.fingerprint()));
+        ClassCache.bundleResource(JarImport.class, "embedded/pyjvm.jarimport.py", "<frozen pyjvm.jarimport>", HELPER);   // compiled by the build (10c)
         SysExtras.unaudited(() -> {   // the finder's own helper has no CPython counterpart
             PyCode code = (PyCode) ExecSupport.compileBuiltin(new ArrayList<Object>(List.of(HELPER, "<frozen pyjvm.jarimport>", "exec")), new LinkedHashMap<Object,Object>());
             return ExecSupport.run("exec", code, m.dict, m.dict, "exec");

@@ -31,6 +31,13 @@ final class PyCode {
     PyFunction function;
     /** co_flags given to code.replace(co_flags=...) (types.coroutine); null when the flags come from the function. */
     Long flagsOverride;
+    /** The constants of the code made from classBytes (ticket 14c): every exec of this code object loads the same objects, as CPython's co_consts. */
+    private volatile java.util.concurrent.ConcurrentHashMap<String,Object> constants;
+    java.util.concurrent.ConcurrentHashMap<String,Object> constants(){
+        java.util.concurrent.ConcurrentHashMap<String,Object> c=constants;
+        if(c==null){synchronized(this){c=constants;if(c==null)constants=c=new java.util.concurrent.ConcurrentHashMap<>();}}
+        return c;
+    }
     PyCode(String name,String filename,long firstlineno){this.coName=name;this.coFilename=filename;this.coFirstlineno=firstlineno;}
     /** Equal when made from the same function with the same name, position and flags (a replace() copy equals its original). */
     @Override public boolean equals(Object other){

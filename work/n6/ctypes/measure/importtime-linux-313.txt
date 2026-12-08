@@ -1,0 +1,4 @@
+# python -X importtime -c 'import ctypes', best of 5, linux 313 (import time: self [us] | cumulative | imported package)
+import time:        93 |         93 |   _ctypes
+import time:       163 |        163 |   ctypes._endian
+import time:       690 |       3143 | ctypes

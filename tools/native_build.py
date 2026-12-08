@@ -4,20 +4,30 @@
 usage: python tools/native_build.py locate CRATE   print the cached library's path (exit 1 when there is none)
        python tools/native_build.py build CRATE    build it into the cache when it is not there yet, print the path
        python tools/native_build.py test           run the workspace's own cargo tests
+       python tools/native_build.py dist CRATE     build it and write prebuilt/native/<tag>/ (library, .sha256,
+                                                   BUILD.txt) for this host, print the library's path
 
-The library is built with ``cargo build --release --offline --locked`` (the workspace has no dependencies, so the
-network is never needed) into ``~/.cache/pyjvm-native/rust-<crate>-<key>/`` (``PYJVM_NATIVE_CACHE`` names another
-cache root). ``<key>`` covers every file under rust/ except target/, the crate name, the profile, ``rustc -vV`` and
-``cargo --version``, so a changed input never reuses an old library. Each build runs in a scratch directory inside
-the cache root (cargo's target directory too) and the result is renamed into place when complete. Nothing is
-written inside the repository. ``PYJVM_RUST_SOURCE`` (a test hook) names another workspace directory. cargo is
-``shutil.which("cargo")``, else ``~/.cargo/bin/cargo``.
+The library is built with ``cargo build --release --offline --locked`` (dependencies come from the committed
+rust/vendor/ through rust/.cargo/config.toml, so the network is never needed) into
+``~/.cache/pyjvm-native/rust-<crate>-<key>/`` (``PYJVM_NATIVE_CACHE`` names another cache root). ``<key>`` covers
+every file under rust/ except target/, the crate name, the profile, ``rustc -vV`` and ``cargo --version``, so a
+changed input never reuses an old library. Each build runs in a scratch directory inside the cache root (cargo's
+target directory too) and the result is renamed into place when complete. Nothing is written inside the repository,
+except by ``dist`` (``prebuilt/``, which git ignores). ``PYJVM_RUST_SOURCE`` (a test hook) names another workspace
+directory. cargo is ``shutil.which("cargo")``, else ``~/.cargo/bin/cargo``.
+
+``install(crate, output_dir)`` puts the library into a runtime build (plan N6 ctypes 1.4): every
+``prebuilt/native/<tag>/`` whose library matches its ``.sha256`` is copied, then the host's own library is located or
+built when no prebuilt one served the host. Every copy is a temporary file in the destination directory followed by
+``os.replace``, so a runtime never holds a truncated library. ``key_material(crate)`` is what
+``selfhost.build_key`` adds for it.
 """
 from __future__ import annotations
 
 import hashlib
 import os
 import platform
+import re
 import secrets
 import shutil
 import subprocess
@@ -37,6 +47,8 @@ _OS = {"win32": "windows", "linux": "linux", "darwin": "macos"}
 _ARCH = {"amd64": "x86_64", "x86_64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}
 _KEY_ENV = ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTC", "RUSTC_WRAPPER")
 _TAGS = {"windows-x86_64", "linux-x86_64", "linux-aarch64", "macos-aarch64"}
+PREBUILT = ROOT / "prebuilt"   # dist writes, install reads <PREBUILT>/native/<tag>/ (a module attribute: tests move it)
+INSTALL_DIR = ("pyjvm315", "runtime", "native")
 
 
 class BuildError(Exception):
@@ -62,6 +74,19 @@ def lib_file(stem: str) -> str:
     if sys.platform == "darwin":
         return f"lib{stem}.dylib"
     return f"lib{stem}.so"
+
+
+def tag_file(stem: str, tag: str) -> str:
+    """The library file name for ``stem`` on the platform ``tag`` (``NativeLoader.fileName`` for that platform)."""
+    if tag.startswith("windows-"):
+        return f"{stem}.dll"
+    if tag.startswith("macos-"):
+        return f"lib{stem}.dylib"
+    return f"lib{stem}.so"
+
+
+def _stem(crate: str) -> str:
+    return crate.replace("-", "_")
 
 
 def find_cargo() -> Path | None:
@@ -249,6 +274,8 @@ def build(crate: str) -> Path:
             shutil.rmtree(work, ignore_errors=True)
     except OSError as exc:
         raise BuildError(f"cannot write the native build cache {final}: {type(exc).__name__}: {exc}") from exc
+    except subprocess.SubprocessError as exc:     # cargo or a version query timed out: a reason, never a traceback
+        raise BuildError(f"native build of {crate} failed: {type(exc).__name__}: {exc}") from exc
     if not lib.is_file():
         raise BuildError(f"native build cache entry {final} exists but holds no {lib.name}; delete it")
     return lib
@@ -275,6 +302,167 @@ def run_tests() -> int:
         shutil.rmtree(work, ignore_errors=True)
 
 
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _prebuilt(crate: str) -> tuple[list[tuple[str, Path, str]], list[str]]:
+    """The libraries of ``crate`` under ``<PREBUILT>/native/<tag>/``: ``(tag, file, sha256)`` for each one whose
+    ``<file>.sha256`` names its SHA-256, and a refusal text for each one without a matching ``.sha256``. Directories
+    that are not platform tags, or that hold no library of this crate, are not looked at."""
+    root = Path(PREBUILT) / "native"
+    good: list[tuple[str, Path, str]] = []
+    refused: list[str] = []
+    if not root.is_dir():
+        return good, refused
+    for tag_dir in sorted(p for p in root.iterdir() if p.is_dir() and p.name in _TAGS):
+        lib = tag_dir / tag_file(_stem(crate), tag_dir.name)
+        if not lib.is_file():
+            continue
+        sha_file = lib.with_name(lib.name + ".sha256")
+        if not sha_file.is_file():
+            refused.append(f"{lib} has no {sha_file.name}")
+            continue
+        words = sha_file.read_text(encoding="utf-8", errors="replace").split()
+        actual = _sha256(lib)
+        if not words or words[0].lower() != actual:
+            refused.append(f"{lib} does not match {sha_file.name} (SHA-256 {actual})")
+            continue
+        good.append((tag_dir.name, lib, actual))
+    return good, refused
+
+
+def _replace_atomically(dest: Path, write) -> None:
+    """Create ``dest`` through a temporary file in its own directory and ``os.replace``; ``write(tmp)`` fills the
+    temporary file. A failure leaves ``dest`` as it was and no temporary file behind."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(f".{dest.name}.{os.getpid()}-{secrets.token_hex(4)}.tmp")
+    try:
+        write(tmp)
+        os.replace(tmp, dest)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
+def _copy_into(src: Path, dest: Path) -> None:
+    """Copy ``src`` to ``dest`` atomically; an identical ``dest`` is left alone (no write at all)."""
+    body = src.read_bytes()
+    if dest.is_file() and dest.stat().st_size == len(body) and dest.read_bytes() == body:
+        return
+    _replace_atomically(dest, lambda tmp: tmp.write_bytes(body))
+
+
+def install(crate: str, output_dir: Path) -> str | None:
+    """Put ``crate``'s library into the runtime build at ``output_dir``: ``<output_dir>/pyjvm315/runtime/native/<tag>/``
+    for every prebuilt tag found (a release tree can carry several platforms), and for the host from
+    ``locate(crate) or build(crate)`` when no prebuilt library served it. Returns None when the host's library is in
+    place, else the reason it is not (the caller prints a notice). A prebuilt library without a matching ``.sha256``
+    is refused, and then nothing is installed: a damaged release tree is reported, never half used."""
+    dest_root = Path(output_dir).joinpath(*INSTALL_DIR)
+    try:
+        good, refused = _prebuilt(crate)
+    except OSError as exc:
+        return f"cannot read {Path(PREBUILT) / 'native'} ({type(exc).__name__}: {exc})"
+    if refused:
+        return "refused prebuilt library: " + "; ".join(refused)
+    sources = [(tag, lib) for tag, lib, _ in good]
+    host = platform_tag()
+    reason = None
+    if host is None or host not in {tag for tag, _ in sources}:
+        try:
+            sources.append((host, locate(crate) or build(crate)))
+        except BuildError as exc:
+            reason = str(exc)
+    for tag, lib in sources:
+        dest = dest_root / tag / lib.name
+        try:
+            _copy_into(lib, dest)
+        except OSError as exc:
+            return f"cannot copy the library to {dest} ({type(exc).__name__}: {exc})"
+    return reason
+
+
+def library_state(crate: str) -> str:
+    """The host library's state, building it first when needed: ``built: <cache dir>``, ``unavailable: <lasting
+    reason>``, or ``failed: <cache dir>`` after a failed build (the contract of ``vendor_sqlite.library_state``: a
+    failing machine reuses one runtime without the library, and a later success gives a new key)."""
+    try:
+        lib = locate(crate) or build(crate)
+    except Unavailable as exc:
+        return f"unavailable: {exc}"
+    except BuildError:
+        try:
+            return f"failed: {_plan(crate)[2].parent.name}"
+        except (BuildError, OSError, subprocess.SubprocessError) as exc:
+            return f"failed: {type(exc).__name__}"
+    return f"built: {lib.parent.name}"
+
+
+def key_material(crate: str) -> bytes:
+    """What ``selfhost.build_key`` adds for ``crate`` (the contract of ``vendor_sqlite.key_material``): the SHA-256 of
+    every prebuilt library ``install`` would copy (and every refusal), then the host library's state, which builds it
+    when no prebuilt one serves the host. Never raises: a failure is part of the material."""
+    lines = [f"crate {crate}"]
+    try:
+        good, refused = _prebuilt(crate)
+        lines += [f"prebuilt {tag} {sha}" for tag, _, sha in good]
+        lines += [f"refused {text}" for text in refused]
+        if refused:
+            lines.append("state: refused")
+        elif platform_tag() is not None and platform_tag() in {tag for tag, _, _ in good}:
+            lines.append("state: prebuilt")
+        else:
+            lines.append("state: " + library_state(crate))
+    except (BuildError, OSError, subprocess.SubprocessError, ValueError) as exc:
+        lines.append(f"error: {type(exc).__name__}: {exc}")
+    return "\n".join(lines).encode("utf-8", "replace")
+
+
+def glibc_floor(lib: Path) -> str:
+    """The highest ``GLIBC_x.y`` symbol version ``lib`` needs (``objdump -T``), or ``not measured``."""
+    objdump = shutil.which("objdump")
+    if objdump is None:
+        return "not measured"
+    try:
+        r = subprocess.run([objdump, "-T", str(lib)], capture_output=True, text=True, errors="replace", timeout=120,
+                           stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return "not measured"
+    versions = {tuple(int(x) for x in m.split(".")) for m in re.findall(r"GLIBC_(\d+(?:\.\d+)+)", r.stdout)}
+    if r.returncode or not versions:
+        return "not measured"
+    return "GLIBC_" + ".".join(str(x) for x in max(versions))
+
+
+def dist(crate: str) -> Path:
+    """Build ``crate`` for this host (or take the cached build) and write ``<PREBUILT>/native/<tag>/``: the library,
+    ``<file>.sha256`` (``sha256sum`` format) and ``BUILD.txt`` (the cache entry's build record, the SHA-256 and, on
+    Linux, the highest glibc symbol version the library needs). Returns the library's path there."""
+    tag = platform_tag()
+    if tag is None:
+        raise Unavailable(f"unsupported host {sys.platform}-{platform.machine()}")
+    lib = locate(crate) or build(crate)
+    out = Path(PREBUILT) / "native" / tag
+    try:
+        dest = out / lib.name
+        _copy_into(lib, dest)
+        sha = _sha256(dest)
+        record = lib.parent / "BUILD.txt"
+        lines = [f"crate {crate}", f"tag {tag}", f"file {lib.name}", f"sha256 {sha}", f"cache {lib.parent.name}"]
+        if record.is_file():
+            lines += record.read_text(encoding="utf-8").splitlines()
+        if tag.startswith("linux-"):
+            lines.append(f"glibc: {glibc_floor(dest)}")
+        sha_text = f"{sha}  {lib.name}\n"
+        _replace_atomically(dest.with_name(lib.name + ".sha256"), lambda tmp: tmp.write_bytes(sha_text.encode()))
+        build_text = "\n".join(lines) + "\n"
+        _replace_atomically(out / "BUILD.txt", lambda tmp: tmp.write_bytes(build_text.encode("utf-8")))
+    except OSError as exc:
+        raise BuildError(f"cannot write {out}: {type(exc).__name__}: {exc}") from exc
+    return dest
+
+
 def main(argv: list[str]) -> int:
     try:
         if len(argv) == 2 and argv[0] == "locate":
@@ -283,6 +471,9 @@ def main(argv: list[str]) -> int:
             return 0 if lib else 1
         if len(argv) == 2 and argv[0] == "build":
             print(build(argv[1]))
+            return 0
+        if len(argv) == 2 and argv[0] == "dist":
+            print(dist(argv[1]))
             return 0
         if argv == ["test"]:
             return run_tests()

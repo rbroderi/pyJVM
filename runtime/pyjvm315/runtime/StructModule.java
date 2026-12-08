@@ -436,12 +436,17 @@ public final class StructModule {
         return b.longValue();
     }
 
+    /** {target, its size, the exporter or null}: an object whose class defines __buffer__ gives a writable view the caller releases (BufferProtocol.release). */
     private static Object[] writable(Object buffer, String fname, int argPos) {
+        PyMemoryView exported = BufferProtocol.acquireWritable(buffer);
+        if (exported != null) return new Object[]{exported, exported.byteSize(), buffer};
         Object u = NativeSubclass.unwrap(buffer);
-        if (u instanceof PyByteArray a) return new Object[]{a, a.byteSize()};
-        if (u instanceof PyMemoryView mv && !mv.readonly()) return new Object[]{mv, mv.byteSize()};
-        Object wb = ArrayModule.writableBuffer(u);
-        if (wb != null) return new Object[]{wb, ((PyByteSequence) wb).byteSize()};
+        if (!BufferProtocol.exports(buffer)) {
+            if (u instanceof PyByteArray a) return new Object[]{a, a.byteSize(), null};
+            if (u instanceof PyMemoryView mv && !mv.readonly()) return new Object[]{mv, mv.byteSize(), null};
+            Object wb = ArrayModule.writableBuffer(u);
+            if (wb != null) return new Object[]{wb, ((PyByteSequence) wb).byteSize(), null};
+        }
         String got = PyRuntime.typeName(buffer);
         throw new PyException("TypeError", LangVersion.atLeast(3, 15)
             ? fname + "() argument " + argPos + " must be read-write bytes-like object, not " + got
@@ -535,19 +540,23 @@ public final class StructModule {
 
     private static Object doPackInto(Fmt f, List<Object> a, int first) {
         Object[] w = writable(a.get(first), "pack_into", first + 1);
-        int len = ((PyByteSequence) w[0]).byteSize();
-        long offset = ssize(a.get(first + 1), true);
-        if (offset < 0) {
-            if (offset + f.size > 0) throw err("no space to pack " + f.size + " bytes at offset " + offset);
-            if (offset + len < 0) throw err("offset " + offset + " out of range for " + len + "-byte buffer");
-            offset += len;
+        try {
+            int len = ((PyByteSequence) w[0]).byteSize();
+            long offset = ssize(a.get(first + 1), true);
+            if (offset < 0) {
+                if (offset + f.size > 0) throw err("no space to pack " + f.size + " bytes at offset " + offset);
+                if (offset + len < 0) throw err("offset " + offset + " out of range for " + len + "-byte buffer");
+                offset += len;
+            }
+            if (len - offset < f.size)
+                throw err("pack_into requires a buffer of at least " + (f.size + offset) + " bytes for packing " + f.size + " bytes at offset " + offset + " (actual buffer size is " + len + ")");
+            byte[] tmp = new byte[checkedSize(f)];
+            packInto(f, a, first + 2, tmp, 0, "pack_into");
+            writeBack(w[0], (int) offset, tmp);
+            return null;
+        } finally {
+            if (w[2] != null) BufferProtocol.release(w[2], (PyMemoryView) w[0]);   // the view of an exporter of __buffer__ goes back on every path
         }
-        if (len - offset < f.size)
-            throw err("pack_into requires a buffer of at least " + (f.size + offset) + " bytes for packing " + f.size + " bytes at offset " + offset + " (actual buffer size is " + len + ")");
-        byte[] tmp = new byte[checkedSize(f)];
-        packInto(f, a, first + 2, tmp, 0, "pack_into");
-        writeBack(w[0], (int) offset, tmp);
-        return null;
     }
 
     public static Object stIterUnpack(Object self, Object args, Object kwargs) {

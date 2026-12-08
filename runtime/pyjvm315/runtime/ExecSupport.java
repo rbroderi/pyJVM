@@ -126,6 +126,12 @@ final class ExecSupport {
         @Override public byte[] compile(Object tree, String filename, String mode, int optimize, int featureMinor) {
             if (!(tree instanceof String source))
                 throw new PyException("NotImplementedError", "compile() of an AST object needs the self-hosted compiler on the classpath");
+            String key = mode + '\0' + filename + '\0' + optimize + '\0' + featureMinor + '\0' + source;
+            byte[] cached = cache.get(key);
+            if (cached != null) return cached;
+            // the classes that ship with the runtime build are what this compiler returns for the same text and file name
+            byte[] shipped = ClassCache.bundled(filename, mode, optimize, featureMinor, source);
+            if (shipped != null) { cache.put(key, shipped); return shipped; }
             String home = System.getenv("PYJVM_HOME");
             if (home == null || home.isEmpty())
                 throw new PyException("NotImplementedError",
@@ -133,9 +139,6 @@ final class ExecSupport {
                     + "(tools/selfhost.py stage1 <dir>, then add <dir>/stage1), or set PYJVM_HOME to the directory "
                     + "containing the pyjvm315 package to use a host Python instead");
             String python = System.getenv().getOrDefault("PYJVM_PYTHON", "python3");
-            String key = mode + '\0' + filename + '\0' + optimize + '\0' + featureMinor + '\0' + source;
-            byte[] cached = cache.get(key);
-            if (cached != null) return cached;
             try {
                 String level = featureMinor == Integer.MAX_VALUE ? "-1" : Integer.toString(featureMinor);
                 Process p = new ProcessBuilder(python, "-I", "-c", BOOT, home, mode, filename, Integer.toString(optimize), level).start();
@@ -336,7 +339,7 @@ final class ExecSupport {
         int depth = PyRuntime.logicalFrameDepth();
         try {
             LazyImport.enter(ns[0]);
-            Object result = invoke(code.classBytes, ns[0], ns[1]);
+            Object result = invoke(code, ns[0], ns[1]);
             LazyImport.afterExec(ns[0]);
             return result;
         } finally {
@@ -345,9 +348,10 @@ final class ExecSupport {
         }
     }
 
-    private static Object invoke(byte[] classBytes, Object globals, Object locals) {
+    private static Object invoke(PyCode code, Object globals, Object locals) {
         try {
-            MethodHandles.Lookup hidden = MethodHandles.lookup().defineHiddenClass(classBytes, true);
+            // the class data is the code object's constant store (PyConstants): each run defines a new class, the constants stay one
+            MethodHandles.Lookup hidden = MethodHandles.lookup().defineHiddenClassWithClassData(code.classBytes, code.constants(), true);
             MethodHandle run = hidden.findStatic(hidden.lookupClass(), "run",
                 MethodType.methodType(Object.class, Object.class, Object.class));
             return run.invoke(globals, locals);

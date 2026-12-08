@@ -160,7 +160,7 @@ Counts are modules affected in the manifest probe (approximate where one cause h
 | `object.__init__` rejected extra args when called as a bound method (3.15 enum `__set_name__`) | ~3 | runtime bug | fixed (`class_doc_and_type_descriptors`) |
 | `sys.abiflags`, `sys.copyright`, `getrecursionlimit` | several | stale manifest entries (already present) | not a bug |
 | `sitecustomize`, `site` | 2 | harness artifact (sandbox sitecustomize needs `_imp.extension_suffixes()`) | not fixed |
-| missing native modules (`_socket`, `_typing`, `_ctypes`, `_posixsubprocess`, `_curses`, `_sqlite3`, `_codecs_*`) | many | unimplemented native modules (out of scope) | not fixed when this table was written. Since then `_typing` exists (it is in `NATIVE_NAMES`, and `typing` is `smoke` in `STDLIB_STATUS.md`, so `pprint`, `inspect` and `unittest` no longer stop there), and `_sqlite3` has been implemented (N6; see "sqlite3 (N6: `_sqlite3` over FFM)" below: `sqlite3`, `sqlite3.dbapi2`, `sqlite3.dump`, `sqlite3.__main__` and `dbm.sqlite3` no longer stop at it), as have `_socket`, `_posixsubprocess` and the CJK `_codecs_*` modules (N1, N3, N5), and `_curses` and `_curses_panel` (N6; see "curses (N6: `_curses` and `_curses_panel` over FFM)" below: `curses`, `curses.ascii`, `curses.has_key`, `curses.panel` and `curses.textpad` no longer stop at it on Linux; on Windows `_curses` is absent as in CPython). Of this list only `_ctypes` is still missing |
+| missing native modules (`_socket`, `_typing`, `_ctypes`, `_posixsubprocess`, `_curses`, `_sqlite3`, `_codecs_*`) | many | unimplemented native modules (out of scope) | not fixed when this table was written. Since then `_typing` exists (it is in `NATIVE_NAMES`, and `typing` is `smoke` in `STDLIB_STATUS.md`, so `pprint`, `inspect` and `unittest` no longer stop there), and `_sqlite3` has been implemented (N6; see "sqlite3 (N6: `_sqlite3` over FFM)" below: `sqlite3`, `sqlite3.dbapi2`, `sqlite3.dump`, `sqlite3.__main__` and `dbm.sqlite3` no longer stop at it), as have `_socket`, `_posixsubprocess` and the CJK `_codecs_*` modules (N1, N3, N5), and `_curses` and `_curses_panel` (N6; see "curses (N6: `_curses` and `_curses_panel` over FFM)" below: `curses`, `curses.ascii`, `curses.has_key`, `curses.panel` and `curses.textpad` no longer stop at it on Linux; on Windows `_curses` is absent as in CPython), and `_ctypes` (N6; see "ctypes (N6: PyPy's `_ctypes` over `_pyjvm_rawffi` and libffi)" below: `ctypes`, `ctypes.util`, `ctypes.wintypes`, `ctypes._endian`, `ctypes._layout` and the `ctypes.macholib` modules import; `multiprocessing.sharedctypes` still stops, at `mmap`, and `_pyrepl.windows_console` on 3.15 at `unicodedata`). Nothing on this list is missing any more |
 | `encodings.utf_7` codec | 1 | runtime gap (no utf-7 codec) | not fixed |
 | dict view types are not named `dict_keys`/`dict_values`/`dict_items`; `str()` of an `IntEnum` member after `global_enum` | small | runtime divergences | not fixed |
 
@@ -192,7 +192,7 @@ flags in the platform's O_* values), `compile`, `exec` (`exec`, `eval`, and ever
 `socket.getnameinfo`, `socket.gethostbyname`, `socket.gethostbyaddr`, `socket.gethostname`, `socket.sethostname`,
 `socket.getservbyname` and `socket.getservbyport`; the name, resolver and `sendmsg` events are compared with CPython by
 `tests/test_posix_socket_netdb.py`, `test_posix_socket_resolver.py` and the case `socket_posix_msg`), `subprocess.Popen`/`os.system`/`os.exec*`
-/`os.fork`, `ctypes.*`, `pickle.find_class`, `gc.*`, `builtins.id`, `object.__getattr__`/`__setattr__` on code and
+/`os.fork`, `ctypes.set_exception` (there is no SEH conversion), `ctypes.dlsym/handle` and `ctypes.PyObj_FromPtr` (the function is absent; the other `ctypes.*` events are raised, see "ctypes (N6: PyPy's `_ctypes` over `_pyjvm_rawffi` and libffi)"), `pickle.find_class`, `gc.*`, `builtins.id`, `object.__getattr__`/`__setattr__` on code and
 functions, `code.__new__`/`function.__new__`, `_thread.start_joinable_thread`. The runtime's own bootstrap (compiling
 importlib's sources, `_typing`, the jar finder) raises no events, as CPython's frozen importlib raises none.
 
@@ -565,8 +565,8 @@ with `tcgetattr` first (so a pipe gives `error(25)` before any attribute is look
 returned, and sets the speeds with `cfsetispeed`/`cfsetospeed`. `tcgetwinsize`/`tcsetwinsize` use their own `ioctl`
 handle; `tcsetwinsize` keeps the pixel fields. `tty`, `pty` (its `openpty`), `getpass` and `_pyrepl.fancy_termios`
 import (`tests/test_posix_libc.py` imports them and looks at `getpass.unix_getpass` without calling it).
-`_pyrepl.unix_console` no longer stops at `termios`; in the regenerated `STDLIB_STATUS.md` it stops at `_ctypes` (3.13) and
-`unicodedata` (3.15).
+`_pyrepl.unix_console` no longer stops at `termios`; in the regenerated `STDLIB_STATUS.md` it stopped at `_ctypes` (3.13; `_ctypes` exists since N6, see
+"ctypes (N6: PyPy's `_ctypes` over `_pyjvm_rawffi` and libffi)" below) and `unicodedata` (3.15).
 
 **Descriptor arguments.** `fcntl` and `termios` (and `os.grantpt`/`unlockpt`/`ptsname`) accept an int, a bool or an
 object with `fileno()` (`PosixArgs.fd`, CPython's `PyObject_AsFileDescriptor`); a bool warns
@@ -955,7 +955,7 @@ match on the 3.15 lane (`work/n5/cpython_tests.md`).
 
 ## Native library loader (R2-01)
 
-Native libraries that ship with the runtime (today the vendored SQLite; later the `_ctypes` helper and extension crates) are found and opened by
+Native libraries that ship with the runtime (the vendored SQLite and, since N6, the `_ctypes` helper; later extension crates) are found and opened by
 one leaf class, `runtime/pyjvm315/runtime/NativeLoader.java` (with `NativeLibCache.java` for archives). Both import only `java.*`: no `PyException`,
 `ImportSupport`, `Posix*` or `Windows*`, so a Windows run never loads a `Posix*` class and a Linux run never loads a `Windows*` class, and the
 classes compile and run without the Python runtime (the probe in `tests/native/NativeLoaderProbe.java` relies on that). The design, the spikes and
@@ -1049,7 +1049,7 @@ is committed with `rust/.gitattributes` (`Cargo.lock text eol=lf`). `tools/nativ
 profile, `rustc -vV`, `cargo --version`, and the `RUSTFLAGS`-style variables), in a scratch target directory inside the cache root that is
 renamed into place; nothing is written in the repository; the timeout is 900 s. cargo is `shutil.which("cargo")`, else `~/.cargo/bin/cargo`
 (WSL has it only there). `.gitignore` has `/rust/target/`. No dependencies means no network; the first crate with dependencies (`libffi-sys` for
-`_ctypes`) ends that and is an owner decision in R4-01.
+`_ctypes`) ended that: the owner decided (2026-12-06) to vendor the crates into `rust/vendor/`, committed, so every build stays offline; see "ctypes (N6: PyPy's `_ctypes` over `_pyjvm_rawffi` and libffi)".
 
 **What was and was not exercised.**
 - End to end through the Python runtime, two platforms: `windows-x86_64` (Windows 11, Temurin 25.0.5, cargo 1.100.0) and `linux-x86_64` (WSL Ubuntu
@@ -1430,6 +1430,170 @@ No optimisation was done.
 any host other than Ubuntu 24.04 with ncurses 6.4.20240113, CPython's `test_curses` on 3.13 and 3.14, other `TERM` values than `xterm` / `xterm-256color`, and
 non-UTF-8 locales other than C and POSIX.
 
+## ctypes (N6: PyPy's `_ctypes` over `_pyjvm_rawffi` and libffi)
+
+`import ctypes` runs CPython's own `Lib/ctypes` (unmodified, read from the lane's stdlib) on a `_ctypes` that is PyPy's `lib_pypy/_ctypes` package,
+patched, over a Java primitive module and a Rust helper library with libffi linked in. Windows x64 and Linux x86-64 (glibc), lanes 3.13, 3.14 and
+3.15. The design, every measurement and the per-ticket notes are in `work/n6_ctypes_plan.md` (design in sections 1.1-1.10, notes in section 8); the
+final gates are in `work/n6/ctypes/checkpoint_final.md`, the other evidence in `work/n6/ctypes/` (`env.md`, `spike_native.md`, `spike_python.md`,
+`import_cost.md`, `consumers.md`, `stress.md`, `cpython_tests.md`, `measure/`).
+
+**Layers.**
+| Layer | What | Where |
+| --- | --- | --- |
+| 4 | CPython's `Lib/ctypes` (`__init__`, `_endian`, `_layout` on 3.14+, `util`, `wintypes`), unmodified | the lane's stdlib |
+| 3 | `_ctypes`: PyPy's package (tag `release-pypy3.12-v8.1.1`, commit `332f95ac`, MIT), patched per lane; in-house `_lane.py`, `_compat.py`, `_cfield.py`, `_layout_pyjvm.py`; `_layout313.py` (a PSF copy of 3.14's `_layout.py`, used on 3.13) | `runtime/pyjvm315/runtime/ctypes/*.py`, served by `CtypesSource.java`; every change is a `# pyJVM:` line and a row of `PATCHES.md` |
+| 2 | `_pyjvm_rawffi`, the primitive module (PyPy's `_rawffi` and `_rawffi.alt` surface plus the pyJVM extensions of plan 1.5 and 1.9) | `CtypesRawModule`, `CtypesNative`, `CtypesMem`, `CtypesCodes`, `CtypesRawArray`, `CtypesRawStruct`, `CtypesDl`, `PosixCtypesDl`, `WindowsCtypesDl`, `CtypesCall`, `CtypesCallArgs`, `CtypesCallback` in `runtime/pyjvm315/runtime/` |
+| 1 | `pyjvm_ffi`, the helper: a Rust cdylib with libffi 3.6.0 linked in statically; 17 exported `pyjvm_ffi_*` names (cif and struct descriptors, `call`, per-thread errno and last-error copies, closures, `alloc`/`free`) | `rust/pyjvm-ffi/` |
+| 0 | the R2-01 loader (`NativeLoader`, `NativeLibCache`, `tools/native_build.py`) | exists |
+
+**The helper: found, built, shipped, traced.**
+- *Built by developers, never at import.* `tools/native_build.py build pyjvm-ffi` runs `cargo build --release --offline --locked` (timeout 900 s) into the
+  native build cache; a cold build takes about 2 s on Windows and 6-9 s on Linux (`work/n6/ctypes/env.md`). `tools/native_build.py dist pyjvm-ffi`
+  writes `prebuilt/native/<tag>/<file>`, `<file>.sha256` and `BUILD.txt` (git-ignored: no binary is committed). `build_runtime` calls
+  `native_build.install("pyjvm-ffi", ...)`: it copies every prebuilt entry whose digest matches (one tree can carry several platforms), else the
+  host's built library, each through a temp file and `os.replace`; a failure is printed as `pyjvm: the _ctypes helper library was not installed
+  (<reason>); "import ctypes" will raise ImportError` and the build goes on. `selfhost.build_key` covers the helper's key and the runtime `.py`/`.bin`
+  files. The jar mode goes through the R2-01 extraction cache with no extra code.
+- *Found at run time* by `NativeLoader.locate(CtypesNative.class, "native", "pyjvm_ffi")`. Missing: `ImportError: _ctypes: the helper library was not found
+  (looked for <expected>); this pyJVM build has no ctypes support for <platform>`; a loader failure is `_ctypes: <text>`; a wrong ABI number is
+  `_ctypes: helper library <path> has ABI <n>, this runtime needs 1`. A failure is not cached (the next import tries again). There is no environment
+  override, no system libffi and no fallback. `PYJVM_REQUIRE_RUST=1` makes a missing helper a failure in the gates.
+- *Traced:* `PYJVM_CTYPES_TRACE=1` prints one line on stderr at load, `pyjvm: _ctypes helper <path> abi=1`.
+- *Linux glibc floor.* The helper built on Ubuntu 24.04 needs `GLIBC_2.38` (`__isoc23_sscanf`, from libffi compiled against glibc 2.39 headers); `dist`
+  records the highest required symbol version in `BUILD.txt` (`glibc: not measured` when `objdump` is missing). Owner decision Q9: documented as is;
+  release helpers are not built on an older-glibc system. On an older glibc `import ctypes` raises the loader's `ImportError` and the rest of pyJVM works.
+- *Windows.* The helper imports `KERNEL32.dll`, `ntdll.dll`, `VCRUNTIME140.dll` and two `api-ms-win-crt-*` libraries and shares the C runtime's `errno`
+  with `ucrtbase` (default CRT linkage, not `crt-static`). `VCRUNTIME140.dll` is believed to be loaded already in any JVM process (`jvm.dll` imports it);
+  that was observed on the test machine only, not on a clean host.
+
+**What is vendored and under which licences.** `rust/vendor/` (548 files, 6.6 MB, committed whole and unedited; `rust/.cargo/config.toml` replaces
+crates-io with it, `rust/.gitattributes` marks it `-text`) holds `libffi-sys` 4.2.4 (which carries libffi 3.6.0, MIT-style), `cc` 1.13.0,
+`find-msvc-tools` 0.1.17 and `shlex` 2.0.1 (all MIT OR Apache-2.0). Every cargo run is offline and locked. `THIRD_PARTY_LICENSES` sections 4 and 5 name libffi,
+the four crates and PyPy (MIT); CPython's `Lib/ctypes` and `_layout313.py` are PSF; the helper and the Java classes carry the runtime's licence id.
+`_ctypes_test.c` (ticket 19) is CPython's, fetched with `git show` into the native cache and never shipped or committed.
+
+**Platforms.** Verified: Windows x64 and Linux x86-64 (Ubuntu 24.04), on all three lanes. Not built, loaded or run by anyone: `linux-aarch64` and
+`macos-aarch64` (libffi's aarch64 back ends are compiled by nobody and the runtime does not boot there); `import ctypes` there would be the helper's
+`ImportError`. No CI job ran: the workflow files cannot be pushed from here, so nothing in this section is a CI result.
+
+**Cost.** The package's 16 modules (`__init__` and 15 submodules) are compiled at build time into `.cls` entries bundled beside the runtime (`ClassCache.bundle`, used only for an exact
+source digest); nothing of ctypes compiles at the first import. The runtime build also ships the precompiled lane stdlib jar (ticket 10c). Measured
+(`work/n6/ctypes/import_cost.md`, `ConformanceMain`, one run each, empty cache): a cold whole-process `import ctypes` takes 0.5-0.6 s. The drop to about 0.5 s comes from the
+precompiled stdlib jar of ticket 10c: bundling the package alone still measured 45-60 s cold (`import_cost.md`, the cold columns: 45-60 s for
+`import ctypes`, 25-47 s for `import _ctypes`), because the stdlib modules the package imports were still compiled in the JVM. The build takes 2.2 s (Windows) and 1.2 s (Linux) longer for the precompilation. A call costs 60-74 us in the stress
+loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.md`).
+
+**Behaviour that differs from CPython (documented, by design).**
+- *No CPython C API.* `pythonapi` exists as a `PyDLL` over `sys.dllhandle` (Windows) or `dlopen(NULL)` (Linux); attribute lookups of `Py*` names fail with the
+  normal `AttributeError`, and calling a function made with `FUNCFLAG_PYTHONAPI` at a real address raises `NotImplementedError: pyJVM has no CPython C
+  API: <name> cannot be called through ctypes`. `PyObj_FromPtr`, `Py_INCREF` and `Py_DECREF` are absent. A `PYFUNCTYPE` made from a Python callable runs
+  the callable (`cast`, `string_at`, `wstring_at`, `memoryview_at` work that way). `ctypes.call_function` (3.14+) with `paramflags` out parameters passes
+  the arguments as given, and a Python-API call reports address 0 in its audit event.
+- *`from_buffer`* works when the source is a ctypes object or a `memoryview` over one. For `bytearray`, `array.array`, `mmap` and views over them
+  it raises `TypeError: pyJVM cannot share the memory of '<type>' with ctypes; use from_buffer_copy()` (a read-only source keeps CPython's `underlying buffer
+  is not writable`), because `bytearray` is not native memory. A buffer shorter than the offset plus the instance's field extent is refused where
+  CPython reaches past it. `from_buffer_copy` works for every source. `multiprocessing.sharedctypes` therefore cannot work; it does not even import today,
+  because `multiprocessing.heap` needs `mmap`. `cast(bytes_obj, T)` and a `bytes` argument give C a native copy owned by that `bytes` object: a
+  callee that writes through the pointer changes the copy, not the Python object, a large `bytes` keeps a same-sized native copy while it lives, and
+  the pointer stays valid as long as the `bytes` object (including a literal: ticket 14c gives each constant one object per code object).
+- *Complex types* (`c_float_complex`, `c_double_complex`, `c_longdouble_complex`; 3.14+, Linux only) do not exist: their codes are rejected, so `ctypes`
+  does not define the names.
+- *`py_object`* stores an id from a process-wide weak table, never an address; an id is not dereferenced; reading id 0 or a collected object raises
+  `ValueError: PyObject is NULL`. Code that treats the slot as a `PyObject*` does not work.
+- *A callback that raises*, or whose result cannot be converted, is reported through `sys.unraisablehook` with the lane's text (`Exception ignored on calling
+  ctypes callback function ...` on 3.13, `... while calling ...` on 3.14+; object `None`) and returns **zero** to C; CPython returns an uninitialised
+  value. `SystemExit` in a callback is reported, never exits the process. A callback with a `c_char_p`/`c_wchar_p` result keeps its converted result
+  for the life of the process and warns `memory leak in callback function.` as CPython does.
+- *Lifetime is GC-timed.* A callback's closure and an owned memory block are freed when the Python object is collected (a `Cleaner`), not at the moment
+  of the last reference. Tests and cases poll (`gc.collect()` and a 50 ms sleep, bound 10 s). In straight-line code a pyJVM frame keeps the object created at every call site
+  reachable until the frame returns (rebinding or `del` does not free it; in a loop the slot is reused), so `del cb` does not free a callback, or run a
+  `__del__`, until the function returns (`stress.md`). A callback called after it was freed is as undefined as in CPython (a stub that happens to survive writes zero).
+- *No SEH conversion.* A Windows structured exception in a callee is not turned into `OSError`; an access violation ends the JVM. Likewise **a wild
+  pointer or a wrong address ends the JVM with an `hs_err` file** on both OSes (CPython crashes too, and a borrowed `from_address` block cannot be checked);
+  freed owned blocks are checked and raise `RuntimeError: _pyjvm_rawffi: use of freed memory`. `ctypes.set_exception` (CPython's SEH event, `callproc.c`) is never raised.
+- *Packed structures by value on Linux* (a `_pack_` or otherwise unaligned structure passed or returned by value) misbehave exactly as on CPython
+  3.13-3.15, because libffi 3.6.0 classifies by aligned element offsets (wrong sums, or a SIGSEGV); no refusal and no workaround (decision C1). Windows is
+  right. No test passes a packed structure by value on Linux.
+- *`_ctypes` is a package here.* It has `__path__ == []` and each imported submodule (`array`, `basics`, `builtin`, `dll`, `dummy`, `function`, `pointer`,
+  `primitive`, `structure`, `union`, `_lane`, `_compat`, `_cfield`, `_layout_pyjvm`, `_layout313`) is a visible attribute and shows in `dir(_ctypes)`; it has no
+  `__file__`. On 3.14+ `from _ctypes import pointer` therefore finds the submodule. While one thread runs `_ctypes`'s body for the first time (only when it is
+  not bundled), a second thread doing `from _ctypes import X` directly can see the half-built module, because it is in `sys.modules` without `__spec__`
+  (as with `CjkSource`); `import ctypes` is serialised by its module lock. `_ctypes.__version__` and the other lane rows follow `lane_rows.tsv`.
+- *`sys.dllhandle`* (Windows) is `GetModuleHandleW("jvm.dll")` as an int; `nt._LOAD_LIBRARY_SEARCH_DEFAULT_DIRS` and `_LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR` exist.
+  `dlopen` defaults to `RTLD_NOW | RTLD_LOCAL`; `os.RTLD_LOCAL` and `os.RTLD_GLOBAL` do not exist on pyJVM (the `_ctypes` values are used).
+- *Last error.* `FormatError()` with no code (and `WinError()`) reads ctypes' saved last-error copy (the helper's per-thread value), not the thread's live
+  `GetLastError()`; after a `use_last_error` call the two can differ from CPython. No Java code reads the live value for ctypes: `errno` and the last error are
+  swapped only inside the helper's call and closure trampoline. `use_errno` works for `ucrtbase` functions and, as in CPython, not for `msvcrt` ones.
+- *Layout.* Struct and union layout is computed in Python (CPython's `_layout.get_layout` on 3.14+, the `_layout313` copy on 3.13) and handed to the primitive
+  module; Java computes none. `?` and `v` bit-fields follow CPython (the whole storage unit), not PyPy. The `(size, alignment)` form of `Structure` raises
+  `MemoryError` for a small struct with more than 1024 zero-size array items. On 3.13 a failed `setattr(S, '_fields_', ...)` still replaces `_fields_`,
+  as CPython 3.13 does. The 3.13 differences of `PATCHES.md` (a bit field past its own type's width, a negative offset in a union, a union subclass whose
+  inherited fields reach past its `sizeof`) are listed there with their causes.
+- *Other documented rows* (`PATCHES.md`, "Differences from CPython that stay"): `byref(x)` is a cached `POINTER` subclass named `CArgObject` with CPython's `<cparam ...>`
+  repr, opaque like CPython's but `isinstance(r, _Pointer)`; a ctypes instance stored into a bit field sets only the field's bits; strided slices of
+  multi-byte items of a ctypes view raise `NotImplementedError`; `from_param` and `byref` take CPython's texts.
+- *Audit events.* `ctypes.*` is no longer in the "not raised" list above: `ctypes.dlopen`, `dlsym`, `addressof`, `cdata`, `cdata/buffer`, `string_at`,
+  `wstring_at`, `memoryview_at`, `get_errno`, `set_errno`, `get_last_error`, `set_last_error`, `call_function` (3.14+) and the two `create_*_buffer`
+  events of `Lib/ctypes` are raised with CPython's argument shapes. Not raised: `ctypes.set_exception` (Windows SEH, which pyJVM does not convert), `ctypes.dlsym/handle`
+  (CPython raises it in `_ctypes.dlsym(handle, name)`, `callproc.c`; pyJVM's `_ctypes` has no such function) and `ctypes.PyObj_FromPtr` (the function is absent).
+  There is no `ctypes.seh_exception` event in CPython.
+
+**Runtime gaps found while building it** (none fixed in the ticket that found it unless stated; each is a pyJVM runtime difference outside `_ctypes`).
+- `typeMro` takes the builtin base from the first MRO class that has one, so a metaclass combined with a plain `object` mixin loses `type`
+  (`class MixB(PO, M)` with `class M(type)` and `class PO(object)` gives `[MixB, PO, M, object]` and `issubclass(MixB, type)` is False; CPython:
+  `[MixB, PO, M, type, object]`); `type.mro()` is missing; `__delete__` of a property subclass is ignored and class `setattr`/`delattr` skips a metaclass data
+  descriptor (the package works around both); `type(c_int)` names `type` in error texts where CPython names `_ctypes.PyCSimpleType`.
+- Texts: a list `IndexError` says "index out of range" (CPython: "list index out of range"); `len(None)` says "object has no len(): NoneType" (CPython: "object
+  of type 'NoneType' has no len()"); a missing positional argument says "missing required positional argument" (CPython: "missing 1 required positional argument:
+  'x'"); `A() + 1` on a plain class says "numeric operand required: X" (CPython: "unsupported operand type(s) for +: 'X' and 'int'");
+  `_pyjvm_rawffi.dlsym(h, 5)` says "function name must be str, not int" (CPython: "dlsym() argument 2 must be str, not int").
+- Numbers and types: `float(2**2000)` (so `c_double(2**2000)`) gives `inf` where CPython raises `OverflowError: int too large to convert to float`; `hasattr(bool,
+  '__index__')` is False although `operator.index(True)` works.
+- Memoryview (open after ticket 20a, which made a multi-dimensional `cast`, indexing, hash and the error texts follow CPython again): a `cast` to a 0-dimensional
+  view raises `NotImplementedError` (pyJVM only); a stepped slice of a multi-dimensional view raises `NotImplementedError`; a stepped slice of a 1-D typed view
+  can be hashed where CPython raises `ValueError`, and so can a view of an `array.array` (the runtime counts it read-only; CPython's is writable). Both are
+  older than N6.
+- Names: on 3.13 an unbound global `COMError` in exec'd code resolves to a builtins-module class instead of raising `NameError`; `os` lacks `RTLD_LOCAL`/`RTLD_GLOBAL`.
+- `sys.version` on Windows has no `MSC v.` part, so `ctypes.util._get_build_version()` gives 6 and `find_msvcrt()` / `find_library("c")` return `msvcrt.dll`
+  where CPython returns `None` (and CPython's `test_win32.test_SEH` is skipped); `sys.getwindowsversion` does not exist (CPython's `test.support.os_helper` needs it).
+- Compiler: G5, a nested lambda that captures the outer lambda's parameter does not compile (`compiler.py`; the package does not hit it). Reproducer:
+  `g = (lambda x, y: (lambda p: y)(x)); print(g(1, 2))` prints `2` on CPython; pyJVM raises `CompileError: Name 'y' referenced before assignment`.
+- Minor texts (spike, ticket 20 lists them): `types.GenericAlias(list)` says `unsupported builtin constructor GenericAlias` (CPython: `GenericAlias expected 2 arguments, got 1`);
+  `memoryview(object())` lacks CPython's `, not 'object'` suffix; `sys.winver` does not exist on Windows (ctypes does not use it).
+- Constants (ticket 14c, still open): empty results of slicing or `*0` are new objects where CPython uses the singletons; `co_consts` does not list constants;
+  3.13 `~True` gives no `DeprecationWarning`; str constants are interned JVM-wide; texts: `7//0` gives the 3.13 message on 3.14+, the unary-minus `TypeError`
+  lacks quotes, and `1 << -1` raises `ZeroDivisionError` instead of `ValueError`.
+- Crashes and hangs found by CPython's own tests (ticket 19, `cpython_tests.md`): `test_numbers` `test_int_from_address`, `test_float_from_address` and
+  `test_char_from_address` end the JVM on both OSes (`Unsafe.getLongUnaligned` on a Java-heap address from `array.array.buffer_info()`); CPython passes.
+  `test_as_parameter.test_recursive_as_param` loops forever in `_conv_param` following `_as_parameter_` (no `RecursionError`) on both OSes; CPython passes.
+- Tooling: `tools/stdlib_status.py` `probe_one` labels a module `runtime-error` when its import raises `ImportError` even if CPython fails the same way (`_ios_support`
+  on non-Apple hosts); `_pyrepl.windows_console` on 3.15 needs `unicodedata`. Fixed in this group: constants are one object per code object (ticket 14c), a
+  metaclass `__mul__`/`__rmul__`, `slice.indices`, `__module__` of a class made by `type(...)` taken from the calling frame, and `__buffer__` consumers (ticket 9).
+
+**CPython's own `test_ctypes`** (3.15 lane, both OSes, file by file, `cpython_tests.md`): `_ctypes_test.c` is built unmodified against test-only stub headers
+(`tests/native/ctypes_test_stub/`) by `tools/build_ctypes_test.py` into the native cache (never shipped); 58 files, of which the ones that pass completely are pinned in
+`tests/test_ctypes_cpython.py` (skipped with a reason when the corpus or a C compiler is missing, a failure under `PYJVM_REQUIRE_CTYPES_TEST=1`, which the full gates set). The
+R4-01 acceptance "core cases pass" is met for that pinned list and for the repository's 13 ctypes cases, **not** for every file of CPython's group (i): the failing
+tests are `from_buffer` on `bytearray`/`array`/`memoryview` (the 1.7 refusal), the type flag words, the metaclass `__init__` validation details, `CArgObject`
+identity, pickling a ctypes object (the state carries the raw buffer), `__slots__`/`__mro__` of the ctypes classes, the pointer-type cache of custom types, `c_double`
+overflow and the CPython-internals tests. `test_ctypes` on 3.13 and 3.14 was not run (the corpus imports only on 3.15).
+
+**Tests.** Conformance cases (three lanes, both OSes; an OS-gated case prints `os.name` and passes on the other OS): `ctypes_dllhandle`, `ctypes_import`,
+`ctypes_surface`, `ctypes_simple_types`, `ctypes_pointers_arrays`, `ctypes_structs`, `ctypes_libc_calls`, `ctypes_windows`, `ctypes_posix`, `ctypes_callbacks`,
+`ctypes_buffers`, `ctypes_consumers`, `ctypes_runtime_gaps`, plus `const_identity`. pytest: `tests/test_ctypes_helper.py` (the helper crate: exports, imports, build),
+`test_ctypes_raw.py` (the primitive module), `test_ctypes_dl.py` (library loading), `test_ctypes_layout.py`, `test_ctypes_pyjvm.py` (pyJVM-only rows),
+`test_ctypes_bundle.py` (every package module is a `bundled` hit), `test_ctypes_threads.py` (races, callbacks on a foreign thread, a million calls; `PYJVM_CTYPES_STRESS_LOOPS=10` for the long run) and
+`test_ctypes_cpython.py`; `tests/test_import_runtime.py` checks that Windows never loads a `Posix*` class (and the reverse). Rules for anyone adding a ctypes test: every test or
+case that starts a JVM takes a run-lock slot, has a timeout and `-XX:ErrorFile=<tmp>/hs_err_%p.log` and says whether an `hs_err*` file appeared; a wrong descriptor or pointer
+ends the JVM, so a crash is a finding with its log; cases call `ucrtbase`/`kernel32` (Windows) or `CDLL(None)` (Linux) with fixed-result functions and never print an address,
+a handle, a library path or a whole `dir()`; nothing waits for finalization without a bound; no test passes a packed structure by value on Linux.
+
+**Not verified.** `linux-aarch64`, `macos-aarch64` and any CI job; a glibc older than 2.38 and a Windows host without `VCRUNTIME140.dll` already loaded;
+AddressSanitizer for the Rust side (needs a nightly toolchain); closures with structure or float results; a released, prebuilt pyJVM (today every user builds the
+runtime from a checkout with `javac`, a C compiler for SQLite and cargo for the helper, or copies `prebuilt/` made by `dist`); `test_ctypes` on 3.13 and 3.14; a Windows machine whose ANSI code page is UTF-8 and 8.3 short names (see "Windows code-page limit" in the native
+library loader section above).
+
 ## unittest and CPython's test modules
 
 `import unittest` works under pyJVM and a `TestCase` suite runs end to end: `unittest.main()`, `python -m unittest`,
@@ -1461,8 +1625,9 @@ python3.15 tools/run_cpython_test.py [-v] [-k PATTERN] [--jvm-only|--cpython-onl
 runs it under CPython and under pyJVM (self-hosted build, `RunTest` main class) and prints every test whose status
 differs plus `N tests match, M differ`. The corpus defaults to `$PYJVM_CPYTHON_LIB`.
 
-Current state (3.15 lane): across `test_bool`, `test_tuple`, `test_sort`, `test_copy` and `test_struct` 141 of 220 tests have the same status as under CPython. Starting a test module costs minutes the first
-time (stdlib modules are compiled at run time by the self-hosted compiler); later runs reuse `PYJVM_CACHE`. (That count was measured before C1 and was not repeated.)
+Current state (3.15 lane): across `test_bool`, `test_tuple`, `test_sort`, `test_copy` and `test_struct` 141 of 220 tests have the same status as under CPython. When that was measured, starting a test module cost minutes the
+first time (stdlib modules were compiled at run time by the self-hosted compiler). Since N6 ctypes ticket 10c the runtime build ships the lane's `Lib` precompiled
+(`pyjvm315/runtime/stdlib/stdlib<major><minor>.jar`), so only modules outside it (the `test` package itself, or a `Lib` that differs from the build's) compile at run time; later runs reuse `PYJVM_CACHE`. (That count was measured before C1 and was not repeated.)
 
 Network-facing modules run behind a guard. `tools/pyjvm_regrtest.py` itself sets no `use_resources`, so every resource counts as enabled; the
 guard `work/c1/regrtest_guard.py` (a wrapper around it) sets regrtest's list without `network`, `urlfetch` and `cpu` before the test module is
