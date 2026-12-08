@@ -3510,3 +3510,24 @@ Committed on `ctypes` after one Opus review and a small fix round.
 **Runtime gap found, recorded for ticket 20 (plan 3b81502):** in straight-line code a pyJVM frame keeps the object from every call site reachable until it returns, so `del cb` frees a callback only when the function returns.
 
 **Next:** ticket 19 (`_ctypes_test` and CPython's test_ctypes), then ticket 20 (docs and N6t-full), then the group PR from `ctypes` to main.
+
+### 2026-12-07 N6 `_ctypes` ticket 19: `_ctypes_test` and CPython's test_ctypes
+
+Committed on `ctypes` after one Opus review and one fix round.
+
+**What it adds:**
+- tools/build_ctypes_test.py builds CPython's `_ctypes_test.c` (v3.15.2, unmodified, sha256 checked) against test-only stub headers into the native build cache.
+- tests/test_ctypes_cpython.py pins the test_ctypes files that pass completely: 15 on Windows, 17 on Linux, three clean runs each. The child always runs under the 3.15 lane venv, so the gates' 3.13 pytest works.
+- work/n6/ctypes/cpython_tests.md has counts for all 58 files per OS and a cause line per failing test.
+
+**Divergences:**
+- test_slicing and test_unicode are pinned although they are group (ii), because they pass completely.
+- pytest and pytest-timeout were added to the WSL slot A clone's .venv313 and .venv315 (dev only).
+
+**pyJVM findings (not fixed, for ticket 20 or later):**
+- test_numbers `test_int/float/char_from_address` crash the JVM on both OSes (Unsafe.getLongUnaligned); CPython passes.
+- test_as_parameter `test_recursive_as_param` loops forever in `_conv_param` on both OSes; CPython passes.
+- Windows pyJVM has no `sys.getwindowsversion`, so test.support.os_helper needs a shim (W1).
+- R4-01 "core cases pass" is met only for the pinned list, not for all of group (i): from_buffer on bytearray (1.7), type flags, metaclass details, CArgObject, pickling, slots/mro, the pointer cache, c_double overflow.
+
+**Next:** ticket 20 (docs and N6t-full), then the group PR from `ctypes` to main.
