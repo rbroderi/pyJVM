@@ -3592,3 +3592,25 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
 - The cause of the `threading_imports` race; the reasons of the two extra Linux pytest skips (attributed from per-file reruns, the gate log has no skip lines).
 
 **Next:** the group PR from `ctypes` to main, then merge.
+
+## 2026-12-08 - N6 ctypes ticket 21 (branch ctypes-fix): array addresses, _as_parameter_ limit
+
+- Commit fd66405 on `ctypes-fix` (base main 3934dab). Brief: E:\pyjvm-work\n6\ctypes\brief_t21.md.
+- `array.array.buffer_info()` now returns a real address: ArrayData keeps a byte[] until the first
+  `buffer_info()`, then moves to an Arena.ofAuto native block (16-byte aligned). Resizes work in place
+  like CPython (the block moves only when it must grow), so `from_address` views stay valid after
+  same-size or shrinking slice assignment, del, pop and remove. Storage is one volatile field; the
+  switch is synchronized.
+- ctypes `_conv_param` raises RecursionError after 100000 `_as_parameter_` links (CPython 3.14/3.15
+  raise at a stack-dependent length; 3.13 crashes). Text differs from 3.14+ ("Stack overflow ..."),
+  documented in ctypes/PATCHES.md.
+- `int()` of a large float no longer clamps; ctypes float types raise OverflowError for huge ints.
+- New case `tests/conformance/ctypes_array_address.py`; test_as_parameter pinned 40/40 on both OSes.
+- Review: one Opus review (slice resize moved the block -> use-after-free risk; thread safety of the
+  switch; comment and spacing), one fix round, recheck clean.
+- Gates: array_* cases and ctypes_array_address pass on 315/314/313 on both OSes; W-min, K-min pass;
+  methodsize 7297 methods, 0 over 8000; no hs_err.
+- Open: test_numbers test_byref/test_from_param (P3, CArgObject type identity); runtime `float()` of a
+  huge int still gives inf; pre-existing: memoryview of an array has format 'B', and resizing an array
+  while a buffer is exported does not raise BufferError.
+- **Next:** PR from `ctypes-fix` to main, then merge.
