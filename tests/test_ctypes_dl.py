@@ -5,8 +5,8 @@ pyJVM only).
 ``dlopen`` / ``LoadLibrary`` (by name, by an absolute path with a space and non-ASCII characters, the mode and flags
 honoured, a missing library, a file that is not a library), ``dlsym`` (by name, by ordinal on Windows, a missing symbol),
 ``dlclose`` / ``FreeLibrary``, ``dlopen(None)``, ``kernel32`` by name, ``get_libc``, the ``CDLL`` classes and
-``alt.CDLL.fromhandle`` (a borrowed library; ``getfunc`` is absent until ticket 7), ``dllist`` on Linux (3.14 and later
-only in CPython; here always), ``FormatError`` and ``check_HRESULT`` on Windows, ``sys.dllhandle`` and the two ``nt``
+``alt.CDLL.fromhandle`` (a borrowed library; ticket 7 adds ``getfunc`` to the ``alt`` classes, ``ptr`` to the raw one),
+``dllist`` on Linux (3.14 and later only in CPython; here always), ``FormatError`` and ``check_HRESULT`` on Windows, ``sys.dllhandle`` and the two ``nt``
 constants, and which classes load. Programs are compiled once per module and run on the 3.15 lane; one smoke program runs
 on each other lane found.
 
@@ -46,7 +46,7 @@ pytestmark = pytest.mark.skipif(platform.machine().lower() not in ("amd64", "x86
 COMMON_HEAD = ["names", "by name", "dlsym"]
 COMMON_MID = ["by path", "path symbol"]
 COMMON_TAIL = ["threads", "get_libc", "raw missing", "alt CDLL", "alt missing", "alt by handle", "CDLL missing library", "no ptr",
-               "fromhandle", "fromhandle missing", "fromhandle no getfunc", "fromhandle from int only",
+               "fromhandle", "fromhandle missing", "fromhandle getfunc no ptr", "fromhandle from int only",
                "handle survives the borrowed object"]
 EXPECTED = (
     COMMON_HEAD + ["kernel32 case", "load name type", "copy exists", "flags honoured", "kernel32 with flags"] + COMMON_MID
@@ -239,13 +239,14 @@ check("alt missing", raises(lambda: lib.getaddressindll("no_such_function_xyz"),
                             "No symbol no_such_function_xyz found in library " + sysname) is True)
 check("alt by handle", int(ACDLL("ignored", -1, h)) == h)
 check("CDLL missing library", raises(lambda: CDLL("no_such_lib_xyz_12345"), OSError) is True)
-check("no ptr", not hasattr(lib, "ptr") and not hasattr(lib, "getfunc"))
+# ticket 7 added getfunc to the alt classes and ptr to the raw CDLL; neither crosses over
+check("no ptr", not hasattr(lib, "ptr") and callable(lib.getfunc) and callable(libc.ptr) and not hasattr(libc, "getfunc"))
 
 # fromhandle: a borrowed library
 b = ACDLL.fromhandle(h)
 check("fromhandle", type(b) is ACDLL and int(b) == h and b.getaddressindll("GetCurrentProcessId" if WINDOWS else "strlen") == sym(h, "GetCurrentProcessId" if WINDOWS else "strlen"))
 check("fromhandle missing", raises(lambda: b.getaddressindll("no_such_function_xyz"), ValueError) is True)
-check("fromhandle no getfunc", not hasattr(b, "getfunc"))
+check("fromhandle getfunc no ptr", callable(b.getfunc) and not hasattr(b, "ptr"))   # ticket 7 added getfunc to the alt classes
 check("fromhandle from int only", raises(lambda: ACDLL.fromhandle("x"), TypeError) is True)
 del b
 p3 = os.path.join(HERE, "d é \U0001F600 x", "t6c é." + ("dll" if WINDOWS else "so"))     # a library no other check loads
@@ -411,7 +412,10 @@ def test_dllhandle_without_ctypes(kit, tmp_path):
     assert r.stdout.split() == ["before", "False", "int" if WINDOWS else "NoneType"], r.stdout + r.stderr
     log = (tmp_path / "classload.log").read_text(encoding="utf-8", errors="replace")
     assert "pyjvm315.runtime.ImportSupport " in log        # the log covers the runtime
-    assert "pyjvm315.runtime.Ctypes" not in log and "pyjvm315.runtime.WindowsCtypesDl" not in log
+    # CtypesSource loads at startup (importNative asks it about every native import, as test_ctypes_pyjvm allows); no other Ctypes* class
+    loaded = {w for line in log.splitlines() for w in line.split() if w.startswith("pyjvm315.runtime.Ctypes")}
+    assert loaded <= {"pyjvm315.runtime.CtypesSource"}, loaded
+    assert "pyjvm315.runtime.WindowsCtypesDl" not in log
     assert "pyjvm315.runtime.PosixCtypesDl" not in log
     if WINDOWS:
         assert "pyjvm315.runtime.WindowsNative " in log

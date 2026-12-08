@@ -358,10 +358,13 @@ check("charp NULL", R.charp2string(0) is None and R.charp2rawstring(0, 0) == b""
 m = R.Array("B")(8)
 mv = memoryview(m)
 mv[0] = 7
-nm = R.newmemoryview(mv, 1, "B", ())
+# shape (8,): since ticket 16 the shape () makes a 0-dim view, which refuses an index as CPython does
+nm = R.newmemoryview(mv, 1, "B", (8,))
 m2 = memoryview(nm)
 m2[1] = 9
-check("memoryview writable", not mv.readonly and not m2.readonly and m[0] == 7 and m[1] == 9)
+z = memoryview(R.newmemoryview(mv, 1, "B", ()))
+check("memoryview writable", not mv.readonly and not m2.readonly and m[0] == 7 and m[1] == 9
+      and raises(lambda: z.__setitem__(1, 9), TypeError, "invalid indexing of 0-dim memory") is True)
 check("bytes of view", bytes(nm)[:3] == b"\x07\x09\x00" and bytes(m) == b"\x07\x09" + bytes(6))
 with open("t4_readinto.bin", "wb") as fh:
     fh.write(b"hello")
@@ -512,7 +515,9 @@ def test_nothing_loads_before_import(kit, tmp_path):
     assert r.stdout.split() == ["before", "False"]
     log = (tmp_path / "classload.log").read_text(encoding="utf-8", errors="replace")
     assert "pyjvm315.runtime.ImportSupport " in log        # the log covers the runtime
-    assert "pyjvm315.runtime.Ctypes" not in log
+    # CtypesSource loads at startup (importNative asks it about every native import, as test_ctypes_pyjvm allows); no other Ctypes* class
+    loaded = {w for line in log.splitlines() for w in line.split() if w.startswith("pyjvm315.runtime.Ctypes")}
+    assert loaded <= {"pyjvm315.runtime.CtypesSource"}, loaded
     if not WINDOWS:
         assert "pyjvm315.runtime.Windows" not in log
 

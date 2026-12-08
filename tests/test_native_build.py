@@ -529,6 +529,10 @@ def test_build_runtime_installs_the_helper_or_prints_the_notice(tmp_path, monkey
     monkeypatch.setattr(vendor_sqlite, "install", lambda out: None)
     monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: None)      # no javac: only the install step matters
     monkeypatch.setattr(cli.shutil, "which", lambda name: "javac")
+    # ticket 10c: precompile_embedded reads the class files javac would write, build_stdlib compiles the standard library and
+    # check_precompiled wants both; none of them is the install step this test is about
+    for step in ("precompile_embedded", "build_stdlib", "check_precompiled"):
+        monkeypatch.setattr(cli, step, lambda *a, **k: None)
     monkeypatch.setattr(native_build, "install", lambda crate, out: calls.append((crate, out)) or "no cargo found")
     cli.build_runtime(tmp_path / "rt")
     assert calls == [(FFI, tmp_path / "rt")]

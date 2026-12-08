@@ -28,7 +28,9 @@ from pyjvm315.selfhost import build_selfhosted
 
 
 def _lane() -> str:
-    for exe in (shutil.which("python3.15"), shutil.which("python3.13"), shutil.which("python3"), sys.executable):
+    # the building interpreter first: build_runtime precompiles the stdlib for its own lane only (stdlib<lane>.jar, ticket
+    # 10c), so a run on another lane (python3.15 first on PATH) compiles importlib's modules instead of using the build's
+    for exe in (sys.executable, shutil.which("python3.15"), shutil.which("python3.13"), shutil.which("python3")):
         if exe:
             try:
                 if reference_version(exe) >= (3, 13):

@@ -29,7 +29,7 @@ final class PyMemoryView implements PyByteSequence {
     int itemsize=1;
     // pyJVM: N6 ctypes ticket 16, region begins. A view made by newmemoryview carries what the ctypes object exports: a format
     // string that is not one native character ('<l', 'T{...}') and a shape. Both null for every other view (one dimension of
-    // length/itemsize items, the one-character fmt). CPython refuses item access, tolist and iteration for such a format
+    // length/itemsize items, the one-character fmt), except a multi-dimensional cast (ticket 20a: shape set, format null). CPython refuses item access, tolist and iteration for such a format
     // (NotImplementedError "memoryview: unsupported format ...") and reads the bytes only (tobytes, hex, cast to a byte format).
     String format;
     int[] shape;
@@ -246,6 +246,99 @@ final class PyMemoryView implements PyByteSequence {
         return out;
     }
     // pyJVM: N6 ctypes ticket 16, region ends
+    // pyJVM: N6 ctypes ticket 20a, region begins. cast(format, shape) with two or more dimensions: format stays null (the
+    // one-character fmt) and shape holds the dimensions. CPython's memory_subscript / memory_ass_sub: a full tuple of indexes
+    // reads or writes one item; an integer index, a short tuple, iteration and slice assignment are its NotImplementedErrors.
+    boolean multiDim(){return format==null&&shape!=null;}
+    /** A view with a shape of its own: a ctypes export or a multi-dimensional cast. */
+    boolean shaped(){return shape!=null;}
+    private static boolean indexLike(Object x){return isIntLike(x)||x instanceof PyInstance w&&w.payload!=null&&isIntLike(w.payload);}
+    private static boolean allIndexes(PyTuple t){for(Object x:t.items)if(!indexLike(x))return false;return true;}
+    private static boolean allSlices(PyTuple t){if(t.items.isEmpty())return false;for(Object x:t.items)if(!(x instanceof PySlice))return false;return true;}
+    /** CPython's ptr_from_tuple: the byte offset of the item a tuple of indexes names. */
+    private int itemOffset(PyTuple t){
+        int n=t.items.size();
+        if(n>shape.length)throw new PyException("TypeError","cannot index "+shape.length+"-dimension view with "+n+"-element tuple");
+        long[] st=strides();
+        long at=0;
+        for(int d=0;d<n;d++){
+            BigInteger big=bigInt(t.items.get(d));
+            if(big.bitLength()>63)throw new PyException("IndexError","cannot fit 'int' into an index-sized integer");
+            long i=big.longValue();
+            if(i<0)i+=shape[d];
+            if(i<0||i>=shape[d])throw new PyException("IndexError","index out of bounds on dimension "+(d+1));
+            at+=i*st[d];
+        }
+        return (int)at;
+    }
+    /** The item at byte offset {@code at}, as struct reads the one-character native format (little endian). */
+    Object itemAt(int at){
+        if(fmt=='c')return new PyBytes(new byte[]{(byte)unsignedAt(at)});
+        long v=0;for(int k=itemsize-1;k>=0;k--)v=(v<<8)|unsignedAt(at+k);
+        boolean signed=Character.isLowerCase(fmt);
+        if(signed&&itemsize<8){long sign=1L<<(8*itemsize-1);if((v&sign)!=0)v-=sign<<1;}
+        return !signed&&itemsize==8&&v<0?new BigInteger(Long.toUnsignedString(v)):(Object)v;
+    }
+    /** CPython's pack_single for the one-character native formats: the type, then the range, as its texts. */
+    private void packAt(int at,Object item){
+        Object x=NativeSubclass.unwrap(item);
+        if(fmt=='c'){
+            if(!(x instanceof PyBytes b))throw new PyException("TypeError","memoryview: invalid type for format 'c'");
+            if(b.byteSize()!=1)throw new PyException("ValueError","memoryview: invalid value for format 'c'");
+            setUnsigned(at,b.unsignedAt(0));
+            return;
+        }
+        if(!isIntLike(x))throw new PyException("TypeError","memoryview: invalid type for format '"+fmt+"'");
+        BigInteger v=bigInt(x);
+        boolean signed=Character.isLowerCase(fmt);
+        int bits=8*itemsize;
+        BigInteger lo=signed?BigInteger.ONE.shiftLeft(bits-1).negate():BigInteger.ZERO;
+        BigInteger hi=signed?BigInteger.ONE.shiftLeft(bits-1).subtract(BigInteger.ONE):BigInteger.ONE.shiftLeft(bits).subtract(BigInteger.ONE);
+        if(v.compareTo(lo)<0||v.compareTo(hi)>0)throw new PyException("ValueError","memoryview: invalid value for format '"+fmt+"'");
+        long raw=v.longValue();
+        for(int k=0;k<itemsize;k++)setUnsigned(at+k,(int)((raw>>>(8*k))&0xff));
+    }
+    /** {@code view[key]} on a multi-dimensional view (slices are taken by sliceOpaque before this). */
+    Object getMulti(Object key){
+        checkReleased();
+        if(indexLike(key)){
+            // CPython converts the index (PyNumber_AsSsize_t, IndexError) before memory_item refuses the sub-view
+            if(bigInt(NativeSubclass.unwrap(key)).bitLength()>63)throw new PyException("IndexError","cannot fit 'int' into an index-sized integer");
+            throw new PyException("NotImplementedError","multi-dimensional sub-views are not implemented");
+        }
+        if(key instanceof PyTuple t){
+            if(allIndexes(t)){
+                if(t.items.size()<shape.length)throw new PyException("NotImplementedError","sub-views are not implemented");
+                return itemAt(itemOffset(t));
+            }
+            if(allSlices(t))throw new PyException("NotImplementedError","multi-dimensional slicing is not implemented");
+        }
+        throw new PyException("TypeError","memoryview: invalid slice key");
+    }
+    /** {@code view[key] = item} on a multi-dimensional view. */
+    void setMulti(Object key,Object item){
+        checkReleased();
+        if(readonly())throw new PyException("TypeError","cannot modify read-only memory");
+        if(indexLike(key))throw new PyException("NotImplementedError","sub-views are not implemented");
+        if(key instanceof PyTuple t&&allIndexes(t)){
+            if(t.items.size()<shape.length)throw new PyException("NotImplementedError","sub-views are not implemented");
+            packAt(itemOffset(t),item);
+            return;
+        }
+        if(key instanceof PySlice||key instanceof PyTuple t2&&allSlices(t2))throw new PyException("NotImplementedError","memoryview slice assignments are currently restricted to ndim = 1");
+        throw new PyException("TypeError","memoryview: invalid slice key");
+    }
+    /** tolist() of a multi-dimensional view: nested lists, one level per dimension. */
+    Object tolistMulti(){checkReleased();return nest(0,0,strides());}
+    private Object nest(int d,long at,long[] st){
+        ArrayList<Object> out=new ArrayList<>();
+        for(int i=0;i<shape[d];i++){
+            long p=at+i*st[d];
+            out.add(d==shape.length-1?itemAt((int)p):nest(d+1,p,st));
+        }
+        return out;
+    }
+    // pyJVM: N6 ctypes ticket 20a, region ends
     public Iterator<Object> iterator(){
         checkReleased();
         if(narrow()){   // pyJVM: ticket 16, the first byte of each wide item

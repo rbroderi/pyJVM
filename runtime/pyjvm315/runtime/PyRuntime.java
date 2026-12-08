@@ -533,7 +533,7 @@ public final class PyRuntime {
         if(value instanceof PyDict fd && fd.isFrozen())return normalizeHash((long)fd.hashCode());
         if(value instanceof List<?> || value instanceof Map<?,?> || value instanceof Set<?> || value instanceof PyByteArray)
             throw new PyException("TypeError","unhashable type: '"+typeName(value)+"'");
-        if(value instanceof PyMemoryView view){Object h=view.hashCache;if(h!=null)return h;view.checkReleased();if(!view.readonly())throw new PyException("ValueError","cannot hash writable memoryview object");{Object ex=view.exporter();if(ex instanceof PyByteArray)hash(ex);}if(view.opaque())throw new PyException("ValueError","memoryview: hashing is restricted to formats 'B', 'b' or 'c'");return view.hashCache=byteHash(view.toByteArray());}   // cached, as CPython (C1 ticket 9)
+        if(value instanceof PyMemoryView view){Object h=view.hashCache;if(h!=null)return h;view.checkReleased();if(!view.readonly())throw new PyException("ValueError","cannot hash writable memoryview object");if(view.opaque()||"Bbc".indexOf(view.fmt)<0)throw new PyException("ValueError","memoryview: hashing is restricted to formats 'B', 'b' or 'c'");{Object ex=view.exporter();if(ex instanceof PyByteArray)hash(ex);}return view.hashCache=byteHash(view.toByteArray());}   // cached, as CPython (C1 ticket 9); pyJVM: ticket 20a, the format check comes before the exporter's hash and covers every view, as memory_hash
         if(value instanceof PyInstance instance) {
             int cut=instance.payload!=null?builtinMroCut(instance.cls):Integer.MAX_VALUE, i=0;
             if(cut<0)cut=Integer.MAX_VALUE;
@@ -1418,7 +1418,7 @@ public final class PyRuntime {
         if(a instanceof PyTuple x && b instanceof PyTuple y)return sequenceEqual(x.items,y.items);
         if(a instanceof List<?> x && b instanceof List<?> y)return sequenceEqual(x,y);
         if(a instanceof PyMemoryView m && m.released() || b instanceof PyMemoryView n && n.released())return a==b;   // a released view compares by identity (C1 ticket 9)
-        if(a instanceof PyMemoryView m && m.opaque() || b instanceof PyMemoryView n && n.opaque())return PyMemoryView.opaqueEquals(a,b);   // pyJVM: ticket 16, item by item as CPython's unpackers
+        if(a instanceof PyMemoryView m && m.shaped() || b instanceof PyMemoryView n && n.shaped())return PyMemoryView.opaqueEquals(a,b);   // pyJVM: ticket 16, item by item as CPython's unpackers (ticket 20a: shaped, a multi-dimensional cast too)
         return Objects.equals(a,b);
     }
     static boolean integerFloatEqual(BigInteger integer,double number){
@@ -1785,6 +1785,7 @@ public final class PyRuntime {
         if (key instanceof PySlice sl) return sliceGet(value, sl);
         if (value instanceof PyByteSequence seq) {
             if(seq instanceof PyMemoryView mv){   // pyJVM: ticket 16, a ctypes view refuses item access as CPython; format c reads a bytes of length 1
+                if(mv.multiDim())return mv.getMulti(key);   // pyJVM: ticket 20a, a tuple of indexes
                 if(mv.opaque()){   // a union exports format B on an item as wide as itself; a 0-dim view answers [...] with itself
                     mv.checkReleased();
                     if(mv.shape.length==0&&key==ELLIPSIS)return mv;
@@ -1838,6 +1839,7 @@ public final class PyRuntime {
             if(!(key instanceof PySlice)&&ov.setByteItem(key,item))return;
             throw ov.refuseSet();
         }
+        if(value instanceof PyMemoryView nd && nd.multiDim()){nd.setMulti(key,item);return;}   // pyJVM: ticket 20a, a multi-dimensional cast
         if(key instanceof PySlice sl && value instanceof PyMemoryView view){memoryViewSetSlice(view,sl,item);return;}
         int i = asIndex(key);
         if(value instanceof PyByteArray array){array.setUnsigned(normalizeIndex(i,array.byteSize()),byteValue(item));return;}
@@ -1875,7 +1877,7 @@ public final class PyRuntime {
         {Object meta=metaSpecial(container,"__contains__",needle);if(meta!=MISSING)return meta;}
         if(container instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__contains__");if(m!=null)return invoke(instance,m,new Object[]{needle});{Object viaAttr=classAttrDunder(instance,"__contains__",needle);if(viaAttr!=MISSING)return truth(viaAttr);}if(instance.payload!=null){container=instance.payload;if(container instanceof String || container instanceof PyByteSequence && !BufferProtocol.exports(needle))needle=NativeSubclass.unwrap(needle);}}
         if (container instanceof String s && needle instanceof String n) return s.contains(n);
-        if(container instanceof PyMemoryView om && om.opaque()){   // pyJVM: ticket 16, CPython: a 0-dim view is no container, the others refuse their items
+        if(container instanceof PyMemoryView om && om.shaped()){   // pyJVM: ticket 16 (ticket 20a: shaped), CPython: a 0-dim view is no container, the others refuse their items
             om.checkReleased();
             if(om.shape.length==0)throw new PyException("TypeError",LangVersion.atLeast(3,14)?"argument of type 'memoryview' is not a container or iterable":"argument of type 'memoryview' is not iterable");
             if(om.narrow()){for(Object x:om)if(truth(eq(x,needle)))return true;return false;}
@@ -2033,7 +2035,7 @@ public final class PyRuntime {
 
     public static Object iter(Object value) {
         if(value instanceof Iterator<?>) return value;
-        if(value instanceof PyMemoryView om && om.opaque() && !om.narrow()) om.refuseIteration();   // pyJVM: ticket 16
+        if(value instanceof PyMemoryView om && om.shaped() && !om.narrow()) om.refuseIteration();   // pyJVM: ticket 16 (ticket 20a: shaped)
         {Object meta=metaSpecial(value,"__iter__");if(meta!=MISSING)return meta;}
         if(value instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__iter__");if(m!=null){Object r=invoke(instance,m,new Object[0]);return r instanceof Iterator<?> ? r : protocolIterator(r);}}
         return iterable(value).iterator();
@@ -2081,7 +2083,7 @@ public final class PyRuntime {
     public static Object asyncNextValue(Object result){return ((PyAsyncNextResult)result).value;}
 
     static Iterable<?> iterable(Object value) {
-        if(value instanceof PyMemoryView om && om.opaque() && !om.narrow()) om.refuseIteration();   // pyJVM: ticket 16
+        if(value instanceof PyMemoryView om && om.shaped() && !om.narrow()) om.refuseIteration();   // pyJVM: ticket 16 (ticket 20a: shaped)
         {
             Object it=metaSpecial(value,"__iter__");
             if(it!=MISSING) return () -> new Iterator<Object>() {
@@ -2509,7 +2511,7 @@ public final class PyRuntime {
     }
 
     static Object binarySlice(PyByteSequence seq,PySlice sl,boolean asView){
-        if(asView && seq instanceof PyMemoryView om && om.opaque()) return om.sliceOpaque(sl);   // pyJVM: ticket 16, a ctypes view keeps its format and shape
+        if(asView && seq instanceof PyMemoryView om && om.shaped()) return om.sliceOpaque(sl);   // pyJVM: ticket 16, a ctypes view keeps its format and shape (ticket 20a: shaped)
         int size=seq.byteSize();
         int step=sl.step==null?1:asIndex(sl.step);
         if(step==0) throw new PyException("ValueError","slice step cannot be zero");

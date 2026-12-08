@@ -103,6 +103,9 @@ def _java(cp: str, cwd: Path, cache: str, timeout: int, *, lib: Path = LIB, extr
         env.pop(key, None)
     env.update(PYJVM_CACHE=cache, PYJVM_CACHE_VERBOSE="1", PYJVM_LANG_VERSION="%d.%d" % reference_version(sys.executable),
                PYJVM_STDLIB=str(lib), PYTHONIOENCODING="utf-8")
+    # a run from a jar extracts the native helpers (import ctypes): into the test's own directory, never the user's
+    # ~/.cache/pyjvm-native, which test_native_loader::test_zz_no_leftovers checks
+    env["PYJVM_NATIVE_CACHE"] = str(cwd / "native-cache")
     env.update(extra or {})
     cwd.mkdir(parents=True, exist_ok=True)
     cmd = ["java", "--enable-native-access=ALL-UNNAMED", "-Xmx1g", "-Xss64m", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8",

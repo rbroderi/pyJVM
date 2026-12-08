@@ -56,6 +56,12 @@ sys.stderr.write("import-seconds %.2f\\n" % (time.perf_counter() - t0))
 print("module", _ctypes.__name__, repr(_ctypes.__package__), _ctypes.basics.__package__)
 print("sub", _ctypes.array.__name__, _ctypes.dll.__name__, _ctypes.primitive.__name__)
 print("names", [n for n in ("sizeof", "Structure", "Union", "Array", "CFuncPtr", "POINTER", "PyObj_FromPtr") if hasattr(_ctypes, n)])
+# since ticket 13 the layout modules load only when a Structure lays out its fields, so the program defines one
+class I(_ctypes._SimpleCData):
+    _type_ = "i"
+class S(_ctypes.Structure):
+    _fields_ = [("a", I), ("b", I)]
+print("layout", _ctypes.sizeof(S))
 try:
     _ctypes.sizeof(5)
 except TypeError as e:
@@ -96,6 +102,9 @@ def _java(cp: str, cwd: Path, cache: str, timeout: int) -> tuple[subprocess.Comp
     for key in ("PYJVM_CTYPES_TRACE", "PYJVM_NATIVE_CACHE", "PYJVM_NATIVE_TRACE", "JDK_JAVA_OPTIONS", "JAVA_TOOL_OPTIONS",
                 "PYTHONDONTWRITEBYTECODE"):
         full.pop(key, None)
+    # a run from a jar extracts the helper: into a cache of this run, never the user's ~/.cache/pyjvm-native (whose entry a
+    # hit re-stamps once a day, which test_native_loader::test_zz_no_leftovers caught)
+    full["PYJVM_NATIVE_CACHE"] = str(cwd / "native-cache")
     full["PYJVM_CACHE"] = cache
     full["PYJVM_CACHE_VERBOSE"] = "1"
     full["PYJVM_LANG_VERSION"] = "%d.%d" % reference_version(sys.executable)
@@ -121,8 +130,13 @@ def _package_stems() -> list[str]:
     return sorted(p.stem for p in SOURCE_PACKAGE.glob("*.py"))
 
 
+def _loaded_stems() -> list[str]:
+    """The package modules a run that defines a Structure imports: all but _layout313 on 3.14+ (it is the 3.13 layout; ticket 13)."""
+    return [s for s in _package_stems() if not (s == "_layout313" and LANE != "313")]
+
+
 def _module_names() -> list[str]:
-    return sorted("<_ctypes>" if s == "__init__" else "<_ctypes." + s + ">" for s in _package_stems())
+    return sorted("<_ctypes>" if s == "__init__" else "<_ctypes." + s + ">" for s in _loaded_stems())
 
 
 def test_tree_holds_one_entry_per_package_file(kit):
@@ -146,7 +160,7 @@ def _seconds(stderr: str) -> float:
 def _check_all_bundled(r: subprocess.CompletedProcess) -> None:
     bundled = _notes(r.stderr, "bundled")
     assert sorted(line.split()[-1] for line in bundled) == _module_names(), r.stderr
-    assert len(bundled) == len(_package_stems()), r.stderr          # one note per module
+    assert len(bundled) == len(_loaded_stems()), r.stderr          # one note per module
     assert not _notes(r.stderr, "miss") and not _notes(r.stderr, "bundled-stale"), r.stderr
 
 
@@ -182,6 +196,8 @@ t2 = time.perf_counter()
 sys.stderr.write("import-seconds %.2f\\n" % (t1 - t0))
 sys.stderr.write("ctypes-seconds %.2f\\n" % (t2 - t0))
 print("imported", ctypes.__name__)
+class S(ctypes.Structure):   # the layout modules load lazily (ticket 13): a Structure brings them in
+    _fields_ = [("a", ctypes.c_int)]
 '''
 
 
@@ -229,7 +245,7 @@ def test_stale_entry_falls_back(kit, cold, tmp_path):
     r, _ = _java(str(tree) + os.pathsep + str(selfhosted), tmp_path, str(cache), WARM)
     assert [line.split()[-1] for line in _notes(r.stderr, "bundled-stale")] == ["<_ctypes.array>"], r.stderr
     assert [line.split()[-1] for line in _notes(r.stderr, "miss")] == ["<_ctypes.array>"], r.stderr
-    assert len(_notes(r.stderr, "bundled")) == len(_package_stems()) - 1, r.stderr
+    assert len(_notes(r.stderr, "bundled")) == len(_loaded_stems()) - 1, r.stderr
     assert r.stdout == cold[0].stdout, r.stdout + r.stderr
 
 
@@ -239,7 +255,7 @@ def test_missing_entry_falls_back(kit, cold, tmp_path):
     r, _ = _java(str(tree) + os.pathsep + str(selfhosted), tmp_path, str(cache), WARM)
     assert [line.split()[-1] for line in _notes(r.stderr, "miss")] == ["<_ctypes.dll>"], r.stderr
     assert not _notes(r.stderr, "bundled-stale"), r.stderr
-    assert len(_notes(r.stderr, "bundled")) == len(_package_stems()) - 1, r.stderr
+    assert len(_notes(r.stderr, "bundled")) == len(_loaded_stems()) - 1, r.stderr
     assert r.stdout == cold[0].stdout, r.stdout + r.stderr
 
 
