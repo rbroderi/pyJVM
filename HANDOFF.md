@@ -3531,3 +3531,22 @@ Committed on `ctypes` after one Opus review and one fix round.
 - R4-01 "core cases pass" is met only for the pinned list, not for all of group (i): from_buffer on bytearray (1.7), type flags, metaclass details, CArgObject, pickling, slots/mro, the pointer cache, c_double overflow.
 
 **Next:** ticket 20 (docs and N6t-full), then the group PR from `ctypes` to main.
+
+### 2026-12-08 N6 `_ctypes` ticket 20a: regressions found by the first N6t-full run
+
+The first N6t-full run (8b1d211, both OSes) failed `operator_native` on every lane and 14 pytest tests. Ticket 20a fixes them; committed after one Opus review, two small fix rounds and a recheck.
+
+**Fixes:**
+- Multi-dimensional memoryviews work again. Ticket 16 had made every cast to a shape raise; cast, indexing, hash and the error texts now follow CPython.
+- Six test files went stale after tickets 7, 10c, 13 and 16, and were updated without guarding less: test_ctypes_bundle, test_ctypes_dl, test_ctypes_raw, test_native_build, test_class_cache and test_stdlib_bundle.
+- test_ctypes_bundle and test_stdlib_bundle wrote into the real ~/.cache/pyjvm-native; they now use a temporary cache.
+
+**Checks:** W-min and K-min pass; methodsize 0 of 7284 over 8000.
+
+**Left open (go in the ticket 20 docs):**
+- A cast to a 0-dim view raises (pyJVM only).
+- Stepped slices of multi-dimensional views raise.
+- A stepped slice of a 1-D typed view hashes where CPython refuses (older than this ticket).
+- array.array views count as read-only (older than this ticket).
+
+**Next:** put the ticket 20 docs on top, rerun N6t-full on both OSes, then the checkpoint and the group PR.
