@@ -81,10 +81,20 @@ c.strtod.restype = c_double
 c.strtod.argtypes = [c_char_p, POINTER(c_char_p)]
 show("strtod None endptr", lambda: c.strtod(b"2.5", None))
 end = c_char_p()
-# end points into the argument, so the bytes are held in a variable while end is read. Runtime gap: a bytes literal
-# gives a new bytes object at each evaluation (CPython keeps one constant), so an inline literal could be freed first.
-strtod_arg = b"1.25xyz"
-show("strtod byref endptr", lambda: (c.strtod(strtod_arg, byref(end)), end.value))
+
+
+def strtod_inline():
+    # end points into the literal: the code object's one constant keeps it alive (ticket 14c), also after gc and allocation
+    r = c.strtod(b"1.25xyz", byref(end))
+    for _ in range(3):
+        gc.collect()
+    junk = [create_string_buffer(b"Q" * 8) for _ in range(3000)]
+    del junk
+    gc.collect()
+    return r, end.value
+
+
+show("strtod byref endptr", strtod_inline)
 c.fabs.restype = c_double
 c.fabs.argtypes = [c_double]
 show("fabs", lambda: c.fabs(-1.5))

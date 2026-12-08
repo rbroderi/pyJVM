@@ -1935,6 +1935,12 @@ public final class PyRuntime {
         int start = sl.start == null ? (step > 0 ? 0 : size - 1) : normalizeSliceIndex(asIndex(sl.start), size, step > 0);
         int stop = sl.stop == null ? (step > 0 ? size : -1) : normalizeSliceStop(asIndex(sl.stop), size, step > 0);
         if (value instanceof String str) {
+            if (step == 1) {
+                // one pass to the start and one over the slice (the loop below walks from 0 for every character)
+                int s = Math.max(0, Math.min(start, size)), e = Math.max(s, Math.min(stop, size));
+                int a = str.offsetByCodePoints(0, s);
+                return str.substring(a, str.offsetByCodePoints(a, e - s));
+            }
             StringBuilder out = new StringBuilder();
             for (int i=start; step>0 ? i<stop : i>stop; i+=step) {
                 if (i < 0 || i >= size) continue;
@@ -2172,11 +2178,17 @@ public final class PyRuntime {
         BytesSupport.checkConvertible(value,target);
         return bytesFromIterable(value);
     }
-    public static Object bytes0(){return new PyBytes(new byte[0]);}
+    /** bytes(): CPython has one empty bytes object, so `bytes() is b""` (ticket 14c). */
+    public static Object bytes0(){return PyConstants.EMPTY_BYTES;}
     public static Object bytes1(Object value){
         if(value instanceof PyInstance inst){Object viaDunder=BytesSupport.dunderBytes(inst);if(viaDunder!=null)return viaDunder;}
-        return new PyBytes(bytesFromObject(value,"bytes"));
+        byte[] data=bytesFromObject(value,"bytes");
+        return data.length==0?PyConstants.EMPTY_BYTES:new PyBytes(data);
     }
+    /** tuple() and tuple(x) as called: CPython has one empty tuple, so `tuple() is ()` (ticket 14c). tuple0 stays a
+     * fresh tuple: the compiler fills it when it builds a display. */
+    public static Object tupleCall0(){return PyConstants.EMPTY_TUPLE;}
+    public static Object tupleCall1(Object values){PyTuple out=(PyTuple)tupleFrom(values);return out.items.isEmpty()?PyConstants.EMPTY_TUPLE:out;}
     public static Object bytes2(Object value,Object encoding){
         if(!(value instanceof String text) || !(encoding instanceof String enc))
             throw new PyException("TypeError","encoding without a string argument");
@@ -2961,7 +2973,8 @@ public final class PyRuntime {
                 case "bool" -> args.isEmpty()?false:bool_(value);
                 case "float" -> args.isEmpty()?0.0:float_(value);
                 case "list" -> args.isEmpty()?list0():listFrom(value);
-                case "tuple" -> args.isEmpty()?tuple0():tupleFrom(value);
+                // CPython has one empty tuple and one empty bytes object: `tuple() is ()`, `bytes() is b""` (ticket 14c)
+                case "tuple" -> args.isEmpty()?tupleCall0():tupleCall1(value);
                 case "dict" -> args.isEmpty()?dict0():dictFrom(value);
                 case "set" -> args.isEmpty()?set0():setFrom(value);
                 case "frozenset" -> args.isEmpty()?new PyFrozenSet(List.of()):value instanceof PyFrozenSet?value:new PyFrozenSet(value);

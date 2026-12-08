@@ -339,7 +339,7 @@ final class ExecSupport {
         int depth = PyRuntime.logicalFrameDepth();
         try {
             LazyImport.enter(ns[0]);
-            Object result = invoke(code.classBytes, ns[0], ns[1]);
+            Object result = invoke(code, ns[0], ns[1]);
             LazyImport.afterExec(ns[0]);
             return result;
         } finally {
@@ -348,9 +348,10 @@ final class ExecSupport {
         }
     }
 
-    private static Object invoke(byte[] classBytes, Object globals, Object locals) {
+    private static Object invoke(PyCode code, Object globals, Object locals) {
         try {
-            MethodHandles.Lookup hidden = MethodHandles.lookup().defineHiddenClass(classBytes, true);
+            // the class data is the code object's constant store (PyConstants): each run defines a new class, the constants stay one
+            MethodHandles.Lookup hidden = MethodHandles.lookup().defineHiddenClassWithClassData(code.classBytes, code.constants(), true);
             MethodHandle run = hidden.findStatic(hidden.lookupClass(), "run",
                 MethodType.methodType(Object.class, Object.class, Object.class));
             return run.invoke(globals, locals);

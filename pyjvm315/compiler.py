@@ -32,6 +32,238 @@ OBJ = "Ljava/lang/Object;"
 RUNTIME = "pyjvm315/runtime/PyRuntime"
 PATMA_RUNTIME = "pyjvm315/runtime/PatternMatch"
 RUNTIME2 = "pyjvm315/runtime/BuiltinsExtra"
+# Constants (ticket 14c): one object per constant of a compilation unit, as CPython's merged co_consts. Each is a
+# CONSTANT_Dynamic resolved once per class by PyConstants.constant from the payload const_payload() writes.
+CONSTANTS = "pyjvm315/runtime/PyConstants"
+CONSTANT_BSM = "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;)" + OBJ
+_NOT_CONSTANT = object()
+
+
+# CPython's limits on folded results (Python/ast_opt.c in 3.13, Python/flowgraph.c from 3.14: the same values).
+MAX_INT_SIZE = 128          # bits
+MAX_COLLECTION_SIZE = 256   # items
+MAX_STR_SIZE = 4096         # characters
+MAX_TOTAL_ITEMS = 1024      # including nested collections
+_SIZE_T_LIMIT = 1 << 64     # PyLong_AsSize_t fails at or above this
+
+
+def _num_bits(value: int) -> int:
+    return abs(int(value)).bit_length()
+
+
+def _complexity(value, limit: int) -> int:
+    if isinstance(value, tuple):
+        limit -= len(value)
+        for item in value:
+            if limit < 0:
+                break
+            limit = _complexity(item, limit)
+    return limit
+
+
+def _safe_multiply(v, w):
+    if isinstance(v, int) and isinstance(w, int) and v and w:
+        if _num_bits(v) + _num_bits(w) > MAX_INT_SIZE:
+            return _NOT_CONSTANT
+    elif isinstance(v, int) and isinstance(w, tuple):
+        size = len(w)
+        if size:
+            if v < 0 or v > MAX_COLLECTION_SIZE // size:
+                return _NOT_CONSTANT
+            if v and _complexity(w, MAX_TOTAL_ITEMS // v) < 0:
+                return _NOT_CONSTANT
+    elif isinstance(v, int) and isinstance(w, (str, bytes)):
+        size = len(w)
+        if size and (v < 0 or v > MAX_STR_SIZE // size):
+            return _NOT_CONSTANT
+    elif isinstance(w, int) and isinstance(v, (tuple, str, bytes)):
+        return _safe_multiply(w, v)
+    return v * w
+
+
+def _safe_power(v, w):
+    if isinstance(v, int) and isinstance(w, int) and v and w > 0:
+        if w >= _SIZE_T_LIMIT or _num_bits(v) > MAX_INT_SIZE // w:
+            return _NOT_CONSTANT
+    return v ** w
+
+
+def _safe_lshift(v, w):
+    if isinstance(v, int) and isinstance(w, int) and v and w:
+        if w < 0 or w >= _SIZE_T_LIMIT or w > MAX_INT_SIZE or _num_bits(v) > MAX_INT_SIZE - w:
+            return _NOT_CONSTANT
+    return v << w
+
+
+def _safe_mod(v, w):
+    if isinstance(v, (str, bytes)):
+        return _NOT_CONSTANT    # printf-style formatting is never folded
+    return v % w
+
+
+_BINARY_FOLDS = {
+    ast.Add: lambda v, w: v + w, ast.Sub: lambda v, w: v - w, ast.Mult: _safe_multiply, ast.Div: lambda v, w: v / w,
+    ast.FloorDiv: lambda v, w: v // w, ast.Mod: _safe_mod, ast.Pow: _safe_power, ast.LShift: _safe_lshift,
+    ast.RShift: lambda v, w: v >> w, ast.BitOr: lambda v, w: v | w, ast.BitXor: lambda v, w: v ^ w,
+    ast.BitAnd: lambda v, w: v & w,
+}
+_FOLDED_TYPES = (int, float, complex, str, bytes, tuple, type(None), type(Ellipsis))
+
+
+def _folded(value):
+    """Only values const_payload can write (and tuples of them) become constants."""
+    if isinstance(value, tuple):
+        return value if all(_folded(item) is not _NOT_CONSTANT for item in value) else _NOT_CONSTANT
+    return value if isinstance(value, _FOLDED_TYPES) else _NOT_CONSTANT
+
+
+def fold_constant(node: ast.expr, cache: dict | None = None):
+    """The value CPython's compiler makes a single constant of, or _NOT_CONSTANT: a literal; a tuple of constants;
+    unary and binary operators and subscripts on constants, under CPython's size limits (safe_multiply, safe_power,
+    safe_lshift, safe_mod) and its per-lane rules (from 3.14 `~bool` is not folded, `not` folds only a literal
+    operand, and a slice whose bounds are literals is folded). An operation that raises is never folded: it raises
+    when the code runs. Lists, sets and dicts are never constants (they are mutable). cache memoizes by node (it
+    keeps the node with its value, so the reused id of a freed node never matches)."""
+    if cache is not None:
+        hit = cache.get(id(node))
+        if hit is not None and hit[0] is node:
+            return hit[1]
+        value = _fold(node, cache)
+        cache[id(node)] = (node, value)
+        return value
+    return _fold(node, None)
+
+
+def _fold(node, cache):
+    if isinstance(node, ast.Constant):
+        return node.value
+    try:
+        if isinstance(node, ast.Tuple):
+            if isinstance(getattr(node, "ctx", None), (ast.Store, ast.Del)):
+                return _NOT_CONSTANT
+            items = []
+            for elt in node.elts:
+                value = fold_constant(elt, cache)
+                if value is _NOT_CONSTANT:
+                    return _NOT_CONSTANT
+                items.append(value)
+            return tuple(items)
+        if isinstance(node, ast.UnaryOp):
+            later = feature_version() >= (3, 14)
+            if isinstance(node.op, ast.Not) and later and not isinstance(node.operand, ast.Constant):
+                return _NOT_CONSTANT
+            value = fold_constant(node.operand, cache)
+            if value is _NOT_CONSTANT:
+                return _NOT_CONSTANT
+            if isinstance(node.op, ast.USub):
+                return _folded(-value)
+            if isinstance(node.op, ast.UAdd):
+                return _folded(+value)
+            if isinstance(node.op, ast.Not):
+                return not value
+            if isinstance(value, bool):
+                return _NOT_CONSTANT if later else ~int(value)
+            return _folded(~value)
+        if isinstance(node, ast.BinOp):
+            fold = _BINARY_FOLDS.get(type(node.op))
+            if fold is None:
+                return _NOT_CONSTANT
+            left = fold_constant(node.left, cache)
+            if left is _NOT_CONSTANT:
+                return _NOT_CONSTANT
+            right = fold_constant(node.right, cache)
+            if right is _NOT_CONSTANT:
+                return _NOT_CONSTANT
+            result = fold(left, right)
+            return result if result is _NOT_CONSTANT else _folded(result)
+        if isinstance(node, ast.Subscript):
+            if isinstance(getattr(node, "ctx", None), (ast.Store, ast.Del)):
+                return _NOT_CONSTANT
+            if isinstance(node.slice, ast.Slice):
+                parts = (node.slice.lower, node.slice.upper, node.slice.step)
+                if feature_version() < (3, 14) or not all(p is None or isinstance(p, ast.Constant) for p in parts):
+                    return _NOT_CONSTANT
+                index = slice(*(None if p is None else p.value for p in parts))
+            else:
+                index = fold_constant(node.slice, cache)
+                if index is _NOT_CONSTANT:
+                    return _NOT_CONSTANT
+            value = fold_constant(node.value, cache)
+            if value is _NOT_CONSTANT or not isinstance(value, (str, bytes, tuple)):
+                return _NOT_CONSTANT
+            return _folded(value[index])
+    except Exception:       # the operation raises: it is left to run time, as CPython leaves it
+        return _NOT_CONSTANT
+    return _NOT_CONSTANT
+
+
+def _java_float(value: float) -> str:
+    text = repr(value)
+    return {"inf": "Infinity", "-inf": "-Infinity", "nan": "NaN"}.get(text, text)
+
+
+def _java_length(text: str) -> int:
+    """Length of text as a Java String (UTF-16 code units)."""
+    return len(text.encode("utf-16-be", errors="surrogatepass")) // 2
+
+
+def const_payload(value) -> str:
+    """The text PyConstants.decode turns into value. The first character is the type: N None, T True, F False,
+    E Ellipsis, s str, b bytes (one char per byte), i int (decimal), f float (Java text), j complex (real,imag),
+    t tuple and k frozenset (then per element: its payload's Java length, a comma, the payload)."""
+    if value is None:
+        return "N"
+    if value is True:
+        return "T"
+    if value is False:
+        return "F"
+    if value is Ellipsis:
+        return "E"
+    if isinstance(value, str):
+        return "s" + value
+    if isinstance(value, bytes):
+        return "b" + value.decode("latin-1")
+    if isinstance(value, int):
+        return "i" + str(value)
+    if isinstance(value, float):
+        return "f" + _java_float(value)
+    if isinstance(value, complex):
+        return "j" + _java_float(value.real) + "," + _java_float(value.imag)
+    if isinstance(value, tuple):
+        return "t" + _element_payloads(value)
+    raise CompileError(f"unsupported constant type {type(value).__name__}")
+
+
+def _element_payloads(values) -> str:
+    parts = []
+    for item in values:
+        payload = const_payload(item)
+        parts.append(str(_java_length(payload)) + "," + payload)
+    return "".join(parts)
+
+
+def frozenset_payload(values: list) -> str:
+    """Payload of the frozenset CPython makes of a constant set display on the right of `in`: elements in source order,
+    an element equal to an earlier one dropped as the display drops it (source order keeps the class bytes stable;
+    iterating a host frozenset would depend on the hash seed)."""
+    kept, seen = [], set()
+    for value in values:
+        if value in seen:
+            continue
+        seen.add(value)
+        kept.append(value)
+    return "k" + _element_payloads(kept)
+
+
+def _fits_constant_pool(text: str) -> bool:
+    """A CONSTANT_Utf8 holds at most 65535 bytes of modified UTF-8 (at most 3 bytes per UTF-16 unit)."""
+    if len(text) <= 10922:
+        return True
+    size = 0
+    for ch in text:
+        code = ord(ch)
+        size += 1 if 0 < code < 0x80 else 2 if code < 0x800 else 3 if code < 0x10000 else 6
+    return size <= 65535
 
 
 class CompileError(SyntaxError):
@@ -3250,41 +3482,37 @@ class Compiler:
         if self._expr_part6(node, b, scope):
             return
 
+    def _emit_constant(self, payload: str, b: CodeBuilder) -> None:
+        """Load the compilation unit's one object for payload (ticket 14c), of any length."""
+        b.ldc_dynamic(CONSTANTS, "constant", CONSTANT_BSM, payload)
+
+    def _emit_value(self, value, b: CodeBuilder) -> None:
+        """Load a folded constant: None, bools and Ellipsis are singletons, a str that fits one pool entry is an ldc
+        string (interned, so one object), anything else the unit's one object from _emit_constant."""
+        if value is None:
+            b.aconst_null()
+        elif value is True or value is False:
+            self._boxed_bool(value, b)
+        elif value is Ellipsis:
+            b.invokestatic(RUNTIME, "ellipsis", f"(){OBJ}")
+        elif isinstance(value, str) and _fits_constant_pool(value):
+            b.ldc_string(value)
+        else:
+            self._emit_constant(const_payload(value), b)
+
+    def _fold(self, node):
+        cache = self.__dict__.get("_fold_cache")
+        if cache is None:
+            cache = self._fold_cache = {}
+        return fold_constant(node, cache)
+
     def _expr_part0(self, node, b, scope):
+        if isinstance(node, (ast.Constant, ast.Tuple, ast.UnaryOp, ast.BinOp, ast.Subscript)):
+            value = self._fold(node)
+            if value is not _NOT_CONSTANT:
+                self._emit_value(value, b)
+                return True
         match node:
-                case ast.Constant(value=value) if value is Ellipsis:
-                    b.invokestatic(RUNTIME, "ellipsis", f"(){OBJ}")
-                    return True
-                case ast.Constant(value=None):
-                    b.aconst_null()
-                    return True
-                case ast.Constant(value=True):
-                    self._boxed_bool(True, b)
-                    return True
-                case ast.Constant(value=False):
-                    self._boxed_bool(False, b)
-                    return True
-                case ast.Constant(value=int() as value) if not isinstance(value, bool):
-                    self._emit_int(value, b)
-                    return True
-                case ast.Constant(value=float() as value):
-                    b.ldc_string({"inf": "Infinity", "-inf": "-Infinity", "nan": "NaN"}.get(repr(value), repr(value)))
-                    b.invokestatic("java/lang/Double", "valueOf", "(Ljava/lang/String;)Ljava/lang/Double;")
-                    return True
-                case ast.Constant(value=complex() as value):
-                    for part in (value.real, value.imag):
-                        text = repr(part)
-                        b.ldc_string({"inf": "Infinity", "-inf": "-Infinity", "nan": "NaN"}.get(text, text))
-                        b.invokestatic("java/lang/Double", "valueOf", "(Ljava/lang/String;)Ljava/lang/Double;")
-                    b.invokestatic(RUNTIME, "complexLiteral", f"({OBJ}{OBJ}){OBJ}")
-                    return True
-                case ast.Constant(value=str() as value):
-                    b.ldc_string(value)
-                    return True
-                case ast.Constant(value=bytes() as value):
-                    b.ldc_string(value.hex())
-                    b.invokestatic(RUNTIME, "bytesFromHexLiteral", f"({OBJ}){OBJ}")
-                    return True
                 case ast.Name(id=name):
                     self._load_name(name, b, scope)
                     return True
@@ -3469,10 +3697,10 @@ class Compiler:
                     self._expr(arg, b, scope); b.invokestatic(RUNTIME, "listFrom", f"({OBJ}){OBJ}")
                     return True
                 case ast.Call(func=ast.Name(id="tuple"), args=[], keywords=[]):
-                    b.invokestatic(RUNTIME, "tuple0", f"(){OBJ}")
+                    b.invokestatic(RUNTIME, "tupleCall0", f"(){OBJ}")
                     return True
                 case ast.Call(func=ast.Name(id="tuple"), args=[arg], keywords=[]):
-                    self._expr(arg, b, scope); b.invokestatic(RUNTIME, "tupleFrom", f"({OBJ}){OBJ}")
+                    self._expr(arg, b, scope); b.invokestatic(RUNTIME, "tupleCall1", f"({OBJ}){OBJ}")
                     return True
                 case ast.Call(func=ast.Name(id="set"), args=[], keywords=[]):
                     b.invokestatic(RUNTIME, "set0", f"(){OBJ}")
@@ -3753,7 +3981,9 @@ class Compiler:
         left_slot = scope.temp(); right_slot = scope.temp(); false = b.label(); end = b.label()
         self._expr(left, b, scope); b.astore(left_slot)
         for op, right in zip(ops, comparators):
-            self._expr(right, b, scope); b.astore(right_slot)
+            if not self._emit_frozenset_operand(op, right, b):
+                self._expr(right, b, scope)
+            b.astore(right_slot)
             if isinstance(op, (ast.In, ast.NotIn)):
                 b.aload(right_slot); b.aload(left_slot); b.invokestatic(RUNTIME, "contains", f"({OBJ}{OBJ}){OBJ}")
                 if isinstance(op, ast.NotIn): b.invokestatic(RUNTIME, "not_", f"({OBJ}){OBJ}")
@@ -3765,6 +3995,16 @@ class Compiler:
             b.invokestatic(RUNTIME, "truth", f"({OBJ})Z"); b.ifeq(false)
             b.aload(right_slot); b.astore(left_slot)
         self._boxed_bool(True, b); b.goto(end); b.mark(false); self._boxed_bool(False, b); b.mark(end)
+
+    def _emit_frozenset_operand(self, op: ast.cmpop, right: ast.expr, b: CodeBuilder) -> bool:
+        """`x in {1, 2}`: CPython makes the constant set display a frozenset constant; load that one object."""
+        if not (isinstance(op, (ast.In, ast.NotIn)) and isinstance(right, ast.Set)):
+            return False
+        values = [self._fold(elt) for elt in right.elts]
+        if any(value is _NOT_CONSTANT for value in values):
+            return False
+        self._emit_constant(frozenset_payload(values), b)
+        return True
 
     def _truthy(self, node: ast.expr, b: CodeBuilder, scope: Scope) -> None:
         self._expr(node, b, scope)
