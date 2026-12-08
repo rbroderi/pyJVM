@@ -3389,3 +3389,41 @@ Committed on `ctypes` after one Opus fix round; the reviewer's recheck resolved 
 **Rule note:** the implementer wrote some files through Bash in its first round. The control-byte scan was clean, and the reviewer found no backslash damage.
 
 **Open, for the ticket 20 amendment:** pyJVM's `len(None)` text is "object has no len(): NoneType"; CPython says "object of type 'NoneType' has no len()".
+
+### 2026-12-07 N6 `_ctypes` ticket 16: buffers, pickling, audit events, PEP 3118 views
+
+Committed on `ctypes` after one Opus fix round; the reviewer's recheck resolved every finding.
+
+**What it adds:**
+- `__buffer__` on every ctypes type, `from_buffer` (keeps the source alive; refuses read-only, non-contiguous and short buffers; keeps ticket 13's extent rule), `from_buffer_copy`, and pickling with CPython's refusals.
+- Core memoryview support for ctypes views: a format string and shape, strided and reversed one-byte slices, union arrays, 0-dim item access, and `__getitem__`/`__setitem__`/`__len__`. `.obj` is the exporter only for ctypes views.
+- Audit events: dlsym, call_function (3.14+), string_at, wstring_at, memoryview_at, get/set_errno and get/set_last_error. The plan amendment (d8abac7) moved them all to ticket 16.
+
+**Review fixes:**
+- A slice of a strided or reversed view ignored the stride, so `from_buffer` could place an object past the end of the buffer.
+- The PEP 688 `memoryview(obj).obj` regression.
+- Union arrays read bytes instead of items.
+- The `__setstate__` texts.
+
+**Gates (both OSes, PASS):**
+- the 12 ctypes cases and the memoryview/buffer cases on 315/314/313;
+- ctypes_buffers alone x3;
+- W-min and K-min;
+- test_ctypes_pyjvm.py (7 passed);
+- methodsize 0 over 8000;
+- no hs_err.
+
+**Known differences, for ticket 20's docs:**
+- strided slices of multi-byte items and a multi-dimensional cast raise NotImplementedError;
+- call_function with paramflags out parameters passes the arguments as given;
+- a Python-API call_function reports address 0.
+
+**Probe F rows still differing, all outside ticket 16:**
+- G5, the nested-lambda compiler defect;
+- the 1.7 bytearray refusal;
+- the runprobe `__main__` artifact;
+- the 3.13 pickle wording, which comes from the runtime's pickle.
+
+Probe C's "incomplete self" row is the G9 repr gap.
+
+**Process note:** the implementer's Windows chain hung for about 90 minutes, because it dot-sourced RunLock.ps1 without setting `$work`. It was killed and the run repeated under the real lock.
