@@ -3427,3 +3427,40 @@ Committed on `ctypes` after one Opus fix round; the reviewer's recheck resolved 
 Probe C's "incomplete self" row is the G9 repr gap.
 
 **Process note:** the implementer's Windows chain hung for about 90 minutes, because it dot-sourced RunLock.ps1 without setting `$work`. It was killed and the run repeated under the real lock.
+
+### 2026-12-07 N6 ticket 14c: constant identity per code object
+
+Committed on `ctypes` after two Opus fix rounds.
+
+**What it changes:** constants are one object per code object, as in CPython. Equal constants merge within one compilation unit, and running the same code object twice shares its constants.
+- Constants load through CONSTANT_Dynamic with the bootstrap in the new PyConstants.java.
+- `fold_constant` follows CPython's per-lane folding rules and size limits; anything that raises is left to run time. A fold check of about 300 expressions against `dis` found 0 mismatches on 3.13/3.14/3.15.
+- Literals of any size get one object: payloads are split across UTF8 pool entries.
+- `()`/`b""` are shared singletons, which `tuple()`/`bytes()` now return too.
+
+**Why:** a bytes literal passed to ctypes now keeps its native copy for as long as the code object lives. The strtod row passes an inline literal again, with gc and heavy allocation before the read.
+
+**Review fixes:**
+- large literals;
+- folding (complex literals, concatenation, repetition, powers);
+- the empty singletons;
+- a compile failure on long non-BMP strings, caused by a chunk-size fast path that assumed 3 bytes per character.
+
+**Gates (both OSes, PASS):**
+- const_identity and the 11 ctypes cases on 315/314/313;
+- full W-min and K-min;
+- methodsize 0 over 8000;
+- no hs_err.
+
+**Startup (Windows, median of 5):**
+- 3.15: hello 0.147 to 0.140 s, `import ctypes` 0.571 to 0.562 s;
+- 3.13: hello 0.142 to 0.139 s, `import ctypes` 0.621 to 0.583 s.
+
+The build and compiler keys changed, so caches rebuild once.
+
+**Open, outside this ticket:**
+- empty results of slicing or `*0` are new objects, where CPython uses the singletons;
+- pyJVM `co_consts` does not list constants;
+- 3.13 `~True` gives no DeprecationWarning;
+- str constants are interned JVM-wide;
+- runtime texts: `7//0` gives the 3.13 message on 3.14+; the unary-minus TypeError lacks quotes; `1 << -1` raises ZeroDivisionError instead of ValueError.
