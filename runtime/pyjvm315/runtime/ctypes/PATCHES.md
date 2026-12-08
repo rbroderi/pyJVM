@@ -75,6 +75,7 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `ticket 11`: `_item_cobj` also stores c_char_p / c_wchar_p / c_void_p items through the item type's own setter (code set `zZP`), and refuses a `byref` result with "expected T instance, got _ctypes.CArgObject"; structure.py's field store uses it too.
 - `ticket 12`: CPython's index, length, slice-assign and abstract-class texts; C4 `__module__` of created array types; c_char/c_wchar `value`/`raw` setter texts; `_b_needsfree_`.
 - `ticket 13`: a new array's block is allocated with at least `_cfield._extent` bytes (`minsize=`), for items whose fields reach past their size.
+- `ticket 18`: `create_array_type` stores a new type with `setdefault` under a module lock (`_ARRAY_LOCK`) and returns what the cache holds, so threads that create the same array type at once all get one object, as CPython (which fills this cache in C under the GIL); without it 16 threads got up to 16 types (tests/test_ctypes_threads.py, `types`).
 
 ## basics.py
 
@@ -157,6 +158,7 @@ Alias lines (`SimpleType = PyCSimpleType` and the like) keep the other files' re
 - `ticket 12`: bool indexes and lengths work (an int instance is used directly, since the runtime's bool type has no `__index__`); a store through a pointer says "sequence index must be integer, not '<type>'".
 - `ticket 12`: `.raw` and `.value` of char and wchar arrays use the buffer's own size, so they follow `resize`.
 - `ticket 12`: NULL-pointer access raises ValueError, the pointer slice follows CPython's `Pointer_subscript`, `_set_proto` checks `_type_`, `_b_needsfree_` and the item deleters are CPython's.
+- `ticket 18`: 3.13 `POINTER` stores a new pointer type with `setdefault` under a module lock (`_POINTER_LOCK`) and returns what the cache holds, so threads racing `POINTER(T)` all get one type, as CPython's C `POINTER` under the GIL; without it 16 threads got up to 16 types (tests/test_ctypes_threads.py, `types`, 3.13 lane). 3.14+ `POINTER` is `Lib/ctypes` Python code and stays as racy as on CPython.
 
 ## primitive.py
 

@@ -345,6 +345,8 @@ class Array(_CData, metaclass=ArrayMeta):
         return GenericAlias(self, item)
 
 ARRAY_CACHE = {}
+import _thread  # pyJVM: ticket 18, threads racing create_array_type
+_ARRAY_LOCK = _thread.allocate_lock()  # pyJVM: same
 
 def _nodelete(self):  # pyJVM: CPython's text for deleting a getset without a deleter
     raise TypeError("can't delete attribute")
@@ -370,8 +372,8 @@ def create_array_type(base, length):
         if module is not None:
             tpdict['__module__'] = module
         cls = ArrayMeta(name, (Array,), tpdict)
-        ARRAY_CACHE[key] = cls
-        return cls
+        with _ARRAY_LOCK:  # pyJVM: ticket 18, the first type stored wins and every racing thread gets it, as CPython,
+            return ARRAY_CACHE.setdefault(key, cls)  # pyJVM: which fills this cache in C under the GIL
 
 byteorder = {'little': '<', 'big': '>'}
 swappedorder = {'little': '>', 'big': '<'}

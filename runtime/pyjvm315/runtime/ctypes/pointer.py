@@ -302,6 +302,8 @@ def _cast_addr(ptr, obj, tp):
 
 if V313:
     # pyJVM: 3.13's _ctypes.POINTER (CPython's create_pointer_type): the cache is the dict ctypes.__init__ mutates
+    import _thread  # pyJVM: ticket 18, threads racing POINTER
+    _POINTER_LOCK = _thread.allocate_lock()  # pyJVM: same
     @builtinify
     def POINTER(cls):
         try:
@@ -318,8 +320,8 @@ if V313:
             klass = type(_Pointer)("LP_%s" % cls.__name__,
                                    (_Pointer,),
                                    {'_type_': cls})
-            _pointer_type_cache[cls] = klass
-            return klass
+            with _POINTER_LOCK:  # pyJVM: ticket 18, the first type stored wins and every racing thread gets it, as
+                return _pointer_type_cache.setdefault(cls, klass)  # pyJVM: CPython's C POINTER under the GIL
         raise TypeError("must be a ctypes type")
     _POINTER = POINTER
 else:
