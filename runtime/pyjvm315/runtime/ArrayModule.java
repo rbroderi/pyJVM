@@ -79,7 +79,7 @@ public final class ArrayModule {
 
     static void writeBytes(Object target, int offset, byte[] src) {
         ArrayData a = (ArrayData) target;
-        System.arraycopy(src, 0, a.buf, offset, src.length);
+        a.write(src, 0, offset, src.length);
     }
 
     /** The array behind {@code o} (an array or an instance of a subclass), else null. */
@@ -141,7 +141,7 @@ public final class ArrayModule {
         } else if (other != null && other.unicode() && !d.unicode()) {
             throw new PyException("TypeError", "cannot use a unicode array to initialize an array with typecode '" + d.code() + "'");
         } else if (other != null && other.tc == d.tc) {
-            d.buf = Arrays.copyOf(other.buf, other.n * other.isz);
+            d.setContents(other.bytes(0, other.n * other.isz));
             d.n = other.n;
         } else if (u instanceof List<?> || u instanceof PyTuple) {
             Iterable<?> items = u instanceof PyTuple t ? t.items : (List<?>) u;

@@ -59,9 +59,9 @@ final class ArrayMethods {
 
     static void extendFrom(ArrayData a, ArrayData b) {
         int old = a.n;
-        byte[] add = b.buf.length == 0 ? b.buf : Arrays.copyOf(b.buf, b.n * b.isz);
+        byte[] add = b.bytes(0, b.n * b.isz);
         a.ensure(old + b.n);
-        System.arraycopy(add, 0, a.buf, old * a.isz, add.length);
+        a.write(add, 0, old * a.isz, add.length);
         a.n = old + b.n;
     }
 
@@ -87,9 +87,9 @@ final class ArrayMethods {
         a.append(v);
         int at = (int) i;
         if (at < a.n - 1) {
-            byte[] last = Arrays.copyOfRange(a.buf, (a.n - 1) * a.isz, a.n * a.isz);
-            System.arraycopy(a.buf, at * a.isz, a.buf, (at + 1) * a.isz, (a.n - 1 - at) * a.isz);
-            System.arraycopy(last, 0, a.buf, at * a.isz, a.isz);
+            byte[] last = a.bytes((a.n - 1) * a.isz, a.n * a.isz);
+            a.move(at * a.isz, (at + 1) * a.isz, (a.n - 1 - at) * a.isz);
+            a.write(last, 0, at * a.isz, a.isz);
         }
         return null;
     }
@@ -102,7 +102,7 @@ final class ArrayMethods {
         if (b.signum() < 0 || b.compareTo(BigInteger.valueOf(a.n)) >= 0) throw new PyException("IndexError", "pop index out of range");
         int i = b.intValue();
         Object v = a.get(i);
-        System.arraycopy(a.buf, (i + 1) * a.isz, a.buf, i * a.isz, (a.n - i - 1) * a.isz);
+        a.move((i + 1) * a.isz, i * a.isz, (a.n - i - 1) * a.isz);
         a.n--;
         return v;
     }
@@ -111,7 +111,7 @@ final class ArrayMethods {
         ArrayData a = self(self);
         for (int i = 0; i < a.n; i++) {
             if (PyRuntime.truth(PyRuntime.eq(a.get(i), v))) {
-                System.arraycopy(a.buf, (i + 1) * a.isz, a.buf, i * a.isz, (a.n - i - 1) * a.isz);
+                a.move((i + 1) * a.isz, i * a.isz, (a.n - i - 1) * a.isz);
                 a.n--;
                 return null;
             }
@@ -142,11 +142,10 @@ final class ArrayMethods {
 
     public static Object reverse(Object self) {
         ArrayData a = self(self);
-        byte[] tmp = new byte[a.isz];
         for (int i = 0, j = a.n - 1; i < j; i++, j--) {
-            System.arraycopy(a.buf, i * a.isz, tmp, 0, a.isz);
-            System.arraycopy(a.buf, j * a.isz, a.buf, i * a.isz, a.isz);
-            System.arraycopy(tmp, 0, a.buf, j * a.isz, a.isz);
+            byte[] tmp = a.bytes(i * a.isz, (i + 1) * a.isz);
+            a.move(j * a.isz, i * a.isz, a.isz);
+            a.write(tmp, 0, j * a.isz, a.isz);
         }
         return null;
     }
@@ -156,15 +155,14 @@ final class ArrayMethods {
         int unit = a.tc == 'F' ? 4 : a.tc == 'D' ? 8 : a.isz;
         if (unit == 1) return null;
         for (int off = 0; off < a.n * a.isz; off += unit) {
-            for (int i = off, j = off + unit - 1; i < j; i++, j--) { byte t = a.buf[i]; a.buf[i] = a.buf[j]; a.buf[j] = t; }
+            for (int i = off, j = off + unit - 1; i < j; i++, j--) a.swapBytes(i, j);
         }
         return null;
     }
 
     public static Object clear(Object self) {
         ArrayData a = self(self);
-        a.buf = new byte[0];
-        a.n = 0;
+        a.reset();
         return null;
     }
 
@@ -185,7 +183,7 @@ final class ArrayMethods {
         if (a.unicode() && a.isz == 4) validateCodePoints(a, data);
         int old = a.n;
         a.ensure(old + data.length / a.isz);
-        System.arraycopy(data, 0, a.buf, old * a.isz, data.length);
+        a.write(data, 0, old * a.isz, data.length);
         a.n = old + data.length / a.isz;
     }
 
@@ -270,14 +268,14 @@ final class ArrayMethods {
 
     public static Object bufferInfo(Object self) {
         ArrayData a = self(self);
-        return tuple((long) System.identityHashCode(a) * 16L, (long) a.n);
+        return tuple(a.address(), (long) a.n);   // a real native address (N6 ctypes ticket 21): ctypes.from_address reads it
     }
 
     public static Object copy(Object self) { return ArrayOps.like(self, self(self).copyOf()); }
 
     public static Object deepcopy(Object self, Object memo) { return copy(self); }
 
-    public static Object sizeof(Object self) { ArrayData a = self(self); return 64L + a.buf.length; }
+    public static Object sizeof(Object self) { ArrayData a = self(self); return 64L + a.capacity(); }
 
     // ---- pickling ---------------------------------------------------------------------------------------------
 

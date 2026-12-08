@@ -203,14 +203,25 @@ def _float_arg(value):
         return value
     tp = type(value)
     if isinstance(value, int):
-        return float(value)
+        return _int_to_float(value)  # pyJVM: ticket 21
     f = getattr(tp, '__float__', None)
     if f is not None:
         return f(value)
     i = getattr(tp, '__index__', None)
     if i is not None:
-        return float(i(value))
+        return _int_to_float(i(value))  # pyJVM: ticket 21
     raise TypeError("must be real number, not %s" % _basics.text_tp_name(value))
+
+
+def _int_to_float(value):  # pyJVM: ticket 21, PyLong_AsDouble (test_numbers.test_float_overflow)
+    "PyLong_AsDouble: an int beyond the double range raises (the runtime's float() of one still gives inf)"  # pyJVM: ticket 21
+    result = float(value)  # pyJVM: ticket 21
+    if result in (_INF, -_INF):  # pyJVM: ticket 21
+        raise OverflowError("int too large to convert to float")  # pyJVM: ticket 21
+    return result  # pyJVM: ticket 21
+
+
+_INF = float('inf')  # pyJVM: ticket 21
 
 
 _FLT_OVERFLOW = 3.4028235677973366e+38  # the rounding midpoint above FLT_MAX: C's (float) cast gives inf from here

@@ -1548,8 +1548,9 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   of type 'NoneType' has no len()"); a missing positional argument says "missing required positional argument" (CPython: "missing 1 required positional argument:
   'x'"); `A() + 1` on a plain class says "numeric operand required: X" (CPython: "unsupported operand type(s) for +: 'X' and 'int'");
   `_pyjvm_rawffi.dlsym(h, 5)` says "function name must be str, not int" (CPython: "dlsym() argument 2 must be str, not int").
-- Numbers and types: `float(2**2000)` (so `c_double(2**2000)`) gives `inf` where CPython raises `OverflowError: int too large to convert to float`; `hasattr(bool,
-  '__index__')` is False although `operator.index(True)` works.
+- Numbers and types: `float(2**2000)` gives `inf` where CPython raises `OverflowError: int too large to convert to float` (the ctypes float types
+  raise CPython's error since ticket 21; `float()` itself is unchanged; ticket 21 also fixed `int()` of a float beyond the 64-bit range, which clamped:
+  `int(1e19)` gave 9223372036854775807); `hasattr(bool, '__index__')` is False although `operator.index(True)` works.
 - Memoryview (open after ticket 20a, which made a multi-dimensional `cast`, indexing, hash and the error texts follow CPython again): a `cast` to a 0-dimensional
   view raises `NotImplementedError` (pyJVM only); a stepped slice of a multi-dimensional view raises `NotImplementedError`; a stepped slice of a 1-D typed view
   can be hashed where CPython raises `ValueError`, and so can a view of an `array.array` (the runtime counts it read-only; CPython's is writable). Both are
@@ -1564,9 +1565,15 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
 - Constants (ticket 14c, still open): empty results of slicing or `*0` are new objects where CPython uses the singletons; `co_consts` does not list constants;
   3.13 `~True` gives no `DeprecationWarning`; str constants are interned JVM-wide; texts: `7//0` gives the 3.13 message on 3.14+, the unary-minus `TypeError`
   lacks quotes, and `1 << -1` raises `ZeroDivisionError` instead of `ValueError`.
-- Crashes and hangs found by CPython's own tests (ticket 19, `cpython_tests.md`): `test_numbers` `test_int_from_address`, `test_float_from_address` and
-  `test_char_from_address` end the JVM on both OSes (`Unsafe.getLongUnaligned` on a Java-heap address from `array.array.buffer_info()`); CPython passes.
-  `test_as_parameter.test_recursive_as_param` loops forever in `_conv_param` following `_as_parameter_` (no `RecursionError`) on both OSes; CPython passes.
+- Crashes and hangs found by CPython's own tests (ticket 19, `cpython_tests.md`), fixed in ticket 21: `test_numbers` `test_int_from_address`,
+  `test_float_from_address` and `test_char_from_address` ended the JVM on both OSes, because `array.array.buffer_info()` returned a made-up number
+  (an identity hash times 16) that `from_address` then read. An array now keeps its elements in a Java `byte[]` until `buffer_info()` is called and in a
+  native block (`Arena.ofAuto`, 16-byte aligned, freed with the array) from then on, so the address is real and writes through ctypes and through the array
+  see each other, as in CPython (`ArrayData`). As in CPython, the address changes when the array grows past its capacity, and reading it afterwards, or after
+  the array is gone, is undefined. `buffer_info()` of an array that never had storage is `(0, 0)`, as CPython's. `from_buffer` still refuses an `array.array`
+  (section 1.7). `test_as_parameter.test_recursive_as_param` looped forever in `_conv_param`; the undeclared-argument path now stops after 100000
+  `_as_parameter_` links with `RecursionError: maximum recursion depth exceeded while processing _as_parameter_` (CPython 3.14+: ConvParam's recursion
+  check, whose message starts with a C stack size, `Stack overflow (used N kB)`; CPython 3.13 has no check there and dies of a stack overflow).
 - Tooling: `tools/stdlib_status.py` `probe_one` labels a module `runtime-error` when its import raises `ImportError` even if CPython fails the same way (`_ios_support`
   on non-Apple hosts); `_pyrepl.windows_console` on 3.15 needs `unicodedata`. Fixed in this group: constants are one object per code object (ticket 14c), a
   metaclass `__mul__`/`__rmul__`, `slice.indices`, `__module__` of a class made by `type(...)` taken from the calling frame, and `__buffer__` consumers (ticket 9).
@@ -1576,12 +1583,12 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
 `tests/test_ctypes_cpython.py` (skipped with a reason when the corpus or a C compiler is missing, a failure under `PYJVM_REQUIRE_CTYPES_TEST=1`, which the full gates set). The
 R4-01 acceptance "core cases pass" is met for that pinned list and for the repository's 13 ctypes cases, **not** for every file of CPython's group (i): the failing
 tests are `from_buffer` on `bytearray`/`array`/`memoryview` (the 1.7 refusal), the type flag words, the metaclass `__init__` validation details, `CArgObject`
-identity, pickling a ctypes object (the state carries the raw buffer), `__slots__`/`__mro__` of the ctypes classes, the pointer-type cache of custom types, `c_double`
-overflow and the CPython-internals tests. `test_ctypes` on 3.13 and 3.14 was not run (the corpus imports only on 3.15).
+identity (which also keeps `test_numbers` from passing completely: `test_byref`, `test_from_param`), pickling a ctypes object (the state carries the raw
+buffer), `__slots__`/`__mro__` of the ctypes classes, the pointer-type cache of custom types and the CPython-internals tests. `test_ctypes` on 3.13 and 3.14 was not run (the corpus imports only on 3.15).
 
 **Tests.** Conformance cases (three lanes, both OSes; an OS-gated case prints `os.name` and passes on the other OS): `ctypes_dllhandle`, `ctypes_import`,
 `ctypes_surface`, `ctypes_simple_types`, `ctypes_pointers_arrays`, `ctypes_structs`, `ctypes_libc_calls`, `ctypes_windows`, `ctypes_posix`, `ctypes_callbacks`,
-`ctypes_buffers`, `ctypes_consumers`, `ctypes_runtime_gaps`, plus `const_identity`. pytest: `tests/test_ctypes_helper.py` (the helper crate: exports, imports, build),
+`ctypes_buffers`, `ctypes_consumers`, `ctypes_runtime_gaps`, `ctypes_array_address` (ticket 21), plus `const_identity`. pytest: `tests/test_ctypes_helper.py` (the helper crate: exports, imports, build),
 `test_ctypes_raw.py` (the primitive module), `test_ctypes_dl.py` (library loading), `test_ctypes_layout.py`, `test_ctypes_pyjvm.py` (pyJVM-only rows),
 `test_ctypes_bundle.py` (every package module is a `bundled` hit), `test_ctypes_threads.py` (races, callbacks on a foreign thread, a million calls; `PYJVM_CTYPES_STRESS_LOOPS=10` for the long run) and
 `test_ctypes_cpython.py`; `tests/test_import_runtime.py` checks that Windows never loads a `Posix*` class (and the reverse). Rules for anyone adding a ctypes test: every test or

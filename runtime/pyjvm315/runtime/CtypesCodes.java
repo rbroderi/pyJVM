@@ -186,7 +186,13 @@ final class CtypesCodes {
         if (value instanceof String || value instanceof PyBytes || value instanceof PyByteArray) {
             throw new PyException("TypeError", "must be real number, not " + PyRuntime.typeName(value));
         }
-        return ((Number) PyRuntime.float_(value)).doubleValue();
+        double d = ((Number) PyRuntime.float_(value)).doubleValue();
+        // ticket 21: CPython's PyFloat_AsDouble of an int beyond the double range (test_numbers.test_float_overflow; the
+        // runtime's float() of such an int still gives inf, a gap of its own in JVM_BACKEND.md)
+        if (Double.isInfinite(d) && NativeSubclass.unwrap(value) instanceof BigInteger) {
+            throw new PyException("OverflowError", "int too large to convert to float");
+        }
+        return d;
     }
 
     // ---- load -------------------------------------------------------------------------------------------------------
