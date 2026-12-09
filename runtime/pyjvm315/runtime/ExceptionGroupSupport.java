@@ -130,6 +130,16 @@ public final class ExceptionGroupSupport {
     }
 
     private static Throwable lastForeign; private static PyExceptionValue lastForeignValue;
+    /** {@code PYJVM_FOREIGN_TRACE=1}: print each foreign Throwable's class, thread and Java stack before converting it. */
+    static final boolean FOREIGN_TRACE = "1".equals(System.getenv("PYJVM_FOREIGN_TRACE"));
+
+    /** The trace line and Java stack of a foreign Throwable about to become a Python exception (only with FOREIGN_TRACE). */
+    static void traceForeign(Throwable t) {
+        synchronized (System.err) {
+            System.err.println("pyjvm: foreign exception " + t.getClass().getName() + " on thread " + Thread.currentThread().getName());
+            t.printStackTrace();
+        }
+    }
 
     /** Instance for a Throwable that is not a PyException (an internal Java error mapped to a Python class). */
     static synchronized Object instanceForForeign(Throwable t) {

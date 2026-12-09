@@ -207,6 +207,15 @@ compiled-class cache (`PYJVM_CACHE`, `ClassCache`, `tests/test_class_cache.py`) 
 by the source and the compiler fingerprint instead, so `cache_tag` stays `None`, `sys.dont_write_bytecode` is only
 reported.
 
+**Host exceptions as Python exceptions; `PYJVM_FOREIGN_TRACE=1`.** A Java exception that stands for a Python one is
+lifted where a frame or an `except` clause sees it (`PyRuntime.pythonExceptionType`: `ArithmeticException` is
+`ZeroDivisionError`, `IndexOutOfBoundsException` `IndexError`, `NoSuchElementException` `KeyError`, `ClassCastException`
+and `IllegalArgumentException` `TypeError`); the message is the Java one, so a leaked `NoSuchElementException` prints as
+`KeyError('')`. With `PYJVM_FOREIGN_TRACE=1` every lift (`PyRuntime.exceptionValue` of a non-`PyException`) prints
+`pyjvm: foreign exception <class> on thread <name>` and the Java stack on stderr. Normal code lifts often (every
+`list.pop()` on an empty list is one), so grep the output for the class of interest. Q1 T5 found the
+`threading_imports` race this way (`work/q1_t5_diagnosis.md`).
+
 ## Finalizers and reference-counting timing
 
 `__del__` runs through JVM finalization (`GcFinalizable`, delivered on the creating thread by `WeakrefDelivery`), so it

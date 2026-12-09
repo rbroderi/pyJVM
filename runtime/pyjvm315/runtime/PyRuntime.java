@@ -3257,6 +3257,7 @@ public final class PyRuntime {
     public static Object exceptionValue(Object throwableObj) {
         Throwable t = (Throwable)throwableObj;
         if (t instanceof PyException p) return p.value;
+        if (ExceptionGroupSupport.FOREIGN_TRACE) ExceptionGroupSupport.traceForeign(t);   // every lift of a foreign Throwable passes here
         String msg = t.getMessage();
         if (t instanceof StackOverflowError) return "maximum recursion depth exceeded";
         return msg == null ? "" : msg;

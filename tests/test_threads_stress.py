@@ -99,6 +99,38 @@ def iterate(i):
         seen[i] += 1
 run(iterate)
 print(sum(seen), len(grow) >= 2000)
+shrink = []
+errs = []
+def churn(i):
+    # readers loop over a list that writers grow and shrink: a loop may end early, never raise (Q1 T5: the loop's
+    # has-next/next pair once raced with list.remove and leaked KeyError(''))
+    for k in range(M):
+        if i % 2:
+            shrink.append(k)
+            shrink.remove(k)
+        else:
+            try:
+                for x in shrink:
+                    pass
+                [x for x in shrink]
+            except Exception as exc:
+                errs.append(repr(exc))
+run(churn)
+print(errs[:3], len(errs), len(shrink))
+data = list(range(N * M))
+shared_it = iter(data)
+got = [[] for _ in range(N)]
+gerrs = []
+def pull(i):
+    # several threads drain one list iterator: every element exactly once, no error at the end
+    try:
+        for x in shared_it:
+            got[i].append(x)
+    except Exception as exc:
+        gerrs.append(repr(exc))
+run(pull)
+allx = [x for g in got for x in g]
+print(gerrs[:3], len(allx), len(set(allx)), sum(allx) == sum(data))
 s = []
 def sorter(i):
     for k in range(300):

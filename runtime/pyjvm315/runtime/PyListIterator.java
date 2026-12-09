@@ -2,23 +2,36 @@
 package pyjvm315.runtime;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.NoSuchElementException;
 
 /**
  * {@code list_iterator}: index based like CPython's, so a list that is mutated while it is being iterated (by the
  * loop body or by another thread) is followed rather than failing with ConcurrentModificationException. Elements
  * appended meanwhile are seen; once the end is reached the iterator stays exhausted.
+ *
+ * <p>Once a second thread exists, {@link #hasNext} takes the element it reports for the calling thread (a claim), and
+ * that thread's {@link #next} returns it, so a compiled loop's {@code hasNext}/{@code next} pair is one atomic step, as
+ * CPython's {@code listiter_next} is. Another thread shrinking the list between the two can only end the loop (Q1 T5: a
+ * leaked NoSuchElementException became {@code KeyError('')} in importlib's {@code _has_deadlocked}), and threads
+ * sharing one iterator each get distinct elements and a clean end. All of the iterator's state is read and written
+ * under the list's monitor (the one {@code ListMethods} takes), so there is a single lock and no lock order.
  */
 final class PyListIterator extends PyLazyIterator {
-    private ArrayList<Object> list;
+    private final ArrayList<Object> src;        // the monitor of every multi-threaded step
+    private ArrayList<Object> list;             // null once exhausted
     private int at;
+    private Thread owner;                       // the thread holding the claim below (multi-threaded only)
+    private Object claimed;
+    private HashMap<Thread, Object> moreClaims; // claims of further threads sharing this iterator
 
     @SuppressWarnings("unchecked")
-    PyListIterator(ArrayList<?> list) { this.list = (ArrayList<Object>) list; }
+    PyListIterator(ArrayList<?> list) { this.src = (ArrayList<Object>) list; this.list = src; }
 
     @Override String pyTypeName() { return "list_iterator"; }
 
     @Override public boolean hasNext() {
+        if (SyncSupport.MT) synchronized (src) { return claim(Thread.currentThread()); }
         ArrayList<Object> l = list;
         if (l == null) return false;
         if (at < l.size()) return true;
@@ -27,16 +40,34 @@ final class PyListIterator extends PyLazyIterator {
     }
 
     @Override public Object next() {
+        if (SyncSupport.MT) synchronized (src) { return take(Thread.currentThread()); }
         ArrayList<Object> l = list;
         if (l == null) throw new NoSuchElementException();
-        if (SyncSupport.MT) {
-            synchronized (l) {
-                if (at >= l.size()) { list = null; throw new NoSuchElementException(); }
-                return l.get(at++);
-            }
-        }
         if (at >= l.size()) { list = null; throw new NoSuchElementException(); }
         return l.get(at++);
+    }
+
+    /** Whether {@code t} holds a claim, taking the next element for it if not (caller holds the list's monitor). */
+    private boolean claim(Thread t) {
+        if (owner == t || moreClaims != null && moreClaims.containsKey(t)) return true;
+        if (list == null) return false;
+        if (at >= src.size()) { list = null; return false; }
+        Object item = src.get(at++);
+        if (owner == null) { owner = t; claimed = item; }
+        else {
+            if (moreClaims == null) moreClaims = new HashMap<>();
+            moreClaims.put(t, item);
+        }
+        return true;
+    }
+
+    /** {@code t}'s claimed element, or the next one taken directly (caller holds the list's monitor). */
+    private Object take(Thread t) {
+        if (owner == t) { Object out = claimed; owner = null; claimed = null; return out; }
+        if (moreClaims != null && moreClaims.containsKey(t)) return moreClaims.remove(t);
+        if (list == null) throw new NoSuchElementException();
+        if (at >= src.size()) { list = null; throw new NoSuchElementException(); }
+        return src.get(at++);
     }
 
     @Override Object compute() { return next(); }
