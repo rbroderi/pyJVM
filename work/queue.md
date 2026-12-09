@@ -13,6 +13,8 @@ Open items left by N6 and ticket 21; details in the last HANDOFF entries and `JV
    - Resizing an array while a buffer is exported must raise `BufferError("cannot resize an array that is exporting buffers")`, as CPython does (append, extend, insert, pop, remove, slice resize, `+=`, `*=`, frombytes, fromlist, clear).
 4. **`threading_imports` race on 3.13 Linux.** About 2 failures in 30 runs, predating N6 (seen on base 6bb9378). Find the race and fix it; done when 100 runs pass.
 
+5. **Exact `math.sumprod` port.** pyJVM's `sumprod` with ints beyond 64 bits mixed with floats matches CPython on about 97.5% of random inputs (Q1 T2 review, `E:\pyjvm-work\q1\t2r\sp.py`); the rest comes from CPython's int and float fast-path accumulators (`math_sumprod` in `Modules/mathmodule.c`). Port that algorithm exactly; done when the random sample matches 100% on 3.13-3.15.
+
 ## Q2: Phase 4, native module replacement layer
 
 See `ROADMAP.md` (Phase 4) and `NATIVE_EXTENSIONS_PLAN.md`.

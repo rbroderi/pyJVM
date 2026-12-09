@@ -3614,3 +3614,18 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   huge int still gives inf; pre-existing: memoryview of an array has format 'B', and resizing an array
   while a buffer is exported does not raise BufferError.
 - **Next:** PR from `ctypes-fix` to main, then merge.
+
+## 2026-12-09 - Q1 T2 (branch followups): float() of a huge int, exact int true division
+
+- Commit 16b2e8f on `followups`. Plan: work/q1_plan.md (T2). Queue: work/queue.md.
+- New `IntFloat` (toDouble raises CPython's OverflowError; exact, correctly rounded int / int with a
+  Long fast path). Used by PyRuntime.number/truediv, StructModule, MathModule. int.__truediv__ and
+  __rtruediv__ exposed.
+- math: huge-int log/log2/log10, exact log2 of powers of two, lane-specific log domain texts;
+  sumprod with ints beyond 64 bits replays the products in Python arithmetic.
+- Review: Opus review (no blockers, 5 findings), two fix rounds plus one small final fix. Differential
+  fuzz of ~8,400 divisions against CPython 3.15 all matched.
+- Gates: float_int_overflow, math_sumprod and 8 regression cases on 315/314/313 (Windows; the new
+  cases also on Linux); W-min; K-min (previous round); methodsize 0 over 8000.
+- Open: exact port of CPython's math_sumprod (queue Q1 item 5); hugeLog last-digit precision for
+  ints beyond the double range; log2(3.0) last digit; int method arg-count texts ("takes N arguments").
