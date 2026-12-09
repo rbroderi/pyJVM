@@ -20,11 +20,7 @@ public final class MathModule {
         if (o instanceof Double d) return d;
         if (o instanceof Long l) return l;
         if (o instanceof Boolean b) return b ? 1 : 0;
-        if (o instanceof BigInteger b) {
-            double d = b.doubleValue();
-            if (Double.isInfinite(d)) throw new PyException("OverflowError", "int too large to convert to float");
-            return d;
-        }
+        if (o instanceof BigInteger b) return IntFloat.toDouble(b);
         if (o instanceof PyInstance i && i.payload != null) return num(i.payload);
         if (o == null || o instanceof String) throw new PyException("TypeError", "must be real number, not " + PyRuntime.typeName(o));
         Object f = PyRuntime.float_(o);
@@ -79,13 +75,44 @@ public final class MathModule {
         });
     }
 
+    /** The ValueError of log, log2 and log10 for a value that is not positive: 3.13 "math domain error"; 3.14+ "expected a positive input" (", got x" for a float). */
+    private static PyException logDomain(Object arg, double x) {
+        if (!LangVersion.atLeast(3, 14)) return new PyException("ValueError", "math domain error");
+        Object v = arg instanceof PyInstance i && i.payload != null ? i.payload : arg;
+        return new PyException("ValueError", PyRuntime.isIntLike(v) ? "expected a positive input" : "expected a positive input, got " + PyRuntime.shortestFloat(x));
+    }
+
+    /** log of an int that does not fit a float: kind 0 natural, 1 base 2, 2 base 10; null for any other argument. */
+    private static Double hugeLog(Object arg, int kind) {
+        Object v = arg instanceof PyInstance i && i.payload != null ? i.payload : arg;
+        if (!(v instanceof BigInteger b) || b.bitLength() < 1024) return null;
+        if (b.bitLength() == 1024 && !Double.isInfinite(b.doubleValue())) return null;
+        if (b.signum() <= 0) throw logDomain(arg, 0.0);
+        int e = b.bitLength();
+        double m = b.shiftRight(e - 53).doubleValue() / 0x1p53;   // frexp: m in [0.5, 1)
+        return switch (kind) {
+            case 1 -> Math.log(m) / Math.log(2) + e;
+            case 2 -> Math.log10(m) + e * Math.log10(2);
+            default -> Math.log(m) + e * Math.log(2);
+        };
+    }
+
+    private static void logBase(PyModule m, String name, int kind, DoubleUnaryOperator op) {
+        NativeTypes.fn(m, name, (a, k) -> {
+            if (a.size() != 1 || !k.isEmpty()) throw new PyException("TypeError", name + "() takes exactly one argument (" + a.size() + " given)");
+            Double huge = hugeLog(a.get(0), kind);
+            if (huge != null) return huge;
+            double x = num(a.get(0));
+            if (!Double.isNaN(x) && !(x > 0)) throw logDomain(a.get(0), x);
+            return check(op.applyAsDouble(x), x);
+        });
+    }
+
     private static Object log(Object arg) {
-        if (arg instanceof BigInteger b && b.signum() > 0 && b.bitLength() > 1000) {
-            int shift = b.bitLength() - 60;
-            return Math.log(b.shiftRight(shift).doubleValue()) + shift * Math.log(2);
-        }
+        Double huge = hugeLog(arg, 0);
+        if (huge != null) return huge;
         double x = num(arg);
-        if (x <= 0) throw new PyException("ValueError", "expected a positive input");
+        if (x <= 0) throw logDomain(arg, x);
         return Math.log(x);
     }
 
@@ -117,8 +144,8 @@ public final class MathModule {
         domain1(m, "acos", Math::acos, x -> x >= -1 && x <= 1);
         domain1(m, "acosh", x -> Math.log(x + Math.sqrt(x * x - 1)), x -> x >= 1);
         domain1(m, "atanh", x -> 0.5 * Math.log((1 + x) / (1 - x)), x -> x > -1 && x < 1);
-        domain1(m, "log2", x -> Math.log(x) / Math.log(2), x -> x > 0);
-        domain1(m, "log10", Math::log10, x -> x > 0);
+        logBase(m, "log2", 1, x -> Double.isFinite(x) && x >= Double.MIN_NORMAL && x == Math.scalb(1.0, Math.getExponent(x)) ? Math.getExponent(x) : Math.log(x) / Math.log(2));
+        logBase(m, "log10", 2, Math::log10);
         domain1(m, "log1p", Math::log1p, x -> x > -1);
         def2(m, "atan2", Math::atan2);
         def2(m, "copysign", Math::copySign);
@@ -216,8 +243,16 @@ public final class MathModule {
                 for (int i = 0; i < p.size(); i++) total = total.add(integer(p.get(i)).multiply(integer(q.get(i))));
                 return PyRuntime.compact(total);
             }
-            boolean finite = true;
-            for (List<Object> side : List.of(p, q)) for (Object o : side) if (o instanceof Double d && (d.isNaN() || d.isInfinite())) finite = false;
+            boolean finite = true, bigInt = false;
+            for (List<Object> side : List.of(p, q)) for (Object o : side) {
+                if (o instanceof Double d && (d.isNaN() || d.isInfinite())) finite = false;
+                if (o instanceof BigInteger) bigInt = true;
+            }
+            if (bigInt) {   // CPython adds the products left to right with Python arithmetic: a huge int meeting a float in the running sum raises, and the running sum is the result
+                Object running = 0L;
+                for (int i = 0; i < p.size(); i++) running = PyRuntime.add(running, PyRuntime.mul(p.get(i), q.get(i)));
+                return running;
+            }
             if (!finite) {
                 double total = 0;
                 for (int i = 0; i < p.size(); i++) total += num(p.get(i)) * num(q.get(i));

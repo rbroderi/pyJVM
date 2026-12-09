@@ -1548,9 +1548,9 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   of type 'NoneType' has no len()"); a missing positional argument says "missing required positional argument" (CPython: "missing 1 required positional argument:
   'x'"); `A() + 1` on a plain class says "numeric operand required: X" (CPython: "unsupported operand type(s) for +: 'X' and 'int'");
   `_pyjvm_rawffi.dlsym(h, 5)` says "function name must be str, not int" (CPython: "dlsym() argument 2 must be str, not int").
-- Numbers and types: `float(2**2000)` gives `inf` where CPython raises `OverflowError: int too large to convert to float` (the ctypes float types
-  raise CPython's error since ticket 21; `float()` itself is unchanged; ticket 21 also fixed `int()` of a float beyond the 64-bit range, which clamped:
-  `int(1e19)` gave 9223372036854775807); `hasattr(bool, '__index__')` is False although `operator.index(True)` works.
+- Numbers and types: (ticket 21 fixed `int()` of a float beyond the 64-bit range, which clamped: `int(1e19)` gave 9223372036854775807;
+  Q1 T2 made `float()` and mixed arithmetic of a huge int raise CPython's OverflowError, and int / int exact and correctly rounded);
+  `hasattr(bool, '__index__')` is False although `operator.index(True)` works.
 - Memoryview (open after ticket 20a, which made a multi-dimensional `cast`, indexing, hash and the error texts follow CPython again): a `cast` to a 0-dimensional
   view raises `NotImplementedError` (pyJVM only); a stepped slice of a multi-dimensional view raises `NotImplementedError`; a stepped slice of a 1-D typed view
   can be hashed where CPython raises `ValueError`, and so can a view of an `array.array` (the runtime counts it read-only; CPython's is writable). Both are

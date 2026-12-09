@@ -225,11 +225,7 @@ public final class StructModule {
             if (u instanceof Double d) return d;
             if (u instanceof Long l) return l.doubleValue();
             if (u instanceof Boolean b) return b ? 1.0 : 0.0;
-            if (u instanceof BigInteger b) {
-                double d = b.doubleValue();
-                if (Double.isInfinite(d)) throw new PyException("OverflowError", "int too large to convert to float");
-                return d;
-            }
+            if (u instanceof BigInteger b) return IntFloat.toDouble(b);
             if (v instanceof PyInstance pi) {
                 if (pi.cls.lookupMethod("__float__") != null || pi.cls.lookupMethod("__index__") != null) {
                     return (Double) PyRuntime.float_(v);
@@ -298,6 +294,7 @@ public final class StructModule {
             case 'f': {
                 double d = getDouble(v);
                 float f = (float) d;
+                if (Float.isInfinite(f) && !Double.isInfinite(d) && PyRuntime.isIntLike(NativeSubclass.unwrap(v))) throw err("int too large to convert");
                 if (Float.isInfinite(f) && !Double.isInfinite(d)) throw new PyException("OverflowError", "float too large to pack with f format");
                 putBits(buf, pos, 4, little, Float.floatToRawIntBits(f));
                 return;

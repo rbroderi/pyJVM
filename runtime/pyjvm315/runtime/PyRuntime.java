@@ -58,7 +58,7 @@ public final class PyRuntime {
 
     static double number(Object value) {
         if (value instanceof Long n) return n.doubleValue();
-        if (value instanceof BigInteger n) return n.doubleValue();
+        if (value instanceof BigInteger n) return IntFloat.toDouble(n);
         if (value instanceof Double n) return n;
         if (value instanceof Boolean b) return b ? 1.0 : 0.0;
         if (value instanceof PyInstance w && w.payload instanceof Number) return number(w.payload);
@@ -784,9 +784,7 @@ public final class PyRuntime {
             method=instance.cls.lookupMethod("__index__");
             if(method!=null){Object out=invoke(instance,method,new Object[0]);if(!isIntLike(out))throw new PyException("TypeError","__index__ returned non-int");value=out;}
         }
-        double out=number(value);
-        if(value instanceof BigInteger && !Double.isFinite(out))throw new PyException("OverflowError","int too large to convert to float");
-        return out;
+        return number(value);
     }
     static PyComplex complexValue(Object value){return value instanceof PyComplex z?z:new PyComplex(complexReal(value,false),0.0);}
     static Object complexConstructor(List<Object> args,Map<Object,Object> kwargs){
@@ -1044,6 +1042,15 @@ public final class PyRuntime {
             double real=complexReal(b,false);if(real==0)throw new PyException("ZeroDivisionError","complex division by zero");return new PyComplex(x.real/real,x.imag/real);
         }
         if(b instanceof PyComplex y)return realComplexDivide(complexReal(a,false),y);
+        Object ia = a instanceof PyInstance wa && wa.payload != null ? wa.payload : a;
+        Object ib = b instanceof PyInstance wb && wb.payload != null ? wb.payload : b;
+        if (isIntLike(ia) && isIntLike(ib)) {
+            if (ia instanceof Long x && ib instanceof Long y && x >= -(1L << 53) && x <= (1L << 53) && y >= -(1L << 53) && y <= (1L << 53)) {
+                if (y == 0L) throw new ArithmeticException("division by zero");
+                return (double) x / (double) y;
+            }
+            return IntFloat.trueDivide(bigInt(ia), bigInt(ib));
+        }
         double y = number(b);
         if (y == 0.0) throw new ArithmeticException("division by zero");
         return number(a) / y;
@@ -1290,9 +1297,7 @@ public final class PyRuntime {
             }catch(PyException error){if(!error.typeName.equals("TypeError"))throw error;}
         }
         if(!(isIntLike(value) || value instanceof Double))throw new PyException("TypeError","format argument: %"+conversion+" requires a real number, not "+typeName(original));
-        double result=number(value);
-        if(value instanceof BigInteger && !Double.isFinite(result))throw new PyException("OverflowError","int too large to convert to float");
-        return result;
+        return number(value);
     }
     static String floatDigits(double number,char conversion,int precision,boolean alternate){return FormatFloat.digits(number,conversion,precision,alternate,false);}
     static String shortestFloat(double value){return FormatFloat.repr(value);}
