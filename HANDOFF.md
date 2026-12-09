@@ -3646,3 +3646,19 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
 - Open (PATCHES.md): runtime texts name 'CArgObject' without `_ctypes.`; isinstance(c, Hashable) is False
   runtime-wide for slotted objects; the CArgObject class itself is mutable; `_as_parameter_ = None` for an
   LP argtype passes NULL (CPython raises); `c_char*3*2` item set from bytes is accepted.
+
+## 2026-12-09 - Q1 T3 (branch followups): typed, writable memoryviews of array.array
+
+- Commit 78473dd on `followups`. Plan: work/q1_plan.md (T3).
+- memoryview(array) has the array's format/itemsize and is writable. PyMemoryView gained typed item
+  read/write, slicing, slice assignment, iteration and ==, which also fixes cast views. Java byte
+  consumers keep raw bytes (PyMemoryView.iterator()); Python iteration and `in` get items (items()).
+- Review: Opus review found a blocker (typed iteration fed items to int.from_bytes and
+  bytearray.extend: silent corruption) plus 6 smaller findings; one fix round; recheck clean (about 25
+  byte consumers and 40 iteration forms checked against CPython 3.13-3.15).
+- Gates: array_memoryview and 47 regression cases on 315/314/313 on both OSes; W-min, K-min;
+  test_ctypes_cpython both OSes. After rebasing onto T1, 37 cases (ctypes_*, array_*, memoryview,
+  bytearray_*, struct_*, float_int_overflow, math_sumprod, const_identity) passed on Windows
+  (109 PASS, 2 version skips, 0 FAIL).
+- Open: hash of a read-only array view still hashes (documented); cast('@x') reports x; cast('P');
+  byte consumers accept non-contiguous views (queue Q1 item 7); resize while exported is T4.

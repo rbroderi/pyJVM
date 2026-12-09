@@ -14,6 +14,12 @@ Open items left by N6 and ticket 21; details in the last HANDOFF entries and `JV
 4. **`threading_imports` race on 3.13 Linux.** About 2 failures in 30 runs, predating N6 (seen on base 6bb9378). Find the race and fix it; done when 100 runs pass.
 
 5. **Exact `math.sumprod` port.** pyJVM's `sumprod` with ints beyond 64 bits mixed with floats matches CPython on about 97.5% of random inputs (Q1 T2 review, `E:\pyjvm-work\q1\t2r\sp.py`); the rest comes from CPython's int and float fast-path accumulators (`math_sumprod` in `Modules/mathmodule.c`). Port that algorithm exactly; done when the random sample matches 100% on 3.13-3.15.
+6. **Other free-threading iterator races** found by the Q1 T5 diagnosis (`work/q1_t5_diagnosis.md`), not fixed there because only the proven site was in scope:
+   - `PyByteArray.iterator()` has the same hasNext/next split as the fixed `PyListIterator`.
+   - `PySetIterator.next0` can throw `NoSuchElementException` after a same-size mutation from another thread.
+   - One `PyLazyIterator`/`PyListIterator` pulled by two threads can lose a prefetched element.
+   - `WeakrefDelivery.deliver` catches only `PyException` and `StackOverflowError`; a Java exception from a weakref callback escapes into the polling function.
+7. **Small gaps seen during Q1 T3** (not reproduced in isolation yet): a nested-lambda closure raises NameError on pyJVM; `bytearray` has no `__iadd__` attribute; `type(iter(memoryview(...))).__name__` is empty. Also: byte consumers (readinto, bytes(), hashlib and others) accept a non-contiguous memoryview (`m[::2]`, `m[::-1]`) where CPython raises BufferError or TypeError; true for plain views before Q1 T3 and for typed views since. Start by writing a minimal reproducer for each from E:\pyjvm-work\q1\t3\ and the T3 reviewer's probes in E:\pyjvm-work\q1\t3r\.
 
 ## Q2: Phase 4, native module replacement layer
 
