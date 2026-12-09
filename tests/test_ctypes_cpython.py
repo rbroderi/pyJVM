@@ -46,6 +46,9 @@ PINNED: dict[str, dict[str, tuple[int, int]]] = {
     "test_init": {"win": (1, 0), "linux": (1, 0)},
     "test_keeprefs": {"win": (8, 0), "linux": (8, 0)},
     "test_macholib": {"win": (1, 3), "linux": (1, 3)},
+    "test_numbers": {"win": (17, 2), "linux": (17, 2)},    # Q1 T1: byref() gives the one CArgObject class
+    "test_parameters": {"win": (13, 2), "linux": (13, 2)},  # Q1 T1: cparam results; POINTER(T).from_param(None) is None
+    "test_prototypes": {"win": (13, 0), "linux": (13, 0)},  # Q1 T1: c_char_p / c_void_p from_param of byref, arrays
     "test_repr": {"win": (2, 0), "linux": (2, 0)},
     "test_sizes": {"win": (7, 0), "linux": (7, 0)},
     "test_slicing": {"win": (6, 0), "linux": (6, 0)},      # group (ii): needs _ctypes_test (HAVE_WCHAR_H build)

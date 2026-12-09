@@ -67,7 +67,7 @@ limit (the test cannot pass on this build of the corpus or needs CPython's own C
 | D1.7 | `from_buffer` refuses `bytearray`, `array`, `memoryview` ("cannot share the memory ... use from_buffer_copy()") | test_aligned_structures (8), test_bitfields (3: uint32 swap x2, union_bitfield), test_frombuffer (3) |
 | P1 | `test_type_flags` / `test_cfield_type_flags`: `Py_TPFLAGS` bits of the ctypes types are 0 (the type has no flag word) | test_arrays, test_funcptr, test_pointers, test_simplesubclasses, test_structunion (Structure, Union), test_struct_fields |
 | P2 | `test_metaclass_details`: the metaclass `__init__` does not validate (SystemError / TypeError not raised, or `_length_` / `_type_` message differs) | test_arrays, test_funcptr, test_pointers, test_simplesubclasses, test_structunion (x2) |
-| P3 | `CArgObject` is not interchangeable with CPython's: `type(byref(x))` identity (`test_byref`; `test_from_param` wants `from_param` of a number type to return that same class), `_obj` missing (`test_cstrings`), `byref` refused as a `c_char_p` / `c_wchar_p` argument (test_prototypes, 4), `test_int_pointers` | test_numbers (2: test_byref, test_from_param), test_parameters (2), test_prototypes (4) |
+| P3 | resolved in Q1 T1 (one `_ctypes.CArgObject` class for `byref` and the `from_param` results, with `_obj`; `c_char_p` / `c_wchar_p` accept `byref` of their char type): `POINTER(T).from_param(None)` returns None (`test_int_pointers`). test_numbers, test_parameters and test_prototypes pass completely and are pinned | none |
 | P4 | `test_slots` and `test_mro` of the ctypes classes differ from CPython's | test_byteswap, test_functions |
 | P5 | pointer-type cache of custom ctypes types (`test_creating_pointer_in_dunder_init_3`, `test_custom_pointer_cache_for_ctypes_type1/2`, `test_deprecated_cache_with_ints`) | test_c_simple_type_meta (3), test_pointers (1) |
 | P6 | resolved in ticket 21: `c_double(big_int)` raises OverflowError (`test_float_overflow`). `test_numbers.test_from_param` (listed here before) is P3: it compares `type(c_int.from_param(0))` with `type(byref(c_int(0)))` | none |
@@ -194,3 +194,7 @@ ticket 21). So "core cases pass" is met for the pinned list only, not for group 
 Ticket 21: `test_as_parameter` passes completely on both OSes (40/0) and is pinned. `test_numbers` is **not** pinned: after the
 fix its three `*_from_address` tests and `test_float_overflow` pass, but `test_byref` and `test_from_param` still fail (P3,
 `CArgObject` identity, a design difference of plan 1.7 that ticket 21 does not change).
+
+Q1 T1 (P3): with one `CArgObject` class and `POINTER(T).from_param(None)` returning None, `test_numbers` (17/2),
+`test_parameters` (13/2) and `test_prototypes` (13/0) pass completely on both OSes (three runs each) and are pinned. The
+per-file tables above are ticket 19's run and were not redone.

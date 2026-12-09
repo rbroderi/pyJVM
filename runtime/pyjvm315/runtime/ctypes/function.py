@@ -4,6 +4,8 @@ from _ctypes.dll import _lib  # pyJVM: B6, dll._handle is an int
 from _ctypes.basics import (
     _CData, _CDataMeta, cdata_from_address, ArgumentError, keepalive_key,
     is_struct_shape, sizeof)
+from _ctypes.basics import CArgObject, _pointer_text, _carg_get  # pyJVM: T1, _carg_get: the call paths read a CArgObject's fields without its Python __getattribute__
+from _ctypes.pointer import PyCPointerType as _PointerType  # pyJVM: T1, the callback path's from_param(None)
 from _ctypes.primitive import SimpleType, _SimpleCData
 from _ctypes.builtin import get_errno, set_errno, get_last_error, set_last_error
 import _pyjvm_rawffi as _rawffi  # pyJVM: _rawffi is _pyjvm_rawffi (plan 1.5)
@@ -570,7 +572,7 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
             # thisarg is (the interface pointer, the method's address from its vtable)
             from _ctypes.basics import addressof
             thisvalue = args[0]
-            if not isinstance(thisvalue, _CData) or '_is_byref' in getattr(thisvalue, '__dict__', ()):
+            if not isinstance(thisvalue, _CData):  # pyJVM: T1, a CArgObject is no _CData
                 raise TypeError("Expected a COM this pointer as first argument")
             piunk = c_void_p.from_address(addressof(thisvalue)).value
             if not piunk:
@@ -712,12 +714,16 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
     def _conv_param(cls, argtype, arg, index=0):  # pyJVM: ticket 14, index (the argument number of CPython's text)
         if argtype is not None:
             arg = argtype.from_param(arg)
-        depth = 0  # pyJVM: ticket 21, ConvParam's _Py_EnterRecursiveCall: a chain that does not end raises RecursionError
-        while hasattr(arg, '_as_parameter_'):
-            depth += 1  # pyJVM: ticket 21
-            if depth > _AS_PARAMETER_DEPTH:  # pyJVM: ticket 21
-                raise RecursionError("maximum recursion depth exceeded while processing _as_parameter_")  # pyJVM: ticket 21
-            arg = arg._as_parameter_
+        if type(arg) is not CArgObject:  # pyJVM: T1, a CArgObject never has _as_parameter_ (skip the lookup's miss)
+            depth = 0  # pyJVM: ticket 21, ConvParam's _Py_EnterRecursiveCall: a chain that does not end raises RecursionError
+            while hasattr(arg, '_as_parameter_'):
+                depth += 1  # pyJVM: ticket 21
+                if depth > _AS_PARAMETER_DEPTH:  # pyJVM: ticket 21
+                    raise RecursionError("maximum recursion depth exceeded while processing _as_parameter_")  # pyJVM: ticket 21
+                arg = arg._as_parameter_
+        keep = arg  # pyJVM: T1, what the caller's keepalives hold: a CArgObject keeps its carrier and _obj
+        if type(arg) is CArgObject:  # pyJVM: T1, the call passes the carrier (its memory, its ffi type)
+            arg = _carg_get(arg, '_carg_carrier')  # pyJVM: T1, internal read (no Python __getattribute__)
         if isinstance(arg, _CData):
             # pyJVM: ticket 14, region begins: a from_param result of a bytes value (primitive.py _src_bytes): the call
             # passes the bytes object as a char_p, whose copy _pyjvm_rawffi ties to the object (a pointer the callee
@@ -725,9 +731,9 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
             src = getattr(arg, '__dict__', {}).get('_src_bytes_')
             if src is not None:
                 from ctypes import c_char_p
-                return arg, src, c_char_p
+                return keep, src, c_char_p  # pyJVM: T1, keep
             # pyJVM: ticket 14, region ends
-            return arg, arg._to_ffi_param(), type(arg)
+            return keep, arg._to_ffi_param(), type(arg)  # pyJVM: T1, keep
         #
         # non-usual case: we do the import here to save a lot of code in the
         # jit trace of the normal case
@@ -769,11 +775,15 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
             keepalives.append(param)
             _type_ = getattr(argtype, '_type_', None)
             if param is None:
-                if _type_ not in ('P', 'z', 'Z'):
+                if _type_ not in ('P', 'z', 'Z') and not isinstance(argtype, _PointerType):  # pyJVM: T1, a POINTER type's from_param(None) is None too: the callable gets a NULL pointer instance
                     newargs.append(None)
                     continue
                 param = argtype(None)
             # pyJVM: ticket 14, region ends
+            if type(param) is CArgObject:  # pyJVM: T1, kept above; the callable gets what C would pass: the carrier's value
+                param = _carg_get(param, '_carg_carrier')  # pyJVM: T1 (a py_object parameter's carrier holds the object as given)
+                if _type_ in ('z', 'Z') and not isinstance(param, _SimpleCData):  # pyJVM: T1, byref(c_char): its address
+                    param = argtype(param._get_buffer_value())  # pyJVM: T1, read as the declared char_p
             if _type_ == 'P':  # special-case for c_void_p
                 param = param._get_buffer_value()
             elif self._is_primitive(argtype):
@@ -944,8 +954,7 @@ class CFuncPtr(_CData, metaclass=CFuncPtrType):
         return self._com_index is not None or bool(self._buffer[0])
 
     def __repr__(self):  # pyJVM: ticket 14, PyCFuncPtr_repr (the address is the id, printed as C's %p)
-        from _ctypes.primitive import _pointer_text  # pyJVM: ticket 14
-        if self._com_index:  # pyJVM: ticket 14
+        if self._com_index:  # pyJVM: ticket 14 (T1: _pointer_text is imported from basics at the top)
             return "<COM method offset %d: %s at %s>" % (  # pyJVM: ticket 14
                 self._com_index - 0x1000, type(self).__name__, _pointer_text(id(self), True))  # pyJVM: ticket 14
         return "<%s object at %s>" % (type(self).__name__, _pointer_text(id(self), True))  # pyJVM: ticket 14

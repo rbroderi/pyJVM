@@ -1530,8 +1530,9 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   `MemoryError` for a small struct with more than 1024 zero-size array items. On 3.13 a failed `setattr(S, '_fields_', ...)` still replaces `_fields_`,
   as CPython 3.13 does. The 3.13 differences of `PATCHES.md` (a bit field past its own type's width, a negative offset in a union, a union subclass whose
   inherited fields reach past its `sizeof`) are listed there with their causes.
-- *Other documented rows* (`PATCHES.md`, "Differences from CPython that stay"): `byref(x)` is a cached `POINTER` subclass named `CArgObject` with CPython's `<cparam ...>`
-  repr, opaque like CPython's but `isinstance(r, _Pointer)`; a ctypes instance stored into a bit field sets only the field's bits; strided slices of
+- *Other documented rows* (`PATCHES.md`, "Differences from CPython that stay"): since Q1 T1 `byref(x)` and every `from_param` result that is not the argument
+  itself are instances of one class, `_ctypes.CArgObject`, as in CPython (a Python class with slots: the slot names show in `dir()`, the class is
+  mutable, the runtime's own texts (`__dict__`, weakref, memoryview, iteration, indexing, `len`) name it without its module; `POINTER(T).from_param(None)` is None; case `ctypes_cargobject`); a ctypes instance stored into a bit field sets only the field's bits; strided slices of
   multi-byte items of a ctypes view raise `NotImplementedError`; `from_param` and `byref` take CPython's texts.
 - *Audit events.* `ctypes.*` is no longer in the "not raised" list above: `ctypes.dlopen`, `dlsym`, `addressof`, `cdata`, `cdata/buffer`, `string_at`,
   `wstring_at`, `memoryview_at`, `get_errno`, `set_errno`, `get_last_error`, `set_last_error`, `call_function` (3.14+) and the two `create_*_buffer`
@@ -1582,8 +1583,8 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
 (`tests/native/ctypes_test_stub/`) by `tools/build_ctypes_test.py` into the native cache (never shipped); 58 files, of which the ones that pass completely are pinned in
 `tests/test_ctypes_cpython.py` (skipped with a reason when the corpus or a C compiler is missing, a failure under `PYJVM_REQUIRE_CTYPES_TEST=1`, which the full gates set). The
 R4-01 acceptance "core cases pass" is met for that pinned list and for the repository's 13 ctypes cases, **not** for every file of CPython's group (i): the failing
-tests are `from_buffer` on `bytearray`/`array`/`memoryview` (the 1.7 refusal), the type flag words, the metaclass `__init__` validation details, `CArgObject`
-identity (which also keeps `test_numbers` from passing completely: `test_byref`, `test_from_param`), pickling a ctypes object (the state carries the raw
+tests are `from_buffer` on `bytearray`/`array`/`memoryview` (the 1.7 refusal), the type flag words, the metaclass `__init__` validation details (`CArgObject`
+identity was fixed in Q1 T1: `test_numbers`, `test_parameters` and `test_prototypes` now pass completely and are pinned), pickling a ctypes object (the state carries the raw
 buffer), `__slots__`/`__mro__` of the ctypes classes, the pointer-type cache of custom types and the CPython-internals tests. `test_ctypes` on 3.13 and 3.14 was not run (the corpus imports only on 3.15).
 
 **Tests.** Conformance cases (three lanes, both OSes; an OS-gated case prints `os.name` and passes on the other OS): `ctypes_dllhandle`, `ctypes_import`,
