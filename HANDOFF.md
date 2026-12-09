@@ -3662,3 +3662,21 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   (109 PASS, 2 version skips, 0 FAIL).
 - Open: hash of a read-only array view still hashes (documented); cast('@x') reports x; cast('P');
   byte consumers accept non-contiguous views (queue Q1 item 7); resize while exported is T4.
+
+## 2026-12-09 - Q1 T5a/T5b (branch followups): threading_imports race fixed
+
+- Commit 67334ff on `followups`. Plan: work/q1_plan.md (T5a, T5b). Diagnosis: work/q1_t5_diagnosis.md.
+- Cause: 3.13 importlib `_has_deadlocked` iterates another thread's `_blocking_on` list while it is
+  removed from; PyListIterator's unlocked hasNext/next split threw NoSuchElementException -> KeyError('').
+  Proven with the new PYJVM_FOREIGN_TRACE=1 switch (23/23 traces at PyListIterator.next).
+- Fix: under SyncSupport.MT all PyListIterator state is under the list's monitor; hasNext claims an
+  element per thread, so shared iterators never lose/duplicate/invent elements and end cleanly.
+- Review: Opus review found a blocker in the first fix (claims outside the lock: shared iterators lost
+  and duplicated thousands of elements); one fix round; recheck clean.
+- Runs: threading_imports_wide 92/100 -> 0/100 (Linux 3.13), 37/50 -> 0/30 (3.14), 8/50 -> 0/30 (3.15),
+  24/50 -> 0/30 (Windows 3.13); threading_imports 0/100 and 0/30s; test_threads_stress; W-min, K-min.
+  After rebasing onto T3: threading_*, list_*, memoryview, cargobject, float_int_overflow and
+  const_identity cases passed 51/51 on Windows.
+- Cost: multi-threaded list loops +20-28% (single-thread unchanged). Open (queue Q1 item 6): the speed
+  cut, PyLazyIterator wrappers, PyByteArray/PySet iterators, WeakrefDelivery. The import* helper-module
+  "failures" under conf_cases.sh are a harness artefact (conformance.py:141 inside_case), predating T5.

@@ -18,6 +18,8 @@ Open items left by N6 and ticket 21; details in the last HANDOFF entries and `JV
    - `PyByteArray.iterator()` has the same hasNext/next split as the fixed `PyListIterator`.
    - `PySetIterator.next0` can throw `NoSuchElementException` after a same-size mutation from another thread.
    - One `PyLazyIterator`/`PyListIterator` pulled by two threads can lose a prefetched element.
+   - Iterators built on `PyLazyIterator` (map, zip, enumerate, filter, array, deque) keep one buffered element for all threads; a shared one can still end with a loud `KeyError('')`. Give them the per-thread claim `PyListIterator` got in Q1 T5.
+   - Speed: since Q1 T5, list loops take the list's monitor twice per element once a second thread exists (+20-28%). The T5 reviewer's suggested cut: a volatile `owner` and a lock-free fast path at the top of `next()` for the owner thread; or have compiled loops make one next-or-end call.
    - `WeakrefDelivery.deliver` catches only `PyException` and `StackOverflowError`; a Java exception from a weakref callback escapes into the polling function.
 7. **Small gaps seen during Q1 T3** (not reproduced in isolation yet): a nested-lambda closure raises NameError on pyJVM; `bytearray` has no `__iadd__` attribute; `type(iter(memoryview(...))).__name__` is empty. Also: byte consumers (readinto, bytes(), hashlib and others) accept a non-contiguous memoryview (`m[::2]`, `m[::-1]`) where CPython raises BufferError or TypeError; true for plain views before Q1 T3 and for typed views since. Start by writing a minimal reproducer for each from E:\pyjvm-work\q1\t3\ and the T3 reviewer's probes in E:\pyjvm-work\q1\t3r\.
 
