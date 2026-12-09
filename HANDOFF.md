@@ -3629,3 +3629,20 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   cases also on Linux); W-min; K-min (previous round); methodsize 0 over 8000.
 - Open: exact port of CPython's math_sumprod (queue Q1 item 5); hugeLog last-digit precision for
   ints beyond the double range; log2(3.0) last digit; int method arg-count texts ("takes N arguments").
+
+## 2026-12-09 - Q1 T1 (branch followups): one real ctypes CArgObject (P3)
+
+- Commit ba4aa43 on `followups`. Plan: work/q1_plan.md (T1).
+- byref() and simple-type from_param results are one CArgObject class (basics.py T1 region) with
+  CPython's name, reprs (Linux NULL `0x(nil)`), attribute error texts and no sequence protocol.
+  from_param follows CPython's generic rule; PyPy's array converter is now `_array_store` (stores only).
+  POINTER(T).from_param(None) returns None. byref offset overflow: 3.13 clamps, 3.14+ raises.
+- CPython test_numbers, test_prototypes and test_parameters now pinned on both OSes.
+- Review: Opus review (no blockers; Iterable/Sized leak, byref clamp, char-array from_param, doc), two fix
+  rounds (the second a hot-path speedup, 22.6 -> 15.1 us per extra argtypes argument), recheck clean.
+- Gates: ctypes cases on 315/314/313 on both OSes; pinned test_ctypes list both OSes; W-min, K-min.
+  After rebasing onto T2, 18 cases (ctypes_*, float_int_overflow, math_sumprod, const_identity) passed
+  54/54 on Windows.
+- Open (PATCHES.md): runtime texts name 'CArgObject' without `_ctypes.`; isinstance(c, Hashable) is False
+  runtime-wide for slotted objects; the CArgObject class itself is mutable; `_as_parameter_ = None` for an
+  LP argtype passes NULL (CPython raises); `c_char*3*2` item set from bytes is accepted.
