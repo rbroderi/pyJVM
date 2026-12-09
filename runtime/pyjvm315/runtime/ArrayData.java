@@ -15,7 +15,7 @@ import java.util.Iterator;
  * byte copies.  Element values are converted on access exactly as CPython's array module does, including its
  * per-typecode overflow messages.
  */
-final class ArrayData implements PyByteSequence {
+final class ArrayData implements PyWritableBytes {   // Q1 T3: a memoryview of an array is writable, as CPython's
     final char tc;          // typecode; 'F' stands for 'Zf' and 'D' for 'Zd'
     final int isz;          // itemsize
     /**
@@ -140,7 +140,15 @@ final class ArrayData implements PyByteSequence {
 
     // ---- PyByteSequence ------------------------------------------------------------------------------------
     public int byteSize() { return n * isz; }
-    public int unsignedAt(int index) { return at(index) & 0xff; }
+    public int unsignedAt(int index) {
+        if (index < 0 || index >= n * isz) throw new IndexOutOfBoundsException("index out of range");   // a view outlives a shrink of its array
+        return at(index) & 0xff;
+    }
+    /** Q1 T3: stores one byte of the elements (through a memoryview of the array); the storage may be native, see {@link #put}. */
+    public void setUnsigned(int index, int value) {
+        if (index < 0 || index >= n * isz) throw new IndexOutOfBoundsException("index out of range");
+        put(index, (byte) value);
+    }
     public byte[] toByteArray() { return bytes(0, n * isz); }
     public Iterator<Object> iterator() {
         return new Iterator<>() {

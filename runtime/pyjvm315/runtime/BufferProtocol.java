@@ -210,7 +210,10 @@ final class BufferProtocol {
             if (raw instanceof PyBytes) throw new PyException("BufferError", "Object is not writable.");
             if (raw instanceof PyMemoryView v && v.readonly()) throw new PyException("BufferError", "memoryview: underlying buffer is not writable");
         }
-        return PyRuntime.memoryview1(self);
+        Object view = PyRuntime.memoryview1(self);
+        // Q1 T3: an array.array exports its typecode only when PyBUF_FORMAT (bit 2) is asked for; else the view is format B over items of its width
+        if (!flags.testBit(2) && view instanceof PyMemoryView mv && ArrayModule.asArray(NativeSubclass.unwrap(self)) != null) mv.withoutFormat();
+        return view;
     }
 
     /** {@code b.__release_buffer__(view)} (bytearray, memoryview, array): releases a view of this object. */

@@ -199,6 +199,9 @@ final class ArrayMethods {
 
     public static Object frombytes(Object self, Object buffer) {
         ArrayData a = self(self);
+        Object raw = NativeSubclass.unwrap(buffer);   // Q1 T3: CPython asks for a buffer of one-byte items
+        ArrayData other = asArray(raw);
+        if (raw instanceof PyMemoryView v && v.itemsize != 1 || other != null && other.isz != 1) throw new PyException("TypeError", "a bytes-like object is required");
         frombytes(a, IoUtil.bytesLike(buffer));
         return null;
     }

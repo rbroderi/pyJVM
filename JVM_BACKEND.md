@@ -1554,8 +1554,9 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   `hasattr(bool, '__index__')` is False although `operator.index(True)` works.
 - Memoryview (open after ticket 20a, which made a multi-dimensional `cast`, indexing, hash and the error texts follow CPython again): a `cast` to a 0-dimensional
   view raises `NotImplementedError` (pyJVM only); a stepped slice of a multi-dimensional view raises `NotImplementedError`; a stepped slice of a 1-D typed view
-  can be hashed where CPython raises `ValueError`, and so can a view of an `array.array` (the runtime counts it read-only; CPython's is writable). Both are
-  older than N6.
+  can be hashed where CPython raises `ValueError`, and so can a read-only view of an `array.array` (`hash(memoryview(a).toreadonly())` hashes the bytes; CPython
+  raises `TypeError: unhashable type: 'array.array'` for the formats B and b, `ValueError` for the others). Both are older than N6. A view of an `array.array`
+  has the array's format and item size, is writable (as CPython's), and counts items (Q1 T3); `cast('@x')` reports `x` as its format where CPython keeps the `@`.
 - Names: on 3.13 an unbound global `COMError` in exec'd code resolves to a builtins-module class instead of raising `NameError`; `os` lacks `RTLD_LOCAL`/`RTLD_GLOBAL`.
 - `sys.version` on Windows has no `MSC v.` part, so `ctypes.util._get_build_version()` gives 6 and `find_msvcrt()` / `find_library("c")` return `msvcrt.dll`
   where CPython returns `None` (and CPython's `test_win32.test_SEH` is skipped); `sys.getwindowsversion` does not exist (CPython's `test.support.os_helper` needs it).
