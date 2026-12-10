@@ -3,6 +3,12 @@
 
 import _pyjvm_rawffi as _rawffi, sys  # pyJVM: _rawffi is _pyjvm_rawffi (plan 1.5)
 from _ctypes._lane import GE314  # pyJVM: the language lanes
+from _ctypes.basics import CArgObject, _carg_get  # pyJVM: T1
+
+
+def _carrier(param):  # pyJVM: T1, c_void_p.from_param of an int is a CArgObject: its carrier holds the address
+    return _carg_get(param, '_carg_carrier') if type(param) is CArgObject else param  # pyJVM: T1, internal read
+
 try:
     from _thread import _local as local
 except ImportError:
@@ -22,7 +28,7 @@ def _signed(address):  # pyJVM: ticket 16, the audit events carry the address as
 def _string_at_addr(addr, lgt):
     # address here can be almost anything
     import ctypes
-    cobj = ctypes.c_void_p.from_param(addr)
+    cobj = _carrier(ctypes.c_void_p.from_param(addr))  # pyJVM: T1
     arg = cobj._get_buffer_value()
     sys.audit("ctypes.string_at", _signed(arg), lgt)  # pyJVM: ticket 16, raised before the size is looked at
     if lgt < -1:  # pyJVM: CPython's text (-1 means up to the NUL)
@@ -33,7 +39,7 @@ def _string_at_addr(addr, lgt):
 
 def _wstring_at_addr(addr, lgt):
     import ctypes
-    cobj = ctypes.c_void_p.from_param(addr)
+    cobj = _carrier(ctypes.c_void_p.from_param(addr))  # pyJVM: T1
     arg = cobj._get_buffer_value()
     sys.audit("ctypes.wstring_at", _signed(arg), lgt)  # pyJVM: ticket 16
     return _rawffi.wcharp2rawunicode(arg, lgt)

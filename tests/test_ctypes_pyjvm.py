@@ -111,6 +111,11 @@ show("cast helper raises", lambda: ctypes.cast(1, int))
 show("string_at helper", lambda: ctypes.string_at(b"abc", 2))
 show("string_at helper raises", lambda: ctypes.string_at(b"abc", -2))
 show("wstring_at helper", lambda: ctypes.wstring_at("abc"))
+class S(ctypes.Structure):
+    _fields_ = [("a", c_int)]
+F = CFUNCTYPE(c_int)
+show("Structure.from_param(byref)", lambda: S.from_param(ctypes.byref(S())))
+show("CFUNCTYPE.from_param(byref)", lambda: F.from_param(ctypes.byref(F(lambda: 0))))
 '''
 
 FROMBUF = '''
@@ -308,7 +313,11 @@ def test_python_api_functions(kit, tmp_path, pycache):
                          "cast helper raises !TypeError: cast() argument 2 must be a pointer type",
                          "string_at helper b'ab'",
                          "string_at helper raises !SystemError: Negative size passed to PyBytes_FromStringAndSize",
-                         "wstring_at helper abc"], r.stdout + r.stderr
+                         "wstring_at helper abc",
+                         # Q1 T1: CPython crashes on these two (its from_param reads a CArgObject as a CDataObject)
+                         "Structure.from_param(byref) !TypeError: expected S instance instead of pointer to S",
+                         "CFUNCTYPE.from_param(byref) !TypeError: expected CFunctionType instance instead of pointer "
+                         "to CFunctionType"], r.stdout + r.stderr
 
 
 def test_from_buffer_shares_only_ctypes_memory(kit, tmp_path, pycache):

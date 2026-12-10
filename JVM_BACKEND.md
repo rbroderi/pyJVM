@@ -207,6 +207,22 @@ compiled-class cache (`PYJVM_CACHE`, `ClassCache`, `tests/test_class_cache.py`) 
 by the source and the compiler fingerprint instead, so `cache_tag` stays `None`, `sys.dont_write_bytecode` is only
 reported.
 
+**Host exceptions as Python exceptions; `PYJVM_FOREIGN_TRACE=1`.** A Java exception that stands for a Python one is
+lifted where a frame or an `except` clause sees it (`PyRuntime.pythonExceptionType`: `ArithmeticException` is
+`ZeroDivisionError`, `IndexOutOfBoundsException` `IndexError`, `NoSuchElementException` `KeyError`, `ClassCastException`
+and `IllegalArgumentException` `TypeError`); the message is the Java one, so a leaked `NoSuchElementException` prints as
+`KeyError('')`. With `PYJVM_FOREIGN_TRACE=1` every lift (`PyRuntime.exceptionValue` of a non-`PyException`) prints
+`pyjvm: foreign exception <class> on thread <name>` and the Java stack on stderr. Normal code lifts often (every
+`list.pop()` on an empty list is one), so grep the output for the class of interest. Q1 T5 found the
+`threading_imports` race this way (`work/q1_t5_diagnosis.md`).
+
+**Shared list iterators.** Once a second thread exists (`SyncSupport.MT`), all state of a `PyListIterator` is read and written under the
+list's monitor, and `hasNext` claims the next element for the calling thread, so an iterator that two threads pull never loses, repeats or
+invents an element and ends with `StopIteration`, not a leaked `NoSuchElementException` (Q1 T5; 3.13's `importlib._bootstrap._has_deadlocked` walks
+another thread's `_blocking_on` list while it shrinks). Single-threaded loops are unchanged; loops over a list while several threads run take the
+monitor twice per element and were measured about 20-28% slower in the T5 review (not re-measured in T6). Other iterators (`PyByteArray`, `PySet`,
+the `PyLazyIterator` family) still have the split and can leak `KeyError('')` when shared (`work/queue.md`, Q1 item 6).
+
 ## Finalizers and reference-counting timing
 
 `__del__` runs through JVM finalization (`GcFinalizable`, delivered on the creating thread by `WeakrefDelivery`), so it
@@ -495,7 +511,7 @@ may write a whole struct, so a short Python buffer cannot be overrun. `ioctl` wi
 `mutate_flag` true writes the result back into the object, for any length; only `bytearray`, `array.array` and a
 `memoryview` over a `bytearray` take that path. A writable `memoryview` over an `array` or an `mmap` was observed to
 return `bytes` instead; the dispatch sends any memoryview that is not read-only down the write-back path, so the likely
-cause is that pyJVM exposes those views as read-only (not separately measured or verified). The 8 guard bytes also reproduce the 3.14+ overflow check
+cause is that pyJVM exposes those views as read-only (not separately measured or verified; since Q1 T3 a view of an `array` is writable, and `ioctl` was not re-checked with one). The 8 guard bytes also reproduce the 3.14+ overflow check
 (`SystemError` on 3.14, "Possible stack corruption" on 3.15, only for buffers up to 1024 bytes): a NUL at `buf[len]` and a
 sentinel after it, not CPython's own sentinel value, which is not observable. Where the plan and CPython differed, the
 implementation follows the measured CPython: the integer third argument of `ioctl` is range-checked (unlike
@@ -1530,8 +1546,9 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   `MemoryError` for a small struct with more than 1024 zero-size array items. On 3.13 a failed `setattr(S, '_fields_', ...)` still replaces `_fields_`,
   as CPython 3.13 does. The 3.13 differences of `PATCHES.md` (a bit field past its own type's width, a negative offset in a union, a union subclass whose
   inherited fields reach past its `sizeof`) are listed there with their causes.
-- *Other documented rows* (`PATCHES.md`, "Differences from CPython that stay"): `byref(x)` is a cached `POINTER` subclass named `CArgObject` with CPython's `<cparam ...>`
-  repr, opaque like CPython's but `isinstance(r, _Pointer)`; a ctypes instance stored into a bit field sets only the field's bits; strided slices of
+- *Other documented rows* (`PATCHES.md`, "Differences from CPython that stay"): since Q1 T1 `byref(x)` and every `from_param` result that is not the argument
+  itself are instances of one class, `_ctypes.CArgObject`, as in CPython (a Python class with slots: the slot names show in `dir()`, the class is
+  mutable, the runtime's own texts (`__dict__`, weakref, memoryview, iteration, indexing, `len`) name it without its module; `POINTER(T).from_param(None)` is None; case `ctypes_cargobject`); a ctypes instance stored into a bit field sets only the field's bits; strided slices of
   multi-byte items of a ctypes view raise `NotImplementedError`; `from_param` and `byref` take CPython's texts.
 - *Audit events.* `ctypes.*` is no longer in the "not raised" list above: `ctypes.dlopen`, `dlsym`, `addressof`, `cdata`, `cdata/buffer`, `string_at`,
   `wstring_at`, `memoryview_at`, `get_errno`, `set_errno`, `get_last_error`, `set_last_error`, `call_function` (3.14+) and the two `create_*_buffer`
@@ -1548,13 +1565,29 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   of type 'NoneType' has no len()"); a missing positional argument says "missing required positional argument" (CPython: "missing 1 required positional argument:
   'x'"); `A() + 1` on a plain class says "numeric operand required: X" (CPython: "unsupported operand type(s) for +: 'X' and 'int'");
   `_pyjvm_rawffi.dlsym(h, 5)` says "function name must be str, not int" (CPython: "dlsym() argument 2 must be str, not int").
-- Numbers and types: `float(2**2000)` gives `inf` where CPython raises `OverflowError: int too large to convert to float` (the ctypes float types
-  raise CPython's error since ticket 21; `float()` itself is unchanged; ticket 21 also fixed `int()` of a float beyond the 64-bit range, which clamped:
-  `int(1e19)` gave 9223372036854775807); `hasattr(bool, '__index__')` is False although `operator.index(True)` works.
+- Numbers and types: (ticket 21 fixed `int()` of a float beyond the 64-bit range, which clamped: `int(1e19)` gave 9223372036854775807;
+  Q1 T2 made `float()` and mixed arithmetic of a huge int raise CPython's OverflowError, and int / int exact and correctly rounded);
+  `hasattr(bool, '__index__')` is False although `operator.index(True)` works.
 - Memoryview (open after ticket 20a, which made a multi-dimensional `cast`, indexing, hash and the error texts follow CPython again): a `cast` to a 0-dimensional
   view raises `NotImplementedError` (pyJVM only); a stepped slice of a multi-dimensional view raises `NotImplementedError`; a stepped slice of a 1-D typed view
-  can be hashed where CPython raises `ValueError`, and so can a view of an `array.array` (the runtime counts it read-only; CPython's is writable). Both are
-  older than N6.
+  can be hashed where CPython raises `ValueError`, and so can a read-only view of an `array.array` (`hash(memoryview(a).toreadonly())` hashes the bytes; CPython
+  raises `TypeError: unhashable type: 'array.array'` for the formats B and b, `ValueError` for the others). Both are older than N6. A view of an `array.array`
+  has the array's format and item size, is writable (as CPython's), and counts items (Q1 T3); `cast('@x')` reports `x` as its format where CPython keeps the `@`.
+  An `array.array` refuses to change its size while a view of it is exported (`BufferError: cannot resize an array that is exporting buffers`,
+  Q1 T4, case `array_export_resize`): every `memoryview(a)` and `a.__buffer__()` is one export, shared by the views derived from it, that
+  `release()`, the end of `with` and `a.__release_buffer__(v)` end at once. Difference: pyJVM has no reference counts, so a view dropped
+  without `release()` ends its export only when the collector clears it. So a resize that finds an unreleased export always runs one
+  `System.gc()` first (no `__del__` or weakref callback runs there) and raises only if an export is still live after it: a dropped view
+  (a temporary such as `len(bytes(memoryview(a)))`, `del m`, a view made in a helper that returned) never gives a false `BufferError`.
+  The price is one collection per refused resize, and per resize after a view was dropped without `release()`: about 4-8 ms on a
+  small heap, more on a big one. Measured on Windows 3.15 (T4 review probes): `f.write(memoryview(a).cast('B')); del a[:]` 200 times
+  in a row succeeds 200 of 200 at 7.4 ms per iteration (CPython: microseconds); 50 refused appends with a live view cost 7.6 ms each;
+  with 3M live tuples the same flush loop costs about 60 ms per iteration (and `gc.collect()` about 270 ms). Exception: under
+  `-XX:+DisableExplicitGC` the collection does nothing, so a dropped view keeps the array locked until something else collects. One more: `remove()` collects before its `__eq__` loop, so a view that an `__eq__` makes and drops
+  during that loop can still give a false `BufferError`.
+  Releasing views (`release()`, `with memoryview(a) as m:`) avoids the cost. A view that is still reachable, also one a running frame
+  keeps without a name, locks the array where CPython would not. A new export (with its length) and a resize are one step under the array's
+  monitor, so with no GIL a view's length is the array's while it lives.
 - Names: on 3.13 an unbound global `COMError` in exec'd code resolves to a builtins-module class instead of raising `NameError`; `os` lacks `RTLD_LOCAL`/`RTLD_GLOBAL`.
 - `sys.version` on Windows has no `MSC v.` part, so `ctypes.util._get_build_version()` gives 6 and `find_msvcrt()` / `find_library("c")` return `msvcrt.dll`
   where CPython returns `None` (and CPython's `test_win32.test_SEH` is skipped); `sys.getwindowsversion` does not exist (CPython's `test.support.os_helper` needs it).
@@ -1582,8 +1615,8 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
 (`tests/native/ctypes_test_stub/`) by `tools/build_ctypes_test.py` into the native cache (never shipped); 58 files, of which the ones that pass completely are pinned in
 `tests/test_ctypes_cpython.py` (skipped with a reason when the corpus or a C compiler is missing, a failure under `PYJVM_REQUIRE_CTYPES_TEST=1`, which the full gates set). The
 R4-01 acceptance "core cases pass" is met for that pinned list and for the repository's 13 ctypes cases, **not** for every file of CPython's group (i): the failing
-tests are `from_buffer` on `bytearray`/`array`/`memoryview` (the 1.7 refusal), the type flag words, the metaclass `__init__` validation details, `CArgObject`
-identity (which also keeps `test_numbers` from passing completely: `test_byref`, `test_from_param`), pickling a ctypes object (the state carries the raw
+tests are `from_buffer` on `bytearray`/`array`/`memoryview` (the 1.7 refusal), the type flag words, the metaclass `__init__` validation details (`CArgObject`
+identity was fixed in Q1 T1: `test_numbers`, `test_parameters` and `test_prototypes` now pass completely and are pinned), pickling a ctypes object (the state carries the raw
 buffer), `__slots__`/`__mro__` of the ctypes classes, the pointer-type cache of custom types and the CPython-internals tests. `test_ctypes` on 3.13 and 3.14 was not run (the corpus imports only on 3.15).
 
 **Tests.** Conformance cases (three lanes, both OSes; an OS-gated case prints `os.name` and passes on the other OS): `ctypes_dllhandle`, `ctypes_import`,

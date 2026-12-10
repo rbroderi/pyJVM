@@ -58,7 +58,7 @@ public final class PyRuntime {
 
     static double number(Object value) {
         if (value instanceof Long n) return n.doubleValue();
-        if (value instanceof BigInteger n) return n.doubleValue();
+        if (value instanceof BigInteger n) return IntFloat.toDouble(n);
         if (value instanceof Double n) return n;
         if (value instanceof Boolean b) return b ? 1.0 : 0.0;
         if (value instanceof PyInstance w && w.payload instanceof Number) return number(w.payload);
@@ -784,9 +784,7 @@ public final class PyRuntime {
             method=instance.cls.lookupMethod("__index__");
             if(method!=null){Object out=invoke(instance,method,new Object[0]);if(!isIntLike(out))throw new PyException("TypeError","__index__ returned non-int");value=out;}
         }
-        double out=number(value);
-        if(value instanceof BigInteger && !Double.isFinite(out))throw new PyException("OverflowError","int too large to convert to float");
-        return out;
+        return number(value);
     }
     static PyComplex complexValue(Object value){return value instanceof PyComplex z?z:new PyComplex(complexReal(value,false),0.0);}
     static Object complexConstructor(List<Object> args,Map<Object,Object> kwargs){
@@ -1044,6 +1042,15 @@ public final class PyRuntime {
             double real=complexReal(b,false);if(real==0)throw new PyException("ZeroDivisionError","complex division by zero");return new PyComplex(x.real/real,x.imag/real);
         }
         if(b instanceof PyComplex y)return realComplexDivide(complexReal(a,false),y);
+        Object ia = a instanceof PyInstance wa && wa.payload != null ? wa.payload : a;
+        Object ib = b instanceof PyInstance wb && wb.payload != null ? wb.payload : b;
+        if (isIntLike(ia) && isIntLike(ib)) {
+            if (ia instanceof Long x && ib instanceof Long y && x >= -(1L << 53) && x <= (1L << 53) && y >= -(1L << 53) && y <= (1L << 53)) {
+                if (y == 0L) throw new ArithmeticException("division by zero");
+                return (double) x / (double) y;
+            }
+            return IntFloat.trueDivide(bigInt(ia), bigInt(ib));
+        }
         double y = number(b);
         if (y == 0.0) throw new ArithmeticException("division by zero");
         return number(a) / y;
@@ -1290,9 +1297,7 @@ public final class PyRuntime {
             }catch(PyException error){if(!error.typeName.equals("TypeError"))throw error;}
         }
         if(!(isIntLike(value) || value instanceof Double))throw new PyException("TypeError","format argument: %"+conversion+" requires a real number, not "+typeName(original));
-        double result=number(value);
-        if(value instanceof BigInteger && !Double.isFinite(result))throw new PyException("OverflowError","int too large to convert to float");
-        return result;
+        return number(value);
     }
     static String floatDigits(double number,char conversion,int precision,boolean alternate){return FormatFloat.digits(number,conversion,precision,alternate,false);}
     static String shortestFloat(double value){return FormatFloat.repr(value);}
@@ -1418,7 +1423,7 @@ public final class PyRuntime {
         if(a instanceof PyTuple x && b instanceof PyTuple y)return sequenceEqual(x.items,y.items);
         if(a instanceof List<?> x && b instanceof List<?> y)return sequenceEqual(x,y);
         if(a instanceof PyMemoryView m && m.released() || b instanceof PyMemoryView n && n.released())return a==b;   // a released view compares by identity (C1 ticket 9)
-        if(a instanceof PyMemoryView m && m.shaped() || b instanceof PyMemoryView n && n.shaped())return PyMemoryView.opaqueEquals(a,b);   // pyJVM: ticket 16, item by item as CPython's unpackers (ticket 20a: shaped, a multi-dimensional cast too)
+        if(PyMemoryView.itemCompared(a,b))return PyMemoryView.opaqueEquals(a,b);   // pyJVM: ticket 16, item by item as CPython's unpackers (ticket 20a: shaped, a multi-dimensional cast too; Q1 T3: typed views and array.array operands)
         return Objects.equals(a,b);
     }
     static boolean integerFloatEqual(BigInteger integer,double number){
@@ -1798,7 +1803,7 @@ public final class PyRuntime {
                     if(mv.narrow()&&key!=ELLIPSIS&&!(key instanceof PyTuple))return (long)mv.unsignedAt(mv.narrowAt(key));
                     throw mv.refuseItem(key);
                 }
-                if(mv.fmt=='c'&&mv.itemsize==1){int ci=asIndex(key); return new PyBytes(new byte[]{(byte)mv.unsignedAt(normalizeIndex(ci,mv.byteSize()))});}
+                return mv.getItem(asIndex(key));   // Q1 T3: one item by the view's format (format c reads a bytes of length 1), CPython's bounds error
             }
             int i=asIndex(key); return (long)seq.unsignedAt(normalizeIndex(i,seq.byteSize()));
         }
@@ -1848,7 +1853,7 @@ public final class PyRuntime {
         if(key instanceof PySlice sl && value instanceof PyMemoryView view){memoryViewSetSlice(view,sl,item);return;}
         int i = asIndex(key);
         if(value instanceof PyByteArray array){array.setUnsigned(normalizeIndex(i,array.byteSize()),byteValue(item));return;}
-        if(value instanceof PyMemoryView view){view.setUnsigned(normalizeIndex(i,view.byteSize()),byteValue(item));return;}
+        if(value instanceof PyMemoryView view){view.setItem(i,item);return;}   // Q1 T3: one item by the view's format
         if (value instanceof List<?> xs) {
             if (SyncSupport.MT) synchronized (xs) { ((List<Object>)xs).set(normalizeIndex(i, xs.size()), item); return; }
             ((List<Object>)xs).set(normalizeIndex(i, xs.size()), item); return;
@@ -1870,6 +1875,7 @@ public final class PyRuntime {
         }
         if(value instanceof PyByteArray array){int i=asIndex(key);synchronized(array){array.data.remove(normalizeIndex(i,array.data.size()));}return;}
         if (value instanceof Map<?,?> m) { if(!m.containsKey(key)) throw new NoSuchElementException("key not found"); ((Map<Object,Object>)m).remove(key); return; }
+        if(value instanceof PyMemoryView dm){dm.checkReleased();throw new PyException("TypeError",dm.readonly()?"cannot modify read-only memory":"cannot delete memory");}   // Q1 T3: CPython's texts, the read-only mark first
         int i=asIndex(key);
         if (value instanceof List<?> xs) {
             if (SyncSupport.MT) synchronized (xs) { ((List<Object>)xs).remove(normalizeIndex(i,xs.size())); return; }
@@ -1887,6 +1893,11 @@ public final class PyRuntime {
             if(om.shape.length==0)throw new PyException("TypeError",LangVersion.atLeast(3,14)?"argument of type 'memoryview' is not a container or iterable":"argument of type 'memoryview' is not iterable");
             if(om.narrow()){for(Object x:om)if(truth(eq(x,needle)))return true;return false;}
             om.refuseIteration();
+        }
+        if(container instanceof PyMemoryView tm && tm.typed()){   // Q1 T3: the items of a typed view, by its format
+            tm.checkReleased();
+            for(Object x:tm.items())if(truth(eq(x,needle)))return true;
+            return false;
         }
         if(container instanceof PyByteSequence seq) {
             if(isIntLike(needle)) {
@@ -2089,6 +2100,7 @@ public final class PyRuntime {
 
     static Iterable<?> iterable(Object value) {
         if(value instanceof PyMemoryView om && om.shaped() && !om.narrow()) om.refuseIteration();   // pyJVM: ticket 16 (ticket 20a: shaped)
+        if(value instanceof PyMemoryView tv && tv.typed()) return tv.items();   // Q1 T3: Python's iteration reads items by format; the Java iterator() of a view (every buffer consumer) stays its bytes
         {
             Object it=metaSpecial(value,"__iter__");
             if(it!=MISSING) return () -> new Iterator<Object>() {
@@ -2211,7 +2223,7 @@ public final class PyRuntime {
         value=NativeSubclass.unwrap(value);
         if(value instanceof PyMemoryView view) return new PyMemoryView(view.source,view.start,view.length,view.step).derivedFrom(view).layoutFrom(view);   // pyJVM: ticket 16, layoutFrom (format, shape, read-only mark)
         if(value instanceof PyByteSequence seq) return new PyMemoryView(seq);
-        { ArrayData arr=ArrayModule.asArray(value); if(arr!=null) return new PyMemoryView(arr); }
+        { ArrayData arr=ArrayModule.asArray(value); if(arr!=null) return PyMemoryView.ofArray(arr,value); }   // Q1 T3: the array's format and item size, writable, obj is the array
         throw new PyException("TypeError","memoryview: a bytes-like object is required");
     }
     public static Object bytesFromHexLiteral(Object hexObj){
@@ -2483,18 +2495,7 @@ public final class PyRuntime {
         return binaryResult(sep,out);
     }
     /** {@code view[a:b:c] = data}: same-size assignment only, as memoryview cannot change length. */
-    static void memoryViewSetSlice(PyMemoryView view,PySlice sl,Object replacementObj){
-        byte[] replacement=bytesFromObject(replacementObj);
-        int size=view.byteSize();
-        int step=sl.step==null?1:asIndex(sl.step);
-        if(step==0)throw new PyException("ValueError","slice step cannot be zero");
-        int start=sl.start==null?(step>0?0:size-1):normalizeSliceIndex(asIndex(sl.start),size,step>0);
-        int stop=sl.stop==null?(step>0?size:-1):normalizeSliceStop(asIndex(sl.stop),size,step>0);
-        ArrayList<Integer> indexes=new ArrayList<>();
-        for(int i=start;step>0?i<stop:i>stop;i+=step)if(i>=0&&i<size)indexes.add(i);
-        if(indexes.size()!=replacement.length)throw new PyException("ValueError","memoryview assignment: lvalue and rvalue have different structures");
-        for(int i=0;i<indexes.size();i++)view.setUnsigned(indexes.get(i),replacement[i]&0xff);
-    }
+    static void memoryViewSetSlice(PyMemoryView view,PySlice sl,Object replacementObj){view.setSlice(sl,replacementObj);}   // Q1 T3: items, the format and the item count must agree
 
     static void byteArraySetSlice(PyByteArray array,PySlice sl,Object replacementObj){
         byte[] replacement=bytesFromObject(replacementObj);
@@ -2517,6 +2518,7 @@ public final class PyRuntime {
 
     static Object binarySlice(PyByteSequence seq,PySlice sl,boolean asView){
         if(asView && seq instanceof PyMemoryView om && om.shaped()) return om.sliceOpaque(sl);   // pyJVM: ticket 16, a ctypes view keeps its format and shape (ticket 20a: shaped)
+        if(asView && seq instanceof PyMemoryView tv) return tv.sliceItems(sl);   // Q1 T3: slices count items, and keep the format and item size
         int size=seq.byteSize();
         int step=sl.step==null?1:asIndex(sl.step);
         if(step==0) throw new PyException("ValueError","slice step cannot be zero");
@@ -2525,8 +2527,6 @@ public final class PyRuntime {
         ArrayList<Byte> vals=new ArrayList<>();
         for(int i=start;step>0?i<stop:i>stop;i+=step) if(i>=0&&i<size) vals.add((byte)seq.unsignedAt(i));
         byte[] raw=new byte[vals.size()];for(int i=0;i<vals.size();i++)raw[i]=vals.get(i);
-        // a memoryview slice stays a (possibly strided) view of the same exporter
-        if(asView && seq instanceof PyMemoryView mv) return new PyMemoryView(mv.source,mv.start+start*mv.step,raw.length,mv.step*step).derivedFrom(mv).inheritReadOnly(mv);   // pyJVM: ticket 16, inheritReadOnly (a slice of a toreadonly view stays read-only)
         if(seq instanceof PyByteArray) return new PyByteArray(raw);
         if(seq instanceof PyMemoryView) return new PyMemoryView(new PyBytes(raw));
         return new PyBytes(raw);
@@ -3257,6 +3257,7 @@ public final class PyRuntime {
     public static Object exceptionValue(Object throwableObj) {
         Throwable t = (Throwable)throwableObj;
         if (t instanceof PyException p) return p.value;
+        if (ExceptionGroupSupport.FOREIGN_TRACE) ExceptionGroupSupport.traceForeign(t);   // every lift of a foreign Throwable passes here
         String msg = t.getMessage();
         if (t instanceof StackOverflowError) return "maximum recursion depth exceeded";
         return msg == null ? "" : msg;

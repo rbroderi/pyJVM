@@ -1,0 +1,47 @@
+# pyJVM work queue
+
+The owner's order of work after N6 (set 2026-12-08). Work top to bottom. Each group gets a ticket plan (`/team` flow), one branch, a push after each ticket, and a PR to main when the group is done. Mark an item done with the date and the PR.
+
+## Q1: N6 ctypes follow-ups (branch `followups`)
+
+Open items left by N6 and ticket 21; details in the last HANDOFF entries and `JVM_BACKEND.md` (ctypes section).
+
+1. **DONE 2026-12-09 (PR #49; Q1 T1).** **CArgObject type identity (P3).** CPython `test_numbers` `test_byref` and `test_from_param` fail because pyJVM's `byref()`/`from_param` results do not have CPython's `CArgObject` type. Needs a redesign of the argument objects in `runtime/pyjvm315/runtime/ctypes/`. Done when `test_numbers` passes and is pinned in `tests/test_ctypes_cpython.py` on both OSes.
+2. **DONE 2026-12-09 (PR #49; Q1 T2).** **`float()` of a huge int.** The runtime returns `inf`; CPython raises `OverflowError("int too large to convert to float")`. Also check `int.__float__`, `float(x)` with `__index__`, arithmetic that converts (`int / int`, `math` functions) against CPython 3.13-3.15.
+3. **DONE 2026-12-09 (PR #49; Q1 T3, T4).** **Array buffer exports.**
+   - A memoryview of an `array.array` must report the array's item format and itemsize, not `'B'`.
+   - Resizing an array while a buffer is exported must raise `BufferError("cannot resize an array that is exporting buffers")`, as CPython does (append, extend, insert, pop, remove, slice resize, `+=`, `*=`, frombytes, fromlist, clear).
+4. **DONE 2026-12-09 (PR #49; Q1 T5).** **`threading_imports` race on 3.13 Linux.** About 2 failures in 30 runs, predating N6 (seen on base 6bb9378). Find the race and fix it; done when 100 runs pass.
+
+5. **Exact `math.sumprod` port.** pyJVM's `sumprod` with ints beyond 64 bits mixed with floats matches CPython on about 97.5% of random inputs (Q1 T2 review, `E:\pyjvm-work\q1\t2r\sp.py`); the rest comes from CPython's int and float fast-path accumulators (`math_sumprod` in `Modules/mathmodule.c`). Port that algorithm exactly; done when the random sample matches 100% on 3.13-3.15.
+6. **Other free-threading iterator races** found by the Q1 T5 diagnosis (`work/q1_t5_diagnosis.md`), not fixed there because only the proven site was in scope:
+   - `PyByteArray.iterator()` has the same hasNext/next split as the fixed `PyListIterator`.
+   - `PySetIterator.next0` can throw `NoSuchElementException` after a same-size mutation from another thread.
+   - One `PyLazyIterator`/`PyListIterator` pulled by two threads can lose a prefetched element.
+   - Iterators built on `PyLazyIterator` (map, zip, enumerate, filter, array, deque) keep one buffered element for all threads; a shared one can still end with a loud `KeyError('')`. Give them the per-thread claim `PyListIterator` got in Q1 T5.
+   - Speed: since Q1 T5, list loops take the list's monitor twice per element once a second thread exists (+20-28%). The T5 reviewer's suggested cut: a volatile `owner` and a lock-free fast path at the top of `next()` for the owner thread; or have compiled loops make one next-or-end call.
+   - `WeakrefDelivery.deliver` catches only `PyException` and `StackOverflowError`; a Java exception from a weakref callback escapes into the polling function.
+7. **Small gaps seen during Q1 T3** (not reproduced in isolation yet): a nested-lambda closure raises NameError on pyJVM; `bytearray` has no `__iadd__` attribute; `type(iter(memoryview(...))).__name__` is empty. Also (seen in the Q1 T6 gates, older than Q1): `sqlite3_types` is flaky on 3.13 Windows: a `ResourceWarning: unclosed database` from a connection collected during a later step lands in that step's recorded warnings (`t()` records every warning); 1/5 on the Q1 head, 3/10 on main c9ec069; fix the case (close its connections, or record only the step's own warnings). Also (seen in the Q1 T4 review, older than T4): ctypes `from_buffer(array)` still raises "pyJVM cannot share the memory of 'array'" (CPython locks the array for the ctypes object's life); an array subclass whose `__buffer__` calls `super().__buffer__(f)` recurses forever (exportSelf -> memoryview1 -> Python `__buffer__`); pickled array size 85 vs CPython 97; array slice-index TypeError text differs. Also: byte consumers (readinto, bytes(), hashlib and others) accept a non-contiguous memoryview (`m[::2]`, `m[::-1]`) where CPython raises BufferError or TypeError; true for plain views before Q1 T3 and for typed views since. Start by writing a minimal reproducer for each from E:\pyjvm-work\q1\t3\ and the T3 reviewer's probes in E:\pyjvm-work\q1\t3r\.
+
+## Q2: Phase 4, native module replacement layer
+
+See `ROADMAP.md` (Phase 4) and `NATIVE_EXTENSIONS_PLAN.md`.
+
+1. **Module audit.** Check every Tier A-D module in the roadmap table against the Phase 4 exit gate (imports, own `Lib/test` file meets the pass-rate floor; Tier E raises a clear `ImportError`). List the gaps as tickets.
+2. **Native extensions, M1 (first Rust module):** R1-01 (lead-run), R1-02, R2-02, R2-03, R2-04, R3-01. R2-01 is done.
+3. **M2 (PyO3 parity):** R1-03, R1-04, R2-05, R2-06, R2-07, R3-02, R3-03.
+4. **M3 (first C extension):** C-01 onward, after R2-02 and R2-07.
+5. **M4-M6** as the plan orders them (abi3 wheels, C and Cython from source, integration).
+
+## Q3: Phase 5, full Lib/test execution
+
+See `ROADMAP.md` (Phase 5).
+
+1. libregrtest running on pyJVM itself.
+2. Tag files `tools/regrtest_tags/<module>.txt` (test id, status, reason, ticket); a tag without a reason or ticket fails.
+3. Nightly full run with per-module pass rates; PR runs use touched modules plus a smoke set.
+4. The ratchet: a test passing on main that fails on a PR blocks the merge.
+5. Weekly triage of the top 20 failure groups into tickets.
+6. Exit gate: 95% of non-`impl-detail` tests across Tier A-D modules, 100% on the language and builtin core.
+
+Note: CI is down (no `workflow` scope on the token, Actions storage used up), so CI-based items run locally until that is fixed.

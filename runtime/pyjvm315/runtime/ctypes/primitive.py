@@ -58,69 +58,7 @@ DEFAULT_VALUE = object()
 # pyJVM: py_object values are ids of the primitive module's table (plan 1.5), not a list of weak references here
 _PMASK = (1 << (8 * _rawffi.sizeof('P'))) - 1  # pyJVM: an integer address is stored modulo the pointer width, as CPython does
 
-_CPARAM_LITERAL = ''.join(chr(c) for c in range(32, 127) if chr(c) not in "'\\")  # pyJVM: is_literal_char of callproc.c (not the quote and the backslash), for the 'c' cparam repr
-
-
-# pyJVM: ticket 11, region begins: every line from here to the next "region ends" marker is added (the cparam helpers)
-def _mark_cparam(res, tag):
-    "pyJVM: from_param returns the instance itself (the package's callers need one); the mark gives it CPython's cparam repr"
-    res.__dict__['_cparam'] = tag
-    return res
-
-
-_cparam_classes = {}
-
-
-def _cparam_class(cls):
-    "the class of a from_param result for c_char_p / c_wchar_p: those classes' __repr__ (in Lib/ctypes) would hide the mark"
-    try:
-        return _cparam_classes[cls]
-    except KeyError:
-        pass
-    def __repr__(self):
-        return _cparam_repr(self, self.__dict__['_cparam'])
-    sub = type(cls)('CArgObject', (cls,), {'__module__': '_ctypes', '__repr__': __repr__})  # CPython's name for a from_param result
-    _cparam_classes[cls] = sub
-    return sub
-
-
-def _cparam_new(cls, tag, *args):
-    "an instance of cls (for 'z' and 'Z', of a private subclass) with the mark of a from_param result"
-    if cls._type_ in 'zZ':
-        cls = _cparam_class(cls)
-    return _mark_cparam(cls(*args), tag)
-
-
-def _cparam_repr(self, tag):
-    "callproc.c PyCArg_repr"
-    if tag == 'none':
-        return 'None'
-    if tag in 'bBhHiIlLqQ':
-        v = self.value  # pyJVM: the logical value (a byte-swapped type's buffer holds the swapped one)
-        bits = 8 * _rawffi.sizeof(tag)
-        if v >= 1 << (bits - 1):
-            v -= 1 << bits
-        return "<cparam '%s' (%d)>" % (tag, v)
-    if tag in 'df':
-        return "<cparam '%s' (%r)>" % (tag, float(self.value))  # pyJVM: the logical value
-    if tag == 'c':
-        c = self._buffer[0]
-        c = c[0] if isinstance(c, bytes) else c
-        if chr(c) in _CPARAM_LITERAL:
-            return "<cparam 'c' ('%s')>" % chr(c)
-        return "<cparam 'c' ('\\x%02x')>" % c
-    if tag in 'zZP':
-        p = self._buffer[0] & _PMASK
-        return "<cparam '%s' (%s)>" % (tag, _pointer_text(p))
-    return "<cparam '%s' at %s>" % (tag, _pointer_text(id(self), True))
-
-
-def _pointer_text(p, is_id=False):
-    "C's %p as PyUnicode_FromFormat prints it: 0x plus the digits the platform's printf gives (an id is shown as a 12-digit user-space address on Linux)"
-    if sys.platform == 'win32':
-        return '0x%016X' % p
-    return '0x%012x' % p if is_id else '0x%x' % p
-# pyJVM: ticket 11, region ends
+from _ctypes.basics import _new_carg, _pointer_text, _carg_get  # pyJVM: T1, the cparam helpers live in basics (CArgObject)
 
 def swap_bytes(value, sizeof, typeof, get_or_set):
     def swap_2():
@@ -235,7 +173,7 @@ def generic_xxx_p_from_param(cls, value):
     tp = cls._type_
     if value is None:  # pyJVM: ticket 14, None itself, as CPython (function.py passes it as NULL)
         return None
-    if isinstance(value, _SimpleCData) and type(value)._type_ in 'zZP':
+    if isinstance(value, cls):  # pyJVM: T1, CPython returns only an instance of the type itself (or of a subclass)
         return value
     return _NO_PARAM  # pyJVM: ticket 14, not handled here (was None)
 
@@ -256,11 +194,14 @@ def from_param_char_p(cls, value):
     if res is not _NO_PARAM:  # pyJVM: ticket 14, was 'is not None'
         return res
     if tp == 'z' and isinstance(value, bytes) or tp == 'Z' and isinstance(value, str):
-        return _src_bytes(_cparam_new(cls, tp, value), value)  # pyJVM: ticket 14, the call passes the bytes themselves
-    if isinstance(value, (Array, _Pointer)) and '_is_byref' not in value.__dict__:  # pyJVM: a byref is no array or pointer for CPython
-        from ctypes import c_char, c_byte, c_wchar
-        if type(value)._type_ in [c_char, c_byte, c_wchar]:
+        carrier = _src_bytes(cls(value), value)  # pyJVM: ticket 14, the call passes the bytes themselves
+        return _new_carg(tp, carrier, value if tp == 'z' else carrier._objects)  # pyJVM: T1, _obj: the bytes, or the str's owned copy
+    code = 'c' if tp == 'z' else 'u'  # pyJVM: T1, the item code CPython accepts (c_char_p: c_char only, c_wchar_p: c_wchar only)
+    if isinstance(value, (Array, _Pointer)):  # pyJVM: T1
+        if getattr(getattr(type(value), '_type_', None), '_type_', None) == code:  # pyJVM: T1, subclasses of the item type too
             return value
+    if type(value) is CArgObject and getattr(type(_carg_get(value, '_carg_obj')), '_type_', None) == code:  # pyJVM: T1, byref(c_char instance); internal read
+        return value  # pyJVM: T1
     return _fallback(cls, value, 'c_char_p' if tp == 'z' else 'c_wchar_p')
 
 
@@ -270,28 +211,31 @@ def from_param_void_p(cls, value):
     res = generic_xxx_p_from_param(cls, value)
     if res is not _NO_PARAM:  # pyJVM: ticket 14, was 'is not None'
         return res
-    if '_is_byref' in getattr(value, '__dict__', ()):  # pyJVM: byref's result is accepted as it is
-        return value
     if isinstance(value, int):
-        return _mark_cparam(cls(value), 'P')
+        return _new_carg('P', cls(value), None)  # pyJVM: T1
     if isinstance(value, bytes):  # pyJVM: amendment C5, an owned NUL-terminated copy that the result keeps alive
         array, keeper = _own_bytes(value)
         res = cls()
         res._buffer[0] = array.buffer
         res._objects = keeper
-        return _src_bytes(_mark_cparam(res, 'z'), value)  # pyJVM: ticket 14, the call passes the bytes themselves
+        return _new_carg('z', _src_bytes(res, value), value)  # pyJVM: ticket 14 / T1, the call passes the bytes themselves
     if isinstance(value, str):
         array = _own_text(value)
         res = cls()
         res._buffer[0] = array.buffer
         res._objects = array
-        return _mark_cparam(res, 'Z')
-    if isinstance(value, Array):
+        return _new_carg('Z', res, array)  # pyJVM: T1, _obj is the owned copy (CPython: a capsule)
+    if isinstance(value, (Array, _Pointer)):  # pyJVM: T1, an array or pointer instance is passed itself
         return value
-    if isinstance(value, (_Pointer, CFuncPtr)):
-        res = cls.from_address(value._buffer.buffer)  # pyJVM: ticket 14, a view of value's memory
-        res.__dict__['_keep_param'] = value  # pyJVM: ticket 14, CPython's cparam holds value (parg->obj)
-        return res  # pyJVM: ticket 14
+    if type(value) is CArgObject:  # pyJVM: T1, byref(...): only a 'P' cparam is accepted
+        if _carg_get(value, '_carg_tag') == 'P':  # pyJVM: T1, internal read
+            return value  # pyJVM: T1
+    elif isinstance(value, CFuncPtr):  # pyJVM: T1, the function's address (a view of its cell), _obj the function
+        return _new_carg('P', cls.from_address(value._buffer.buffer), value)  # pyJVM: T1
+    elif isinstance(value, _SimpleCData) and type(value)._type_ in ('z', 'Z'):  # pyJVM: T1, c_char_p / c_wchar_p
+        res = cls()  # pyJVM: T1, the pointer the instance holds, not the address of its cell
+        res._buffer[0] = value._buffer[0]  # pyJVM: T1
+        return _new_carg('Z', res, value)  # pyJVM: T1
     return _fallback(cls, value, 'c_void_p')
 
 
@@ -642,7 +586,7 @@ class PyCSimpleType(_CDataMeta):  # pyJVM: CPython's metaclass name (alias Simpl
             if param is _NO_PARAM:
                 raise
             return self.from_param(param)
-        return _mark_cparam(res, tp)
+        return _new_carg(tp, res, value if tp == 'O' else None)  # pyJVM: T1, _obj: the object of a py_object, else None
 
     def _CData_output(self, resbuffer, base=None, index=-1):
         output = super(SimpleType, self)._CData_output(resbuffer, base, index)
@@ -701,10 +645,7 @@ class _SimpleCData(_CData, metaclass=SimpleType):
 
         return self.value
 
-    def __repr__(self):
-        tag = self.__dict__.get('_cparam')
-        if tag is not None:  # pyJVM: a from_param result, CPython's PyCArgObject
-            return _cparam_repr(self, tag)
+    def __repr__(self):  # pyJVM: T1, a from_param result is a CArgObject now (no mark on an instance)
         if type(self).__bases__[0] is _SimpleCData:
             tp = type(self)._type_
             if tp in 'zZP':  # pyJVM: the pointer's number, not the text it points to

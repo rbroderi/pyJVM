@@ -34,6 +34,13 @@ final class PyByteArrayMethods {
         return switch(name) {
             case "append" -> { requireArgs(name,args,1); bytes.appendUnsigned(byteValue(args[0])); yield null; }
             case "extend" -> { requireArgs(name,args,1); byte[] ex=BufferProtocol.copyOr(args[0],"can't set bytearray slice from ",""); if(ex!=null){for(byte b:ex)bytes.appendUnsigned(b&0xff);yield null;}   // PEP 688 (C1 ticket 9)
+                { Object raw=NativeSubclass.unwrap(args[0]);   // Q1 T3: a memoryview or an array is a buffer: its bytes, not the items iteration gives
+                  if(raw instanceof PyMemoryView||ArrayModule.asArray(raw)!=null){
+                      byte[] buf;
+                      try{buf=IoUtil.bytesLike(raw);}catch(PyException e){if(e.typeName.equals("BufferError"))throw new PyException("TypeError","can't set bytearray slice from "+typeName(raw));throw e;}
+                      for(byte b:buf)bytes.appendUnsigned(b&0xff);
+                      yield null;
+                  } }
                 for(Object x:iterable(args[0])) bytes.appendUnsigned(byteValue(x)); yield null; }
             case "clear" -> { requireArgs(name,args,0); bytes.data.clear(); yield null; }
             case "take_bytes" -> {

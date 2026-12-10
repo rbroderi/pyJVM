@@ -74,12 +74,16 @@ class CType_Type(type):  # pyJVM: CPython's name for the common metaclass base (
     def from_param(self, value):
         if isinstance(value, self):
             return value
+        if type(value) is CArgObject:  # pyJVM: T1, CDataType_from_param: a CArgObject (never with _as_parameter_) whose _obj is an item-type instance
+            obj = _carg_get(value, '_carg_obj')  # pyJVM: T1, internal read
+            item = getattr(self, '_type_', None)  # pyJVM: T1, the proto (none for a structure or function type)
+            if isinstance(item, CType_Type) and isinstance(obj, item):  # pyJVM: T1
+                return value  # pyJVM: T1
+            raise TypeError("expected %s instance instead of pointer to %s" % (  # pyJVM: ticket 11
+                self.__name__, type(obj).__name__))  # pyJVM: T1, the type of _obj (NoneType for a number)
         try:
             as_parameter = value._as_parameter_
         except AttributeError:
-            if '_is_byref' in getattr(value, '__dict__', ()):  # pyJVM: ticket 11, CPython's text for a byref of another type
-                raise TypeError("expected %s instance instead of pointer to %s" % (  # pyJVM: ticket 11
-                    self.__name__, type(value)._type_.__name__))  # pyJVM: ticket 11
             raise TypeError("expected %s instance instead of %s" % (
                 self.__name__, type(value).__name__))
         else:
@@ -249,27 +253,126 @@ class CType_Type(type):  # pyJVM: CPython's name for the common metaclass base (
 _CDataMeta = CType_Type  # pyJVM: the in-package name used by the other files
 
 
-class CArgObject(object):
-    """ simple wrapper around buffer, just for the case of freeing
-    it afterwards
-    """
-    __module__ = '_ctypes'  # pyJVM: __module__ as CPython's _ctypes types report it
-    def __init__(self, obj, buffer):
-        self._obj = obj
-        self._buffer = buffer
+# pyJVM: T1 (P3), region begins: every line from here to "region ends" is rewritten: CPython's PyCArgObject (callproc.c),
+# the one class of byref() and of every from_param result that is not the argument itself (PyPy's buffer wrapper is gone)
+class _CArgMember(object):
+    "the read-only member _obj (CPython's T_OBJECT member with READONLY)"
+    def __get__(self, obj, objtype=None):
+        if obj is None:
+            return self
+        return _carg_get(obj, '_carg_obj')  # internal read (no Python __getattribute__)
 
-    def __del__(self):
-        self._buffer.free()
-        self._buffer = None
+    def __set__(self, obj, value):
+        raise AttributeError("readonly attribute")
+
+    def __delete__(self, obj):
+        raise AttributeError("readonly attribute")
+
+
+class CArgObject(object):
+    # no docstring (CPython's __doc__ is None). _carg_tag: the cparam code; _carg_carrier: the package's private _CData
+    # instance that owns or points at the memory and supplies the ffi type (the call paths pass it); _carg_obj: CPython's
+    # parg->obj, the object the parameter keeps alive
+    __module__ = '_ctypes'
+    __slots__ = ('_carg_tag', '_carg_carrier', '_carg_obj')
+    _obj = _CArgMember()
+
+    def __new__(cls, *args, **kwds):
+        raise TypeError("cannot create '_ctypes.CArgObject' instances")
+
+    def __init_subclass__(cls, **kwds):
+        raise TypeError("type '_ctypes.CArgObject' is not an acceptable base type")
 
     def __repr__(self):
-        return repr(self._obj)
+        return _carg_repr(self)
 
-    def __eq__(self, other):
-        return self._obj == other
+    def __reduce_ex__(self, protocol):
+        raise TypeError("cannot pickle '_ctypes.CArgObject' object")
 
-    def __ne__(self, other):
-        return self._obj != other
+    def __reduce__(self):
+        raise TypeError("cannot pickle '_ctypes.CArgObject' object")
+
+    # The runtime names a class by __name__ in its own texts; CPython's name this static type '_ctypes.CArgObject'.
+    # __getattribute__, __setattr__ and __delattr__ (which CPython's type has too, from object) give CPython's texts
+    # for a missing attribute and for stores. No __getattr__, item, iteration or len() methods: CPython's type has none,
+    # so an instance is not Iterable / Sized / Container (those errors keep the runtime's own texts).
+    def __getattribute__(self, name):
+        try:
+            return _carg_get(self, name)
+        except AttributeError:
+            raise AttributeError("'_ctypes.CArgObject' object has no attribute '%s'" % (name,)) from None
+
+    def __setattr__(self, name, value):
+        if name == '__class__':  # object's __class__ setter on a static type
+            if not isinstance(value, type):
+                raise TypeError("__class__ must be set to a class, not '%s' object" % (text_tp_name(value),))
+            raise TypeError("__class__ assignment only supported for mutable types or ModuleType subclasses")
+        _carg_store_error(name)
+
+    def __delattr__(self, name):
+        if name == '__class__':
+            raise TypeError("can't delete __class__ attribute")
+        _carg_store_error(name)
+
+
+def _carg_store_error(name):
+    "PyObject_GenericSetAttr on a CArgObject: _obj is read-only, a class attribute too, any other name is missing"
+    if name == '_obj':
+        raise AttributeError("readonly attribute")
+    if name not in CArgObject.__slots__ and hasattr(CArgObject, name):
+        raise AttributeError("'_ctypes.CArgObject' object attribute '%s' is read-only" % (name,))
+    raise AttributeError("'_ctypes.CArgObject' object has no attribute '%s' and no __dict__ for setting new "
+                         "attributes" % (name,))
+
+
+_carg_get = object.__getattribute__
+_carg_set = object.__setattr__
+
+
+def _new_carg(tag, carrier, obj):
+    "the package's only way to make a CArgObject"
+    carg = object.__new__(CArgObject)
+    _carg_set(carg, '_carg_tag', tag)
+    _carg_set(carg, '_carg_carrier', carrier)
+    _carg_set(carg, '_carg_obj', obj)
+    return carg
+
+
+_PMASK = (1 << (8 * _rawffi.sizeof('P'))) - 1  # an address modulo the pointer width
+_CPARAM_LITERAL = ''.join(chr(c) for c in range(32, 127) if chr(c) not in "'\\")  # is_literal_char of callproc.c (not the quote and the backslash)
+
+
+def _carg_repr(carg):
+    "callproc.c PyCArg_repr: the values are read from the carrier; the 'at' form shows the CArgObject's id"
+    tag = _carg_get(carg, '_carg_tag')  # internal reads (no Python __getattribute__)
+    c = _carg_get(carg, '_carg_carrier')
+    if tag in 'bBhHiIlLqQ':
+        v = c.value  # the logical value (a byte-swapped type's buffer holds the swapped one)
+        bits = 8 * _rawffi.sizeof(tag)
+        if v >= 1 << (bits - 1):
+            v -= 1 << bits
+        return "<cparam '%s' (%d)>" % (tag, v)
+    if tag in 'df':
+        return "<cparam '%s' (%r)>" % (tag, float(c.value))
+    if tag == 'c':
+        ch = c._buffer[0]
+        ch = ch[0] if isinstance(ch, bytes) else ch
+        if chr(ch) in _CPARAM_LITERAL:
+            return "<cparam 'c' ('%s')>" % chr(ch)
+        return "<cparam 'c' ('\\x%02x')>" % ch
+    if tag in 'zZP':
+        return "<cparam '%s' (%s)>" % (tag, _pointer_text(c._buffer[0] & _PMASK))
+    return "<cparam '%s' at %s>" % (tag, _pointer_text(id(carg), True))
+
+
+def _pointer_text(p, is_id=False):
+    "C's %p as PyUnicode_FromFormat prints it: 0x plus the digits the platform's printf gives (an id is shown as a 12-digit user-space address on Linux)"
+    if sys.platform == 'win32':
+        return '0x%016X' % p
+    if p == 0:
+        return '0x(nil)'  # glibc's %p of NULL is "(nil)", after PyUnicode_FromFormat's own "0x" (measured, CPython 3.15)
+    return '0x%012x' % p if is_id else '0x%x' % p
+# pyJVM: T1 (P3), region ends
 
 class _CData(bufferable, metaclass=_CDataMeta):
     """ The most basic object for all ctypes types
@@ -362,7 +465,7 @@ class _CData(bufferable, metaclass=_CDataMeta):
         return None
     # pyJVM: ticket 16, region ends
 
-_INTERNAL_ATTRS = ('_buffer', '_objects', '_base', '_index', '_is_byref')  # pyJVM: ticket 16, the package's own instance attributes
+_INTERNAL_ATTRS = ('_buffer', '_objects', '_base', '_index')  # pyJVM: ticket 16, the package's own instance attributes (T1: byref's mark is gone)
 
 @builtinify
 def _unpickle(*args):
@@ -386,7 +489,7 @@ _unpickle.__module__ = '_ctypes'  # pyJVM: ticket 16, pickle finds the function 
 @builtinify
 def sizeof(tp):
     if not isinstance(tp, _CDataMeta):
-        if isinstance(tp, _CData) and '_is_byref' not in tp.__dict__:  # pyJVM: byref's result is no CDataObject in CPython
+        if isinstance(tp, _CData):  # pyJVM: an instance's own size (T1: a CArgObject is no _CData)
             return _instance_size(tp)
         raise TypeError(text_sizeof_type())  # pyJVM: CPython's text
     return tp._sizeofinstances()
@@ -407,50 +510,32 @@ def _instance_size(obj):
 @builtinify
 def alignment(tp):
     if not isinstance(tp, _CDataMeta):
-        if isinstance(tp, _CData) and '_is_byref' not in tp.__dict__:  # pyJVM: byref's result is no CDataObject in CPython
+        if isinstance(tp, _CData):  # pyJVM: an instance's type (T1: a CArgObject is no _CData)
             tp = type(tp)
         else:
             raise TypeError(text_alignment_type())  # pyJVM: CPython's text
     return tp._alignmentofinstances()
 
-# pyJVM: ticket 11, region begins: _byref_classes and _byref_class are added (byref's result type)
-_byref_classes = {}
-
-def _byref_class(P):
-    try:
-        return _byref_classes[P]
-    except KeyError:
-        pass
-    def __repr__(self):
-        p = self._buffer[0] & ((1 << (8 * _rawffi.sizeof('P'))) - 1)
-        return "<cparam 'P' (%s)>" % (('0x%016X' if sys.platform == 'win32' else '0x%x') % p)
-    # pyJVM: CPython's CArgObject is not a pointer: no contents, no indexing, no length
-    def _no_contents(self):
-        raise AttributeError("'_ctypes.CArgObject' object has no attribute 'contents'")
-    def __getitem__(self, index):
-        raise TypeError("'_ctypes.CArgObject' object is not subscriptable")
-    def __setitem__(self, index, value):
-        raise TypeError("'_ctypes.CArgObject' object does not support item assignment")
-    def __len__(self):
-        raise TypeError("object of type '_ctypes.CArgObject' has no len()")
-    sub = type(P)('CArgObject', (P,), {'_type_': P._type_, '__module__': '_ctypes', '__repr__': __repr__,
-                                       'contents': property(_no_contents, P.contents.fset),
-                                       '__getitem__': __getitem__, '__setitem__': __setitem__, '__len__': __len__})
-    _byref_classes[P] = sub
-    return sub
-# pyJVM: ticket 11, region ends
-
 @builtinify
-def byref(cdata, offset=0):
+def byref(*args, **kwds):  # pyJVM: T1, CPython's byref: positional only ("O|n"), the result is a CArgObject
+    if kwds:  # pyJVM: T1
+        raise TypeError("%s() takes no keyword arguments" % ("byref" if V313 else "_ctypes.byref"))  # pyJVM: T1
+    if not 1 <= len(args) <= 2:  # pyJVM: T1
+        raise TypeError("byref expected %s, got %d" % (  # pyJVM: T1
+            "at least 1 argument" if not args else "at most 2 arguments", len(args)))  # pyJVM: T1
+    cdata = args[0]  # pyJVM: T1
     if not isinstance(cdata, _CData):  # pyJVM: CPython's argument check and text (a class is not an instance)
         raise TypeError(text_byref_type(cdata))  # pyJVM: ticket 11
-    offset = operator.index(offset)  # pyJVM: CPython reads the offset as an index
+    offset = operator.index(args[1]) if len(args) > 1 else 0  # pyJVM: CPython reads the offset as an index
+    if not -sys.maxsize - 1 <= offset <= sys.maxsize:  # pyJVM: T1, beyond Py_ssize_t
+        if not V313:  # pyJVM: T1, 3.14+ parses "n" and raises
+            raise OverflowError("Python int too large to convert to C ssize_t")  # pyJVM: T1
+        offset = sys.maxsize if offset > 0 else -sys.maxsize - 1  # pyJVM: T1, 3.13 clamps (_PyNumber_Index + PyNumber_AsSsize_t(NULL))
     from _ctypes.pointer import _POINTER
-    ptr = _byref_class(_POINTER(type(cdata)))(cdata)  # pyJVM: a pointer subclass named like CPython's CArgObject
-    ptr.__dict__['_is_byref'] = True  # pyJVM: addressof refuses it as CPython's CArgObject
+    carrier = _POINTER(type(cdata))(cdata)  # pyJVM: T1, a plain pointer: it keeps cdata in _objects
     if offset != 0:
-        ptr._buffer[0] += offset
-    return ptr
+        carrier._buffer[0] = (carrier._buffer[0] + offset) & _PMASK  # pyJVM: T1, the offset once, modulo the width
+    return _new_carg('P', carrier, cdata)  # pyJVM: T1
 
 def cdata_from_address(self, address):
     # fix the address: turn it into as unsigned, in case it's a negative number
@@ -476,9 +561,7 @@ def cdata_from_address(self, address):
 @builtinify
 def addressof(tp):
     if not isinstance(tp, _CData):  # pyJVM: CPython's check and text
-        raise TypeError(text_addressof_type(tp))  # pyJVM: ticket 11
-    if '_is_byref' in tp.__dict__:  # pyJVM: byref's result is a pointer here, CPython's is a CArgObject
-        raise TypeError(text_addressof_type(tp, '_ctypes.CArgObject'))  # pyJVM: ticket 11
+        raise TypeError(text_addressof_type(tp))  # pyJVM: ticket 11 (T1: a CArgObject is no _CData)
     sys.audit("ctypes.addressof", tp)  # pyJVM: ticket 16
     return tp._buffer.buffer
 
@@ -724,10 +807,10 @@ def text_alignment_type():
     return "no alignment info"
 
 
-def text_addressof_type(value, name=None):
+def text_addressof_type(value):  # pyJVM: T1, no name argument (a CArgObject is named by its type)
     if V313:
         return "invalid type"
-    return "addressof() argument must be _ctypes._CData, not %s" % (name or text_bad_argument('addressof', value))
+    return "addressof() argument must be _ctypes._CData, not %s" % text_bad_argument('addressof', value)  # pyJVM: T1
 
 
 def text_byref_type(value):

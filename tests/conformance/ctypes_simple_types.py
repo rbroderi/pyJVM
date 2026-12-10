@@ -354,9 +354,17 @@ def _del_item(obj):
 show("struct pointer field = byref", lambda: _store(_SP(), "p", byref(_bx)))
 show("pointer array item = byref", lambda: _item_store((ctypes.POINTER(c_int) * 2)(), byref(_bx)))
 show("byref.contents", lambda: byref(_bx).contents)
-show("byref[0]", lambda: byref(_bx)[0])
-show("byref[0] = 1", lambda: _del_item(byref(_bx)))
-show("len(byref)", lambda: len(byref(_bx)))
+def _exc_type(fn):  # Q1 T1: CArgObject has no item / len() methods, as CPython; the runtime's texts omit '_ctypes.'
+    try:
+        fn()
+    except Exception as exc:
+        return type(exc).__name__
+    return "no exception"
+
+
+show("byref[0]", lambda: _exc_type(lambda: byref(_bx)[0]))
+show("byref[0] = 1", lambda: _exc_type(lambda: _del_item(byref(_bx))))
+show("len(byref)", lambda: _exc_type(lambda: len(byref(_bx))))
 show("bool(byref)", lambda: bool(byref(_bx)))
 show("sizeof(byref)", lambda: sizeof(byref(_bx)))
 show("alignment(byref)", lambda: alignment(byref(_bx)))

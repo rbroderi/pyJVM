@@ -133,7 +133,7 @@ def _root_objects(value):
 
 
 def _cdata_check(inst):
-    return isinstance(inst, _CData) and '_is_byref' not in inst.__dict__
+    return isinstance(inst, _CData)  # pyJVM: T1, a CArgObject is no _CData (byref's result is no longer marked)
 
 
 def _address(obj):

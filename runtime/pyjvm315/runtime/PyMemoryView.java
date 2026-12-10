@@ -24,9 +24,11 @@ import java.util.Set;
 final class PyMemoryView implements PyByteSequence {
     final PyByteSequence source;
     final int start, length;
-    final int step;      // stride in bytes over the source; anything but 1 makes the view non-contiguous
-    char fmt='B';        // item format set by cast() (native sizes, little endian)
+    final int step;      // stride over the source in items (bytes for a one-byte item); anything but 1 makes the view non-contiguous
+    char fmt='B';        // item format set by cast() or by ofArray (native sizes, little endian); 'F' is 'Zf' and 'D' is 'Zd'
     int itemsize=1;
+    /** Q1 T3: the array a view of an {@code array.array} came from ({@code view.obj}); null for every other view. */
+    private Object arrayExporter;
     // pyJVM: N6 ctypes ticket 16, region begins. A view made by newmemoryview carries what the ctypes object exports: a format
     // string that is not one native character ('<l', 'T{...}') and a shape. Both null for every other view (one dimension of
     // length/itemsize items, the one-character fmt), except a multi-dimensional cast (ticket 20a: shape set, format null). CPython refuses item access, tolist and iteration for such a format
@@ -40,10 +42,13 @@ final class PyMemoryView implements PyByteSequence {
     PyMemoryView(PyByteSequence source,int start,int length,int step){this.source=source;this.start=start;this.length=length;this.step=step;}
     // PEP 688 (C1 ticket 9): CPython's managed buffer. memoryview(obj) over obj.__buffer__'s view and every view derived
     // from it share one record; the release of the last live one gives the buffer back (BufferProtocol.release).
-    private static final class Managed {
-        final Object exporter;          // the instance whose class defines __buffer__
-        final PyMemoryView exported;    // the view its __buffer__ returned
-        int views=1;
+    // Q1 T4: an export of an array.array is a Managed with no exporter; the array holds it weakly (ArrayData.register) and
+    // refuses to resize while one that is not closed is reachable.
+    static final class Managed {
+        final Object exporter;          // the instance whose class defines __buffer__; null for an array export
+        final PyMemoryView exported;    // the view its __buffer__ returned; null for an array export
+        int views=1;                    // guarded by this
+        volatile boolean closed;        // the last view was released (set once, under this)
         Managed(Object exporter,PyMemoryView exported){this.exporter=exporter;this.exported=exported;}
     }
     private Managed managed;
@@ -55,8 +60,15 @@ final class PyMemoryView implements PyByteSequence {
     /** A view made from {@code parent} (memoryview(m), a slice, cast) joins its managed buffer; a released parent is CPython's ValueError. */
     PyMemoryView derivedFrom(PyMemoryView parent){
         parent.checkReleased();
+        arrayExporter=parent.arrayExporter;
         Managed m=parent.managed;
-        if(m!=null){synchronized(m){m.views++;}managed=m;}
+        if(m!=null){
+            synchronized(m){
+                if(m.closed)throw new PyException("ValueError","operation forbidden on released memoryview object");   // Q1 T4: the parent was released by another thread meanwhile
+                m.views++;
+            }
+            managed=m;
+        }
         return this;
     }
     void checkReleased(){if(released)throw new PyException("ValueError","operation forbidden on released memoryview object");}
@@ -74,23 +86,104 @@ final class PyMemoryView implements PyByteSequence {
         synchronized(this){if(released)return;released=true;m=managed;managed=null;}
         if(m==null)return;
         boolean last;
-        synchronized(m){last=--m.views==0;}
-        if(last)BufferProtocol.release(m.exporter,m.exported);
+        synchronized(m){last=--m.views==0;if(last)m.closed=true;}
+        if(last&&m.exporter!=null)BufferProtocol.release(m.exporter,m.exported);   // Q1 T4: an array export has no exporter to call
     }
     public int byteSize(){checkReleased();return length;}
     /** CPython's flag for one dimension: unit stride or exactly one item (an empty strided view is not contiguous). */
-    boolean contiguous(){return step==1||length==1;}
-    public int unsignedAt(int index){return source.unsignedAt(start+index*step);}
+    boolean contiguous(){return step==1||length==itemsize;}
+    /** The offset in the source of byte {@code index} of the view: the items sit {@code step} items apart, the bytes of one item next to each other. */
+    private int sourceAt(int index){return itemsize==1||step==1?start+index*step:start+(index/itemsize)*step*itemsize+index%itemsize;}
+    public int unsignedAt(int index){return source.unsignedAt(sourceAt(index));}
     public byte[] toByteArray(){checkReleased();byte[] out=new byte[length];for(int i=0;i<length;i++)out[i]=(byte)unsignedAt(i);return out;}
     void setUnsigned(int index,int value){
         if(readOnlyView||!(source instanceof PyWritableBytes target)) throw new PyException("TypeError","cannot modify read-only memory");   // pyJVM: ticket 16, readOnlyView
-        target.setUnsigned(start+index*step,value);
+        target.setUnsigned(sourceAt(index),value);
     }
+    // Q1 T3, region begins: a view of an array.array has the array's format and item size, and every plain view reads and writes items, not bytes
+    /**
+     * {@code memoryview(a)} and {@code a.__buffer__()} for an {@code array.array}: the array's typecode as format, its item
+     * size, writable; {@code exporter} is the array object ({@code view.obj}). Q1 T4: the view is a new export of the
+     * array, which refuses to resize until this view and every view derived from it are released (or collected).
+     */
+    static PyMemoryView ofArray(ArrayData arr,Object exporter){
+        Managed m=new Managed(null,null);
+        synchronized(arr){   // the length snapshot and the registration are one step against a resize (ArrayData.exports); no Python code runs here
+            PyMemoryView view=arrayLayout(arr,exporter);
+            view.managed=m;
+            arr.register(m);
+            return view;
+        }
+    }
+    /** A view with an array's layout that is not an export (the operand of an assignment or a comparison inside the runtime). */
+    private static PyMemoryView arrayLayout(ArrayData arr,Object exporter){
+        PyMemoryView view=new PyMemoryView(arr);
+        view.fmt=arr.tc=='u'&&arr.isz==4?'w':arr.tc;   // a four-byte wchar_t (Linux) is exported as format w, a two-byte one (Windows) as u
+        view.itemsize=arr.isz;view.arrayExporter=exporter;
+        return view;
+    }
+    /** An unshaped view of one-byte unsigned items: the layout a view of bytes or bytearray has; its items are the bytes themselves. */
+    boolean plainBytes(){return format==null&&shape==null&&itemsize==1&&fmt=='B';}
+    /** A view whose items are read as values by format (not a ctypes or multi-dimensional layout) but not plain bytes: an array's view or a cast. */
+    boolean typed(){return format==null&&shape==null&&!plainBytes();}
+    /** True for the array typecodes whose items memoryview cannot unpack ({@code u}, {@code w}). */
+    boolean unsupportedFormat(){return fmt=='u'||fmt=='w';}
+    PyException unsupported(){return new PyException("NotImplementedError","memoryview: format "+formatString()+" not supported");}
+    private long rawItem(int at,int size){long v=0;for(int k=size-1;k>=0;k--)v=(v<<8)|unsignedAt(at+k);return v;}
+    /** {@code view[i]} of a plain (one-dimensional, format-by-character) view: CPython's bounds error, then the item. */
+    Object getItem(int i){
+        int n=itemCount();
+        if(i<0)i+=n;
+        if(i<0||i>=n)throw new PyException("IndexError","index out of bounds on dimension 1");
+        return itemAt(i*itemsize);
+    }
+    /** {@code view[i] = item} of a plain view: read-only mark, then bounds, then CPython's type and range checks. */
+    void setItem(int i,Object item){
+        checkReleased();
+        if(readonly())throw new PyException("TypeError","cannot modify read-only memory");
+        int n=itemCount();
+        if(i<0)i+=n;
+        if(i<0||i>=n)throw new PyException("IndexError","index out of bounds on dimension 1");
+        packAt(i*itemsize,item);
+    }
+    /** A view of the items {@code sl} names, over the same source and with the layout of this one (no join of the managed buffer). */
+    private PyMemoryView sliceRaw(PySlice sl){
+        int n=length/itemsize;
+        int stepArg=sl.step==null?1:asIndex(sl.step);
+        if(stepArg==0)throw new PyException("ValueError","slice step cannot be zero");
+        int first=sl.start==null?(stepArg>0?0:n-1):normalizeSliceIndex(asIndex(sl.start),n,stepArg>0);
+        int stop=sl.stop==null?(stepArg>0?n:-1):normalizeSliceStop(asIndex(sl.stop),n,stepArg>0);
+        int count=stepArg>0?(stop>first?(stop-first+stepArg-1)/stepArg:0):(first>stop?(first-stop-stepArg-1)/(-stepArg):0);
+        PyMemoryView out=new PyMemoryView(source,start+first*step*itemsize,count*itemsize,step*stepArg);
+        out.fmt=fmt;out.itemsize=itemsize;out.readOnlyView=readOnlyView;
+        return out;
+    }
+    /** {@code view[sl]}: a view of those items that keeps the format and item size and joins this view's managed buffer. */
+    PyMemoryView sliceItems(PySlice sl){
+        checkReleased();
+        return sliceRaw(sl).derivedFrom(this).layoutFrom(this);
+    }
+    /** {@code view[sl] = data}: the source must have this view's format and as many items as the slice; its bytes are copied (it may overlap). */
+    void setSlice(PySlice sl,Object data){
+        checkReleased();
+        if(readonly())throw new PyException("TypeError","cannot modify read-only memory");
+        PyMemoryView target=sliceRaw(sl);
+        Object raw=NativeSubclass.unwrap(data);
+        ArrayData arr=ArrayModule.asArray(raw);
+        PyByteSequence src=arr!=null?arrayLayout(arr,raw):raw instanceof PyByteSequence s?s:null;
+        if(src==null)throw new PyException("TypeError","a bytes-like object is required, not '"+typeName(data)+"'");
+        String srcFormat=src instanceof PyMemoryView sv?sv.formatString():"B";
+        if(src instanceof PyMemoryView sv&&(sv.shape!=null||sv.format!=null)||!srcFormat.equals(formatString())||src.byteSize()!=target.length)
+            throw new PyException("ValueError","memoryview assignment: lvalue and rvalue have different structures");
+        byte[] bytes=src.toByteArray();
+        for(int i=0;i<bytes.length;i++)target.setUnsigned(i,bytes[i]&0xff);
+    }
+    // Q1 T3, region ends
     boolean readonly(){return readOnlyView||!(source instanceof PyWritableBytes);}   // pyJVM: ticket 16, readOnlyView
     // pyJVM: N6 ctypes ticket 16, region begins (to "region ends": the layout of a ctypes view)
     /** True for a view with a format string or a shape of its own (a ctypes export): its items cannot be read as Python values. */
     boolean opaque(){return format!=null;}
-    String formatString(){return format!=null?format:String.valueOf(fmt);}
+    String formatString(){return format!=null?format:fmt=='F'?"Zf":fmt=='D'?"Zd":String.valueOf(fmt);}   // Q1 T3: the complex formats of 3.15
     /** A union exports format B, no dimensions and an item as wide as the union: CPython reads its first byte as the value. */
     boolean unionScalar(){return format!=null&&format.equals("B")&&shape!=null&&shape.length==0;}
     private static int[] dims(PyByteSequence x){
@@ -102,6 +195,11 @@ final class PyMemoryView implements PyByteSequence {
         int n=1;for(int d:dims(x))n*=d;
         Object[] out=new Object[n];
         if(!(x instanceof PyMemoryView m)){for(int i=0;i<n;i++)out[i]=(long)x.unsignedAt(i);return out;}
+        if(m.typed()){   // Q1 T3: an array's view or a cast of one-character format: the items as the view reads them; u and w cannot be unpacked
+            if(m.unsupportedFormat())return null;
+            for(int i=0;i<n;i++)out[i]=m.itemAt(i*m.itemsize);
+            return out;
+        }
         String f=m.formatString();
         boolean big=false,standard=false;
         if(!f.isEmpty()&&"@=<>!".indexOf(f.charAt(0))>=0){big=f.charAt(0)=='>'||f.charAt(0)=='!';standard=f.charAt(0)!='@';f=f.substring(1);}
@@ -129,8 +227,15 @@ final class PyMemoryView implements PyByteSequence {
         }
         return out;
     }
+    private static Object arrayView(Object o){ArrayData arr=ArrayModule.asArray(o);return arr!=null?arrayLayout(arr,o):o;}
+    /** True when {@code ==} between these operands compares items by format: one is a shaped or typed view, or a view meets an array. */
+    static boolean itemCompared(Object a,Object b){
+        if(a instanceof PyMemoryView m&&(m.shaped()||m.typed())||b instanceof PyMemoryView n&&(n.shaped()||n.typed()))return true;
+        return a instanceof PyMemoryView&&ArrayModule.asArray(b)!=null||b instanceof PyMemoryView&&ArrayModule.asArray(a)!=null;
+    }
     /** {@code a == b} when one side is a ctypes view: equal shapes, then item by item through the struct unpackers; a format struct cannot unpack is never equal. */
     static boolean opaqueEquals(Object a,Object b){
+        a=arrayView(a);b=arrayView(b);   // Q1 T3: an array.array operand is compared as its view
         if(!(a instanceof PyByteSequence x&&b instanceof PyByteSequence y))return false;
         if(!Arrays.equals(dims(x),dims(y)))return false;
         Object[] u=unpack(x),v=unpack(y);
@@ -145,7 +250,7 @@ final class PyMemoryView implements PyByteSequence {
         return this;
     }
     /** {@code view.obj}: the instance whose __buffer__ gave the buffer, else the byte source. */
-    Object exporter(){Managed m=managed;return m!=null&&ctypesView?m.exporter:source;}   // only a ctypes view reports its exporter; a PEP 688 view keeps the old answer
+    Object exporter(){Managed m=managed;return arrayExporter!=null?arrayExporter:m!=null&&ctypesView?m.exporter:source;}   // Q1 T3: an array's view reports the array   // only a ctypes view reports its exporter; a PEP 688 view keeps the old answer
     private boolean ctypesView;   // made by newmemoryview (or derived from such a view)
     PyMemoryView inheritReadOnly(PyMemoryView parent){readOnlyView=parent.readOnlyView;ctypesView=parent.ctypesView;return this;}
     PyMemoryView markReadOnly(){readOnlyView=true;return this;}
@@ -273,7 +378,17 @@ final class PyMemoryView implements PyByteSequence {
     }
     /** The item at byte offset {@code at}, as struct reads the one-character native format (little endian). */
     Object itemAt(int at){
-        if(fmt=='c')return new PyBytes(new byte[]{(byte)unsignedAt(at)});
+        switch(fmt){   // Q1 T3: the float, complex, bool and unsupported formats (the integer ones are below)
+            case 'c': return new PyBytes(new byte[]{(byte)unsignedAt(at)});
+            case '?': return unsignedAt(at)!=0;
+            case 'f': return (double)Float.intBitsToFloat((int)rawItem(at,4));
+            case 'd': return Double.longBitsToDouble(rawItem(at,8));
+            case 'e': return StructModule.halfValue((int)rawItem(at,2));
+            case 'F': return new PyComplex((double)Float.intBitsToFloat((int)rawItem(at,4)),(double)Float.intBitsToFloat((int)rawItem(at+4,4)));
+            case 'D': return new PyComplex(Double.longBitsToDouble(rawItem(at,8)),Double.longBitsToDouble(rawItem(at+8,8)));
+            case 'u': case 'w': throw unsupported();
+            default: break;
+        }
         long v=0;for(int k=itemsize-1;k>=0;k--)v=(v<<8)|unsignedAt(at+k);
         boolean signed=Character.isLowerCase(fmt);
         if(signed&&itemsize<8){long sign=1L<<(8*itemsize-1);if((v&sign)!=0)v-=sign<<1;}
@@ -288,8 +403,35 @@ final class PyMemoryView implements PyByteSequence {
             setUnsigned(at,b.unsignedAt(0));
             return;
         }
-        if(!isIntLike(x))throw new PyException("TypeError","memoryview: invalid type for format '"+fmt+"'");
-        BigInteger v=bigInt(x);
+        switch(fmt){   // Q1 T3: the float, complex, bool and unsupported formats
+            case '?': setUnsigned(at,truth(x)?1:0); return;
+            case 'u': case 'w': throw unsupported();
+            case 'f': { int bits=Float.floatToRawIntBits((float)realItem(x)); for(int k=0;k<4;k++)setUnsigned(at+k,(bits>>>(8*k))&0xff); return; }
+            case 'd': { long bits=Double.doubleToRawLongBits(realItem(x)); for(int k=0;k<8;k++)setUnsigned(at+k,(int)((bits>>>(8*k))&0xff)); return; }
+            case 'e': {
+                int bits;
+                try{bits=StructModule.halfBits(realItem(x));}
+                catch(PyException e){if(e.typeName.equals("OverflowError"))throw new PyException("ValueError","memoryview: invalid value for format 'e'");throw e;}
+                for(int k=0;k<2;k++)setUnsigned(at+k,(bits>>>(8*k))&0xff);
+                return;
+            }
+            case 'F': case 'D': {
+                double re,im;
+                Object c=x instanceof PyComplex?x:complexOf(item);
+                if(c instanceof PyComplex pc){re=pc.real;im=pc.imag;}else{re=realItem(x);im=0.0;}
+                int half=itemsize/2;
+                for(int part=0;part<2;part++){
+                    double d=part==0?re:im;
+                    long bits=half==4?Float.floatToRawIntBits((float)d)&0xffffffffL:Double.doubleToRawLongBits(d);
+                    for(int k=0;k<half;k++)setUnsigned(at+part*half+k,(int)((bits>>>(8*k))&0xff));
+                }
+                return;
+            }
+            default: break;
+        }
+        Object index=indexOf(item);   // PyNumber_Index: an int (subclass) or what its __index__ returns
+        if(index==null)throw new PyException("TypeError","memoryview: invalid type for format '"+fmt+"'");
+        BigInteger v=bigInt(index);
         boolean signed=Character.isLowerCase(fmt);
         int bits=8*itemsize;
         BigInteger lo=signed?BigInteger.ONE.shiftLeft(bits-1).negate():BigInteger.ZERO;
@@ -297,6 +439,46 @@ final class PyMemoryView implements PyByteSequence {
         if(v.compareTo(lo)<0||v.compareTo(hi)>0)throw new PyException("ValueError","memoryview: invalid value for format '"+fmt+"'");
         long raw=v.longValue();
         for(int k=0;k<itemsize;k++)setUnsigned(at+k,(int)((raw>>>(8*k))&0xff));
+    }
+    /** PyNumber_Index of an item written to an integer format: an int (subclass) as it is, else what its {@code __index__} returns; null when it has no index. */
+    private static Object indexOf(Object item){
+        Object x=NativeSubclass.unwrap(item);
+        if(isIntLike(x))return x;
+        if(item instanceof PyInstance w){
+            PyMethod m=w.cls.lookupMethod("__index__");
+            if(m!=null){
+                Object r=NativeSubclass.unwrap(invoke(w,m,new Object[0]));
+                if(!isIntLike(r))throw new PyException("TypeError","__index__ returned non-int (type "+typeName(r)+")");
+                return r;
+            }
+        }
+        return null;
+    }
+    /** The float a float or complex format stores for {@code item}, as CPython's PyFloat_AsDouble: a float, an int (one too large for a float is the format's ValueError), else its {@code __float__}, else its {@code __index__}; any other type is the format's TypeError. */
+    private double realItem(Object item){
+        Object x=NativeSubclass.unwrap(item);
+        if(x instanceof Double d)return d;
+        if(!isIntLike(x)&&item instanceof PyInstance w){
+            PyMethod m=w.cls.lookupMethod("__float__");
+            if(m!=null){
+                Object r=NativeSubclass.unwrap(invoke(w,m,new Object[0]));
+                if(!(r instanceof Double d))throw new PyException("TypeError","memoryview: invalid type for format '"+formatString()+"'");
+                return d;
+            }
+            x=indexOf(item);
+        }
+        if(x==null||!isIntLike(x))throw new PyException("TypeError","memoryview: invalid type for format '"+formatString()+"'");
+        double d=bigInt(x).doubleValue();
+        if(Double.isInfinite(d))throw new PyException("ValueError","memoryview: invalid value for format '"+formatString()+"'");
+        return d;
+    }
+    /** What a complex format stores for an object with {@code __complex__}: its complex; null when it has none. */
+    private static Object complexOf(Object item){
+        if(item instanceof PyInstance w){
+            PyMethod m=w.cls.lookupMethod("__complex__");
+            if(m!=null){Object r=invoke(w,m,new Object[0]);if(r instanceof PyComplex)return r;}
+        }
+        return null;
     }
     /** {@code view[key]} on a multi-dimensional view (slices are taken by sliceOpaque before this). */
     Object getMulti(Object key){
@@ -348,11 +530,27 @@ final class PyMemoryView implements PyByteSequence {
                 public Object next(){if(!hasNext())throw new NoSuchElementException();return (long)unsignedAt(i++*itemsize);}
             };
         }
-        return new Iterator<>() {
+        return new Iterator<>() {   // Q1 T3: always the bytes, whatever the format: this is what every buffer consumer in Java reads; Python's iter(view) is items()
             int i=0;
             public boolean hasNext(){return i<length;}
             public Object next(){if(!hasNext())throw new NoSuchElementException();return (long)unsignedAt(i++);}
         };
+    }
+    /** {@code iter(view)} of a typed view (the Python-level iteration, {@code PyRuntime.iterable}): the items by format. The iterator always exists; the first item of a u or w view raises, as CPython's. */
+    Iterable<Object> items(){
+        checkReleased();
+        final int count=length/itemsize;
+        return () -> new Iterator<>() {
+            int i=0;
+            public boolean hasNext(){return i<count;}
+            public Object next(){if(!hasNext())throw new NoSuchElementException();return itemAt(i++*itemsize);}
+        };
+    }
+    /** The view {@code array.__buffer__(flags)} gives when PyBUF_FORMAT is not asked for: format B over items of the array's width (a one-byte array: plain bytes), as CPython. */
+    PyMemoryView withoutFormat(){
+        fmt='B';
+        if(itemsize>1){format="B";shape=new int[]{length/itemsize};}
+        return this;
     }
     // memoryview == bytes-like compares contents (the reflected comparison already did)
     // a released view equals only itself, either way round (C1 ticket 9)

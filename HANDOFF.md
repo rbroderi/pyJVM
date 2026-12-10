@@ -3614,3 +3614,107 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   huge int still gives inf; pre-existing: memoryview of an array has format 'B', and resizing an array
   while a buffer is exported does not raise BufferError.
 - **Next:** PR from `ctypes-fix` to main, then merge.
+
+## 2026-12-09 - Q1 T2 (branch followups): float() of a huge int, exact int true division
+
+- Commit 16b2e8f on `followups`. Plan: work/q1_plan.md (T2). Queue: work/queue.md.
+- New `IntFloat` (toDouble raises CPython's OverflowError; exact, correctly rounded int / int with a
+  Long fast path). Used by PyRuntime.number/truediv, StructModule, MathModule. int.__truediv__ and
+  __rtruediv__ exposed.
+- math: huge-int log/log2/log10, exact log2 of powers of two, lane-specific log domain texts;
+  sumprod with ints beyond 64 bits replays the products in Python arithmetic.
+- Review: Opus review (no blockers, 5 findings), two fix rounds plus one small final fix. Differential
+  fuzz of ~8,400 divisions against CPython 3.15 all matched.
+- Gates: float_int_overflow, math_sumprod and 8 regression cases on 315/314/313 (Windows; the new
+  cases also on Linux); W-min; K-min (previous round); methodsize 0 over 8000.
+- Open: exact port of CPython's math_sumprod (queue Q1 item 5); hugeLog last-digit precision for
+  ints beyond the double range; log2(3.0) last digit; int method arg-count texts ("takes N arguments").
+
+## 2026-12-09 - Q1 T1 (branch followups): one real ctypes CArgObject (P3)
+
+- Commit ba4aa43 on `followups`. Plan: work/q1_plan.md (T1).
+- byref() and simple-type from_param results are one CArgObject class (basics.py T1 region) with
+  CPython's name, reprs (Linux NULL `0x(nil)`), attribute error texts and no sequence protocol.
+  from_param follows CPython's generic rule; PyPy's array converter is now `_array_store` (stores only).
+  POINTER(T).from_param(None) returns None. byref offset overflow: 3.13 clamps, 3.14+ raises.
+- CPython test_numbers, test_prototypes and test_parameters now pinned on both OSes.
+- Review: Opus review (no blockers; Iterable/Sized leak, byref clamp, char-array from_param, doc), two fix
+  rounds (the second a hot-path speedup, 22.6 -> 15.1 us per extra argtypes argument), recheck clean.
+- Gates: ctypes cases on 315/314/313 on both OSes; pinned test_ctypes list both OSes; W-min, K-min.
+  After rebasing onto T2, 18 cases (ctypes_*, float_int_overflow, math_sumprod, const_identity) passed
+  54/54 on Windows.
+- Open (PATCHES.md): runtime texts name 'CArgObject' without `_ctypes.`; isinstance(c, Hashable) is False
+  runtime-wide for slotted objects; the CArgObject class itself is mutable; `_as_parameter_ = None` for an
+  LP argtype passes NULL (CPython raises); `c_char*3*2` item set from bytes is accepted.
+
+## 2026-12-09 - Q1 T3 (branch followups): typed, writable memoryviews of array.array
+
+- Commit 78473dd on `followups`. Plan: work/q1_plan.md (T3).
+- memoryview(array) has the array's format/itemsize and is writable. PyMemoryView gained typed item
+  read/write, slicing, slice assignment, iteration and ==, which also fixes cast views. Java byte
+  consumers keep raw bytes (PyMemoryView.iterator()); Python iteration and `in` get items (items()).
+- Review: Opus review found a blocker (typed iteration fed items to int.from_bytes and
+  bytearray.extend: silent corruption) plus 6 smaller findings; one fix round; recheck clean (about 25
+  byte consumers and 40 iteration forms checked against CPython 3.13-3.15).
+- Gates: array_memoryview and 47 regression cases on 315/314/313 on both OSes; W-min, K-min;
+  test_ctypes_cpython both OSes. After rebasing onto T1, 37 cases (ctypes_*, array_*, memoryview,
+  bytearray_*, struct_*, float_int_overflow, math_sumprod, const_identity) passed on Windows
+  (109 PASS, 2 version skips, 0 FAIL).
+- Open: hash of a read-only array view still hashes (documented); cast('@x') reports x; cast('P');
+  byte consumers accept non-contiguous views (queue Q1 item 7); resize while exported is T4.
+
+## 2026-12-09 - Q1 T5a/T5b (branch followups): threading_imports race fixed
+
+- Commit 67334ff on `followups`. Plan: work/q1_plan.md (T5a, T5b). Diagnosis: work/q1_t5_diagnosis.md.
+- Cause: 3.13 importlib `_has_deadlocked` iterates another thread's `_blocking_on` list while it is
+  removed from; PyListIterator's unlocked hasNext/next split threw NoSuchElementException -> KeyError('').
+  Proven with the new PYJVM_FOREIGN_TRACE=1 switch (23/23 traces at PyListIterator.next).
+- Fix: under SyncSupport.MT all PyListIterator state is under the list's monitor; hasNext claims an
+  element per thread, so shared iterators never lose/duplicate/invent elements and end cleanly.
+- Review: Opus review found a blocker in the first fix (claims outside the lock: shared iterators lost
+  and duplicated thousands of elements); one fix round; recheck clean.
+- Runs: threading_imports_wide 92/100 -> 0/100 (Linux 3.13), 37/50 -> 0/30 (3.14), 8/50 -> 0/30 (3.15),
+  24/50 -> 0/30 (Windows 3.13); threading_imports 0/100 and 0/30s; test_threads_stress; W-min, K-min.
+  After rebasing onto T3: threading_*, list_*, memoryview, cargobject, float_int_overflow and
+  const_identity cases passed 51/51 on Windows.
+- Cost: multi-threaded list loops +20-28% (single-thread unchanged). Open (queue Q1 item 6): the speed
+  cut, PyLazyIterator wrappers, PyByteArray/PySet iterators, WeakrefDelivery. The import* helper-module
+  "failures" under conf_cases.sh are a harness artefact (conformance.py:141 inside_case), predating T5.
+
+## 2026-12-09 - Q1 T4 (branch followups): BufferError on array resize while exported
+
+- Commit 977b7cb on `followups`. Plan: work/q1_plan.md (T4).
+- memoryview(array) registers an export on ArrayData; every resizing path raises CPython's BufferError
+  before changing anything. Resizes convert arguments first, then recheck and mutate under the array's
+  monitor; ofArray snapshots the length and registers under it. No Python code runs under the monitor.
+- Owner decision (2026-12-09, "Always collect first"): a resize that finds an unreleased export runs one
+  System.gc() (no finalizers) and raises only if an export is still live, so dropped views give no false
+  BufferError (except under -XX:+DisableExplicitGC, and a view made and dropped inside remove()'s __eq__).
+  Cost: one collection per refused resize, about 4-8 ms on a small heap, about 60 ms with 3M live objects.
+- Review: Opus review found 2 blockers (finalizers run during the check corrupted the array; 420 ms per
+  refused resize) and a no-GIL check-then-mutate race; fixed over 2 rounds plus the owner's round 3; a
+  rate limit tried in round 1 gave false BufferErrors in valid code and was removed. Final recheck clean.
+- Gates: array cases x 315/314/313 on both OSes; test_array_exports 10 loops both OSes; W-min, K-min.
+  After rebasing onto T5: 49 cases (array, memoryview, bytearray, ctypes, threading, list and others)
+  142 PASS, 2 version skips, 0 FAIL on Windows.
+- Open (queue Q1 item 7): ctypes from_buffer(array), subclass __buffer__ recursion, pickle size.
+
+## 2026-12-10 - Q1 T6 (branch followups): docs, full gates; Q1 complete
+
+- Commit 861473b on `followups`: JVM_BACKEND.md (shared list iterators, writable array views), queue marks,
+  and the linking-exception SPDX header on IntFloat.java (T2), which the Windows `test_licenses` run caught.
+- Full gates on followups 0f81573 plus the T6 change (logs: E:\pyjvm-work\q1\t6\wlogs\ and WSL
+  ~/pyjvm-work/logs/pyjvm-n5-A-0f81573/):
+  - Windows: methodsize 7345 methods, 0 over 8000; pytest (PYJVM_REQUIRE_CTYPES_TEST=1) 378 passed,
+    198 skipped, 2 xfailed, 1 failed (test_licenses, IntFloat header; fixed, rerun 8 passed);
+    conformance 315 499/0 fail/3 skip, 314 484/0/18, 313 474/1/27 (2026-12-08: 493/0/3, 478/0/18, 469/0/27).
+    compare.py: 1 problem, sqlite3_types on 3.13, a flake older than Q1 (1/5 on this head, 3/10 on main
+    c9ec069; a ResourceWarning from a collected connection lands in a later step); queued in Q1 item 7.
+  - Linux: methodsize 0 over 8000; pytest (--timeout 1200) 544 passed, 30 skipped, 2 xfailed; conformance
+    315 496/3/3, 314 482/2/18, 313 473/2/27, every failure already in the baseline (socket_posix_names,
+    time_struct_time_and_strftime, zlib_streams on 3.15); compare.py problems 0; strict 808/0.
+- Q1 summary: T1 CArgObject; T2 float of huge ints and exact int/int division; T3 typed writable array
+  memoryviews; T4 BufferError on resize while exported ("always collect first"); T5 list iterator race.
+  Open: queue Q1 items 5-7.
+- Process note: the lead's combined-check scripts called Exit-RunLock without the handle and left stale
+  run-lock files that blocked T4; fixed (scripts now pass the handle).

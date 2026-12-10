@@ -15,7 +15,7 @@ import java.util.Iterator;
  * byte copies.  Element values are converted on access exactly as CPython's array module does, including its
  * per-typecode overflow messages.
  */
-final class ArrayData implements PyByteSequence {
+final class ArrayData implements PyWritableBytes {   // Q1 T3: a memoryview of an array is writable, as CPython's
     final char tc;          // typecode; 'F' stands for 'Zf' and 'D' for 'Zd'
     final int isz;          // itemsize
     /**
@@ -138,9 +138,123 @@ final class ArrayData implements PyByteSequence {
 
     boolean unicode() { return tc == 'u' || tc == 'w'; }
 
+    // ---- exports (Q1 T4) ---------------------------------------------------------------------------------------
+    /**
+     * The buffer exports of this array: one record per {@code memoryview(a)} or {@code a.__buffer__()}, shared by the views
+     * derived from it, closed when the last of them is released. Held weakly: pyJVM has no reference counts, so an export
+     * whose views were all dropped without {@code release()} ends when the collector clears it. Null while the array has
+     * never been exported (or every export has ended), so a resize of an unexported array costs one volatile read.
+     *
+     * <p>Guarded by {@code this}, which also makes a new export (with its length snapshot, PyMemoryView.ofArray) and every
+     * resize (the export check and the change of {@code n} and the bytes) one step each, so a view never sees the array's
+     * length change while it lives (the runtime has no GIL). No Python code runs while it is held: a resize converts its
+     * arguments and items first, then calls {@link #prepareResize}, then takes the monitor.
+     */
+    private volatile java.util.ArrayList<Export> exports;
+
+    /** One export, held weakly: live while its record is reachable and not every view of it is released. */
+    private static final class Export extends java.lang.ref.WeakReference<PyMemoryView.Managed> {
+        Export(PyMemoryView.Managed m) { super(m); }
+        boolean live() { PyMemoryView.Managed m = get(); return m != null && !m.closed; }
+    }
+
+    /** Records a new export (purging the ended ones first, so an array viewed in a loop keeps a short list). Callers hold the monitor. */
+    synchronized void register(PyMemoryView.Managed m) {
+        purge();   // empties to null when nothing remains
+        if (exports == null) exports = new java.util.ArrayList<>();
+        exports.add(new Export(m));
+    }
+
+    /** Drops the ended exports (released, or cleared by the collector); true when one remains. */
+    private synchronized boolean purge() {
+        java.util.ArrayList<Export> list = exports;
+        if (list == null) return false;
+        list.removeIf(e -> !e.live());
+        if (list.isEmpty()) { exports = null; return false; }
+        return true;
+    }
+
+    /**
+     * The collection a resize needs, run before it reads the length or an index: whenever an unreleased export remains,
+     * one {@code System.gc()} clears the records of views nobody can reach any more (pyJVM has no reference counts), so
+     * a resize never raises BufferError without a fresh collection just before its check (owner's decision for T4:
+     * always collect first). It runs no Python code (no finalizer or weakref callback is delivered here) and holds no
+     * lock. Cost: one collection per refused resize, or per resize after a view was dropped without release() (about
+     * 4-8 ms on a small heap, more on a big one). Under -XX:+DisableExplicitGC the call does nothing, and a dropped
+     * view keeps the array locked until something else collects.
+     */
+    void prepareResize() {
+        if (exports == null || !purge()) return;
+        System.gc();
+        purge();
+    }
+
+    private static PyException resizeError() { return new PyException("BufferError", "cannot resize an array that is exporting buffers"); }
+
+    /**
+     * CPython's array_resize check: a change of the number of items while a buffer is exported is a BufferError. Called
+     * holding the monitor, after {@link #prepareResize}; it never collects.
+     */
+    synchronized void checkResize(long newItems) { if (newItems != n && purge()) throw resizeError(); }
+
+    /** The slice-assignment rule (a deletion, an empty or a different-length replacement): a BufferError whenever exported. */
+    synchronized void checkResizeAlways() { if (purge()) throw resizeError(); }
+
+    /** Whether converting {@code v} to an item runs no Python code (no {@code __index__} or {@code __float__}). */
+    private static boolean plain(Object v) {
+        return v instanceof Long || v instanceof Double || v instanceof String || v instanceof BigInteger || v instanceof Boolean || v instanceof PyComplex;
+    }
+
+    /** {@code v} converted to one item, in a one-item array (its TypeError or OverflowError first; any {@code __index__} runs here, once). */
+    ArrayData item(Object v) {
+        ArrayData one = new ArrayData(tc);
+        one.append(v);
+        return one;
+    }
+
+    /** Appends the item of a one-item array made by {@link #item}. Callers hold the monitor and checked the resize. */
+    void appendOne(ArrayData one) {
+        ensure(n + 1);
+        copy(one, 0, this, n * isz, isz);
+        n++;
+    }
+
+    /**
+     * The item of an {@code append}, {@code insert} or {@code extend}, as CPython's ins1 converts it: once to check it
+     * (its TypeError wins over the BufferError), then, after the export check, again to store it, so an {@code __index__}
+     * runs twice as in CPython (the lane venvs agree). Both conversions run outside the monitor. A plain value converts
+     * with no Python code and no side effect: null, the caller converts it under the monitor.
+     */
+    ArrayData itemForResize(Object v) {
+        if (plain(v)) return null;
+        item(v);
+        prepareResize();
+        checkResizeAlways();   // a one-item insertion always changes the size
+        return item(v);
+    }
+
+    /** {@code append} and {@code extend}'s item (see {@link #itemForResize}); the check and the append are one step under the monitor. */
+    void appendItem(Object v) {
+        ArrayData one = itemForResize(v);
+        prepareResize();
+        synchronized (this) {
+            if (one == null && exports != null) one = item(v);   // a plain value: its TypeError before the BufferError
+            checkResize(n + 1L);
+            if (one != null) appendOne(one); else append(v);
+        }
+    }
+
     // ---- PyByteSequence ------------------------------------------------------------------------------------
     public int byteSize() { return n * isz; }
-    public int unsignedAt(int index) { return at(index) & 0xff; }
+    public int unsignedAt(int index) {
+        if (index < 0 || index >= n * isz) throw new IndexOutOfBoundsException("index out of range");   // a view outlives a shrink of its array
+        return at(index) & 0xff;
+    }
+    /** Q1 T3: stores one byte of the elements (through a memoryview of the array); the storage may be native, see {@link #put}. */
+    public void setUnsigned(int index, int value) {
+        if (index < 0 || index >= n * isz) throw new IndexOutOfBoundsException("index out of range");
+        put(index, (byte) value);
+    }
     public byte[] toByteArray() { return bytes(0, n * isz); }
     public Iterator<Object> iterator() {
         return new Iterator<>() {
@@ -370,14 +484,5 @@ final class ArrayData implements PyByteSequence {
         }
         if (!LangVersion.atLeast(3, 14)) throw new PyException("TypeError", "array item must be unicode character");
         throw new PyException("TypeError", "array item must be a unicode character, not " + PyRuntime.typeName(v));
-    }
-
-    /** Validate and convert without storing (used to fail before mutating). */
-    Object check(Object v) {
-        ArrayData probe = new ArrayData(tc);
-        probe.ensure(1);
-        probe.n = 1;
-        probe.set(0, v);
-        return probe.get(0);
     }
 }

@@ -34,22 +34,20 @@ final class PyMemoryViewMethods {
                 if(view.opaque()&&view.unionScalar())yield (long)view.unsignedAt(0);   // pyJVM: ticket 16, a union: format B on a 0-dim item
                 if(view.opaque()&&view.narrow()){for(Object x:view)out.add(x);yield out;}   // pyJVM: ticket 16, an array of unions: the first byte of each item
                 if(view.opaque())throw new PyException("NotImplementedError","memoryview: unsupported format "+view.format);   // pyJVM: ticket 16, a ctypes format
-                if(view.itemsize==1&&view.fmt=='c'){for(Object x:view)out.add(new PyBytes(new byte[]{(byte)(long)(Long)x})); yield out;}   // pyJVM: ticket 16, format c gives bytes of length 1
-                if(view.itemsize==1&&view.fmt=='b'){for(Object x:view){long v=(Long)x; out.add(v>127?v-256:v);} yield out;}   // pyJVM: ticket 16, format b is signed
-                if(view.itemsize==1){for(Object x:view)out.add(x); yield out;}
-                for(int i=0;i+view.itemsize<=view.length;i+=view.itemsize){
-                    long v=0; for(int k=view.itemsize-1;k>=0;k--) v=(v<<8)|view.unsignedAt(i+k);
-                    boolean signed=Character.isLowerCase(view.fmt);
-                    if(signed&&view.itemsize<8){long sign=1L<<(8*view.itemsize-1); if((v&sign)!=0) v-=sign<<1;}
-                    out.add(!signed&&view.itemsize==8&&v<0?new BigInteger(Long.toUnsignedString(v)):(Object)v);
-                }
+                for(int i=0;i+view.itemsize<=view.length;i+=view.itemsize)out.add(view.itemAt(i));   // Q1 T3: one item by the view's format (c: bytes of length 1, b: signed, f d e: floats, Zf Zd: complex, ?: bool)
                 yield out;
             }
             case "cast" -> {
                 // only the integer formats of the struct module, in native (little endian) layout; one dimension
                 if(args.length<1||args.length>2||!(args[0] instanceof String f))throw new PyException("TypeError","memoryview: format argument must be a string");
-                int size=switch(f){case "b","B","c" -> 1; case "h","H" -> 2; case "i","I" -> 4; case "l","L","q","Q","n","N" -> 8;
-                    default -> throw new PyException("ValueError","memoryview: destination format must be a native single character format prefixed with an optional '@'");};
+                // Q1 T3: the native formats memoryview reads (f d e ?, and on 3.15 Zf Zd), the optional '@', and C long as wide as the platform's
+                String spec=f.length()>1&&f.charAt(0)=='@'?f.substring(1):f;
+                boolean complexOk=LangVersion.atLeast(3,15);
+                int size=switch(spec){case "b","B","c","?" -> 1; case "h","H","e" -> 2; case "i","I","f" -> 4; case "l","L" -> ArrayData.WIN?4:8; case "q","Q","n","N","d" -> 8;
+                    case "Zf" -> complexOk?8:0; case "Zd" -> complexOk?16:0;
+                    default -> 0;};
+                if(size==0)throw new PyException("ValueError","memoryview: destination format must be a native "+(complexOk?"":"single character ")+"format prefixed with an optional '@'");
+                char code=spec.equals("Zf")?'F':spec.equals("Zd")?'D':spec.charAt(0);
                 // pyJVM: ticket 16, region begins: CPython's order (contiguous, zeros with a shape, byte formats, then the multiple) and a shape argument
                 if(!view.contiguous())throw new PyException("TypeError","memoryview: casts are restricted to C-contiguous views");
                 // pyJVM: ticket 20a, region begins: CPython's memory_cast checks zeros, then the shape's type and rank, before the formats
@@ -65,7 +63,7 @@ final class PyMemoryViewMethods {
                 }
                 // pyJVM: ticket 20a, region ends
                 boolean srcByte=view.unionScalar()||!view.opaque()&&(view.fmt=='b'||view.fmt=='B'||view.fmt=='c')&&view.itemsize==1;
-                boolean dstByte=f.charAt(0)=='b'||f.charAt(0)=='B'||f.charAt(0)=='c';
+                boolean dstByte=code=='b'||code=='B'||code=='c';
                 if(!srcByte&&!dstByte)throw new PyException("TypeError","memoryview: cannot cast between two non-byte formats");
                 if(view.length%size!=0)throw new PyException("TypeError","memoryview: length is not a multiple of itemsize");
                 int[] dims=null;
@@ -85,7 +83,7 @@ final class PyMemoryViewMethods {
                     if(dims.length==0)throw new PyException("NotImplementedError","pyJVM: a cast to a zero-dimensional memoryview is not supported");   // pyJVM: ticket 20a, two or more dimensions are supported
                 }
                 PyMemoryView out=new PyMemoryView(view.source,view.start,view.length).derivedFrom(view).inheritReadOnly(view);   // pyJVM: ticket 16, inheritReadOnly
-                out.fmt=f.charAt(0); out.itemsize=size; out.format=null; out.shape=dims!=null&&dims.length>1?dims:null; yield out;   // pyJVM: ticket 20a, a shape of two or more dimensions
+                out.fmt=code; out.itemsize=size; out.format=null; out.shape=dims!=null&&dims.length>1?dims:null; yield out;   // pyJVM: ticket 20a, a shape of two or more dimensions
                 // pyJVM: ticket 16, region ends
             }
             case "toreadonly" -> {   // pyJVM: ticket 16 (3.13+): CPython's memory_toreadonly, a view of the same buffer that refuses writes

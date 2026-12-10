@@ -6,6 +6,7 @@ from _pyjvm_rawffi import alt as _ffi  # pyJVM: same
 from _ctypes.basics import _CData, _CDataMeta, cdata_from_address, ArgumentError
 from _ctypes.basics import keepalive_key, store_reference, ensure_objects
 from _ctypes.basics import sizeof, byref, as_ffi_pointer
+from _ctypes.basics import CArgObject, text_tp_name  # pyJVM: T1
 from _ctypes.array import Array  # pyJVM: the slice helpers of array.py are not used here any more
 from _ctypes.array import _caller_module, _needsfree, _item_cobj, _index_of  # pyJVM: C4 and CPython's item rules
 from _ctypes._lane import V313, GE314  # pyJVM: the language lanes
@@ -60,7 +61,7 @@ class PyCPointerType(_CDataMeta):  # pyJVM: CPython's metaclass name (alias Poin
 
     def from_param(self, value):
         if value is None:
-            return self(None)
+            return None  # pyJVM: T1, CPython's PyCPointerType_from_param (was self(None): a NULL pointer instance)
         if isinstance(value, self):
             return value
         if hasattr(self, '_type_'):
@@ -172,7 +173,7 @@ class _Pointer(_CData, metaclass=PointerType):
     def setcontents(self, value):
         if not (isinstance(value, _CData) or isinstance(value, self._type_)):
             raise TypeError("expected %s instead of %s" % (
-                self._type_.__name__, type(value).__name__))
+                self._type_.__name__, text_tp_name(value)))  # pyJVM: T1, tp_name ('_ctypes.CArgObject')
         self._objects = {keepalive_key(1):value}
         if value._ensure_objects() is not None:
             self._objects[keepalive_key(0)] = value._objects
@@ -273,6 +274,10 @@ def _cast_addr(ptr, obj, tp):
         return result
     elif isinstance(obj, Array):
         result._buffer[0] = obj._buffer
+    elif type(obj) is CArgObject:  # pyJVM: T1, the address the c_void_p conversion produced (byref's offset included)
+        result._buffer[0] = ptr  # pyJVM: T1
+        result.__dict__['_keep_param'] = obj  # pyJVM: T1, _objects stays None as in CPython; this keeps the block alive
+        return result  # pyJVM: T1
     elif isinstance(obj, (bytes, str)):
         # pyJVM: B1, bytes and str have no address on pyJVM: C sees an owned NUL-terminated copy that the result keeps alive
         # (`ptr` is the address of the temporary copy that the c_void_p conversion made, which dies with the call)

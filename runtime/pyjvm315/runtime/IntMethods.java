@@ -12,7 +12,7 @@ import java.util.Set;
 final class IntMethods {
     private IntMethods() {}
 
-    static final Set<String> NAMES = Set.of("bit_length", "bit_count", "to_bytes", "conjugate", "is_integer", "as_integer_ratio", "__index__", "__int__", "__trunc__", "__floor__", "__ceil__", "__float__");
+    static final Set<String> NAMES = Set.of("bit_length", "bit_count", "to_bytes", "conjugate", "is_integer", "as_integer_ratio", "__index__", "__int__", "__trunc__", "__floor__", "__ceil__", "__float__", "__truediv__", "__rtruediv__");
     static final Map<String, List<String>> PARAMS = Map.of("to_bytes", List.of("length", "byteorder", "signed"));
     static final Map<String, List<String>> STATIC_PARAMS = Map.of("from_bytes", List.of("bytes", "byteorder", "signed"));
 
@@ -26,6 +26,12 @@ final class IntMethods {
             case "as_integer_ratio" -> { requireArgs(name, args, 0); PyTuple t = new PyTuple(); t.items.add(compact(v)); t.items.add(1L); yield t; }
             case "__index__", "__int__", "__trunc__", "__floor__", "__ceil__" -> { requireArgs(name, args, 0); yield compact(v); }
             case "__float__" -> { requireArgs(name, args, 0); yield float_(compact(v)); }
+            case "__truediv__", "__rtruediv__" -> {
+                requireArgs(name, args, 1);
+                Object other = args[0] instanceof PyInstance w && w.payload != null ? w.payload : args[0];
+                if (!isIntLike(other)) yield NOT_IMPLEMENTED;
+                yield name.equals("__truediv__") ? truediv(obj, other) : truediv(other, obj);
+            }
             case "to_bytes" -> toBytes(v, args);
             default -> throw new PyException("AttributeError", "'int' object has no attribute '" + name + "'");
         };
@@ -63,6 +69,8 @@ final class IntMethods {
         byte[] data;
         if (args[0] instanceof PyBytes b) data = b.data;
         else if (args[0] instanceof PyByteArray ba) data = ba.toByteArray();
+        else if (args[0] instanceof PyMemoryView mv) data = LangVersion.atLeast(3, 15) ? IoUtil.bytesLike(mv) : mv.toByteArray();   // Q1 T3: the bytes of the buffer, not the items iteration gives; 3.15 wants a C-contiguous one (BufferError), 3.13 and 3.14 take bytes(view)
+        else if (ArrayModule.asArray(NativeSubclass.unwrap(args[0])) != null && !BufferProtocol.exports(args[0])) data = ArrayModule.asArray(NativeSubclass.unwrap(args[0])).toByteArray();
         else if (BufferProtocol.exports(args[0]) && (LangVersion.atLeast(3, 15) || !(((PyInstance) args[0]).payload instanceof PyBytes))) data = LangVersion.atLeast(3, 15) ? BufferProtocol.copy(args[0], BufferProtocol.SIMPLE, true) : BufferProtocol.copy(args[0], BufferProtocol.FULL_RO, false);   // PEP 688, flags measured (C1 ticket 9)
         else {
             java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();

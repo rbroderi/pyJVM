@@ -34,12 +34,21 @@ from _ctypes.basics import text_tp_name  # pyJVM: ticket 11
 def _item_cobj(itemtype, value):  # pyJVM: CPython stores an array or pointer item through the item type's setfunc
     code = getattr(itemtype, '_type_', None)
     if isinstance(code, str) and code in _PLAIN_CODES and not isinstance(value, itemtype):
-        if isinstance(value, _CData) and '_is_byref' not in value.__dict__:  # pyJVM: ticket 11, CPython's text for a ctypes instance of another type (a byref is no CData there)
+        if isinstance(value, _CData):  # pyJVM: ticket 11, CPython's text for a ctypes instance of another type (T1: a CArgObject is no _CData)
             raise TypeError("incompatible types, %s instance instead of %s instance" % (type(value).__name__, itemtype.__name__))
         return itemtype(value)
-    if '_is_byref' in getattr(value, '__dict__', ()):  # pyJVM: ticket 11, byref's result is a pointer here; CPython's CArgObject is stored by no field or item
+    if type(value) is CArgObject:  # pyJVM: ticket 11 / T1, CPython's CArgObject is stored by no field or item
         raise TypeError("expected %s instance, got %s" % (itemtype.__name__, text_tp_name(value)))
-    return itemtype.from_param(value)
+    if isinstance(itemtype, PyCArrayType):  # pyJVM: T1, an array item or field takes bytes / str / tuple (store only)
+        return itemtype._array_store(value)  # pyJVM: T1
+    if value is None:  # pyJVM: T1
+        from _ctypes.pointer import PyCPointerType  # pyJVM: T1 (pointer.py imports this module)
+        if isinstance(itemtype, PyCPointerType):  # pyJVM: T1
+            return itemtype()  # pyJVM: T1, a pointer item or field set to None is NULL (from_param(None) is None, as CPython)
+    cobj = itemtype.from_param(value)  # pyJVM: T1
+    if type(cobj) is CArgObject:  # pyJVM: T1, a pointer item given an instance of its target (from_param's byref): _PyCData_set's text
+        raise TypeError("incompatible types, %s instance instead of %s instance" % (text_tp_name(value), itemtype.__name__))  # pyJVM: T1
+    return cobj  # pyJVM: T1
 
 def _nbytes(self):  # pyJVM: the size of the object's own block (CPython's b_size), which resize() changes
     return memoryview(self._buffer).nbytes
@@ -179,7 +188,9 @@ class PyCArrayType(_CDataMeta):  # pyJVM: CPython's metaclass name (alias ArrayM
     def _CData_retval(self, resbuffer):
         raise NotImplementedError
 
-    def from_param(self, value):
+    # pyJVM: T1, from_param is CDataType_from_param (the metaclass's): an instance, a CArgObject of an item, or
+    # _as_parameter_; PyPy's conversions of bytes / str / tuple moved to _array_store (stores only, as CPython's setfunc)
+    def _array_store(self, value):  # pyJVM: T1, PyPy's from_param body: a field or item store of an array type
         # array accepts very strange parameters as part of structure
         # or function argument...
         from ctypes import c_char, c_wchar
@@ -319,9 +330,7 @@ class Array(_CData, metaclass=ArrayMeta):
     def __len__(self):
         return self._length_
 
-    def _get_buffer_for_param(self):
-        return CArgObject(self, self._buffer.byptr())
-
+    # pyJVM: T1, _get_buffer_for_param (PyPy's only use of its CArgObject wrapper; nothing called it) is removed
     def _get_buffer_value(self):
         return self._buffer.buffer
 
