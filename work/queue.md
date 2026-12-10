@@ -6,12 +6,12 @@ The owner's order of work after N6 (set 2026-12-08). Work top to bottom. Each gr
 
 Open items left by N6 and ticket 21; details in the last HANDOFF entries and `JVM_BACKEND.md` (ctypes section).
 
-1. **DONE 2026-12-09 (PR pending; Q1 T1).** **CArgObject type identity (P3).** CPython `test_numbers` `test_byref` and `test_from_param` fail because pyJVM's `byref()`/`from_param` results do not have CPython's `CArgObject` type. Needs a redesign of the argument objects in `runtime/pyjvm315/runtime/ctypes/`. Done when `test_numbers` passes and is pinned in `tests/test_ctypes_cpython.py` on both OSes.
-2. **DONE 2026-12-09 (PR pending; Q1 T2).** **`float()` of a huge int.** The runtime returns `inf`; CPython raises `OverflowError("int too large to convert to float")`. Also check `int.__float__`, `float(x)` with `__index__`, arithmetic that converts (`int / int`, `math` functions) against CPython 3.13-3.15.
-3. **DONE 2026-12-09 (PR pending; Q1 T3, T4).** **Array buffer exports.**
+1. **DONE 2026-12-09 (PR #49; Q1 T1).** **CArgObject type identity (P3).** CPython `test_numbers` `test_byref` and `test_from_param` fail because pyJVM's `byref()`/`from_param` results do not have CPython's `CArgObject` type. Needs a redesign of the argument objects in `runtime/pyjvm315/runtime/ctypes/`. Done when `test_numbers` passes and is pinned in `tests/test_ctypes_cpython.py` on both OSes.
+2. **DONE 2026-12-09 (PR #49; Q1 T2).** **`float()` of a huge int.** The runtime returns `inf`; CPython raises `OverflowError("int too large to convert to float")`. Also check `int.__float__`, `float(x)` with `__index__`, arithmetic that converts (`int / int`, `math` functions) against CPython 3.13-3.15.
+3. **DONE 2026-12-09 (PR #49; Q1 T3, T4).** **Array buffer exports.**
    - A memoryview of an `array.array` must report the array's item format and itemsize, not `'B'`.
    - Resizing an array while a buffer is exported must raise `BufferError("cannot resize an array that is exporting buffers")`, as CPython does (append, extend, insert, pop, remove, slice resize, `+=`, `*=`, frombytes, fromlist, clear).
-4. **DONE 2026-12-09 (PR pending; Q1 T5).** **`threading_imports` race on 3.13 Linux.** About 2 failures in 30 runs, predating N6 (seen on base 6bb9378). Find the race and fix it; done when 100 runs pass.
+4. **DONE 2026-12-09 (PR #49; Q1 T5).** **`threading_imports` race on 3.13 Linux.** About 2 failures in 30 runs, predating N6 (seen on base 6bb9378). Find the race and fix it; done when 100 runs pass.
 
 5. **Exact `math.sumprod` port.** pyJVM's `sumprod` with ints beyond 64 bits mixed with floats matches CPython on about 97.5% of random inputs (Q1 T2 review, `E:\pyjvm-work\q1\t2r\sp.py`); the rest comes from CPython's int and float fast-path accumulators (`math_sumprod` in `Modules/mathmodule.c`). Port that algorithm exactly; done when the random sample matches 100% on 3.13-3.15.
 6. **Other free-threading iterator races** found by the Q1 T5 diagnosis (`work/q1_t5_diagnosis.md`), not fixed there because only the proven site was in scope:
