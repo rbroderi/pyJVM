@@ -3680,3 +3680,21 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
 - Cost: multi-threaded list loops +20-28% (single-thread unchanged). Open (queue Q1 item 6): the speed
   cut, PyLazyIterator wrappers, PyByteArray/PySet iterators, WeakrefDelivery. The import* helper-module
   "failures" under conf_cases.sh are a harness artefact (conformance.py:141 inside_case), predating T5.
+
+## 2026-12-09 - Q1 T4 (branch followups): BufferError on array resize while exported
+
+- Commit 977b7cb on `followups`. Plan: work/q1_plan.md (T4).
+- memoryview(array) registers an export on ArrayData; every resizing path raises CPython's BufferError
+  before changing anything. Resizes convert arguments first, then recheck and mutate under the array's
+  monitor; ofArray snapshots the length and registers under it. No Python code runs under the monitor.
+- Owner decision (2026-12-09, "Always collect first"): a resize that finds an unreleased export runs one
+  System.gc() (no finalizers) and raises only if an export is still live, so dropped views give no false
+  BufferError (except under -XX:+DisableExplicitGC, and a view made and dropped inside remove()'s __eq__).
+  Cost: one collection per refused resize, about 4-8 ms on a small heap, about 60 ms with 3M live objects.
+- Review: Opus review found 2 blockers (finalizers run during the check corrupted the array; 420 ms per
+  refused resize) and a no-GIL check-then-mutate race; fixed over 2 rounds plus the owner's round 3; a
+  rate limit tried in round 1 gave false BufferErrors in valid code and was removed. Final recheck clean.
+- Gates: array cases x 315/314/313 on both OSes; test_array_exports 10 loops both OSes; W-min, K-min.
+  After rebasing onto T5: 49 cases (array, memoryview, bytearray, ctypes, threading, list and others)
+  142 PASS, 2 version skips, 0 FAIL on Windows.
+- Open (queue Q1 item 7): ctypes from_buffer(array), subclass __buffer__ recursion, pickle size.
