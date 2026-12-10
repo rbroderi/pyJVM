@@ -55,14 +55,23 @@ final class ArrayMethods {
 
     // ---- element-level --------------------------------------------------------------------------------------
 
-    public static Object append(Object self, Object v) { self(self).append(v); return null; }
+    // Q1 T4: every resize below checks the array's buffer exports where CPython calls array_resize, after the argument
+    // checks. The shape: arguments and items are converted first (Python code may run), then ArrayData.prepareResize (the
+    // collection; no Python code), then, holding the array's monitor, the length and indexes are read, the export check
+    // made and the bytes changed (no Python code).
+    public static Object append(Object self, Object v) { self(self).appendItem(v); return null; }
 
     static void extendFrom(ArrayData a, ArrayData b) {
-        int old = a.n;
-        byte[] add = b.bytes(0, b.n * b.isz);
-        a.ensure(old + b.n);
-        a.write(add, 0, old * a.isz, add.length);
-        a.n = old + b.n;
+        a.prepareResize();
+        synchronized (a) {
+            byte[] add = b.bytes(0, b.n * b.isz);   // b may be a itself
+            int more = add.length / a.isz;
+            a.checkResize((long) a.n + more);
+            int old = a.n;
+            a.ensure(old + more);
+            a.write(add, 0, old * a.isz, add.length);
+            a.n = old + more;
+        }
     }
 
     public static Object extend(Object self, Object bb) {
@@ -73,7 +82,7 @@ final class ArrayMethods {
             extendFrom(a, b);
             return null;
         }
-        for (Object x : PyRuntime.iterable(bb)) a.append(x);
+        for (Object x : PyRuntime.iterable(bb)) a.appendItem(x);   // item by item, as CPython: an empty iterable never raises
         return null;
     }
 
@@ -81,38 +90,52 @@ final class ArrayMethods {
         ArrayData a = self(self);
         BigInteger b = big(iObj);
         long i = b.bitLength() > 62 ? (b.signum() < 0 ? -1L << 62 : 1L << 62) : b.longValue();
-        if (i < 0) { i += a.n; if (i < 0) i = 0; }
-        if (i > a.n) i = a.n;
-        a.check(v);
-        a.append(v);
-        int at = (int) i;
-        if (at < a.n - 1) {
-            byte[] last = a.bytes((a.n - 1) * a.isz, a.n * a.isz);
-            a.move(at * a.isz, (at + 1) * a.isz, (a.n - 1 - at) * a.isz);
-            a.write(last, 0, at * a.isz, a.isz);
+        ArrayData one = a.itemForResize(v);   // CPython's ins1
+        if (one == null) one = a.item(v);     // a plain value: no Python code
+        a.prepareResize();
+        synchronized (a) {
+            if (i < 0) { i += a.n; if (i < 0) i = 0; }
+            if (i > a.n) i = a.n;
+            a.checkResize(a.n + 1L);
+            a.appendOne(one);
+            int at = (int) i;
+            if (at < a.n - 1) {
+                byte[] last = a.bytes((a.n - 1) * a.isz, a.n * a.isz);
+                a.move(at * a.isz, (at + 1) * a.isz, (a.n - 1 - at) * a.isz);
+                a.write(last, 0, at * a.isz, a.isz);
+            }
         }
         return null;
     }
 
     public static Object pop(Object self, Object iObj) {
         ArrayData a = self(self);
-        if (a.n == 0) throw new PyException("IndexError", "pop from empty array");
         BigInteger b = big(iObj);
-        if (b.signum() < 0) b = b.add(BigInteger.valueOf(a.n));
-        if (b.signum() < 0 || b.compareTo(BigInteger.valueOf(a.n)) >= 0) throw new PyException("IndexError", "pop index out of range");
-        int i = b.intValue();
-        Object v = a.get(i);
-        a.move((i + 1) * a.isz, i * a.isz, (a.n - i - 1) * a.isz);
-        a.n--;
-        return v;
+        a.prepareResize();
+        synchronized (a) {
+            if (a.n == 0) throw new PyException("IndexError", "pop from empty array");
+            if (b.signum() < 0) b = b.add(BigInteger.valueOf(a.n));
+            if (b.signum() < 0 || b.compareTo(BigInteger.valueOf(a.n)) >= 0) throw new PyException("IndexError", "pop index out of range");
+            int i = b.intValue();
+            Object v = a.get(i);
+            a.checkResize(a.n - 1);
+            a.move((i + 1) * a.isz, i * a.isz, (a.n - i - 1) * a.isz);
+            a.n--;
+            return v;
+        }
     }
 
     public static Object remove(Object self, Object v) {
         ArrayData a = self(self);
+        a.prepareResize();
         for (int i = 0; i < a.n; i++) {
-            if (PyRuntime.truth(PyRuntime.eq(a.get(i), v))) {
-                a.move((i + 1) * a.isz, i * a.isz, (a.n - i - 1) * a.isz);
-                a.n--;
+            if (PyRuntime.truth(PyRuntime.eq(a.get(i), v))) {   // Python code: outside the monitor
+                synchronized (a) {
+                    if (i >= a.n) return null;   // __eq__ shrank the array: CPython's array_del_slice deletes nothing
+                    a.checkResize(a.n - 1);
+                    a.move((i + 1) * a.isz, i * a.isz, (a.n - i - 1) * a.isz);
+                    a.n--;
+                }
                 return null;
             }
         }
@@ -162,7 +185,11 @@ final class ArrayMethods {
 
     public static Object clear(Object self) {
         ArrayData a = self(self);
-        a.reset();
+        a.prepareResize();
+        synchronized (a) {
+            a.checkResize(0);
+            a.reset();
+        }
         return null;
     }
 
@@ -180,11 +207,15 @@ final class ArrayMethods {
 
     static void frombytes(ArrayData a, byte[] data) {
         if (data.length % a.isz != 0) throw new PyException("ValueError", "bytes length not a multiple of item size");
-        if (a.unicode() && a.isz == 4) validateCodePoints(a, data);
-        int old = a.n;
-        a.ensure(old + data.length / a.isz);
-        a.write(data, 0, old * a.isz, data.length);
-        a.n = old + data.length / a.isz;
+        a.prepareResize();   // also reached from construction and unpickling: a new array has no exports
+        synchronized (a) {
+            a.checkResize((long) a.n + data.length / a.isz);
+            if (a.unicode() && a.isz == 4) validateCodePoints(a, data);
+            int old = a.n;
+            a.ensure(old + data.length / a.isz);
+            a.write(data, 0, old * a.isz, data.length);
+            a.n = old + data.length / a.isz;
+        }
     }
 
     private static void validateCodePoints(ArrayData a, byte[] data) {
@@ -209,9 +240,12 @@ final class ArrayMethods {
     public static Object fromlist(Object self, Object list) {
         ArrayData a = self(self);
         if (!(NativeSubclass.unwrap(list) instanceof List<?> l)) throw new PyException("TypeError", "arg must be list");
-        int old = a.n;
-        try { for (Object x : new ArrayList<Object>(l)) a.append(x); }
-        catch (RuntimeException e) { a.n = old; throw e; }
+        ArrayList<Object> items = new ArrayList<Object>(l);
+        a.prepareResize();
+        a.checkResize((long) a.n + items.size());   // before any item is converted, as CPython
+        ArrayData conv = new ArrayData(a.tc);       // the items converted outside the monitor (their __index__ is Python code)
+        for (Object x : items) conv.append(x);
+        extendFrom(a, conv);
         return null;
     }
 
@@ -237,7 +271,11 @@ final class ArrayMethods {
         Object u = NativeSubclass.unwrap(ustr);
         if (!(u instanceof String s)) throw new PyException("TypeError", "fromunicode() argument must be str, not " + PyRuntime.typeName(ustr));
         if (!a.unicode()) throw new PyException("ValueError", "fromunicode() may only be called on unicode type arrays ('u' or 'w')");
-        appendString(a, s);
+        a.prepareResize();
+        synchronized (a) {   // appendString converts str items only: no Python code
+            a.checkResize((long) a.n + (a.isz == 2 ? s.length() : s.codePointCount(0, s.length())));
+            appendString(a, s);
+        }
         return null;
     }
 

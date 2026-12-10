@@ -1566,6 +1566,21 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   can be hashed where CPython raises `ValueError`, and so can a read-only view of an `array.array` (`hash(memoryview(a).toreadonly())` hashes the bytes; CPython
   raises `TypeError: unhashable type: 'array.array'` for the formats B and b, `ValueError` for the others). Both are older than N6. A view of an `array.array`
   has the array's format and item size, is writable (as CPython's), and counts items (Q1 T3); `cast('@x')` reports `x` as its format where CPython keeps the `@`.
+  An `array.array` refuses to change its size while a view of it is exported (`BufferError: cannot resize an array that is exporting buffers`,
+  Q1 T4, case `array_export_resize`): every `memoryview(a)` and `a.__buffer__()` is one export, shared by the views derived from it, that
+  `release()`, the end of `with` and `a.__release_buffer__(v)` end at once. Difference: pyJVM has no reference counts, so a view dropped
+  without `release()` ends its export only when the collector clears it. So a resize that finds an unreleased export always runs one
+  `System.gc()` first (no `__del__` or weakref callback runs there) and raises only if an export is still live after it: a dropped view
+  (a temporary such as `len(bytes(memoryview(a)))`, `del m`, a view made in a helper that returned) never gives a false `BufferError`.
+  The price is one collection per refused resize, and per resize after a view was dropped without `release()`: about 4-8 ms on a
+  small heap, more on a big one. Measured on Windows 3.15 (T4 review probes): `f.write(memoryview(a).cast('B')); del a[:]` 200 times
+  in a row succeeds 200 of 200 at 7.4 ms per iteration (CPython: microseconds); 50 refused appends with a live view cost 7.6 ms each;
+  with 3M live tuples the same flush loop costs about 60 ms per iteration (and `gc.collect()` about 270 ms). Exception: under
+  `-XX:+DisableExplicitGC` the collection does nothing, so a dropped view keeps the array locked until something else collects. One more: `remove()` collects before its `__eq__` loop, so a view that an `__eq__` makes and drops
+  during that loop can still give a false `BufferError`.
+  Releasing views (`release()`, `with memoryview(a) as m:`) avoids the cost. A view that is still reachable, also one a running frame
+  keeps without a name, locks the array where CPython would not. A new export (with its length) and a resize are one step under the array's
+  monitor, so with no GIL a view's length is the array's while it lives.
 - Names: on 3.13 an unbound global `COMError` in exec'd code resolves to a builtins-module class instead of raising `NameError`; `os` lacks `RTLD_LOCAL`/`RTLD_GLOBAL`.
 - `sys.version` on Windows has no `MSC v.` part, so `ctypes.util._get_build_version()` gives 6 and `find_msvcrt()` / `find_library("c")` return `msvcrt.dll`
   where CPython returns `None` (and CPython's `test_win32.test_SEH` is skipped); `sys.getwindowsversion` does not exist (CPython's `test.support.os_helper` needs it).

@@ -42,10 +42,13 @@ final class PyMemoryView implements PyByteSequence {
     PyMemoryView(PyByteSequence source,int start,int length,int step){this.source=source;this.start=start;this.length=length;this.step=step;}
     // PEP 688 (C1 ticket 9): CPython's managed buffer. memoryview(obj) over obj.__buffer__'s view and every view derived
     // from it share one record; the release of the last live one gives the buffer back (BufferProtocol.release).
-    private static final class Managed {
-        final Object exporter;          // the instance whose class defines __buffer__
-        final PyMemoryView exported;    // the view its __buffer__ returned
-        int views=1;
+    // Q1 T4: an export of an array.array is a Managed with no exporter; the array holds it weakly (ArrayData.register) and
+    // refuses to resize while one that is not closed is reachable.
+    static final class Managed {
+        final Object exporter;          // the instance whose class defines __buffer__; null for an array export
+        final PyMemoryView exported;    // the view its __buffer__ returned; null for an array export
+        int views=1;                    // guarded by this
+        volatile boolean closed;        // the last view was released (set once, under this)
         Managed(Object exporter,PyMemoryView exported){this.exporter=exporter;this.exported=exported;}
     }
     private Managed managed;
@@ -59,7 +62,13 @@ final class PyMemoryView implements PyByteSequence {
         parent.checkReleased();
         arrayExporter=parent.arrayExporter;
         Managed m=parent.managed;
-        if(m!=null){synchronized(m){m.views++;}managed=m;}
+        if(m!=null){
+            synchronized(m){
+                if(m.closed)throw new PyException("ValueError","operation forbidden on released memoryview object");   // Q1 T4: the parent was released by another thread meanwhile
+                m.views++;
+            }
+            managed=m;
+        }
         return this;
     }
     void checkReleased(){if(released)throw new PyException("ValueError","operation forbidden on released memoryview object");}
@@ -77,8 +86,8 @@ final class PyMemoryView implements PyByteSequence {
         synchronized(this){if(released)return;released=true;m=managed;managed=null;}
         if(m==null)return;
         boolean last;
-        synchronized(m){last=--m.views==0;}
-        if(last)BufferProtocol.release(m.exporter,m.exported);
+        synchronized(m){last=--m.views==0;if(last)m.closed=true;}
+        if(last&&m.exporter!=null)BufferProtocol.release(m.exporter,m.exported);   // Q1 T4: an array export has no exporter to call
     }
     public int byteSize(){checkReleased();return length;}
     /** CPython's flag for one dimension: unit stride or exactly one item (an empty strided view is not contiguous). */
@@ -92,8 +101,22 @@ final class PyMemoryView implements PyByteSequence {
         target.setUnsigned(sourceAt(index),value);
     }
     // Q1 T3, region begins: a view of an array.array has the array's format and item size, and every plain view reads and writes items, not bytes
-    /** {@code memoryview(a)} for an {@code array.array}: the array's typecode as format, its item size, writable; {@code exporter} is the array object ({@code view.obj}). */
+    /**
+     * {@code memoryview(a)} and {@code a.__buffer__()} for an {@code array.array}: the array's typecode as format, its item
+     * size, writable; {@code exporter} is the array object ({@code view.obj}). Q1 T4: the view is a new export of the
+     * array, which refuses to resize until this view and every view derived from it are released (or collected).
+     */
     static PyMemoryView ofArray(ArrayData arr,Object exporter){
+        Managed m=new Managed(null,null);
+        synchronized(arr){   // the length snapshot and the registration are one step against a resize (ArrayData.exports); no Python code runs here
+            PyMemoryView view=arrayLayout(arr,exporter);
+            view.managed=m;
+            arr.register(m);
+            return view;
+        }
+    }
+    /** A view with an array's layout that is not an export (the operand of an assignment or a comparison inside the runtime). */
+    private static PyMemoryView arrayLayout(ArrayData arr,Object exporter){
         PyMemoryView view=new PyMemoryView(arr);
         view.fmt=arr.tc=='u'&&arr.isz==4?'w':arr.tc;   // a four-byte wchar_t (Linux) is exported as format w, a two-byte one (Windows) as u
         view.itemsize=arr.isz;view.arrayExporter=exporter;
@@ -147,7 +170,7 @@ final class PyMemoryView implements PyByteSequence {
         PyMemoryView target=sliceRaw(sl);
         Object raw=NativeSubclass.unwrap(data);
         ArrayData arr=ArrayModule.asArray(raw);
-        PyByteSequence src=arr!=null?ofArray(arr,raw):raw instanceof PyByteSequence s?s:null;
+        PyByteSequence src=arr!=null?arrayLayout(arr,raw):raw instanceof PyByteSequence s?s:null;
         if(src==null)throw new PyException("TypeError","a bytes-like object is required, not '"+typeName(data)+"'");
         String srcFormat=src instanceof PyMemoryView sv?sv.formatString():"B";
         if(src instanceof PyMemoryView sv&&(sv.shape!=null||sv.format!=null)||!srcFormat.equals(formatString())||src.byteSize()!=target.length)
@@ -204,7 +227,7 @@ final class PyMemoryView implements PyByteSequence {
         }
         return out;
     }
-    private static Object arrayView(Object o){ArrayData arr=ArrayModule.asArray(o);return arr!=null?ofArray(arr,o):o;}
+    private static Object arrayView(Object o){ArrayData arr=ArrayModule.asArray(o);return arr!=null?arrayLayout(arr,o):o;}
     /** True when {@code ==} between these operands compares items by format: one is a shaped or typed view, or a view meets an array. */
     static boolean itemCompared(Object a,Object b){
         if(a instanceof PyMemoryView m&&(m.shaped()||m.typed())||b instanceof PyMemoryView n&&(n.shaped()||n.typed()))return true;

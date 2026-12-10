@@ -107,17 +107,31 @@ final class ArrayOps {
         ArrayData v = asArray(value);
         if (v == null) throw new PyException("TypeError", "can only assign array (not \"" + PyRuntime.typeName(value) + "\") to array slice");
         if (v.tc != a.tc) throw new PyException("TypeError", "bad argument type for built-in operation");
-        if (v == a) v = a.copyOf();
-        long[] r = slice(s, a.n);
-        int cnt = (int) r[2];
-        if (r[1] == 1) {
-            int start = (int) r[0];
-            int stop = (int) Math.max(r[0], r[3]);
-            replaceRange(a, start, stop, v);
-            return;
+        PySlice is = unpacked(s);
+        int need = v.n;
+        if (need == 0 || need != slice(is, a.n)[2]) a.prepareResize();   // Q1 T4: only for a resize (see ArrayMethods.append for its shape)
+        synchronized (a) {
+            if (v == a) v = a.copyOf();
+            long[] r = slice(is, a.n);
+            int cnt = (int) r[2];
+            if (v.n == 0 || v.n != cnt) a.checkResizeAlways();   // CPython's array_ass_subscr fails early, also for an empty replacement
+            if (r[1] == 1) {
+                int start = (int) r[0];
+                int stop = (int) Math.max(r[0], r[3]);
+                replaceRange(a, start, stop, v);
+                return;
+            }
+            if (v.n != cnt) throw new PyException("ValueError", "attempt to assign array of size " + v.n + " to extended slice of size " + cnt);
+            for (int k = 0; k < cnt; k++) ArrayData.copy(v, k * a.isz, a, (int) (r[0] + k * r[1]) * a.isz, a.isz);
         }
-        if (v.n != cnt) throw new PyException("ValueError", "attempt to assign array of size " + v.n + " to extended slice of size " + cnt);
-        for (int k = 0; k < cnt; k++) ArrayData.copy(v, k * a.isz, a, (int) (r[0] + k * r[1]) * a.isz, a.isz);
+    }
+
+    /** Q1 T4: the slice with its step, start and stop converted to ints first (as PySlice_Unpack), so that any {@code __index__} runs before a resize takes the array's monitor. */
+    private static PySlice unpacked(PySlice s) {
+        BigInteger step = s.step == null ? null : big(s.step);
+        if (step != null && step.signum() == 0) throw new PyException("ValueError", "slice step cannot be zero");
+        Object start = s.start == null ? null : big(s.start);
+        return new PySlice(start, s.stop == null ? null : big(s.stop), step);
     }
 
     /**
@@ -139,21 +153,31 @@ final class ArrayOps {
         ArrayData a = self(self);
         Object u = NativeSubclass.unwrap(idx);
         if (u instanceof PySlice s) {
-            long[] r = slice(s, a.n);
-            int cnt = (int) r[2];
-            if (cnt == 0) return null;
-            if (r[1] == 1) { replaceRange(a, (int) r[0], (int) r[0] + cnt, new ArrayData(a.tc)); return null; }
-            long step = r[1];
-            long first = step > 0 ? r[0] : r[0] + (cnt - 1) * step;
-            long stride = Math.abs(step);
-            boolean[] drop = new boolean[a.n];
-            for (int k = 0; k < cnt; k++) drop[(int) (first + k * stride)] = true;
-            compact(a, drop);
-            return null;
+            PySlice is = unpacked(s);
+            a.prepareResize();   // Q1 T4: see ArrayMethods.append for the shape of a resize
+            synchronized (a) {
+                long[] r = slice(is, a.n);
+                int cnt = (int) r[2];
+                a.checkResizeAlways();   // every slice deletion while exported, an empty one too (CPython)
+                if (cnt == 0) return null;
+                if (r[1] == 1) { replaceRange(a, (int) r[0], (int) r[0] + cnt, new ArrayData(a.tc)); return null; }
+                long step = r[1];
+                long first = step > 0 ? r[0] : r[0] + (cnt - 1) * step;
+                long stride = Math.abs(step);
+                boolean[] drop = new boolean[a.n];
+                for (int k = 0; k < cnt; k++) drop[(int) (first + k * stride)] = true;
+                compact(a, drop);
+                return null;
+            }
         }
-        int i = index(idx, a.n, "array assignment index out of range");
-        a.move((i + 1) * a.isz, i * a.isz, (a.n - i - 1) * a.isz);
-        a.n--;
+        Object ix = indexable(idx) ? big(idx) : idx;   // any __index__ runs first
+        a.prepareResize();
+        synchronized (a) {
+            int i = index(ix, a.n, "array assignment index out of range");
+            a.checkResizeAlways();   // after the index check
+            a.move((i + 1) * a.isz, i * a.isz, (a.n - i - 1) * a.isz);
+            a.n--;
+        }
         return null;
     }
 
@@ -232,16 +256,24 @@ final class ArrayOps {
 
     public static Object imul(Object self, Object count) {
         ArrayData a = self(self);
-        long t = count(count);
-        if (t == Long.MIN_VALUE) big(count);
-        if (a.n == 0 || t == 1) return self;
-        if (t <= 0) { a.reset(); return self; }
-        // in place, as CPython's array_inplace_repeat: the storage is reallocated only past its capacity (ticket 21)
-        int unit = a.n * a.isz;
-        if (t > Integer.MAX_VALUE / Math.max(1, (long) unit)) throw new PyException("MemoryError", "");
-        a.ensure((int) (a.n * t));
-        for (long k = 1; k < t; k++) ArrayData.copy(a, 0, a, (int) (k * unit), unit);
-        a.n = (int) (a.n * t);
+        // Q1 T4, in CPython's order: the count as a Py_ssize_t (OverflowError), then array_inplace_repeat's size check
+        // (MemoryError), then the resize (BufferError while exported), then this runtime's own limit of the storage
+        BigInteger b = big(count);
+        if (b.bitLength() > 63) throw new PyException("OverflowError", "cannot fit 'int' into an index-sized integer");
+        long t = Math.max(0L, b.longValue());
+        a.prepareResize();   // see ArrayMethods.append for the shape of a resize
+        synchronized (a) {
+            if (a.n == 0 || t == 1) return self;
+            long unit = (long) a.n * a.isz;
+            if (t > 0 && unit > Long.MAX_VALUE / t) throw new PyException("MemoryError", "");
+            a.checkResizeAlways();   // a non-empty array changes size
+            if (t == 0) { a.reset(); return self; }
+            // in place, as CPython's array_inplace_repeat: the storage is reallocated only past its capacity (ticket 21)
+            if (t > Integer.MAX_VALUE / unit) throw new PyException("MemoryError", "");
+            a.ensure((int) (a.n * t));
+            for (long k = 1; k < t; k++) ArrayData.copy(a, 0, a, (int) (k * unit), (int) unit);
+            a.n = (int) (a.n * t);
+        }
         return self;
     }
 
