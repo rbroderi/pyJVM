@@ -3698,3 +3698,23 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   After rebasing onto T5: 49 cases (array, memoryview, bytearray, ctypes, threading, list and others)
   142 PASS, 2 version skips, 0 FAIL on Windows.
 - Open (queue Q1 item 7): ctypes from_buffer(array), subclass __buffer__ recursion, pickle size.
+
+## 2026-12-10 - Q1 T6 (branch followups): docs, full gates; Q1 complete
+
+- Commit 861473b on `followups`: JVM_BACKEND.md (shared list iterators, writable array views), queue marks,
+  and the linking-exception SPDX header on IntFloat.java (T2), which the Windows `test_licenses` run caught.
+- Full gates on followups 0f81573 plus the T6 change (logs: E:\pyjvm-work\q1\t6\wlogs\ and WSL
+  ~/pyjvm-work/logs/pyjvm-n5-A-0f81573/):
+  - Windows: methodsize 7345 methods, 0 over 8000; pytest (PYJVM_REQUIRE_CTYPES_TEST=1) 378 passed,
+    198 skipped, 2 xfailed, 1 failed (test_licenses, IntFloat header; fixed, rerun 8 passed);
+    conformance 315 499/0 fail/3 skip, 314 484/0/18, 313 474/1/27 (2026-12-08: 493/0/3, 478/0/18, 469/0/27).
+    compare.py: 1 problem, sqlite3_types on 3.13, a flake older than Q1 (1/5 on this head, 3/10 on main
+    c9ec069; a ResourceWarning from a collected connection lands in a later step); queued in Q1 item 7.
+  - Linux: methodsize 0 over 8000; pytest (--timeout 1200) 544 passed, 30 skipped, 2 xfailed; conformance
+    315 496/3/3, 314 482/2/18, 313 473/2/27, every failure already in the baseline (socket_posix_names,
+    time_struct_time_and_strftime, zlib_streams on 3.15); compare.py problems 0; strict 808/0.
+- Q1 summary: T1 CArgObject; T2 float of huge ints and exact int/int division; T3 typed writable array
+  memoryviews; T4 BufferError on resize while exported ("always collect first"); T5 list iterator race.
+  Open: queue Q1 items 5-7.
+- Process note: the lead's combined-check scripts called Exit-RunLock without the handle and left stale
+  run-lock files that blocked T4; fixed (scripts now pass the handle).
