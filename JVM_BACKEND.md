@@ -216,6 +216,13 @@ and `IllegalArgumentException` `TypeError`); the message is the Java one, so a l
 `list.pop()` on an empty list is one), so grep the output for the class of interest. Q1 T5 found the
 `threading_imports` race this way (`work/q1_t5_diagnosis.md`).
 
+**Shared list iterators.** Once a second thread exists (`SyncSupport.MT`), all state of a `PyListIterator` is read and written under the
+list's monitor, and `hasNext` claims the next element for the calling thread, so an iterator that two threads pull never loses, repeats or
+invents an element and ends with `StopIteration`, not a leaked `NoSuchElementException` (Q1 T5; 3.13's `importlib._bootstrap._has_deadlocked` walks
+another thread's `_blocking_on` list while it shrinks). Single-threaded loops are unchanged; loops over a list while several threads run take the
+monitor twice per element and were measured about 20-28% slower in the T5 review (not re-measured in T6). Other iterators (`PyByteArray`, `PySet`,
+the `PyLazyIterator` family) still have the split and can leak `KeyError('')` when shared (`work/queue.md`, Q1 item 6).
+
 ## Finalizers and reference-counting timing
 
 `__del__` runs through JVM finalization (`GcFinalizable`, delivered on the creating thread by `WeakrefDelivery`), so it
@@ -504,7 +511,7 @@ may write a whole struct, so a short Python buffer cannot be overrun. `ioctl` wi
 `mutate_flag` true writes the result back into the object, for any length; only `bytearray`, `array.array` and a
 `memoryview` over a `bytearray` take that path. A writable `memoryview` over an `array` or an `mmap` was observed to
 return `bytes` instead; the dispatch sends any memoryview that is not read-only down the write-back path, so the likely
-cause is that pyJVM exposes those views as read-only (not separately measured or verified). The 8 guard bytes also reproduce the 3.14+ overflow check
+cause is that pyJVM exposes those views as read-only (not separately measured or verified; since Q1 T3 a view of an `array` is writable, and `ioctl` was not re-checked with one). The 8 guard bytes also reproduce the 3.14+ overflow check
 (`SystemError` on 3.14, "Possible stack corruption" on 3.15, only for buffers up to 1024 bytes): a NUL at `buf[len]` and a
 sentinel after it, not CPython's own sentinel value, which is not observable. Where the plan and CPython differed, the
 implementation follows the measured CPython: the integer third argument of `ioctl` is range-checked (unlike
