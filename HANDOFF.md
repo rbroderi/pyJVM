@@ -3731,3 +3731,16 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
 - Gates: math_sumprod, math_sumprod_sample, float_int_overflow, threading_imports_wide PASS on 315/314/313 on Windows and
   Linux; W-min (javac clean, methodsize 0 over 8000, test_import_runtime 7 passed, 16/16 cases) and K-min all green.
   `sumprod` is not among the 20 largest methods (all under 3935 bytes).
+
+## 2026-12-10 Q1b T10: `sqlite3_types` closes its leaked connection (slot B, base d696377)
+- Two temporary connections were never closed, and a collection during a later step could deliver their
+  `ResourceWarning`: `sqlite3_types.py` line 235 (now the helper `decl_only_names`, closes in `finally`) and
+  `sqlite3_dump_limits.py` line 173 (the same shape, now `per_connection_config`). Printed labels and values unchanged; no
+  `gc.collect()` or warning filter added. Other `sqlite3_*.py` lambdas that call `connect` already close their connection or
+  raise before one exists. Module-level connections that are never closed (e.g. `sqlite3_types.py` `other`) live until exit,
+  so no step can collect them; not changed.
+- Gates (Windows, `run_cases_n0.ps1`): `sqlite3_types` 20 of 20 PASS on 313; `sqlite3_types` PASS on 315 and 314. All 14
+  `sqlite3_*` cases PASS on 315, 314, 313 (42 of 42).
+- Gates (Linux, `conf_cases.sh` in `~/pyjvm-n5-B`, patch from `E:\pyjvm-work\q1b\t10.patch`): all 14 `sqlite3_*` cases
+  PASS on 315, 314, 313 (42 of 42); output `E:\pyjvm-work\q1b\t10\linux_all_sqlite.out`.
+- Open: none from this ticket.
