@@ -106,7 +106,12 @@ final class PyByteArrayMethods {
             case "swapcase" -> { requireArgs(name,args,0); yield binaryCase(bytes,"swapcase"); }
             case "__buffer__" -> BufferProtocol.exportSelf(bytes,args);   // PEP 688 (C1 ticket 9)
             case "__release_buffer__" -> BufferProtocol.releaseSelf(bytes,args);
-            default -> BinaryMethods.call(bytes,name,args);
+            case "__iadd__" -> { BufferProtocol.slotArity(args,1,"",""); yield iadd(bytes,args[0]); }   // Q1b T6: in-place and item special methods as attributes
+            case "__imul__" -> { BufferProtocol.slotArity(args,1," ",""); yield imul(bytes,BufferProtocol.countArg(args[0])); }
+            case "__getitem__" -> { BufferProtocol.slotArity(args,1,"",""); yield getitem(bytes,args[0]); }
+            case "__setitem__" -> { BufferProtocol.slotArity(args,2," ","__setitem__ "); setitem(bytes,args[0],args[1]); yield null; }
+            case "__delitem__" -> { BufferProtocol.slotArity(args,1,"",""); delitem(bytes,args[0]); yield null; }
+            default -> { Object seq=SeqDunders.call(bytes,name,args); yield seq!=MISSING?seq:BinaryMethods.call(bytes,name,args); }   // Q1b T6
         };
     }
 }

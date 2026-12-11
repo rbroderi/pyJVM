@@ -908,7 +908,7 @@ public final class PyRuntime {
             if((a==b || b instanceof PyMemoryView view && view.source==a) && ((PyByteSequence)b).byteSize()>0)
                 throw new PyException("BufferError","Existing exports of data: object cannot be re-sized");
             PyByteSequence seq=b instanceof PyByteSequence bs?bs:ArrayModule.asArray(b);
-            if(seq==null)throw new PyException("TypeError","cannot concatenate bytearray and non-buffer object");
+            if(seq==null)throw new PyException("TypeError","can't concat "+typeName(b)+" to bytearray");   // Q1b T6: CPython's text for += and __iadd__
             byte[] data=seq.toByteArray(); for(byte value:data)array.data.add(value); return array;
         }
         if(a instanceof List<?>){listExtend(a,a==b?new ArrayList<>((List<?>)b):b);return a;}
@@ -950,6 +950,7 @@ public final class PyRuntime {
             ArrayList<Object> out = new ArrayList<>(la.size() + lb.size());
             out.addAll(la); out.addAll(lb); return out;
         }
+        if (a instanceof List<?>) throw new PyException("TypeError","can only concatenate list (not \""+typeName(b)+"\") to list");   // Q1b T6
         if (a instanceof PyTuple ta && b instanceof PyTuple tb) {
             PyTuple out = new PyTuple();
             out.items.addAll(ta.items); out.items.addAll(tb.items); return out;

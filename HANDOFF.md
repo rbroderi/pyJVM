@@ -3836,3 +3836,31 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
 - Gates: 8 acceptance cases PASS on 315/314/313 on Windows and Linux; W-min clean (15 of 15 cases); K-min with
   KMIN_COMPILER=1 clean (new 3 PASS, core 171/2 skip, old 12, lmin 26, selfhost+exec_backend 11 passed); full conformance
   Windows 313 478/0/27, Linux 313 476/2/27 (only socket_posix_names, time_struct_time_and_strftime).
+
+## 2026-12-10 Q1b T6 (slot B)
+- `bytearray` and `list`: `__iadd__`, `__imul__`, `__getitem__`, `__setitem__`, `__delitem__` now work as bound attributes
+  (`PyByteArrayMethods.call0`, `ListMethods.call0`, forwarding to `iadd`/`imul`/`getitem`/`setitem`/`delitem`). Argument-count
+  texts are CPython's per lane (`BufferProtocol.slotArity`: imul and setitem differ on 3.13 vs 3.14+; list `__getitem__` has its own
+  text). New `SeqDunders` (a forwarding file, since the width needed more than one case per type): `__len__ __iter__ __contains__
+  __add__ __mul__ __rmul__ __reversed__ __eq__ __ne__ __lt__ __le__ __gt__ __ge__` on list and bytearray (probe step 3).
+- Operator text fixes: `ba += 'x'` / `__iadd__('x')` now `can't concat str to bytearray`; `__imul__('x')` is `'str' object cannot be
+  interpreted as an integer` (`BufferProtocol.countArg`, attribute form only; the `*=` operator text is unchanged).
+- Native subclass instances: `x.__iadd__(y)` etc. (the six in-place names) return the instance, not its payload
+  (`NativeSubclassMethods.instanceAttribute`); a Python override is not shadowed.
+- Case `inplace_method_attributes` (g2_iadd rows minus `repr` and `in dir` rows, g2b call rows, subclass and arity rows).
+- Method sizes (bytes): `PyByteArrayMethods.call0` 2320 -> 2620, `ListMethods.call0` 1065 -> 1354, `SeqDunders.call` 798 (new);
+  methodsize 0 over 8000.
+- Left open (recorded, not fixed): (1) a live memoryview export does not make a bytearray refuse resize (`ba.append`, `+=`,
+  `*=`, `__iadd__` all grow; CPython raises BufferError); only `ba += ba` raises. (2) IndexError texts of list/bytearray item
+  operators and `__getitem__`/`__setitem__`/`__delitem__` are `index out of range` (CPython: `list index out of range`, `list
+  assignment index out of range`, `bytearray index out of range`; `normalizeIndex` is shared). (3) the special-method attributes of
+  bytes, str, memoryview, range, set/frozenset (`__eq__ __ne__ __lt__`) and dict `__lt__` still raise AttributeError when called
+  or are missing; each needs a forwarding file like `SeqDunders`. (4) `dir()` of builtin types (owner decision: separate item).
+- Gates: see the T6 report; Windows 23 related cases PASS on 315/314/313, Linux the same 69 runs PASS, W-min clean.
+- T6 fix rounds 1-2: bound comparisons unwrap subclass instances (an array compares by its buffer; a released memoryview gives
+  NotImplemented); bound `__add__` never tries `__radd__` and names the receiver's type (`can't concat str to BA`);
+  `[1] + (2,)` has CPython's text; type-level and native-subclass `__imul__`/`__iadd__`/item slots use `countArg`/`slotArity`;
+  a set's in-place methods return NotImplemented for a non-set. Open (queued): bytearray export tracking (BufferError on resize
+  while a memoryview lives) needs a weak export registry on `PyByteArray` plus a `prepareResize` call at every
+  `data.add/remove/clear/addAll/subList` site (about 20, in PyByteArrayMethods, PyRuntime, IoBytes, StructModule, NativeSubclass),
+  as ArrayData does: its own ticket.

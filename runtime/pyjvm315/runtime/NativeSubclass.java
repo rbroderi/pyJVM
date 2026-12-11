@@ -417,7 +417,14 @@ final class NativeSubclass {
         Object p = inst.payload;
         other = unwrap(other);
         Object result = switch (op) {
-            case "__iadd__" -> iadd(p, other);
+            case "__iadd__" -> {
+                try { yield iadd(p, other); }
+                catch (PyException e) {   // Q1b T6: the text names the receiver's own type
+                    if (p instanceof PyByteArray && e.typeName.equals("TypeError") && ("can't concat " + typeName(other) + " to bytearray").equals(e.getMessage()))
+                        throw new PyException("TypeError", "can't concat " + typeName(other) + " to " + typeName(inst));
+                    throw e;
+                }
+            }
             case "__imul__" -> imul(p, other);
             case "__ior__" -> ibitOr(p, other);
             case "__iand__" -> ibitAnd(p, other);

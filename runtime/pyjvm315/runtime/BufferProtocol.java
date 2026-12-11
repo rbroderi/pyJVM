@@ -227,6 +227,19 @@ final class BufferProtocol {
         return null;
     }
 
+    /** Q1b T6: the slot wrappers' argument count check, texts measured on 3.13/3.14/3.15: {@code lead13} and {@code lead14} start the
+     *  message on 3.13 and on 3.14+ (the binary wrappers print none; imul and setitem differ by lane). */
+    static void slotArity(Object[] args, int n, String lead13, String lead14) {
+        if (args.length != n)
+            throw new PyException("TypeError", (LangVersion.atLeast(3, 14) ? lead14 : lead13) + "expected " + n + (n == 1 ? " argument, got " : " arguments, got ") + args.length);
+    }
+
+    /** Q1b T6: {@code __imul__}'s count as CPython's slot wrapper reads it: a non-integer is {@code 'str' object cannot be interpreted as an integer}. */
+    static Object countArg(Object count) {
+        if (count instanceof Long || count instanceof java.math.BigInteger || count instanceof Boolean) return count;
+        return PyRuntime.compact(BuiltinsExtra.rangeIndex(count));
+    }
+
     /** The slot wrappers' one-argument check: 3.13 leaves the name out of the text (measured). */
     private static void arity(String name, Object[] args) {
         if (args.length != 1)
