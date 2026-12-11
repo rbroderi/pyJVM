@@ -27,6 +27,8 @@ shows up as a case failure in the ticket.
 | T8 | ctypes `from_buffer(array)` (item 7) | opus | T7 | T1, T10 |
 | T9 | Byte consumers refuse non-contiguous memoryviews (item 7) | sonnet | T6 (bytearray methods), T4 (memoryview iteration) | T1, T10 |
 | T10 | `sqlite3_types` case: close the leaked connection (item 7) | haiku | none | any |
+| T12 | `bytearray` refuses resize while exported (BufferError), added by the lead 2026-12-11 from the T6 review | opus | T9 | none |
+| T13 | find and remove the Windows single-threaded list-comprehension cost of T4 (about +6%), added 2026-12-11 by owner decision | opus | T4 | T7, T8 |
 | T11 | docs, queue marks, full gates, group PR | sonnet | all | none |
 
 Order for one slot: T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11. "Parallel" needs a second slot (B: `E:\pyjvm-work\wt-n5-B`,
@@ -983,6 +985,38 @@ The row's printed text is unchanged; no `gc.collect()` or warning filter was add
 - Review checklist: every number in the docs is in a log of this run; no claim about aarch64, macOS or CI.
 
 ---
+
+## T12. `bytearray`: BufferError on resize while exported (added 2026-12-11)
+
+Found by the T6 review: with `m = memoryview(ba)` alive, `ba.append`, `ba.extend`, `ba += b'x'`, `ba *= 2`, `del ba[0]`, slice
+assignment that changes the length, `ba.__iadd__`, `ba.__imul__`, `ba.__delitem__`, `ba.clear()`, `ba.pop()`, `ba.remove()`,
+`ba.insert()` all succeed on pyJVM; CPython raises `BufferError: Existing exports of data: object cannot be re-sized`.
+`PyByteArray` has no export tracking (`PyRuntime.java` around line 909 only checks `ba += ba`).
+
+Design (decided): copy Q1 T4's `array.array` design (`ArrayData.prepareResize`; see that HANDOFF entry and `JVM_BACKEND.md`):
+a weak export registry on `PyByteArray` that `memoryview(ba)`, `__buffer__` and every other exporter register in, released on
+`m.release()`/context exit; before a resize, if an unreleased export remains, run `System.gc()` outside the monitor, purge, then
+recheck and mutate under the bytearray's monitor; no Python code runs under the monitor. Every resize site gets the check
+(PyByteArrayMethods, PyRuntime iadd/imul/setitem/delitem slices, NativeSubclass, IoBytes, StructModule: grep for
+`data.add`/`remove`/`clear`/`addAll`/`subList` on bytearray storage). Size-preserving writes stay allowed. Measure CPython's
+exact message per lane first. Decide by measurement whether `BytesIO(ba)` and `bytes.join` export.
+
+Acceptance: new case `bytearray_export_resize.py` (every resize method above, with a live view, a released view, a view in a
+`with`, a view dropped without release, nested views) passes on 315/314/313 on both OSes; `array_export_resize`,
+`bytearray_*`, `memoryview*`, `inplace_method_attributes` still pass; 20 repeat runs of the new case on 3.13 each OS.
+
+Review checklist: false BufferError after a view was dropped (the GC step), resize under the monitor racing another thread,
+Python code under the monitor, a missed resize site, export counting of views of views and slices, cost of the check on the
+no-export path.
+
+## T13. Windows single-threaded list-comprehension cost of T4 (added 2026-12-11)
+
+Owner decision: T4 was merged with a measured +5-7% Windows single-threaded list-comprehension cost (`perf_iter_t4.py`, best
+and median of 10, alternating order, against `051692d`; Linux +1.7%). The T4 reviewer showed it is not in `PyListIterator.step`
+or in `iterStep` dispatch (both reverted: no change). Bisect the T4 diff of `PyRuntime.java` (and the other changed files) with
+the same benchmark to find the change that costs it, then remove the cost without changing behaviour. Acceptance: ST
+comprehension within 3% of `051692d` on Windows (best of 10, ABBA), no other row worse, all T4 cases still pass. If no fix exists,
+report the cause and the numbers; the lead brings it to the owner.
 
 ## Owner answers (2026-12-10)
 
