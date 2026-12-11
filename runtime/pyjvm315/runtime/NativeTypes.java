@@ -18,7 +18,10 @@ final class NativeTypes {
     static final String STATE = "\u0000state";
 
     static PyClass define(String module, String name, PyClass base) {
-        PyClass cls = (PyClass) PyRuntime.classCreate(name, module);
+        // Q1b T7: every native class owns its module-name and qualified-name string objects (as CPython's C types do), so a protocol 4 pickle
+        // writes each of them in full; builtins keeps one shared constant
+        PyClass cls = (PyClass) PyRuntime.classCreate(name, "builtins".equals(module) || module == null ? module : new String(module));
+        cls.qualname = new String(name);
         PyRuntime.classAddBase(cls, base != null ? base : PyRuntime.builtinType("object"));
         return cls;
     }
@@ -124,7 +127,7 @@ final class NativeTypes {
 
     static NativeFunction fn(String name, NativeFunction.Body body) { return new NativeFunction(name, body); }
 
-    static void fn(PyModule m, String name, NativeFunction.Body body) { m.attrs.put(name, new NativeFunction(name, body)); }
+    static void fn(PyModule m, String name, NativeFunction.Body body) { m.attrs.put(name, new NativeFunction(name, body, m)); }
 
     static PyTuple tuple(Object... items) {
         PyTuple t = new PyTuple();

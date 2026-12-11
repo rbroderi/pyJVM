@@ -53,7 +53,7 @@ public final class ArrayModule {
         m.attrs.put("array", arrayClass);
         m.attrs.put("ArrayType", arrayClass);
         m.attrs.put("typecodes", LangVersion.atLeast(3, 15) ? tupleOfChars(typecodes()) : typecodes());
-        reconstructor = new NativeFunction("_array_reconstructor", (a, k) -> ArrayMethods.reconstruct(a, k));
+        reconstructor = new NativeFunction("_array_reconstructor", (a, k) -> ArrayMethods.reconstruct(a, k), m);
         m.attrs.put("_array_reconstructor", reconstructor);
         m.attrs.put("__doc__", "This module defines an object type which can efficiently represent\nan array of basic values: characters, integers, floating-point\nnumbers.  Arrays are sequence types and behave very much like lists,\nexcept that the type of objects stored in them is constrained.\n");
         return m;

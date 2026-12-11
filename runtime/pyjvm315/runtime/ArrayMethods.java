@@ -340,10 +340,10 @@ final class ArrayMethods {
         Object dict = inst.cls == arrayClass ? null : new PyDict(inst.fields);
         int mf = mformat(a.tc);
         if (proto < 3 || mf < 0) {
-            Object items = a.unicode() ? tounicode(a) : tolist(a);
+            Object items = tolist(a);   // Q1b T7: 'u' too, a list of one-char strings (CPython 3.13-3.15)
             return tuple(inst.cls, tuple(a.code(), items), dict);
         }
-        return tuple(reconstructor, tuple(inst.cls, a.code(), (long) mf, new PyBytes(a.toByteArray())), dict);
+        return tuple(reconstructor, tuple(inst.cls, a.code(), (long) mf, a.n == 0 ? PyConstants.EMPTY_BYTES : new PyBytes(a.toByteArray())), dict);   // Q1b T7: CPython's one empty bytes object
     }
 
     @SuppressWarnings("unchecked")

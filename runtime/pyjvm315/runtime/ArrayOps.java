@@ -48,6 +48,7 @@ final class ArrayOps {
 
     /** Resolved slice: first index, step and number of elements. */
     static long[] slice(PySlice s, int len) {
+        s = checkSliceIndices(s);
         BigInteger step = s.step == null ? BigInteger.ONE : big(s.step);
         if (step.signum() == 0) throw new PyException("ValueError", "slice step cannot be zero");
         boolean neg = step.signum() < 0;
@@ -59,6 +60,23 @@ final class ArrayOps {
         if (neg) { if (stop < start) count = (start - stop - 1) / (-stp) + 1; }
         else if (start < stop) count = (stop - start - 1) / stp + 1;
         return new long[]{start, stp, count, stop};
+    }
+
+    /** Q1b T7: PySlice_Unpack's check, step first: a member that is not None, not an int and has no {@code __index__} is the lane's slice text. */
+    private static PySlice checkSliceIndices(PySlice s) {
+        sliceIndexType(s.step);
+        // CPython: the step is converted (its __index__ runs once) and checked for zero before start and stop are looked at
+        BigInteger step = s.step == null ? null : big(s.step);
+        if (step != null && step.signum() == 0) throw new PyException("ValueError", "slice step cannot be zero");
+        sliceIndexType(s.start);
+        sliceIndexType(s.stop);
+        return step == null ? s : new PySlice(s.start, s.stop, step);
+    }
+
+    private static void sliceIndexType(Object v) {
+        if (v != null && !indexable(v))
+            throw new PyException("TypeError", LangVersion.atLeast(3, 15) ? "slice indices must be integers or have an __index__ method"
+                : "slice indices must be integers or None or have an __index__ method");
     }
 
     private static long bound(Object v, long dflt, int len, long lower, long upper) {
@@ -104,10 +122,10 @@ final class ArrayOps {
     }
 
     private static void assignSlice(ArrayData a, PySlice s, Object value) {
+        PySlice is = unpacked(s);   // Q1b T7: PySlice_Unpack comes before the value checks
         ArrayData v = asArray(value);
         if (v == null) throw new PyException("TypeError", "can only assign array (not \"" + PyRuntime.typeName(value) + "\") to array slice");
         if (v.tc != a.tc) throw new PyException("TypeError", "bad argument type for built-in operation");
-        PySlice is = unpacked(s);
         int need = v.n;
         if (need == 0 || need != slice(is, a.n)[2]) a.prepareResize();   // Q1 T4: only for a resize (see ArrayMethods.append for its shape)
         synchronized (a) {
@@ -128,6 +146,7 @@ final class ArrayOps {
 
     /** Q1 T4: the slice with its step, start and stop converted to ints first (as PySlice_Unpack), so that any {@code __index__} runs before a resize takes the array's monitor. */
     private static PySlice unpacked(PySlice s) {
+        s = checkSliceIndices(s);
         BigInteger step = s.step == null ? null : big(s.step);
         if (step != null && step.signum() == 0) throw new PyException("ValueError", "slice step cannot be zero");
         Object start = s.start == null ? null : big(s.start);
@@ -231,6 +250,7 @@ final class ArrayOps {
     private static long count(Object c) {
         if (!indexable(c)) return Long.MIN_VALUE;
         BigInteger b = big(c);
+        if (b.bitLength() > 63) throw new PyException("OverflowError", "cannot fit 'int' into an index-sized integer");   // Q1b T7: before any size computation, as imul
         if (b.signum() <= 0) return 0;
         return b.bitLength() > 62 ? Long.MAX_VALUE : b.longValue();
     }

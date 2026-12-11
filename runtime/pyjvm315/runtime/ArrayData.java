@@ -134,7 +134,13 @@ final class ArrayData implements PyWritableBytes {   // Q1 T3: a memoryview of a
     }
 
     /** The typecode as Python spells it ('Zf' / 'Zd' for the complex ones). */
-    String code() { return tc == 'F' ? "Zf" : tc == 'D' ? "Zd" : String.valueOf(tc); }
+    String code() { return tc == 'F' ? "Zf" : tc == 'D' ? "Zd" : oneChar(tc); }
+
+    private static final String[] LATIN1 = new String[256];
+    static { for (int c = 0; c < 256; c++) LATIN1[c] = String.valueOf((char) c).intern(); }
+
+    /** Q1b T7: CPython caches the one-character Latin-1 strings, so a pickler memoizes them (the same object each time). */
+    static String oneChar(int c) { return c < 256 ? LATIN1[c] : String.valueOf((char) c); }
 
     boolean unicode() { return tc == 'u' || tc == 'w'; }
 
@@ -328,9 +334,9 @@ final class ArrayData implements PyWritableBytes {   // Q1 T3: a memoryview of a
             case 'f': return (double) Float.intBitsToFloat((int) raw(i, 4));
             case 'd': return Double.longBitsToDouble(raw(i, 8));
             case 'e': return StructModule.halfValue((int) raw(i, 2));
-            case 'u': if (isz == 2) return String.valueOf((char) raw(i, 2));
+            case 'u': if (isz == 2) return oneChar((char) raw(i, 2));
             // fall through
-            case 'w': return new String(new int[]{(int) raw(i, 4)}, 0, 1);
+            case 'w': { int cp = (int) raw(i, 4); return cp < 256 ? oneChar(cp) : new String(new int[]{cp}, 0, 1); }
             case 'F': {
                 int base = i * isz;
                 return new PyComplex((double) Float.intBitsToFloat((int) rawAt(base, 4)), (double) Float.intBitsToFloat((int) rawAt(base + 4, 4)));

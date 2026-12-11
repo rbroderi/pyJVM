@@ -3901,3 +3901,27 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   is str_iterator.
 - Rows for all of these in iterator_types.py. Cases (iterator_types, threading_shared_iterators, array_memoryview,
   memoryview_*, dict_*, class_dict_view) pass on 315/314/313 on Windows and Linux.
+## 2026-12-11 - Q1b T7 (branch followups): array subclass __buffer__, pickle bytes, slice texts
+
+- Plan: work/q1b_plan.md (T7); owner: byte-equal pickles. `BufferProtocol.exportSelf` builds the view through the new
+  `PyRuntime.memoryviewNative` (the payload part of `memoryview1`, no PEP 688 dispatch), so `super().__buffer__(flags)` and
+  `array.array.__buffer__(self, flags)` in a subclass no longer recurse; `v.obj` is the subclass instance. For a subclass whose
+  Python `__release_buffer__` exists, the view returned by `__buffer__` calls it when released directly (`PyMemoryView.releasedThrough`);
+  `releaseSelf` (what `super().__release_buffer__(view)` runs) releases with `release(false)`, so it is not called twice.
+- Pickle: `ArrayMethods.reduceEx` always uses `tolist` below protocol 3 (`u` too). `NativeFunction` has a `module` field
+  (`NativeTypes.fn(PyModule, ...)` and the array reconstructor set it); `__module__` is the module's own name object (None when
+  unset), `__self__` the module; `len.__self__` is the builtins module. `NativeTypes.define` gives each native class its own
+  `new String` module name (not for builtins) and qualified name, so a protocol 4 pickle writes `array`, `_array_reconstructor`,
+  `array`, `array` in full (49/42/43/81/89/89 bytes for `array('i', [1, 2, 3])`).
+- Protocol 0 floats: the defect was `float(b'1.5')` (pickle's FLOAT opcode): `float()` of bytes, bytearray and memoryview now
+  parses the text (`PyRuntime.floatOfBuffer`; bad text is `ValueError: could not convert string to float: b'x'`).
+- Texts: `ArrayOps.checkSliceIndices` (get, set, del; step, start, stop order, before the value checks of an assignment) gives
+  `slice indices must be integers or None or have an __index__ method` (3.15: without `or None`); `a * n` with `n` outside 64
+  bits is `OverflowError: cannot fit 'int' into an index-sized integer` (also negative).
+- Cases: new `array_subclass_buffer`; section C of g5 appended to `array_export_resize` (section 8); section B and the memo opcode
+  rows appended to `pickle_builtin_types` (the `reduce_ex 2` row indexes `r[1][1]`, not `r[1][2]`: the tuple IndexError text of
+  pyJVM is `index out of range`, CPython `tuple index out of range`, shared `normalizeIndex`, not part of T7).
+- JVM_BACKEND.md: the array gaps list had no pickle-size or recursion line to remove.
+- Gates: the nine array/pickle cases PASS on 315/314/313 on Windows (25 PASS, array_315_codes skipped on 314/313) and on Linux (same);
+  `tests/test_array_exports.py` 5 runs PASS on both OSes; W-min clean (methodsize 7458 methods, 0 over 8000); K-min clean (core 171
+  PASS, old 12, lmin 26). Logs E:\pyjvm-work\q1b\t7\ (win_cases.log, wmin\, exports_win.log).

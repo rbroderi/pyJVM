@@ -45,8 +45,8 @@ final class PyMemoryView implements PyByteSequence {
     // Q1 T4: an export of an array.array is a Managed with no exporter; the array holds it weakly (ArrayData.register) and
     // refuses to resize while one that is not closed is reachable.
     static final class Managed {
-        final Object exporter;          // the instance whose class defines __buffer__; null for an array export
-        final PyMemoryView exported;    // the view its __buffer__ returned; null for an array export
+        volatile Object exporter;          // the instance whose class defines __buffer__; null for an array export (Q1b T7: also an array subclass instance whose Python __release_buffer__ a direct release calls)
+        volatile PyMemoryView exported;    // the view its __buffer__ returned; null for an array export
         int views=1;                    // guarded by this
         volatile boolean closed;        // the last view was released (set once, under this)
         Managed(Object exporter,PyMemoryView exported){this.exporter=exporter;this.exported=exported;}
@@ -81,14 +81,25 @@ final class PyMemoryView implements PyByteSequence {
         }
     }
     /** memoryview.release() and __exit__: the first call drops this view; the last view of a managed buffer gives it back. Later calls do nothing. */
-    void release(){
+    private volatile boolean releasing;
+    boolean releasing(){return releasing;}
+    void releasing(boolean on){releasing=on;}
+    void release(){release(true);}
+    /**
+     * Q1b T7: {@code callback} false is the release a subclass's {@code super().__release_buffer__(view)} does: the buffer
+     * is given back without calling the subclass's Python {@code __release_buffer__} again.
+     */
+    void release(boolean callback){
         Managed m;
         synchronized(this){if(released)return;released=true;m=managed;managed=null;}
         if(m==null)return;
         boolean last;
         synchronized(m){last=--m.views==0;if(last)m.closed=true;}
-        if(last&&m.exporter!=null)BufferProtocol.release(m.exporter,m.exported);   // Q1 T4: an array export has no exporter to call
+        Object exporter=m.exporter;
+        if(last&&callback&&!releasing&&exporter!=null)BufferProtocol.release(exporter,m.exported);   // Q1 T4: an array export has no exporter to call
     }
+    /** Q1b T7: the view {@code __buffer__} of an array subclass instance returned: releasing it calls the instance's Python {@code __release_buffer__}. */
+    void releasedThrough(Object obj){Managed m=managed;if(m!=null&&m.exporter==null){m.exported=this;m.exporter=obj;}}
     public int byteSize(){checkReleased();return length;}
     /** CPython's flag for one dimension: unit stride or exactly one item (an empty strided view is not contiguous). */
     boolean contiguous(){return step==1||length==itemsize;}

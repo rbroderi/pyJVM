@@ -73,6 +73,7 @@ public final class PyRuntime {
     static Object builtinFunctionAttr(PyBuiltinFunction bf, String name) {
         switch(name){
             case "__module__": return "builtins";
+            case "__self__": return Namespaces.builtinsModule();   // Q1b T7
             case "__reduce__": case "__reduce_ex__": return reduceByName(name,bf.name);
             default: return MISSING;
         }
@@ -92,6 +93,8 @@ public final class PyRuntime {
         });
     }
     static Object nativeFunctionAttr(NativeFunction nf, String name) {
+        if(name.equals("__module__"))return nf.module==null?null:nf.module.name;   // Q1b T7: the module's own name object
+        if(name.equals("__self__"))return nf.module;
         return name.equals("__reduce__") || name.equals("__reduce_ex__") ? reduceByName(name,nf.name) : MISSING;
     }
 
@@ -1533,6 +1536,9 @@ public final class PyRuntime {
             if(text.equals("-inf") || text.equals("-infinity"))return Double.NEGATIVE_INFINITY;
             try{return Double.valueOf(text);}catch(NumberFormatException error){throw new PyException("ValueError","could not convert string to float");}
         }
+        // CPython's order: __float__, then __index__, then the buffer read as text
+        if (value instanceof PyInstance w && (w.cls.lookupMethod("__float__") != null || w.cls.lookupMethod("__index__") != null)) return NativeSubclass.floatOf(w);
+        { byte[] raw=FloatText.bufferBytes(value); if(raw!=null) return FloatText.parse(raw,value); }   // Q1b T7: float(b'1.5'), as pickle protocol 0 loads a float
         if (value instanceof PyInstance w) return NativeSubclass.floatOf(w);
         return number(value);
     }
@@ -2320,10 +2326,15 @@ public final class PyRuntime {
     }
     public static Object memoryview1(Object value){
         { PyMemoryView exported=BufferProtocol.memoryview(value); if(exported!=null) return exported; }   // PEP 688, before any payload (C1 ticket 9)
+        return memoryviewNative(value);
+    }
+    /** Q1b T7: the view over a native payload (memoryview, bytes-like, array), never through the PEP 688 dispatch: {@code super().__buffer__()} of a subclass lands here. */
+    static Object memoryviewNative(Object value){
+        Object exporter=value;
         value=NativeSubclass.unwrap(value);
         if(value instanceof PyMemoryView view) return new PyMemoryView(view.source,view.start,view.length,view.step).derivedFrom(view).layoutFrom(view);   // pyJVM: ticket 16, layoutFrom (format, shape, read-only mark)
         if(value instanceof PyByteSequence seq) return new PyMemoryView(seq);
-        { ArrayData arr=ArrayModule.asArray(value); if(arr!=null) return PyMemoryView.ofArray(arr,value); }   // Q1 T3: the array's format and item size, writable, obj is the array
+        { ArrayData arr=ArrayModule.asArray(value); if(arr!=null) return PyMemoryView.ofArray(arr,exporter); }   // Q1 T3: the array's format and item size, writable, obj is the array (Q1b T7: the instance itself for a subclass)
         throw new PyException("TypeError","memoryview: a bytes-like object is required");
     }
     public static Object bytesFromHexLiteral(Object hexObj){

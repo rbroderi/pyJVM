@@ -122,10 +122,13 @@ final class BufferProtocol {
      */
     static void release(Object obj, PyMemoryView view) {
         if (obj instanceof PyInstance p && pyDefines(p.cls, "__release_buffer__")) {
+            view.releasing(true);   // Q1b T7: the hook's super().__release_buffer__(view) finishes this release instead of repeating it
             try {
                 PyRuntime.callMethod(obj, "__release_buffer__", new Object[]{view});
             } catch (PyException e) {
                 WeakrefDelivery.unraisable("Exception ignored in __release_buffer__ of " + p.cls.name, null, e);
+            } finally {
+                view.releasing(false);
             }
         }
     }
@@ -210,9 +213,10 @@ final class BufferProtocol {
             if (raw instanceof PyBytes) throw new PyException("BufferError", "Object is not writable.");
             if (raw instanceof PyMemoryView v && v.readonly()) throw new PyException("BufferError", "memoryview: underlying buffer is not writable");
         }
-        Object view = PyRuntime.memoryview1(self);
+        Object view = PyRuntime.memoryviewNative(self);   // Q1b T7: not memoryview1, whose PEP 688 dispatch would call a subclass's __buffer__ again
         // Q1 T3: an array.array exports its typecode only when PyBUF_FORMAT (bit 2) is asked for; else the view is format B over items of its width
         if (!flags.testBit(2) && view instanceof PyMemoryView mv && ArrayModule.asArray(NativeSubclass.unwrap(self)) != null) mv.withoutFormat();
+        if (self instanceof PyInstance p && view instanceof PyMemoryView mv && pyDefines(p.cls, "__release_buffer__")) mv.releasedThrough(self);   // Q1b T7: releasing the view calls it
         return view;
     }
 
@@ -223,7 +227,11 @@ final class BufferProtocol {
         Object raw = NativeSubclass.unwrap(self);
         Object own = raw instanceof PyMemoryView m ? m.source : raw instanceof PyByteSequence ? raw : ArrayModule.asArray(raw);
         if (view.source != own) throw new PyException("ValueError", "memoryview's buffer is not this object");
-        view.release();
+        // Q1b T7 (CPython's counts): a view whose release is running (its Python __release_buffer__ is the caller) is finished quietly;
+        // otherwise a view that is already released is a ValueError, and a live one is released as view.release() does (hook included)
+        if (view.releasing()) view.release(false);
+        else if (view.released()) throw new PyException("ValueError", "memoryview's buffer has already been released");
+        else view.release(true);
         return null;
     }
 
