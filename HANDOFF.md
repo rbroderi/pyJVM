@@ -3864,3 +3864,40 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   while a memoryview lives) needs a weak export registry on `PyByteArray` plus a `prepareResize` call at every
   `data.add/remove/clear/addAll/subList` site (about 20, in PyByteArrayMethods, PyRuntime, IoBytes, StructModule, NativeSubclass),
   as ArrayData does: its own ticket.
+## 2026-12-11 - Q1b T4 (branch followups): named builtin iterators, shared pulls for all of them
+
+- Plan: work/q1b_plan.md (T4); owner: fix all unnamed or unsafe builtin iterators. New PyLazyIterator classes:
+  PySeqIterator (`tuple_iterator`, `str_ascii_iterator`/`str_iterator`), PyBytesIterator, PyMemoryIterator (checks
+  the release on every pull), PyRangeIterator (`long` path when start, stop, step and length fit, else BigInteger;
+  name per CPython's C long, 32 bits on Windows), PyNamedIterator (wraps a Java iterator: dict key/value/item and
+  reverse iterators, `reversed`/`list_reverseiterator`, sequence-protocol `iterator`, `callable_iterator`). All have
+  repr `<[module.]name object at 0x...>`, `__next__`, `__iter__`, and `__length_hint__` where CPython has one (also
+  list, bytearray, deque, now `_deque_iterator`). `iter()` makes them; Java consumers of tuple/str keep `iterable()`.
+  PyDict.keyIterator: keys without a Map.Entry each (same changed-size/keys checks).
+- Locks: dict iterators lock the dict, reversed list/bytearray the container, the rest themselves. Step bodies keep
+  the MT path out of line (PyRuntime.iterStep inlines them); exact-class tests in iterStep measured slower.
+- Acceptance: iterator_types PASS on 315/314/313 both OSes; threading_shared_iterators 20/20 on 3.13 and 10/10 on
+  314 and 315, both OSes.
+- Speed (perf_iter_t4.py, best of 10 process runs vs 051692d, 3.13): ST list loop/comp Windows +3.9%/+4.9% (ABBA
+  order; medians +0.4%/+5.9%), Linux -0.9%/+1.7%; ST range -28 to -31%, tuple/str -3 to -8%, dict within 1%; MT
+  tuple/str +3 to +12% (now locked). The Windows comprehension cost stayed in every variant tried.
+- Gates: conformance Windows 315 502/0/3, 314 487/0/18, 313 478/0/27; Linux 315 499/3/3, 314 485/2/18, 313 476/2/27
+  (baseline fails only); W-min, K-min, methodsize 7435 methods 0 over 8000, test_threads_stress both OSes. Logs:
+  E:\pyjvm-work\q1b\t4\ and WSL ~/pyjvm-work/q1b-t4/.
+- Open: dict "same size, keys changed" (pyJVM raises RuntimeError, CPython yields the new key; row left out of
+  iterator_types); `type(it).__next__(it)` on builtin iterators (no unbound methods on their types; row dropped).
+
+## 2026-12-11 - Q1b T4 review fix round 1
+
+- collections.abc Iterator/Iterable: every builtin iterator type now lists __iter__/__next__ (and __length_hint__
+  where CPython has it) in nativeDirNames, so _check_methods finds them (str_iterator, memory_iterator, reversed,
+  iterator, callable_iterator, dict_reverse*iterator, ...).
+- reversed(dict / view): PyDict.reverseIterator walks the entry array backwards as CPython's dictreviter (deleted
+  entries skipped, values read at each pull, sticky "changed size" error); other Maps keep a key snapshot that skips
+  keys no longer present.
+- dict keys/items iterators: a size change raises at the end too (deleting the trailing keys), sticky for iter(dict).
+- memory_iterator: the released check runs only while items are left (release after the last item -> StopIteration).
+- reversed(range) name uses CPython's range_reverse test on the original range (C long per OS); iter(str subclass)
+  is str_iterator.
+- Rows for all of these in iterator_types.py. Cases (iterator_types, threading_shared_iterators, array_memoryview,
+  memoryview_*, dict_*, class_dict_view) pass on 315/314/313 on Windows and Linux.

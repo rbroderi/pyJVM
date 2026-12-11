@@ -17,6 +17,13 @@ final class PyByteArrayIterator extends PyLazyIterator {
 
     @Override String pyTypeName() { return "bytearray_iterator"; }
 
+    @Override boolean hasLengthHint() { return true; }
+    @Override Object lengthHint() {   // CPython's bytearrayiter_length_hint: the size less the index, never negative
+        if (SyncSupport.MT) synchronized (src) { return lengthHint0(); }
+        return lengthHint0();
+    }
+    private Object lengthHint0() { return finished() ? 0L : (long) Math.max(0, src.data.size() - at); }
+
     @Override Object compute() {
         if (SyncSupport.MT) synchronized (src) { return compute0(); }   // the monitor PyByteArray's own methods take
         return compute0();

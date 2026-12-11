@@ -225,11 +225,23 @@ deque, itertools, struct, `bytearray_iterator`) and `PySetIterator` implement th
 the others. Java code that still uses the `hasNext`/`next` pair gets the element `hasNext` fetched as the calling thread's claim, which
 only that thread's `next` or step returns (Q1 T5's claim, now in all three classes). So one iterator pulled by several threads never
 loses, repeats or invents an element and ends cleanly; a thread that dies between `hasNext` and `next` leaves its claimed element in
-the iterator (lost for the others, which CPython, having no pair, never does). Tuple, str, bytes, range, dict, memoryview and
-`reversed` iterators are plain Java iterators without this guarantee yet (Q1b T4). Cost (`perf_iter.py`, a million-element list, best
+the iterator (lost for the others, which CPython, having no pair, never does). Since Q1b T4 every builtin iterator `iter()`
+returns is one of these classes, under CPython's type name and repr (`<tuple_iterator object at 0x...>`, `<memory_iterator ...>`,
+`<collections._deque_iterator ...>`), with `__next__`, `__iter__` and, where CPython has one, `__length_hint__`:
+`PySeqIterator` (tuple, `str_ascii_iterator`/`str_iterator`), `PyBytesIterator`, `PyMemoryIterator` (checks the release on every
+pull), `PyRangeIterator` (`range_iterator` in `long` arithmetic when start, stop, step and length fit, else `longrange_iterator`; the
+name follows CPython's C `long`, 32 bits on Windows and 64 on Linux) and `PyNamedIterator`, which wraps a Java iterator for the dict
+key/value/item and reverse iterators, `reversed`/`list_reverseiterator`, the sequence-protocol `iterator` and `callable_iterator`.
+Without `MT` their steps take no claim and no monitor; with it a dict's iterators lock the dict and a reversed list or bytearray the
+container. Java consumers of a tuple or str still get the plain list iterator (`iterable()`). Cost (`perf_iter.py`, a million-element list, best
 of five process runs, 3.13 lane, ms): Windows: pre-T5 base 25.2 / 12.1 / 27.9 / 15.0 (ST loop / ST comp / MT loop / MT comp), Q1 T5
 25.2 / 12.1 / 33.6 / 19.0, T2 25.4 / 11.9 / 28.2 / 15.3; Linux: base 26.9 / 12.6 / 28.7 / 15.7, Q1 T5 26.1 / 13.0 / 33.8 / 19.2, T2
 24.3 / 12.0 / 29.3 / 15.5. Multi-threaded list loops are back within 2.5% of the pre-T5 code; single-threaded loops are not slower.
+T4 (`perf_iter_t4.py`, best of ten process runs against T2's head in alternating order, 3.13): Windows ST loop / comp +3.9% / +4.9%
+(medians +0.4% / +5.9%), Linux -0.9% / +1.7%; single-threaded range loops are about 30% faster (`long` steps, no `BigInteger`), tuple
+and str loops 3-8% faster, dict loops within 1% (a key iterator without a `Map.Entry` per key); multi-threaded tuple and str loops,
+now under the iterator's monitor, are 3-12% slower. The step bodies keep their `MT` paths out of line, since `PyRuntime.iterStep`
+inlines them: with the `MT` branch inline, or one exact-class test per hot class in `iterStep`, single-threaded loops measured 3-15% slower.
 
 ## Finalizers and reference-counting timing
 

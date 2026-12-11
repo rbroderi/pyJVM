@@ -27,13 +27,7 @@ final class PyBytes implements PyByteSequence {
     public int byteSize(){return data.length;}
     public int unsignedAt(int index){return data[index] & 0xff;}
     public byte[] toByteArray(){return Arrays.copyOf(data,data.length);}
-    public Iterator<Object> iterator(){
-        return new Iterator<>() {
-            int i=0;
-            public boolean hasNext(){return i<data.length;}
-            public Object next(){if(!hasNext())throw new NoSuchElementException();return (long)(data[i++]&0xff);}
-        };
-    }
+    public Iterator<Object> iterator(){return new PyBytesIterator(data);}   // Q1b T4: bytes_iterator
     // a released memoryview equals only itself (C1 ticket 9)
     @Override public boolean equals(Object other){return other instanceof PyByteSequence seq && !(seq instanceof PyMemoryView v && v.released()) && Arrays.equals(data,seq.toByteArray());}
     @Override public int hashCode(){return Arrays.hashCode(data);}

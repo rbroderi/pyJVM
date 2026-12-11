@@ -48,6 +48,12 @@ abstract class PyLazyIterator implements Iterator<Object>, Iterable<Object> {
     /** Next item, or throw NoSuchElementException when exhausted. */
     abstract Object compute();
     abstract String pyTypeName();
+    /** Whether the type has {@code __length_hint__} (CPython's: the sequence and container iterators, not map/zip/filter/...). */
+    boolean hasLengthHint() { return false; }
+    /** {@code __length_hint__()}: the elements left (0 once exhausted); only called when {@link #hasLengthHint} is true. */
+    Object lengthHint() { throw new UnsupportedOperationException(); }
+    /** The end was reported through this class's own steps (subclasses with fast paths keep their own end state too). */
+    final boolean finished() { return done; }
     public Iterator<Object> iterator(){return this;}
     public boolean hasNext() {
         if(SyncSupport.MT) synchronized(lock) { return hasNext0(); }

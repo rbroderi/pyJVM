@@ -36,18 +36,7 @@ final class PyRange implements Iterable<Object> {
         BigInteger pos = step.negate();
         return start.subtract(stop).subtract(BigInteger.ONE).divide(pos).add(BigInteger.ONE);
     }
-    @Override public Iterator<Object> iterator() {
-        return new Iterator<>() {
-            BigInteger current = start;
-            @Override public boolean hasNext() { return step.signum() > 0 ? current.compareTo(stop) < 0 : current.compareTo(stop) > 0; }
-            @Override public Object next() {
-                if (!hasNext()) throw new NoSuchElementException();
-                BigInteger out = current;
-                current = current.add(step);
-                return compact(out);
-            }
-        };
-    }
+    @Override public Iterator<Object> iterator() { return new PyRangeIterator(this); }   // Q1b T4: range_iterator / longrange_iterator
     /** range[start:stop:step] is another range, computed with CPython's slice rules. */
     PyRange slice(PySlice sl) {
         BigInteger len = length();

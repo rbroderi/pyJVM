@@ -1,7 +1,8 @@
 # Iterators shared by threads, and iterators over containers another thread mutates (Q1b T2). One iterator pulled by
 # T threads with for-loops delivers every element exactly once and no thread sees an exception; a container iterated
 # while another thread shrinks and regrows it ends the loop or raises RuntimeError, never anything else. On CPython
-# every row prints 0 problems. Each section is bounded (fixed element counts, no waiting loops).
+# every row prints 0 problems. Each section is bounded (fixed element counts, no waiting loops). Q1b T4 added the
+# tuple, range, dict, dict items, str, bytes, reversed list and memoryview rows.
 import array
 import collections
 import itertools
@@ -43,6 +44,8 @@ def shared(name, make, n=N, rounds=3):
 
 
 shared('list', lambda n: iter(list(range(n))))
+shared('tuple', lambda n: iter(tuple(range(n))))
+shared('range', lambda n: iter(range(n)))
 shared('map', lambda n: map(int, range(n)))
 shared('zip', lambda n: (lambda z: map(lambda t: t[0], z))(zip(range(n), range(n))))
 shared('enumerate', lambda n: map(lambda t: t[0], enumerate(range(n))))
@@ -50,8 +53,13 @@ shared('filter', lambda n: filter(lambda x: True, range(n)))
 shared('array', lambda n: iter(array.array('q', range(n))))
 shared('deque', lambda n: iter(collections.deque(range(n))))
 shared('set', lambda n: iter(set(range(n))))
+shared('dict', lambda n: iter(dict.fromkeys(range(n))))
+shared('dict items', lambda n: map(lambda kv: kv[0], iter(dict.fromkeys(range(n)).items())))
+shared('str', lambda n: map(ord, iter(''.join(map(chr, range(n))))), n=50000)
+shared('bytes', lambda n: iter(bytes(range(256))), n=256)
 shared('itertools.count', lambda n: itertools.islice(itertools.count(), n))
 shared('itertools.chain', lambda n: itertools.chain(range(n // 2), range(n // 2, n)))
+shared('reversed list', lambda n: reversed(list(range(n))))
 
 
 def shared_bytes_count(name, make, total):
@@ -83,6 +91,8 @@ def shared_bytes_count(name, make, total):
 
 
 shared_bytes_count('bytearray', lambda: iter(bytearray(N)), N)
+shared_bytes_count('bytes', lambda: iter(bytes(N)), N)
+shared_bytes_count('memoryview', lambda: iter(memoryview(bytes(N))), N)
 
 
 def mutated(name, make, shrink, grow, rounds=2000):

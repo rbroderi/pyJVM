@@ -366,7 +366,7 @@ public final class PyRuntime {
     static Object callableIterator(Object function,Object sentinel) {
         if(!truth(callable_(function)) && !(function instanceof PyInstance i && i.cls.lookupMethod("__call__")!=null))
             throw new PyException("TypeError","iter(v, w): v must be callable");
-        return new Iterator<Object>() {
+        return new PyNamedIterator("callable_iterator",new Iterator<Object>() {   // Q1b T4: named, claims under MT; no __length_hint__
             boolean done=false, buffered=false; Object value;
             public boolean hasNext() {
                 if(done) return false;
@@ -376,8 +376,8 @@ public final class PyRuntime {
                 if(truth(eq(value,sentinel))){done=true;return false;}
                 buffered=true;return true;
             }
-            public Object next() { if(!hasNext())throw new NoSuchElementException();buffered=false;return value; }
-        };
+            public Object next() { if(!hasNext())throw new NoSuchElementException();buffered=false;Object out=value;value=null;return out; }
+        },null);
     }
 
     static Object powMod(Object base,Object exponent,Object modulus) {
@@ -1218,7 +1218,13 @@ public final class PyRuntime {
             case "dict" -> names.addAll(List.of("keys","values","items","get","pop","popitem","setdefault","update","clear","copy"));
             case "set" -> names.addAll(List.of("add","remove","discard","pop","clear","copy","union","intersection","difference","symmetric_difference","update","intersection_update","difference_update","symmetric_difference_update","issubset","issuperset","isdisjoint"));
             case "frozenset" -> names.addAll(List.of("copy","union","intersection","difference","symmetric_difference","issubset","issuperset","isdisjoint","__contains__","__len__","__iter__"));
-            case "set_iterator" -> names.addAll(List.of("__iter__","__next__","__length_hint__"));
+            // the builtin iterators (Q1b T4): collections.abc.Iterator's __subclasshook__ looks for these in type.__dict__
+            case "set_iterator","list_iterator","list_reverseiterator","tuple_iterator","str_ascii_iterator","str_iterator",
+                 "bytes_iterator","bytearray_iterator","range_iterator","longrange_iterator","dict_keyiterator",
+                 "dict_valueiterator","dict_itemiterator","dict_reversekeyiterator","dict_reversevalueiterator",
+                 "dict_reverseitemiterator","reversed","iterator","_deque_iterator","_deque_reverse_iterator"
+                -> names.addAll(List.of("__iter__","__next__","__length_hint__"));
+            case "memory_iterator","callable_iterator" -> names.addAll(List.of("__iter__","__next__"));
             case "int", "bool", "float" -> names.add("__round__");
             case "complex" -> names.addAll(List.of("real","imag","conjugate"));
             case "object" -> names.addAll(List.of("__new__","__init__","__init_subclass__","__setattr__","__delattr__"));
@@ -2008,12 +2014,8 @@ public final class PyRuntime {
         return values;
     }
     public static Object reversed(Object value) {
-        if(value instanceof Map<?,?> || value instanceof PyDictView) {
-            ArrayList<Object> items=new ArrayList<>();
-            for(Object item:iterable(value)) items.add(item);
-            Collections.reverse(items);
-            return items;
-        }
+        if(value instanceof Map<?,?> || value instanceof PyDictView) return dictReversed(value);   // Q1b T4: an iterator, not a list
+        if(value instanceof PyRange r) return PyRangeIterator.reversed(r);   // Q1b T4: CPython's reversed(range) is a range_iterator
         if(value instanceof PyInstance instance) {
             PyMethod method=instance.cls.lookupMethod("__reversed__");
             if(method!=null)return invoke(instance,method,new Object[0]);
@@ -2022,7 +2024,7 @@ public final class PyRuntime {
         if(!(value instanceof List<?> || value instanceof PyTuple || value instanceof String || value instanceof PyByteSequence || value instanceof PyRange || value instanceof PyInstance))
             throw new PyException("TypeError","object is not reversible");
         long size=((Number)len(value)).longValue();
-        return new Iterator<Object>() {
+        Iterator<Object> inner=new Iterator<Object>() {
             long position=size-1; boolean done=false;
             public boolean hasNext(){return !done && position>=0;}
             public Object next(){
@@ -2032,6 +2034,73 @@ public final class PyRuntime {
                 catch(IndexOutOfBoundsException e){done=true;throw new NoSuchElementException();}
             }
         };
+        // Q1b T4: list_reverseiterator for a list, reversed for the other sequences; CPython's __length_hint__ is the
+        // position + 1, or 0 once the sequence is shorter than that or the iterator is exhausted
+        java.util.function.ToLongFunction<PyNamedIterator> hint=it->{
+            if(it.ended)return 0;
+            long position=size-it.taken;
+            return ((Number)len(value)).longValue()<position?0:position;
+        };
+        String name=value instanceof List<?>?"list_reverseiterator":"reversed";
+        // a mutable container's monitor is also the iterator's (its own methods hold it while they pull an argument)
+        return value instanceof ArrayList<?> || value instanceof PyByteArray ? new PyNamedIterator(value,name,inner,hint) : new PyNamedIterator(name,inner,hint);
+    }
+    /** reversed() of a dict or a dict view (Q1b T4): CPython's dict_reverse*iterator over the keys in reverse insertion
+     * order, values and items read at each pull; a change of the dict's size raises RuntimeError at the next pull. */
+    private static Object dictReversed(Object value){
+        Map<?,?> m=value instanceof PyDictView v?v.map:(Map<?,?>)value;
+        String kind=value instanceof PyDictView v?v.kind:"keys";
+        final int startSize=m.size();
+        int code=kind.equals("keys")?0:kind.equals("values")?1:2;
+        Iterator<Object> inner;
+        if(m instanceof PyDict d) inner=d.reverseIterator(code);   // CPython's walk over the entries (deleted ones skipped)
+        else{   // another Map: a snapshot of its keys, skipping keys deleted since
+            ArrayList<Object> keys;
+            if(SyncSupport.MT) synchronized(m){keys=new ArrayList<>(m.keySet());}
+            else keys=new ArrayList<>(m.keySet());
+            inner=new Iterator<Object>() {
+                int position=startSize-1;
+                public boolean hasNext(){
+                    if(m.size()!=startSize)throw new PyException("RuntimeError","dictionary changed size during iteration");
+                    while(position>=0 && !m.containsKey(keys.get(position)))position--;
+                    return position>=0;
+                }
+                public Object next(){
+                    if(!hasNext())throw new NoSuchElementException();
+                    Object k=keys.get(position--);
+                    if(code==0)return k;
+                    Object v=m.get(k);
+                    if(code==1)return v;
+                    PyTuple t=new PyTuple();t.items.add(k);t.items.add(v);return t;
+                }
+            };
+        }
+        String name="dict_reverse"+kind.substring(0,kind.length()-1)+"iterator";
+        java.util.function.ToLongFunction<PyNamedIterator> hint=it->it.ended||m.size()!=startSize?0:Math.max(0,startSize-it.taken);
+        return m instanceof PyDict ? new PyNamedIterator(m,name,inner,hint) : new PyNamedIterator(name,inner,hint);
+    }
+    /** iter() of a dict or a dict view (Q1b T4): CPython's dict_keyiterator / dict_valueiterator / dict_itemiterator around
+     * the dict's own iterator (which keeps its "changed size during iteration" check); the dict's monitor is the lock. */
+    private static Object dictIterator(Map<?,?> m,String kind,Iterator<?> inner){
+        final int startSize=m.size();
+        String name="dict_"+kind.substring(0,kind.length()-1)+"iterator";
+        java.util.function.ToLongFunction<PyNamedIterator> hint=it->it.ended||m.size()!=startSize?0:Math.max(0,startSize-it.taken);
+        return m instanceof PyDict ? new PyNamedIterator(m,name,inner,hint) : new PyNamedIterator(name,inner,hint);
+    }
+    /**
+     * The iterator CPython names for a builtin container (Q1b T4), or null when the container's own iterator() already
+     * is one (list, set, bytearray) or the value is not a builtin container. Index-based classes for tuple, str, bytes,
+     * range and memoryview; the named wrapper for dicts and their views.
+     */
+    static Object builtinIterator(Object value){
+        if(value instanceof PyTuple t)return new PySeqIterator("tuple_iterator",t.items);
+        if(value instanceof String s)return PySeqIterator.ofStr(s);
+        if(value instanceof PyRange r)return new PyRangeIterator(r);
+        if(value instanceof PyBytes b)return new PyBytesIterator(b.data);
+        if(value instanceof PyMemoryView v)return new PyMemoryIterator(v);
+        if(value instanceof PyDictView v)return dictIterator(v.map,v.kind,v.map instanceof PyDict d && v.kind.equals("keys") ? d.keyIterator() : v.iterator());
+        if(value instanceof Map<?,?> m)return dictIterator(m,"keys",m instanceof PyDict d ? d.keyIterator() : m.keySet().iterator());
+        return null;
     }
     public static Object next_(Object iterator) {
         if(iterator instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__next__");if(m==null)throw new PyException("TypeError","object is not an iterator");return invoke(instance,m,new Object[0]);}
@@ -2055,7 +2124,24 @@ public final class PyRuntime {
         if(value instanceof PyMemoryView om && om.shaped() && !om.narrow()) om.refuseIteration();   // pyJVM: ticket 16 (ticket 20a: shaped)
         {Object meta=metaSpecial(value,"__iter__");if(meta!=MISSING)return meta;}
         if(value instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__iter__");if(m!=null){Object r=invoke(instance,m,new Object[0]);return r instanceof Iterator<?> ? r : protocolIterator(r);}}
+        {Object named=builtinIterator(value);if(named!=null)return named;}   // Q1b T4: tuple, str, bytes, range, memoryview, dict iterators
+        if(value instanceof PyInstance instance && instance.cls.lookupAttr("__iter__")==MISSING){   // as iterable(): no __iter__ of the class
+            if(instance.payload instanceof String s)return new PySeqIterator("str_iterator",strChars(s));   // a str subclass is never compact ASCII in CPython
+            if(instance.payload!=null){Object named=builtinIterator(instance.payload);if(named!=null)return named;}
+            else if(instance.cls.lookupAttr("__getitem__")!=MISSING || instance.cls.lookupMethod("__getitem__")!=null)
+                return new PyNamedIterator("iterator",sequenceIterator(instance),it->{   // CPython's seqiter_len_hint
+                    if(it.ended)return 0;
+                    if(instance.cls.lookupAttr("__len__")==MISSING && instance.cls.lookupMethod("__len__")==null)return -1;   // NotImplemented
+                    return Math.max(0,((Number)len(instance)).longValue()-it.taken);
+                });
+        }
         return iterable(value).iterator();
+    }
+    /** A str as the list of its code points, each a one-character string (what iterating a str yields). */
+    static ArrayList<String> strChars(String s){
+        ArrayList<String> chars=new ArrayList<>(s.length());
+        s.codePoints().forEach(cp -> chars.add(new String(Character.toChars(cp))));
+        return chars;
     }
     /** A Java iterator over an object that follows the __next__ protocol (what __iter__ returned). */
     static Object protocolIterator(Object it) {
@@ -2082,6 +2168,8 @@ public final class PyRuntime {
      * and the fetch are one step (as CPython's tp_iternext), so a shared iterator needs no hasNext/next claim here.
      */
     public static Object iterStep(Object it) {
+        // One step() site for every PyLazyIterator: their step bodies keep the MT path out of line (Q1b T4), and an
+        // exact-class test per hot class measured slower than this (perf_iter_t4.py, 3.13, Windows).
         if (it instanceof PyLazyIterator l) return l.step();
         if (it instanceof PySetIterator s) return s.step();
         Iterator<?> i = (Iterator<?>) it;
@@ -2147,11 +2235,7 @@ public final class PyRuntime {
             public Object next(){return iterator.next();}
         };
         if (value instanceof Map<?, ?> m) return m.keySet();
-        if (value instanceof String s) {
-            ArrayList<String> chars = new ArrayList<>();
-            s.codePoints().forEach(cp -> chars.add(new String(Character.toChars(cp))));
-            return chars;
-        }
+        if (value instanceof String s) return strChars(s);
         throw new PyException("TypeError", "'" + typeName(value) + "' object is not iterable");
     }
 
@@ -4379,9 +4463,9 @@ public final class PyRuntime {
     }
 
     static Object callMethod(Object obj, String name, Object[] args) {
-        if(obj instanceof PyLazyIterator lazy && (name.equals("__iter__") || name.equals("__next__"))){
+        if(obj instanceof PyLazyIterator lazy && (name.equals("__iter__") || name.equals("__next__") || name.equals("__length_hint__") && lazy.hasLengthHint())){
             requireArgs(name,args,0);
-            return name.equals("__iter__")?lazy:next_(lazy);
+            return name.equals("__iter__")?lazy:name.equals("__next__")?next_(lazy):lazy.lengthHint();
         }
         if(obj instanceof PySetIterator iterator && Set.of("__iter__","__next__","__length_hint__").contains(name)){
             requireArgs(name,args,0);
@@ -4553,6 +4637,21 @@ public final class PyRuntime {
     });
     // attribute names answered with a bound builtin method (as IntMethods.NAMES)
     private static final Set<String> SET_ITERATOR_METHODS = Set.of("__iter__","__next__","__length_hint__");
+    /** The bound __iter__, __next__ or __length_hint__ of a builtin iterator (Q1b T4: __length_hint__ where CPython's
+     * type has one), or null; kept out of getattrRaw (method size). */
+    private static Object iteratorMethod(Object obj,String name){
+        if(obj instanceof PySetIterator && SET_ITERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
+        if(obj instanceof PyLazyIterator lazy && (name.equals("__iter__") || name.equals("__next__") || name.equals("__length_hint__") && lazy.hasLengthHint()))return new BuiltinBoundMethod(obj,name);
+        return null;
+    }
+    /** {@code __module__} of a builtin type: builtins, except the array and deque iterators (Q1b T4). */
+    static String builtinTypeModule(String name){
+        return switch(name){
+            case "arrayiterator" -> "array";
+            case "_deque_iterator", "_deque_reverse_iterator" -> "collections";
+            default -> "builtins";
+        };
+    }
     private static final Set<String> GENERATOR_METHODS = Set.of("__iter__","__next__","send","throw","close");
     private static final Set<String> COROUTINE_METHODS = Set.of("send","throw","close","__await__");
     private static final Set<String> ASYNC_GENERATOR_METHODS = Set.of("__aiter__","__anext__","asend","athrow","aclose");
@@ -4887,8 +4986,7 @@ public final class PyRuntime {
         if(obj instanceof String && StringMethods.NAMES.contains(name))return new BuiltinBoundMethod(obj,name);
         if(obj instanceof List<?> && ListMethods.NAMES.contains(name))return new BuiltinBoundMethod(obj,name);
         if((obj instanceof Long || obj instanceof BigInteger || obj instanceof Boolean) && IntMethods.NAMES.contains(name))return new BuiltinBoundMethod(obj,name);
-        if(obj instanceof PySetIterator && SET_ITERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
-        if(obj instanceof PyLazyIterator && (name.equals("__iter__") || name.equals("__next__")))return new BuiltinBoundMethod(obj,name);
+        if(obj instanceof Iterator<?>){Object m=iteratorMethod(obj,name);if(m!=null)return m;}
         if(obj instanceof PyGenerator && GENERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);   // email.feedparser stores gen.__next__
         if(obj instanceof PyCoroutine && COROUTINE_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
         if(obj instanceof PyAsyncGenerator && ASYNC_GENERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
@@ -4907,7 +5005,7 @@ public final class PyRuntime {
             if(nfAttr!=MISSING)return nfAttr;
         }
         if(obj instanceof PyBuiltinType type && (name.equals("__name__") || name.equals("__qualname__")))return type.name;
-        if(obj instanceof PyBuiltinType && name.equals("__module__"))return "builtins";
+        if(obj instanceof PyBuiltinType bt && name.equals("__module__"))return builtinTypeModule(bt.name);
         if(obj instanceof PyBuiltinType bt && name.equals("__flags__"))return (1L<<10)|(1L<<18)|switch(bt.name){case "int"->1L<<24;case "list"->1L<<25;case "tuple"->1L<<26;case "bytes"->1L<<27;case "str"->1L<<28;case "dict"->1L<<29;case "type"->1L<<31;default->0L;};
         if(obj instanceof PyBuiltinType type && name.equals("__mro__")){
             PyTuple mro=new PyTuple();
