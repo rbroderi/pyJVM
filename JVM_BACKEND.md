@@ -216,12 +216,20 @@ and `IllegalArgumentException` `TypeError`); the message is the Java one, so a l
 `list.pop()` on an empty list is one), so grep the output for the class of interest. Q1 T5 found the
 `threading_imports` race this way (`work/q1_t5_diagnosis.md`).
 
-**Shared list iterators.** Once a second thread exists (`SyncSupport.MT`), all state of a `PyListIterator` is read and written under the
-list's monitor, and `hasNext` claims the next element for the calling thread, so an iterator that two threads pull never loses, repeats or
-invents an element and ends with `StopIteration`, not a leaked `NoSuchElementException` (Q1 T5; 3.13's `importlib._bootstrap._has_deadlocked` walks
-another thread's `_blocking_on` list while it shrinks). Single-threaded loops are unchanged; loops over a list while several threads run take the
-monitor twice per element and were measured about 20-28% slower in the T5 review (not re-measured in T6). Other iterators (`PyByteArray`, `PySet`,
-the `PyLazyIterator` family) still have the split and can leak `KeyError('')` when shared (`work/queue.md`, Q1 item 6).
+**Shared iterators.** Compiled `for` loops and comprehensions make one call per element, `PyRuntime.iterStep`, which returns the next
+element or the sentinel `PyRuntime.ITER_END` (compared by identity and dropped at the loop exit; it never reaches a target). The end test
+and the fetch are one step, as CPython's `tp_iternext`, so a loop needs no state between two calls (Q1b T2; class files compiled before
+it still call `iterHasNext`/`iterNext`, which are kept). `PyListIterator`, every `PyLazyIterator` (map, zip, enumerate, filter, array,
+deque, itertools, struct, `bytearray_iterator`) and `PySetIterator` implement the step under one monitor once a second thread exists
+(`SyncSupport.MT`): the list's, the set's or the bytearray's (the monitor their own methods take), the deque's, or the iterator's own for
+the others. Java code that still uses the `hasNext`/`next` pair gets the element `hasNext` fetched as the calling thread's claim, which
+only that thread's `next` or step returns (Q1 T5's claim, now in all three classes). So one iterator pulled by several threads never
+loses, repeats or invents an element and ends cleanly; a thread that dies between `hasNext` and `next` leaves its claimed element in
+the iterator (lost for the others, which CPython, having no pair, never does). Tuple, str, bytes, range, dict, memoryview and
+`reversed` iterators are plain Java iterators without this guarantee yet (Q1b T4). Cost (`perf_iter.py`, a million-element list, best
+of five process runs, 3.13 lane, ms): Windows: pre-T5 base 25.2 / 12.1 / 27.9 / 15.0 (ST loop / ST comp / MT loop / MT comp), Q1 T5
+25.2 / 12.1 / 33.6 / 19.0, T2 25.4 / 11.9 / 28.2 / 15.3; Linux: base 26.9 / 12.6 / 28.7 / 15.7, Q1 T5 26.1 / 13.0 / 33.8 / 19.2, T2
+24.3 / 12.0 / 29.3 / 15.5. Multi-threaded list loops are back within 2.5% of the pre-T5 code; single-threaded loops are not slower.
 
 ## Finalizers and reference-counting timing
 

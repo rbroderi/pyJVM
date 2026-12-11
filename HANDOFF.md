@@ -3744,3 +3744,27 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
 - Gates (Linux, `conf_cases.sh` in `~/pyjvm-n5-B`, patch from `E:\pyjvm-work\q1b\t10.patch`): all 14 `sqlite3_*` cases
   PASS on 315, 314, 313 (42 of 42); output `E:\pyjvm-work\q1b\t10\linux_all_sqlite.out`.
 - Open: none from this ticket.
+## 2026-12-10 - Q1b T2 (branch followups): one-step loops, per-thread claims for shared iterators
+
+- Plan: work/q1b_plan.md (T2). Compiled `for` loops (statement, generator-function, comprehension) now call
+  `PyRuntime.iterStep` once per element and leave the loop on `if_acmpeq ITER_END` (new in classfile.py and
+  stackmap.py, with the inverted `if_acmpne` long form); `iterHasNext`/`iterNext` are kept for old class files.
+- PyLazyIterator: claims (owner/claimed/moreClaims, sticky `done`) and `step()`; an optional lock object (default
+  the iterator) so the deque iterator and the new PyByteArrayIterator (`bytearray_iterator`) lock only their
+  container, which deque.extend/bytearray.extend hold while they drain an argument. PyListIterator: `step()`, uses
+  the base claim fields. PySetIterator: claims under the set's monitor, `step()`; an exhausted re-walk ends cleanly.
+- Audit (item 7): Java callers of hasNext/next on these iterators are for-each loops or next_/pull, always on one
+  thread. Lock order: list.extend, set update and similar methods iterate their argument while holding their own
+  monitor (container then iterator), older than T2; a map/zip/itertools iterator over a second container takes its
+  own monitor then that container's, so two threads doing `a.extend(map(f, b))` and `b.extend(map(f, a))` could
+  still deadlock (not new; not changed).
+- Acceptance: threading_shared_iterators 20/20 Windows 3.13 and Linux 3.13, 10/10 on 314 and 315 both OSes;
+  threading_imports and _wide 30/30 each on both 3.13s; t5r shared_iter and mut_iter 5/5 each on both 3.13s.
+- Speed (perf_iter.py, best of five process runs, ms, ST loop/ST comp/MT loop/MT comp): Windows base
+  25.2/12.1/27.9/15.0, head 25.2/12.1/33.6/19.0, T2 25.4/11.9/28.2/15.3; Linux base 26.9/12.6/28.7/15.7, head
+  26.1/13.0/33.8/19.2, T2 24.3/12.0/29.3/15.5.
+- Gates: conformance Windows 315 500/0/3, 314 485/0/18, 313 476/0/27; Linux 315 497/3/3, 314 483/2/18, 313
+  474/2/27 (only the baseline socket_posix_names, time_struct_time_and_strftime, zlib_streams); W-min, K-min
+  (with the compiler pytest step), methodsize 7358 methods 0 over 8000, test_import_runtime, test_threads_stress
+  (PYJVM_STRESS=1) on both OSes. Logs: E:\pyjvm-work\q1b\t2\ and WSL ~/pyjvm-work/q1b-t2/.
+- Open: tuple/str/bytes/range/dict/memoryview/reversed iterators (T4).

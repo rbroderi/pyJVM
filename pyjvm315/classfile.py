@@ -192,16 +192,16 @@ class CodeBuilder:
     def add_exception_handler(self, start: Label, end: Label, handler: Label, catch_class: str | None) -> None:
         self._exception_specs.append((start.ident, end.ident, handler.ident, catch_class))
 
-    # ifeq/ifne are the only conditional branches the compiler emits; a branch whose target is out of 16-bit
-    # range becomes the inverted condition skipping a goto_w (and goto becomes goto_w).
-    _INVERT = {0x99: 0x9A, 0x9A: 0x99}
+    # ifeq/ifne/if_acmpeq are the only conditional branches the compiler emits; a branch whose target is out of
+    # 16-bit range becomes the inverted condition skipping a goto_w (and goto becomes goto_w).
+    _INVERT = {0x99: 0x9A, 0x9A: 0x99, 0xA5: 0xA6}
 
     def finish(self) -> bytes:
         for _op, _patch, ident in self._fixups:
             if ident not in self._labels:
                 raise ValueError(f"Unresolved label {ident}")
         long_branches: set[int] = set()          # op positions of branches rewritten to the long form
-        growth = {0xA7: 2, 0x99: 5, 0x9A: 5}     # extra bytes of the long form of each opcode
+        growth = {0xA7: 2, 0x99: 5, 0x9A: 5, 0xA5: 5}   # extra bytes of the long form of each opcode
         while True:
             ops = sorted(long_branches)
             def moved(pos: int) -> int:           # new position of an old code position
@@ -350,6 +350,7 @@ class CodeBuilder:
     def goto(self, label: Label): self.branch(0xA7, label)
     def ifeq(self, label: Label): self.branch(0x99, label)
     def ifne(self, label: Label): self.branch(0x9A, label)
+    def if_acmpeq(self, label: Label): self.branch(0xA5, label)
 
 
 class Field:

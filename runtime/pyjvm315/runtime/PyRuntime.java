@@ -2069,8 +2069,23 @@ public final class PyRuntime {
             public Object next() { if (!hasNext()) throw new NoSuchElementException(); Object out = buffered; buffered = null; hasBuffered = false; return out; }
         };
     }
+    // Class files compiled before Q1b T2 call this pair; the compiler now emits iterStep.
     public static boolean iterHasNext(Object iterator) { return ((Iterator<?>) iterator).hasNext(); }
     public static Object iterNext(Object iterator) { return ((Iterator<?>) iterator).next(); }
+
+    private static final class IterEnd { @Override public String toString() { return "<iteration end>"; } }
+    /** What iterStep returns at the end; compiled loops compare it by identity and drop it (never a Python value). */
+    public static final Object ITER_END = new IterEnd();
+    /**
+     * A compiled loop's one call per element: the next element, or ITER_END once the iterator is exhausted. The end test
+     * and the fetch are one step (as CPython's tp_iternext), so a shared iterator needs no hasNext/next claim here.
+     */
+    public static Object iterStep(Object it) {
+        if (it instanceof PyLazyIterator l) return l.step();
+        if (it instanceof PySetIterator s) return s.step();
+        Iterator<?> i = (Iterator<?>) it;
+        return i.hasNext() ? i.next() : ITER_END;
+    }
 
     public static Object aiter(Object value) {
         if(value instanceof PyAsyncGenerator generator) return generator;

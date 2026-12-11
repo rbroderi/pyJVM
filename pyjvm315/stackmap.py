@@ -57,6 +57,10 @@ def descriptor_types(desc):
         raise FrameError(f"Invalid descriptor {desc!r}") from exc
 
 
+# ifeq, ifne, if_acmpeq, if_acmpne, goto, goto_w: the branch opcodes, each with a signed offset operand
+BRANCHES = (0x99, 0x9A, 0xA5, 0xA6, 0xA7, 0xC8)
+
+
 def width(value):
     return 2 if value in (LONG, DOUBLE) else 1
 
@@ -80,7 +84,7 @@ def decode(code):
     pc = 0
     one = {0x00, 0x01, 0x57, 0x59, 0xB0, 0xB1, 0xBF, *range(0x2A, 0x2E), *range(0x4B, 0x4F)}
     two = {0x12, 0x19, 0x3A}
-    three = {0x13, 0x99, 0x9A, 0xA7, 0xB2, 0xB3, 0xB6, 0xB7, 0xB8, 0xBB, 0xC0}
+    three = {0x13, 0x99, 0x9A, 0xA5, 0xA6, 0xA7, 0xB2, 0xB3, 0xB6, 0xB7, 0xB8, 0xBB, 0xC0}
     five = {0xC8}   # goto_w
     while pc < len(code):
         opcode = code[pc]
@@ -103,7 +107,7 @@ def decode(code):
         if pc + size > len(code):
             raise FrameError(f"Truncated instruction at {pc}")
         if operand is None and size > 1:
-            operand = int.from_bytes(code[pc + 1:pc + size], 'big', signed=opcode in (0x99, 0x9A, 0xA7, 0xC8))
+            operand = int.from_bytes(code[pc + 1:pc + size], 'big', signed=opcode in BRANCHES)
         instructions[pc] = Instruction(pc, opcode, operand, pc + size)
         pc += size
     return instructions
@@ -144,7 +148,7 @@ def analyze(cp, owner, method):
     exceptions = method.exception_table or []
     required = set()
     for ins in insns.values():
-        if ins.opcode in (0x99, 0x9A, 0xA7, 0xC8):
+        if ins.opcode in BRANCHES:
             target = ins.pc + ins.operand
             if target not in insns:
                 raise FrameError(f"Branch at {ins.pc} targets non-instruction {target}")
@@ -247,6 +251,8 @@ def analyze(cp, owner, method):
             ref(pop()); stack.append((7, cp.info[operand][1]))
         elif op in (0x99, 0x9A):
             if pop() != INT: raise FrameError(f"Conditional requires int at {pc}")
+        elif op in (0xA5, 0xA6):   # if_acmpeq / if_acmpne: two references
+            ref(pop()); ref(pop())
         elif op == 0xB0:
             ref(pop())
             if result_type is None or result_type[0] != 7: raise FrameError("Invalid areturn descriptor")
@@ -260,7 +266,7 @@ def analyze(cp, owner, method):
         for start, end, handler, catch in exceptions:
             if start <= pc < end:
                 propagate(handler, before_locals, [(7, catch or 'java/lang/Throwable')])
-        if op in (0x99, 0x9A, 0xA7, 0xC8):
+        if op in BRANCHES:
             propagate(pc + operand, locals_, stack)
         if op not in (0xA7, 0xC8, 0xB0, 0xB1, 0xBF):
             propagate(ins.end, locals_, stack)

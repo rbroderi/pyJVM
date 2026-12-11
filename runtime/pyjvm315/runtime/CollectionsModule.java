@@ -275,13 +275,13 @@ public final class CollectionsModule {
     private static Object iterate(Deque d, boolean reversed) {
         long mutations = d.mutations;
         int[] at = {0};
-        return new PyLazyIterator() {
+        return new PyLazyIterator(d) {   // the deque's monitor: dqExtend holds it while it drains its argument
             @Override String pyTypeName() { return reversed ? "_collections._deque_reverse_iterator" : "_collections._deque_iterator"; }
             @Override Object compute() {
-                if (SyncSupport.MT) synchronized (d) { return step(); }
-                return step();
+                if (SyncSupport.MT) synchronized (d) { return fetch(); }
+                return fetch();
             }
-            private Object step() {
+            private Object fetch() {   // not step(): that is PyLazyIterator's one-call step of compiled loops
                 if (d.mutations != mutations) throw new PyException("RuntimeError", "deque mutated during iteration");
                 if (at[0] >= d.items.size()) throw new NoSuchElementException();
                 int i = at[0]++;

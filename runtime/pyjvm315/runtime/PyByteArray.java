@@ -31,19 +31,7 @@ final class PyByteArray implements PyWritableBytes {
     private byte[] toByteArray0(){byte[] out=new byte[data.size()];for(int i=0;i<data.size();i++)out[i]=data.get(i);return out;}
     public void setUnsigned(int index,int value){checkByte(value);if(!SyncSupport.MT){data.set(index,(byte)value);return;}synchronized(this){data.set(index,(byte)value);}}
     void appendUnsigned(int value){checkByte(value);if(!SyncSupport.MT){data.add((byte)value);return;}synchronized(this){data.add((byte)value);}}
-    public Iterator<Object> iterator(){
-        // index based, like CPython: bytes appended during iteration are seen, removals end the loop early
-        return new Iterator<>() {
-            int at=0;
-            public boolean hasNext(){return at<byteSize();}
-            public Object next(){
-                synchronized(PyByteArray.this){
-                    if(at>=data.size())throw new NoSuchElementException();
-                    return (long)(data.get(at++)&0xff);
-                }
-            }
-        };
-    }
+    public Iterator<Object> iterator(){return new PyByteArrayIterator(this);}
     // a released memoryview equals only itself (C1 ticket 9)
     @Override public boolean equals(Object other){return other instanceof PyByteSequence seq && !(seq instanceof PyMemoryView v && v.released()) && Arrays.equals(toByteArray(),seq.toByteArray());}
     @Override public int hashCode(){return Arrays.hashCode(toByteArray());}
