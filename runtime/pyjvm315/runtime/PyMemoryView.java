@@ -187,6 +187,8 @@ final class PyMemoryView implements PyByteSequence {
         if(src instanceof PyMemoryView sv&&(sv.shape!=null||sv.format!=null)||!srcFormat.equals(formatString())||src.byteSize()!=target.length)
             throw new PyException("ValueError","memoryview assignment: lvalue and rvalue have different structures");
         byte[] bytes=src.toByteArray();
+        // Q1b T8: a unit-stride slice of an array is one bulk write (one check against the switch to native storage, not one per byte)
+        if(target.step==1&&source instanceof ArrayData dst&&!readOnlyView&&target.start+bytes.length<=dst.byteSize()){dst.write(bytes,0,target.start,bytes.length);return;}
         for(int i=0;i<bytes.length;i++)target.setUnsigned(i,bytes[i]&0xff);
     }
     // Q1 T3, region ends

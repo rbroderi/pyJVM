@@ -1526,7 +1526,14 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   API: <name> cannot be called through ctypes`. `PyObj_FromPtr`, `Py_INCREF` and `Py_DECREF` are absent. A `PYFUNCTYPE` made from a Python callable runs
   the callable (`cast`, `string_at`, `wstring_at`, `memoryview_at` work that way). `ctypes.call_function` (3.14+) with `paramflags` out parameters passes
   the arguments as given, and a Python-API call reports address 0 in its audit event.
-- *`from_buffer`* works when the source is a ctypes object or a `memoryview` over one. For `bytearray`, `array.array`, `mmap` and views over them
+- *`from_buffer`* works when the source is a ctypes object, an `array.array` (Q1b T8), or a `memoryview` over one. The result shares the array's
+  elements (`addressof(x) == a.buffer_info()[0]`) and keeps its own view of the array, which is a buffer export: while the result is reachable
+  the array refuses to resize with CPython's `BufferError`, so its native block never moves under the pointer. A result dropped without its view
+  being released keeps the array locked until the collector has seen the view (the "collect first" rule of array resizes makes this invisible
+  except under `-XX:+DisableExplicitGC`). The first share moves a heap-backed array to native storage once; a write by another thread
+  during that move is not lost (the move flags itself and fences, and a heap write that may have missed the copy repeats under the array's
+  monitor). An array that never had storage shares CPython's static non-NULL empty buffer (its `buffer_info()` stays `(0, 0)`).
+  `from_buffer_copy` of an array copies through its view and leaves it where it is. For `bytearray`, `mmap` and views over them
   it raises `TypeError: pyJVM cannot share the memory of '<type>' with ctypes; use from_buffer_copy()` (a read-only source keeps CPython's `underlying buffer
   is not writable`), because `bytearray` is not native memory. A buffer shorter than the offset plus the instance's field extent is refused where
   CPython reaches past it. `from_buffer_copy` works for every source. `multiprocessing.sharedctypes` therefore cannot work; it does not even import today,
@@ -1623,8 +1630,8 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   (an identity hash times 16) that `from_address` then read. An array now keeps its elements in a Java `byte[]` until `buffer_info()` is called and in a
   native block (`Arena.ofAuto`, 16-byte aligned, freed with the array) from then on, so the address is real and writes through ctypes and through the array
   see each other, as in CPython (`ArrayData`). As in CPython, the address changes when the array grows past its capacity, and reading it afterwards, or after
-  the array is gone, is undefined. `buffer_info()` of an array that never had storage is `(0, 0)`, as CPython's. `from_buffer` still refuses an `array.array`
-  (section 1.7). `test_as_parameter.test_recursive_as_param` looped forever in `_conv_param`; the undeclared-argument path now stops after 100000
+  the array is gone, is undefined. `buffer_info()` of an array that never had storage is `(0, 0)`, as CPython's. `from_buffer` of an `array.array`
+  shares that block since Q1b T8 (see *`from_buffer`* above). `test_as_parameter.test_recursive_as_param` looped forever in `_conv_param`; the undeclared-argument path now stops after 100000
   `_as_parameter_` links with `RecursionError: maximum recursion depth exceeded while processing _as_parameter_` (CPython 3.14+: ConvParam's recursion
   check, whose message starts with a C stack size, `Stack overflow (used N kB)`; CPython 3.13 has no check there and dies of a stack overflow).
 - Tooling: `tools/stdlib_status.py` `probe_one` labels a module `runtime-error` when its import raises `ImportError` even if CPython fails the same way (`_ios_support`
@@ -1635,7 +1642,8 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
 (`tests/native/ctypes_test_stub/`) by `tools/build_ctypes_test.py` into the native cache (never shipped); 58 files, of which the ones that pass completely are pinned in
 `tests/test_ctypes_cpython.py` (skipped with a reason when the corpus or a C compiler is missing, a failure under `PYJVM_REQUIRE_CTYPES_TEST=1`, which the full gates set). The
 R4-01 acceptance "core cases pass" is met for that pinned list and for the repository's 13 ctypes cases, **not** for every file of CPython's group (i): the failing
-tests are `from_buffer` on `bytearray`/`array`/`memoryview` (the 1.7 refusal), the type flag words, the metaclass `__init__` validation details (`CArgObject`
+tests are `from_buffer` on `bytearray` and views of one (the 1.7 refusal; `array.array` is shared since Q1b T8, but `test_frombuffer.test_from_buffer`
+still fails: after `assertRaises(BufferError, a.append, 100)` the test's dropped views stay reachable, cpython_tests.md P9), the type flag words, the metaclass `__init__` validation details (`CArgObject`
 identity was fixed in Q1 T1: `test_numbers`, `test_parameters` and `test_prototypes` now pass completely and are pinned), pickling a ctypes object (the state carries the raw
 buffer), `__slots__`/`__mro__` of the ctypes classes, the pointer-type cache of custom types and the CPython-internals tests. `test_ctypes` on 3.13 and 3.14 was not run (the corpus imports only on 3.15).
 

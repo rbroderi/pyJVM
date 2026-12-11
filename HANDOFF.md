@@ -3925,3 +3925,46 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
 - Gates: the nine array/pickle cases PASS on 315/314/313 on Windows (25 PASS, array_315_codes skipped on 314/313) and on Linux (same);
   `tests/test_array_exports.py` 5 runs PASS on both OSes; W-min clean (methodsize 7458 methods, 0 over 8000); K-min clean (core 171
   PASS, old 12, lmin 26). Logs E:\pyjvm-work\q1b\t7\ (win_cases.log, wmin\, exports_win.log).
+
+## 2026-12-11 - Q1b T8 (slot A, base 7775479, not committed): ctypes from_buffer(array)
+
+- Plan: work/q1b_plan.md (T8); owner default: arrays only, `from_buffer(bytearray)` and `mmap` stay refused.
+- `CtypesRawModule.rawAddress`: a contiguous view whose source is an `ArrayData` gives `arr.address() + view.start` (the array moves to
+  its native block once; 0 for an array that never had storage). `basics.py` `from_buffer`: the early refusal names only `mmap`.
+- Divergence from design point 3: the result now always keeps `buf` (its own `memoryview(obj)`), also when `obj` is a memoryview (PyPy
+  kept the argument). CPython keeps its own `PyMemoryView_FromObject(obj)` too. Keeping the argument was a use-after-free: after
+  `m = memoryview(a); x = from_buffer(m); m.release()` nothing reachable held the export, so the array could grow and free the block
+  under `x` (CPython: the array stays locked; the new case checks it).
+- New case `ctypes_from_buffer_array` (g5 section A minus bytearray, plus sliced/cast/read-only/strided views, a released view argument,
+  a `with` block, simple type and Structure keepalive, a subclass). `test_ctypes_pyjvm` array row now `1`; `test_array_exports` new
+  `ctypes` stress section (4 sharers, 1 appender, 2 s). PATCHES.md, JVM_BACKEND.md, cpython_tests.md updated.
+- Gates: ctypes_* and array_* (23 cases) PASS on 315/314/313 on Windows and Linux (67 PASS + 2 version skips each); test_ctypes_pyjvm,
+  test_ctypes_raw, test_ctypes_threads, test_array_exports 36 passed on both OSes; test_ctypes_cpython: every pinned file passes on both
+  OSes, no hs_err; W-min clean (methodsize 7465, 0 over 8000; 15/15 cases); K-min clean (new 3+1+1, core 171, old 12, lmin 26).
+- Open: nothing new pinned. `test_frombuffer.test_from_buffer` still fails (cpython_tests.md P9): after `self.assertRaises(BufferError,
+  a.append, 100)` the test frame's dropped views stay reachable (also a plain memoryview; a try/except in the same frame does not keep
+  them) - a runtime retention bug on unittest's assertRaises path, pre-existing, for the queue. Probes E:\pyjvm-work\q1b\t8\probe_fb*.py.
+  The lane venvs have no pytest-timeout on Windows (overall WaitForExit timeouts used). Logs E:\pyjvm-work\q1b\t8\.
+
+## 2026-12-11 - Q1b T8 review fix round 1 (slot A, base 7775479, not committed)
+
+- Lost writes at the heap-to-native switch: `ArrayData.address()` now sets a volatile `moving` flag and fences before copying; heap
+  writers (`put`, `putRaw`, `write`) fence after the write and check `!moving && store == h` (`landed`), else repeat the write under the
+  monitor into the live storage. `copy` into a heap destination runs under the destination's monitor. Native arrays stay lock-free;
+  heap writes cost a fence plus two volatile reads. New `test_array_exports` section `switch` (30 rounds, 'B'/'i' items and slices,
+  256 KiB): fails on the old ArrayData (6-11 items lost per round), passes now.
+- `from_buffer` calls a new `_pyjvm_rawffi.share_address`; `raw_address` refuses arrays again, so `from_buffer_copy(array)` copies
+  through the view and leaves the array on the heap (its audit address stays 0, as before T8). An array without storage shares a static
+  non-NULL 16-byte global block (CPython's emptybuf; measured: addressof != buffer_info()[0], cast value not None, buffer_info (0, 0)).
+  Rows in ctypes_from_buffer_array and test_ctypes_raw.
+- Gates: 23 cases x 3 lanes on both OSes 67 PASS + 2 skips; 4 pytest files 37 passed on both; test_ctypes_cpython pinned 19+3s (Win),
+  21+1s (Linux); W-min clean (methodsize 7472, 0 over 8000; 15/15; 7 passed).
+
+## 2026-12-11 - Q1b T8 fence cost (slot A vs 7775479, Windows 3.13, ABBA, 10 JVMs per side, best/median)
+
+- Round 1 measured: a[i]=v on 'i' and 'B' (1M), slice64, frombytes, readinto, pack_into all within +-2.3%; only
+  `memoryview(a)[0:4096] = bytes(4096)` regressed, +82% best / +42% median (one fence per byte through setUnsigned).
+- Fix: `PyMemoryView.setSlice` writes a unit-stride slice of an array in one `ArrayData.write` (one landed() check). Re-measured:
+  that row is 0.0059 s base vs 0.0007 s now (-88%), the others -3.5%..+1.4%. The `switch` stress gained a memoryview-slice variant (40 rounds).
+- Acceptance rerun after the change: cases 67 PASS + 2 skips on both OSes; 4 pytest files 37 passed on both; ctypes_cpython 19+3s Win,
+  21+1s Linux; W-min clean. Bench scripts and results: E:\pyjvm-work\q1b\t8\bench\ (r1 before, r2 after); scratch worktree removed.

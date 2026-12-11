@@ -10,6 +10,12 @@
   for 2 s: no other exception, and the final length is the number of appends that succeeded.
 - ``readers``: 4 threads make a view, read every item and check that the view's length is the array's while it lives,
   against a writer that clears and refills the array for 2 s (a new export and a resize never interleave).
+- ``ctypes`` (Q1b T8): 4 threads make ``(c_int * 4).from_buffer(a)`` objects of one array, read and write through them
+  and drop them, while a fifth appends under ``try/except BufferError`` for 2 s: no other exception, no crash, every
+  shared read sees the array's elements, and the final length is the number of appends that succeeded.
+- ``switch`` (Q1b T8 review): a thread writes 1 into every item of a fresh zeroed array (``a[i] = 1`` on 'B' and 'i',
+  64-item slice assignments on 'B', 64-item memoryview slice assignments on 'i') while the main thread calls ``from_buffer``
+  once, which moves the storage to native memory mid-write; 40 rounds: no write is lost and the shared bytes are the array's.
 
 Each section is one JVM run under its own timeout; the program also runs under CPython, which checks its expectations.
 ``PYJVM_ARRAY_EXPORTS_LOOPS`` (default 1) repeats every section as that many tests; acceptance is 10.
@@ -170,11 +176,98 @@ def section_readers():
     check("a view's length is the array's while it lives", not errors, "; ".join(errors[:3]))
     print("INFO reads", counts["reads"], "clears", counts["clears"])
 
-{"helper": section_helper, "threads": section_threads, "readers": section_readers}[os.environ["T4_SECTION"]]()
+def section_ctypes():
+    import ctypes
+    a = array.array("i", [7, 7, 7, 7])
+    stop = threading.Event()
+    errors = []
+    done = [0]
+    made = [0]
+
+    def sharer():
+        try:
+            while not stop.is_set():
+                x = (ctypes.c_int * 4).from_buffer(a)
+                if list(x) != [7, 7, 7, 7]:
+                    errors.append("sharer read %r" % (list(x),))
+                x[0] = 7   # a write through the shared memory, which must still be the array's
+                made[0] += 1
+                del x
+                time.sleep(0.001)
+        except BaseException as e:
+            errors.append("sharer " + repr(e))
+
+    def appender():
+        end = time.monotonic() + 2.0
+        try:
+            while time.monotonic() < end:
+                try:
+                    a.append(1)
+                    done[0] += 1
+                except BufferError:
+                    pass
+        except BaseException as e:
+            errors.append("appender " + repr(e))
+
+    sharers = [threading.Thread(target=sharer) for _ in range(4)]
+    for t in sharers:
+        t.start()
+    ap = threading.Thread(target=appender)
+    ap.start()
+    ap.join(60)
+    stop.set()
+    for t in sharers:
+        t.join(60)
+    check("threads ended", not ap.is_alive() and not any(t.is_alive() for t in sharers))
+    check("no exception but BufferError", not errors, "; ".join(errors[:3]))
+    check("final length is the successful appends", len(a) == 4 + done[0], "%d %d" % (len(a), done[0]))
+    check("the elements", a[:4].tolist() == [7, 7, 7, 7] and a.count(1) == done[0])
+    print("INFO appended", done[0], "shared", made[0])
+    check("resizable after the threads", poll(lambda: can_append(a)))
+
+def section_switch():
+    import ctypes
+    lost = []
+    for rnd in range(40):
+        code, n, how = [("B", 256 * 1024, "item"), ("i", 64 * 1024, "item"), ("B", 256 * 1024, "slice"),
+                        ("i", 64 * 1024, "view")][rnd % 4]
+        a = array.array(code, bytes(n * array.array(code).itemsize))
+        started = threading.Event()
+
+        def writer():
+            started.set()
+            if how == "item":
+                for i in range(n):
+                    a[i] = 1
+            elif how == "slice":
+                one = array.array(code, [1] * 64)
+                for i in range(0, n, 64):
+                    a[i:i + 64] = one
+            else:
+                one = array.array(code, [1] * 64)
+                with memoryview(a) as m:
+                    for i in range(0, n, 64):
+                        m[i:i + 64] = one
+
+        w = threading.Thread(target=writer)
+        w.start()
+        started.wait()
+        x = (ctypes.c_ubyte * (n * a.itemsize)).from_buffer(a)   # the one switch to native storage, mid-write
+        w.join(60)
+        missing = n - a.count(1)
+        if w.is_alive() or missing:
+            lost.append("round %d %s/%s: %d items lost" % (rnd, code, how, missing))
+        elif bytes(x) != a.tobytes():
+            lost.append("round %d: shared bytes differ" % rnd)
+        del x
+    check("no write lost to the switch to native storage", not lost, "; ".join(lost[:3]))
+
+{"helper": section_helper, "threads": section_threads, "readers": section_readers,
+ "ctypes": section_ctypes, "switch": section_switch}[os.environ["T4_SECTION"]]()
 print("DONE")
 '''
 
-SECTIONS = {"helper": 100, "threads": 100, "readers": 100}
+SECTIONS = {"helper": 100, "threads": 100, "readers": 100, "ctypes": 100, "switch": 200}
 LOOPS = int(os.environ.get("PYJVM_ARRAY_EXPORTS_LOOPS") or "1")
 ROOT = Path(__file__).resolve().parent.parent
 

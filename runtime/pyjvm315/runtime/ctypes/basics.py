@@ -160,8 +160,8 @@ class CType_Type(type):  # pyJVM: CPython's name for the common metaclass base (
         except TypeError:
             raise TypeError("memoryview: a bytes-like object is required, not '%s'" % type(obj).__name__) from None
         owner = buf.obj if isinstance(obj, memoryview) else obj
-        if type(owner).__module__ in ('array', 'mmap') and not (isinstance(obj, memoryview) and obj.readonly):
-            # pyJVM's array.array exports a read-only buffer, and neither it nor mmap has memory ctypes can share (plan 1.7)
+        if type(owner).__module__ == 'mmap' and not (isinstance(obj, memoryview) and obj.readonly):  # pyJVM: Q1b T8, was ('array', 'mmap')
+            # pyJVM: Q1b T8, mmap has no memory ctypes can share (plan 1.7); an array.array's elements are shared
             raise TypeError("pyJVM cannot share the memory of '%s' with ctypes; use from_buffer_copy()" % type(owner).__name__)
         if buf.readonly:
             raise TypeError("underlying buffer is not writable")
@@ -178,7 +178,7 @@ class CType_Type(type):  # pyJVM: CPython's name for the common metaclass base (
             raise ValueError("Buffer size too small (%d instead of at least %d bytes)"  # pyJVM: ticket 13
                              % (buf.nbytes, offset + _extent(self)))  # pyJVM: ticket 13
         try:
-            base_addr = _rawffi.raw_address(buf)  # pyJVM: B1, was buf._pypy_raw_address()
+            base_addr = _rawffi.share_address(buf)  # pyJVM: B1, was buf._pypy_raw_address(); Q1b T8: share_address, an array's elements too
         except ValueError:
             owner = buf.obj if isinstance(obj, memoryview) else obj
             raise TypeError("pyJVM cannot share the memory of '%s' with ctypes; use from_buffer_copy()"
@@ -188,11 +188,10 @@ class CType_Type(type):  # pyJVM: CPython's name for the common metaclass base (
         sys.audit("ctypes.cdata", raw_addr)  # CPython's PyCData_AtAddress
         result = self.from_address(raw_addr)
         # pyJVM: ticket 16, region ends
-        # Keep the export alive as long as the result, as CPython does by
-        # storing the memoryview.  A memoryview of a memoryview does not
-        # hold the export itself, so keep the argument in that case.
-        if isinstance(obj, memoryview):
-            buf = obj
+        # pyJVM: Q1b T8, keep buf, never the argument (was: the memoryview argument itself), as CPython keeps its own
+        # pyJVM: Q1b T8, PyMemoryView_FromObject(obj): buf is the export the result's memory depends on (an array refuses
+        # pyJVM: Q1b T8, to resize, so its block stays, while buf is unreleased); a memoryview argument may be released by
+        # pyJVM: Q1b T8, its owner, and buf, derived from it, still holds the export. buf is never released here.
         objects = result._ensure_objects()
         if objects is not None:
             objects['ffffffff'] = buf

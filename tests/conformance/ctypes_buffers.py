@@ -2,8 +2,8 @@
 lane (3.13, 3.14, 3.15). memoryview of every kind of ctypes object (format, shape, ndim, itemsize, strides, tolist, item
 access, slices, cast, eq, toreadonly, release), bytes(), readinto, from_buffer and from_buffer_copy (offsets, errors, the
 order of the checks per lane), pickling and __setstate__, the audit events the module raises, and memoryview_at.
-Not here: the pyJVM-only text for a bytearray, array.array or mmap source of from_buffer (tests/test_ctypes_pyjvm.py), and
-no address is printed."""
+Not here: the pyJVM-only text for a bytearray or mmap source of from_buffer (tests/test_ctypes_pyjvm.py), an array.array
+source (ctypes_from_buffer_array.py), and no address is printed."""
 import array
 import ctypes
 import io

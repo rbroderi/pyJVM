@@ -20,7 +20,7 @@ import java.util.Map;
  * <li>{@code charp2string}, {@code charp2rawstring}, {@code wcharp2unicode}, {@code wcharp2rawunicode} (reads at an
  * address), {@code rawstring2charp(address, source, offset=0, size=-1)} (a copy from any bytes-like source);</li>
  * <li>{@code newmemoryview(view, itemsize, format, shape=None)} (the byte view itself until ticket 16),
- * {@code raw_address(view)}, {@code write_unraisable(err_msg, exc, obj)};</li>
+ * {@code raw_address(view)}, {@code share_address(view)}, {@code write_unraisable(err_msg, exc, obj)};</li>
  * <li>{@code handle_of(obj)} / {@code object_of(id)}: the {@code py_object} table (ids, never addresses);</li>
  * <li>{@code get_errno}, {@code set_errno}, {@code get_last_error}, {@code set_last_error}: the helper's per-thread
  * copies (plan 1.9 B8);</li>
@@ -49,6 +49,7 @@ final class CtypesRawModule {
         NativeTypes.fn(m, "rawstring2charp", (a, k) -> rawstring2charp(a, k));
         NativeTypes.fn(m, "newmemoryview", (a, k) -> newmemoryview(a, k));
         NativeTypes.fn(m, "raw_address", (a, k) -> rawAddress(args("raw_address", a, k, new String[]{"view"}, new Object[]{REQUIRED})[0]));
+        NativeTypes.fn(m, "share_address", (a, k) -> shareAddress(args("share_address", a, k, new String[]{"view"}, new Object[]{REQUIRED})[0]));   // Q1b T8
         NativeTypes.fn(m, "write_unraisable", (a, k) -> writeUnraisable(a, k));
         NativeTypes.fn(m, "handle_of", (a, k) -> PyObjects.handleOf(args("handle_of", a, k, new String[]{"obj"}, new Object[]{REQUIRED})[0]));
         NativeTypes.fn(m, "object_of", (a, k) -> PyObjects.objectOf(CtypesCodes.truncate(args("object_of", a, k, new String[]{"id"}, new Object[]{REQUIRED})[0])));
@@ -257,6 +258,29 @@ final class CtypesRawModule {
             return CtypesCodes.unsigned64(mem.address() + view.start);
         }
         throw new PyException("ValueError", "no raw address");
+    }
+
+    /**
+     * Q1b T8: {@code share_address(view)}, what {@code from_buffer} shares: {@link #rawAddress}'s ctypes memory, and the
+     * elements of an {@code array.array}. {@link ArrayData#address} moves the array's storage to its native block first
+     * (once), so every later read and write of the array uses the memory handed out here. The block stays valid while
+     * the view is not released: the view is an export (Q1 T4), and the array refuses to resize, so it never moves the
+     * block, while an export lives. An array that never had storage (its {@code buffer_info()} address is 0) exports,
+     * as CPython does, one static non-NULL zero-length buffer shared by all such arrays. {@code raw_address} does not
+     * accept an array, so {@code from_buffer_copy} copies through the view and leaves a heap array on the heap.
+     */
+    static Object shareAddress(Object o) {
+        if (o instanceof PyMemoryView view && view.source instanceof ArrayData arr && view.contiguous()) {
+            view.checkReleased();
+            long base = arr.address();
+            return CtypesCodes.unsigned64(base == 0 ? EmptyExport.ADDRESS : base + view.start);
+        }
+        return rawAddress(o);
+    }
+
+    /** Q1b T8: CPython's static empty buffer of an array without storage (array_buffer_getbuf's {@code emptybuf}). */
+    private static final class EmptyExport {
+        static final long ADDRESS = java.lang.foreign.Arena.global().allocate(16, 16).address();
     }
 
     /** {@code write_unraisable(err_msg, exc, obj)}: {@code sys.unraisablehook} with that message and object (plan 1.9 B3). */

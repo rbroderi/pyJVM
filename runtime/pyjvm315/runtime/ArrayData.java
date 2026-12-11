@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.lang.invoke.VarHandle;
 import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.Iterator;
@@ -25,10 +26,13 @@ final class ArrayData implements PyWritableBytes {   // Q1 T3: a memoryview of a
      * {@code ob_item} (N6 ctypes ticket 21). All access goes through the methods below.
      *
      * <p>One field holds either kind, so a reader that reads it once into a local never sees a half-made switch (the
-     * runtime has no GIL); it is volatile so a native block is seen with the contents copied into it. As with any other
-     * resize of an array, a write by another thread racing with the switch itself may be lost.
+     * runtime has no GIL); it is volatile so a native block is seen with the contents copied into it. Q1b T8: a write
+     * that races with the switch to native storage is not lost (see {@link #landed}); a write racing with a resize may
+     * still be, as with any other resize.
      */
     private volatile Object store;   // byte[] or MemorySegment; never null
+    /** Q1b T8: set while {@link #address} copies the heap bytes to the native block (under the monitor). */
+    private volatile boolean moving;
     int n;
 
     private static final byte[] EMPTY = new byte[0];
@@ -47,14 +51,46 @@ final class ArrayData implements PyWritableBytes {   // Q1 T3: a memoryview of a
 
     private byte at(int off) { Object s = store; return s instanceof byte[] h ? h[off] : ((MemorySegment) s).get(JAVA_BYTE, off); }
 
+    /**
+     * Q1b T8: whether a write just made into the heap array {@code h} is in the live storage. The one-time switch to
+     * native storage ({@link #address}) sets {@link #moving}, fences, copies, publishes the block and clears the flag;
+     * a heap write fences after the write and then reads the flag and the store (Dekker's pattern): either the copy sees
+     * the write, or this returns false and the caller repeats the write under the monitor, where the switch is complete.
+     * The fast path (no switch going on) costs a fence and two volatile reads, no lock.
+     */
+    private boolean landed(byte[] h) {
+        VarHandle.fullFence();
+        return !moving && store == h;
+    }
+
     private void put(int off, byte v) {
         Object s = store;
-        if (s instanceof byte[] h) h[off] = v; else ((MemorySegment) s).set(JAVA_BYTE, off, v);
+        if (s instanceof byte[] h) {
+            h[off] = v;
+            if (landed(h)) return;
+            synchronized (this) { putLive(off, v); }
+        } else ((MemorySegment) s).set(JAVA_BYTE, off, v);
+    }
+
+    /** Q1b T8: repeats a byte write into the current storage (the caller holds the monitor); a storage that shrank meanwhile has no such byte. */
+    private void putLive(int off, byte v) {
+        Object t = store;
+        if (off >= capacity()) return;
+        if (t instanceof byte[] g) g[off] = v; else ((MemorySegment) t).set(JAVA_BYTE, off, v);
     }
 
     /** Copies {@code len} bytes from {@code src} at {@code srcOff} to {@code dst} at {@code dstOff}; the ranges may overlap (one array). */
     static void copy(ArrayData src, int srcOff, ArrayData dst, int dstOff, int len) {
         if (len <= 0) return;
+        Object d = dst.store;
+        if (d instanceof byte[]) {
+            synchronized (dst) {   // Q1b T8: a bulk copy into heap storage is one step against the switch to native (address())
+                copyNow(src, srcOff, dst, dstOff, len);
+            }
+        } else copyNow(src, srcOff, dst, dstOff, len);
+    }
+
+    private static void copyNow(ArrayData src, int srcOff, ArrayData dst, int dstOff, int len) {
         Object s = src.store, d = dst.store;
         if (s instanceof byte[] sh && d instanceof byte[] dh) System.arraycopy(sh, srcOff, dh, dstOff, len);
         else MemorySegment.copy(seg(s), srcOff, seg(d), dstOff, len);
@@ -76,8 +112,16 @@ final class ArrayData implements PyWritableBytes {   // Q1 T3: a memoryview of a
     void write(byte[] src, int srcOff, int off, int len) {
         if (len <= 0) return;
         Object s = store;
-        if (s instanceof byte[] h) System.arraycopy(src, srcOff, h, off, len);
-        else MemorySegment.copy(src, srcOff, (MemorySegment) s, JAVA_BYTE, off, len);
+        if (s instanceof byte[] h) {
+            System.arraycopy(src, srcOff, h, off, len);
+            if (landed(h)) return;   // Q1b T8: see landed(); repeated into the storage the switch left
+            synchronized (this) {
+                Object t = store;
+                if (off + len > capacity()) return;   // the storage shrank meanwhile
+                if (t instanceof byte[] g) System.arraycopy(src, srcOff, g, off, len);
+                else MemorySegment.copy(src, srcOff, (MemorySegment) t, JAVA_BYTE, off, len);
+            }
+        } else MemorySegment.copy(src, srcOff, (MemorySegment) s, JAVA_BYTE, off, len);
     }
 
     /** Makes {@code data} the whole storage (the capacity becomes its length); a native array stays native. {@code n} is not changed. */
@@ -104,8 +148,11 @@ final class ArrayData implements PyWritableBytes {   // Q1 T3: a memoryview of a
                 if (s instanceof byte[] h) {
                     if (h.length == 0) return 0L;
                     MemorySegment m = allocateNative(h.length);
+                    moving = true;          // Q1b T8: a heap write from now on repeats itself under the monitor (landed())
+                    VarHandle.fullFence();  // ... or is seen by the copy below
                     MemorySegment.copy(h, 0, m, JAVA_BYTE, 0, h.length);
                     store = s = m;
+                    moving = false;
                 }
             }
         }
@@ -311,6 +358,14 @@ final class ArrayData implements PyWritableBytes {   // Q1 T3: a memoryview of a
 
     void putRaw(int index, int off, int size, long v) {
         int base = index * isz + off;
+        Object s = store;
+        if (s instanceof byte[] h) {   // Q1b T8: one landed() check for the whole item, see put
+            long w = v;
+            for (int k = 0; k < size; k++) { h[base + k] = (byte) w; w >>>= 8; }
+            if (landed(h)) return;
+            synchronized (this) { for (int k = 0; k < size; k++) { putLive(base + k, (byte) v); v >>>= 8; } }
+            return;
+        }
         for (int k = 0; k < size; k++) { put(base + k, (byte) v); v >>>= 8; }
     }
 

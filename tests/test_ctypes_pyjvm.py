@@ -146,7 +146,7 @@ def shared_value():
     return a[1]
 show("bytearray", lambda: c_int.from_buffer(bytearray(8)))
 show("bytearray offset", lambda: c_int.from_buffer(bytearray(8), 4))
-show("array.array", lambda: c_int.from_buffer(array.array("i", [1, 2])))
+show("array.array", lambda: c_int.from_buffer(array.array("i", [1, 2])).value)
 show("mmap", with_mmap)
 show("memoryview of bytearray", lambda: c_int.from_buffer(memoryview(bytearray(8))))
 show("memoryview slice of bytearray", lambda: c_int.from_buffer(memoryview(bytearray(8))[2:]))
@@ -321,15 +321,16 @@ def test_python_api_functions(kit, tmp_path, pycache):
 
 
 def test_from_buffer_shares_only_ctypes_memory(kit, tmp_path, pycache):
-    """N6 ticket 16 (plan 1.7): a bytearray, array.array or mmap (or a view of one) has no raw address in pyJVM, so
-    from_buffer says so and points at from_buffer_copy; a read-only source keeps CPython's text; ctypes memory is shared."""
+    """N6 ticket 16 (plan 1.7): a bytearray or mmap (or a view of one) has no raw address in pyJVM, so from_buffer says
+    so and points at from_buffer_copy; a read-only source keeps CPython's text; ctypes memory is shared, and since Q1b T8
+    an array.array's elements are too (tests/conformance/ctypes_from_buffer_array.py)."""
     r = _run(kit, "frombuf", tmp_path, pycache)
     refused = "!TypeError: pyJVM cannot share the memory of '%s' with ctypes; use from_buffer_copy()"
     readonly = "!TypeError: underlying buffer is not writable"
     assert r.stdout.splitlines() == [
         "bytearray " + refused % "bytearray",
         "bytearray offset " + refused % "bytearray",
-        "array.array " + refused % "array",
+        "array.array 1",
         "mmap " + refused % "mmap",
         "memoryview of bytearray " + refused % "bytearray",
         "memoryview slice of bytearray " + refused % "bytearray",
