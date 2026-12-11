@@ -3787,3 +3787,52 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   315, 314, 313; W-min clean (javac, methodsize 0 over 8000, pytest 7 passed, 14 of 14 cases). Linux `conf_cases.sh` in
   `~/pyjvm-n5-B` (patch `E:\pyjvm-work\q1b\t3.patch`): the same six cases PASS on 315, 314, 313. K-min (`kmin.sh weakref_ref`) clean: javac, methodsize 0 over 8000, new 3 PASS, core 171 PASS 2 SKIP, old 12 PASS, lmin 26 PASS 1 SKIP.
 - Open: no `finalizer*`/`del_*` cases exist (`gc_del` is the finalizer case).
+
+## 2026-12-10 Q1b T5: closures of lambdas outside functions (slot B, base 114383c)
+- `compiler.py` `_lambda_info`: `has_nested` = the lambda's own body (`ast.walk(node.body)`) holds a Lambda, GeneratorExp,
+  ListComp, SetComp or DictComp; then the lambda's `env_mode` is `scope.env_mode or is_generator or has_nested`. Only such
+  lambdas changed mode; plain lambdas keep JVM slots, so no speed change is expected (no benchmark run).
+- `_emit_lambda` needed no change: it already passes the parent environment only when the enclosing scope has one, else null;
+  `PyRuntime.envChild(null)` builds a root `PyEnv`, the path a module-level `def` with nested scopes takes.
+- `_emit_comprehension` (design step 3): the "comprehension holding a lambda or genexpr goes through a generator expression"
+  branch no longer requires `scope.env_mode`; a module-level `[(lambda: i)() for i in range(3)]` was refused
+  ("Name 'i' referenced before assignment") without that. Module-level generator expressions with lambdas already worked.
+- New case `lambda_nested_closures` (24 shapes of `mk_lam.py`, module-level list/set/dict comprehensions and generator
+  expressions with lambdas, nested lambdas as default / dict value / decorator argument / f-string, `__name__`, `len`, a global
+  assigned later, class-body lambda reading the global not the class attribute). `array_memoryview` has its BufferedWriter row
+  back in nested-lambda form. No row had to be left out.
+- Gates: Windows 8 cases (lambda_nested_closures, lambdas, closures, closure_cells, comprehension_closures,
+  class_body_closures, local_class_closures, array_memoryview) PASS on 315/314/313; full conformance Windows 315 502/0/3,
+  314 487/0/18, 313 478/0/27 (self-hosted build included); Linux (patch `E:\pyjvm-work\q1b\t5.patch`) the same 8 PASS on all
+  lanes, full 315 499 pass 3 fail, 314 485/2, 313 476/2 (only the baseline socket_posix_names, time_struct_time_and_strftime,
+  zlib_streams). W-min clean (javac, methodsize 7365 methods 0 over 8000, pytest 7 passed, 15 of 15 cases); K-min with the compiler
+  pytest step clean (new 3 PASS, core 171/2 skip, old 12, lmin 26, selfhost+exec_backend 11 passed).
+- Open: none. Not committed (lead commits).
+
+## 2026-12-10 Q1b T5 fix round 1 (review findings)
+- Cause: dropping `scope.env_mode` in `_emit_comprehension` sent every comprehension holding a lambda/genexpr through a
+  generator expression (module level, class bodies, newly-env lambdas), losing walrus binding, StopIteration and the
+  traceback shape. Now the routing needs a nested Lambda/GeneratorExp that reads a comprehension target or a name the
+  enclosing scope has (`scope.has`, not `global`); otherwise the comprehension stays inline. With a walrus in the
+  comprehension it routes only in an environment-mode scope (as before T5), so a module-level walrus comprehension whose
+  closure reads its loop variable is still refused at compile time (as before T5).
+- `_lambda_info` adds walrus targets of the lambda's own body (not nested lambdas) to its local names, so
+  `(lambda: ([(a6 := x) for x in range(3) if (lambda: 0)], a6))()` gives `([0, 1, 2], 2)`.
+- Rows added to `lambda_nested_closures`: walrus at module level and in a lambda, StopIteration at module level and in a
+  class body, traceback frame names (`['<module>']`).
+- Still differing from CPython and left alone (in a def or other environment-mode scope, pre-existing): a comprehension whose
+  closure reads a local goes through a generator expression, so a walrus in it does not bind in the def and StopIteration
+  inside it becomes RuntimeError; the extra `<genexpr>` frame shows in its traceback.
+- Gates after the fix: Windows 8 acceptance cases PASS on 315/314/313; Linux the same 24 runs PASS; Windows 315 full conformance
+  502/0/3 (the pre-fix result; full 314/313 and Linux full runs were not repeated after the fix).
+- Correction: the Windows 315 full conformance 502/0/3 above was run AFTER the fix (314/313 full and the Linux full runs were not repeated).
+
+## 2026-12-10 Q1b T5 fix round 2
+- `_emit_comprehension`: the walrus test skips `ast.Lambda` subtrees (a walrus inside a nested lambda binds in that lambda);
+  walruses in nested genexprs and comprehensions still count. `[(lambda: (u := x))() for x in range(2)]` at module level and
+  in a class body now gives `[0, 1]`; rows added to `lambda_nested_closures`.
+- Accepted and left: a comprehension whose nested lambda or genexpr reads a comprehension target or an enclosing local still
+  goes through a generator expression (walrus binding, StopIteration and the traceback frame differ from CPython there).
+- Gates: 8 acceptance cases PASS on 315/314/313 on Windows and Linux; W-min clean (15 of 15 cases); K-min with
+  KMIN_COMPILER=1 clean (new 3 PASS, core 171/2 skip, old 12, lmin 26, selfhost+exec_backend 11 passed); full conformance
+  Windows 313 478/0/27, Linux 313 476/2/27 (only socket_posix_names, time_struct_time_and_strftime).

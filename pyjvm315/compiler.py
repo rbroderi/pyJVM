@@ -2557,6 +2557,13 @@ class Compiler:
         local_names=set(positional+kwonly)
         if args_obj.vararg: local_names.add(args_obj.vararg.arg)
         if args_obj.kwarg: local_names.add(args_obj.kwarg.arg)
+        # Walrus targets in the lambda's own body (also inside its comprehensions) are locals of the lambda.
+        pending=[node.body]
+        while pending:
+            cur=pending.pop()
+            if isinstance(cur,ast.Lambda): continue
+            if isinstance(cur,ast.NamedExpr) and isinstance(cur.target,ast.Name): local_names.add(cur.target.id)
+            pending.extend(ast.iter_child_nodes(cur))
         refs={n.id for n in ast.walk(node.body) if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Load)}
         if self._needs_class_cell(node): refs.add("__class__")
         free_names={name for name in refs if name not in local_names and scope.has(name) and name not in scope.global_decl}
@@ -2564,10 +2571,12 @@ class Compiler:
             free_names.add("__class__")
         java_name=f"__py_lambda_{self._method_counter}"; self._method_counter += 1
         is_generator=self._contains_yield(node.body)
+        # A lambda whose body holds another closure keeps its parameters in an environment, as a def with nested scopes does.
+        has_nested=any(isinstance(x,(ast.Lambda,ast.GeneratorExp,ast.ListComp,ast.SetComp,ast.DictComp)) for x in ast.walk(node.body))
         info=FunctionInfo("<lambda>", java_name, posonly,poskw,kwonly,
             args_obj.vararg.arg if args_obj.vararg else None,
             args_obj.kwarg.arg if args_obj.kwarg else None,
-            defaults,kw_defaults,None,False,bool(scope.env_mode) or is_generator,local_names,free_names,set(),is_generator,False)
+            defaults,kw_defaults,None,False,bool(scope.env_mode) or is_generator or has_nested,local_names,free_names,set(),is_generator,False)
         self.function_infos[id(node)]=info
         if is_generator:
             # A lambda whose body yields is a generator function returning its body value.
@@ -2786,7 +2795,22 @@ class Compiler:
     def _emit_comprehension(self, node: ast.ListComp | ast.SetComp | ast.DictComp, b: CodeBuilder, scope: Scope) -> None:
         if any(gen.is_async for gen in node.generators):
             raise CompileError("async comprehensions are not implemented yet")
-        if scope.env_mode and any(isinstance(inner, (ast.Lambda, ast.GeneratorExp)) for inner in ast.walk(node) if inner is not node):
+        # Only a closure that reads a comprehension target or a local of the enclosing scope needs the generator-expression scope; any other comprehension stays
+        # inline (module level, class bodies and lambdas included), which keeps walrus targets, StopIteration and tracebacks as in CPython.
+        comp_targets: set[str] = set()
+        for gen in node.generators: comp_targets.update(self._target_names(gen.target))
+        reads_target = any(isinstance(inner, (ast.Lambda, ast.GeneratorExp)) and
+                           any(isinstance(n, ast.Name) and (n.id in comp_targets or (scope.has(n.id) and n.id not in scope.global_decl))
+                               for n in ast.walk(inner))
+                           for inner in ast.walk(node) if inner is not node)
+        # A walrus inside a nested lambda binds in that lambda, so only walruses outside lambda bodies count.
+        has_walrus = False; pending_nodes: list[ast.AST] = [node]
+        while pending_nodes and not has_walrus:
+            cur = pending_nodes.pop()
+            if isinstance(cur, ast.Lambda): continue
+            if isinstance(cur, ast.NamedExpr): has_walrus = True
+            pending_nodes.extend(ast.iter_child_nodes(cur))
+        if reads_target and (scope.env_mode or not has_walrus):
             # Inline comprehensions keep their loop variables in JVM locals, which nested closures (lambdas,
             # generator expressions) cannot capture. When the comprehension contains such a closure, build the
             # result from a generator expression instead: it is a real scope, so captures resolve through its

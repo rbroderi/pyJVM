@@ -176,15 +176,7 @@ show('struct.unpack_from', lambda: struct.unpack_from('<h', m, 2))
 show('struct.iter_unpack', lambda: list(struct.iter_unpack('<h', m)))
 show('BytesIO.write', lambda: (lambda f: (f.write(m), f.getvalue() == raw)[1])(io.BytesIO()))
 show('BytesIO(view)', lambda: io.BytesIO(m).getvalue() == raw)
-def buffered_write():
-    f = io.BytesIO()
-    w = io.BufferedWriter(f)
-    w.write(m)
-    w.flush()
-    return f.getvalue() == raw
-
-
-show('BufferedWriter', buffered_write)
+show('BufferedWriter', lambda: (lambda f: (lambda w: (w.write(m), w.flush(), f.getvalue() == raw)[2])(io.BufferedWriter(f)))(io.BytesIO()))
 show('file write', lambda: (lambda f: (f.write(m), f.seek(0), f.read() == raw)[2])(tempfile.TemporaryFile()))
 show('socket.send', lambda: (lambda p: (p[0].send(m), p[1].recv(100) == raw)[1])(socket.socketpair()))
 show('array.frombytes', lambda: (lambda x: (x.frombytes(m), x.tolist())[1])(array.array('h')))
