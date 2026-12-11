@@ -3718,3 +3718,16 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   Open: queue Q1 items 5-7.
 - Process note: the lead's combined-check scripts called Exit-RunLock without the handle and left stale
   run-lock files that blocked T4; fixed (scripts now pass the handle).
+
+## 2026-12-10 Q1b T1: math.sumprod ported to CPython's accumulators (slot B, base be6e05a)
+- `MathModule.sumprod` (new private static method, plus `spPull`/`spIntStep`/`spFloatStep`/`spToD` helpers) replaces the
+  drain-and-pick-a-strategy lambda: both iterators pulled one round at a time (p then q), int path in a C long (32 bits on
+  Windows, 64 on Linux, `ImportSupport.WINDOWS`), float path in triple-length arithmetic with `Math.fma`, then generic
+  `PyRuntime.add`/`mul`. Argument-count and keyword TypeErrors as CPython. `exact()` removed (unused); `drain` kept for `dist`.
+- Cases: `math_sumprod` gained the `sp_edges.py` rows; new `math_sumprod_sample` (80,000 inputs, digest per 200).
+  Operator-text gaps, rows left out of `math_sumprod` (message comes from `PyRuntime.add`/`mul`, e.g. "numeric operand
+  required: str" against CPython's "unsupported operand type(s) ..."): decimal float, str int, str str, list int, None,
+  len after bad type, str iter. Not fixed here.
+- Gates: math_sumprod, math_sumprod_sample, float_int_overflow, threading_imports_wide PASS on 315/314/313 on Windows and
+  Linux; W-min (javac clean, methodsize 0 over 8000, test_import_runtime 7 passed, 16/16 cases) and K-min all green.
+  `sumprod` is not among the 20 largest methods (all under 3935 bytes).

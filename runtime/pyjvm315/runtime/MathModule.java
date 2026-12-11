@@ -225,43 +225,7 @@ public final class MathModule {
                 try { result = PyRuntime.mul(result, PyLazyIterator.pull(source)); } catch (java.util.NoSuchElementException end) { return result; }
             }
         });
-        NativeTypes.fn(m, "sumprod", (a, k) -> {
-            List<Object> p = drain(a.get(0)), q = drain(a.get(1));
-            if (p.size() != q.size()) throw new PyException("ValueError", "Inputs are not the same length");
-            boolean anyFloat = false, generic = false;
-            for (List<Object> side : List.of(p, q)) for (Object o : side) {
-                if (o instanceof Double) anyFloat = true;
-                else if (!(o instanceof Long || o instanceof BigInteger || o instanceof Boolean)) generic = true;
-            }
-            if (generic) {
-                Object total = 0L;
-                for (int i = 0; i < p.size(); i++) total = PyRuntime.add(total, PyRuntime.mul(p.get(i), q.get(i)));
-                return total;
-            }
-            if (!anyFloat) {
-                BigInteger total = BigInteger.ZERO;
-                for (int i = 0; i < p.size(); i++) total = total.add(integer(p.get(i)).multiply(integer(q.get(i))));
-                return PyRuntime.compact(total);
-            }
-            boolean finite = true, bigInt = false;
-            for (List<Object> side : List.of(p, q)) for (Object o : side) {
-                if (o instanceof Double d && (d.isNaN() || d.isInfinite())) finite = false;
-                if (o instanceof BigInteger) bigInt = true;
-            }
-            if (bigInt) {   // CPython adds the products left to right with Python arithmetic: a huge int meeting a float in the running sum raises, and the running sum is the result
-                Object running = 0L;
-                for (int i = 0; i < p.size(); i++) running = PyRuntime.add(running, PyRuntime.mul(p.get(i), q.get(i)));
-                return running;
-            }
-            if (!finite) {
-                double total = 0;
-                for (int i = 0; i < p.size(); i++) total += num(p.get(i)) * num(q.get(i));
-                return total;
-            }
-            java.math.BigDecimal total = java.math.BigDecimal.ZERO;   // exact products and sum, rounded once (CPython accumulates in extended precision)
-            for (int i = 0; i < p.size(); i++) total = total.add(exact(p.get(i)).multiply(exact(q.get(i))));
-            return total.doubleValue();
-        });
+        NativeTypes.fn(m, "sumprod", MathModule::sumprod);
         NativeTypes.fn(m, "dist", (a, k) -> {
             List<Object> p = drain(a.get(0)), q = drain(a.get(1));
             if (p.size() != q.size()) throw new PyException("ValueError", "both points must have the same number of dimensions");
@@ -324,9 +288,102 @@ public final class MathModule {
         return m;
     }
 
-    private static java.math.BigDecimal exact(Object o) {
-        return o instanceof Double d ? new java.math.BigDecimal(d) : new java.math.BigDecimal(integer(o));
+    /** Width of a C long: CPython's sumprod integer accumulator is a C long, 32 bits on Windows and 64 on Linux. */
+    private static final boolean CLONG32 = ImportSupport.WINDOWS;
+    private static final Object SP_END = new Object();
+
+    private static Object spPull(Object it) {
+        try { return PyLazyIterator.pull(it); } catch (java.util.NoSuchElementException end) { return SP_END; }
     }
+
+    /** True when an exact int operand is a C long. */
+    private static boolean spFitsLong(Object o) {
+        if (!(o instanceof Long l)) return false;
+        return !CLONG32 || (l >= Integer.MIN_VALUE && l <= Integer.MAX_VALUE);
+    }
+
+    /** The int path step: adds p*q into acc[0] when both operands, the product and the sum fit a C long. */
+    private static boolean spIntStep(long[] acc, Object x, Object y) {
+        if (!spFitsLong(x) || !spFitsLong(y)) return false;
+        long a = (Long) x, b = (Long) y, prod;
+        if (CLONG32) {
+            prod = a * b;
+            if (prod < Integer.MIN_VALUE || prod > Integer.MAX_VALUE) return false;
+            long sum = acc[0] + prod;
+            if (sum < Integer.MIN_VALUE || sum > Integer.MAX_VALUE) return false;
+            acc[0] = sum;
+            return true;
+        }
+        long hi = Math.multiplyHigh(a, b);
+        prod = a * b;
+        if (!((hi == 0 && prod >= 0) || (hi == -1 && prod < 0))) return false;
+        long sum = acc[0] + prod;
+        if (((acc[0] ^ sum) & (prod ^ sum)) < 0) return false;
+        acc[0] = sum;
+        return true;
+    }
+
+    /** An exact int or bool as a double; infinity means the int is too large for a double (conversion overflow). */
+    private static double spToDouble(Object o) {
+        if (o instanceof Boolean b) return b ? 1.0 : 0.0;
+        if (o instanceof Long l) return (double) l;
+        return ((BigInteger) o).doubleValue();
+    }
+
+    private static boolean spIsInt(Object o) { return o instanceof Long || o instanceof BigInteger || o instanceof Boolean; }
+
+    /** The float path step: acc = (hi, lo, tiny); adds x*y when the pair is float/float, float/int or int/float. */
+    private static boolean spFloatStep(double[] acc, Object p, Object q) {
+        double x, y;
+        if (p instanceof Double a && q instanceof Double b) { x = a; y = b; }
+        else if (p instanceof Double a && spIsInt(q)) { x = a; y = spToDouble(q); if (Double.isInfinite(y)) return false; }
+        else if (q instanceof Double b && spIsInt(p)) { y = b; x = spToDouble(p); if (Double.isInfinite(x)) return false; }
+        else return false;
+        double z = x * y, zz = Math.fma(x, y, -z);
+        double hi = acc[0], lo = acc[1];
+        double sx = hi + z, sz = sx - hi, sy = (hi - (sx - sz)) + (z - sz);
+        double r1x = lo + zz, r1z = r1x - lo, r1y = (lo - (r1x - r1z)) + (zz - r1z);
+        double r2x = r1x + sy, r2z = r2x - r1x, r2y = (r1x - (r2x - r2z)) + (sy - r2z);
+        if (!Double.isFinite(sx)) return false;
+        acc[0] = sx;
+        acc[1] = r2x;
+        acc[2] = acc[2] + r1y + r2y;
+        return true;
+    }
+
+    private static double spToD(double[] acc) {
+        double x = acc[1] + acc[0], z = x - acc[1], y = (acc[1] - (x - z)) + (acc[0] - z);
+        return acc[2] + y + x;
+    }
+
+    /** math.sumprod: CPython's accumulators (int path in a C long, float path in triple-length arithmetic, then generic). */
+    private static Object sumprod(List<Object> a, java.util.Map<Object, Object> k) {
+        if (!k.isEmpty()) throw new PyException("TypeError", "math.sumprod() takes no keyword arguments");
+        if (a.size() != 2) throw new PyException("TypeError", "sumprod expected 2 arguments, got " + a.size());
+        Object pIt = PyRuntime.iter(a.get(0)), qIt = PyRuntime.iter(a.get(1));
+        Object total = 0L;
+        boolean intPath = true, fltPath = true, intUsed = false, fltUsed = false;
+        long[] intTotal = {0};
+        double[] fltTotal = {0.0, 0.0, 0.0};
+        while (true) {
+            Object p = spPull(pIt), q = spPull(qIt);
+            if ((p == SP_END) != (q == SP_END)) throw new PyException("ValueError", "Inputs are not the same length");
+            boolean finished = p == SP_END;
+            if (intPath) {
+                if (!finished && spIntStep(intTotal, p, q)) { intUsed = true; continue; }
+                intPath = false;
+                if (intUsed) { total = PyRuntime.add(total, (Object) intTotal[0]); intUsed = false; }
+            }
+            if (fltPath) {
+                if (!finished && spFloatStep(fltTotal, p, q)) { fltUsed = true; continue; }
+                fltPath = false;
+                if (fltUsed) { total = PyRuntime.add(total, (Object) spToD(fltTotal)); fltUsed = false; }
+            }
+            if (finished) return total;
+            total = PyRuntime.add(total, PyRuntime.mul(p, q));
+        }
+    }
+
     private static List<Object> drain(Object iterable) {
         java.util.ArrayList<Object> out = new java.util.ArrayList<>();
         Object source = PyRuntime.iter(iterable);
