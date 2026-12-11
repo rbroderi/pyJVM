@@ -141,3 +141,42 @@ collect()
 del t
 collect()
 print("silenced", fired)
+
+# a native callable as the callback: its failure is reported through sys.unraisablehook and never reaches the caller
+import operator
+import sys
+
+_hook_seen = []
+_old_hook = sys.unraisablehook
+sys.unraisablehook = lambda a: _hook_seen.append(type(a.exc_value).__name__)
+
+
+def arm_native(cb):
+    obj = C()
+    return weakref.ref(obj, cb)
+
+
+try:
+    for label, cb in (
+        ("list.pop", [].pop),
+        ("int", int),
+        ("float", float),
+        ("len", len),
+        ("operator.index", operator.index),
+        ("list.remove", [].remove),
+        ("dict.popitem", {}.popitem),
+        ("chr", chr),
+    ):
+        del _hook_seen[:]
+        escaped = None
+        try:
+            wr = arm_native(cb)
+            for _ in range(3):
+                gc.collect()
+            dead = wr() is None
+        except BaseException as exc:
+            escaped = type(exc).__name__
+            dead = None
+        print("native cb", label, "dead", dead, "hook", len(_hook_seen), "escaped", escaped)
+finally:
+    sys.unraisablehook = _old_hook

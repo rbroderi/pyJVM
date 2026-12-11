@@ -3768,3 +3768,22 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   (with the compiler pytest step), methodsize 7358 methods 0 over 8000, test_import_runtime, test_threads_stress
   (PYJVM_STRESS=1) on both OSes. Logs: E:\pyjvm-work\q1b\t2\ and WSL ~/pyjvm-work/q1b-t2/.
 - Open: tuple/str/bytes/range/dict/memoryview/reversed iterators (T4).
+
+## 2026-12-10 Q1b T3: `WeakrefDelivery.deliver` reports Java failures of native callbacks as unraisable (slot B, base 9e7ed68)
+- `deliver` caught only `PyException` and `StackOverflowError`, so a native callable used as a weakref callback (`[].pop`,
+  `int`, `float`, `len`) leaked its Java exception out of `gc.collect()`. New `catch (RuntimeException e)` after those two:
+  `BuiltinsExtra.liftForeign(e)`, and if that is not a `PyException`, `new PyException(pythonExceptionType(e),
+  exceptionValue(e))`; then `unraisable(...)`. The loop continues with the next task and `busy[0]` is reset by the
+  existing `finally`. `Error`s other than `StackOverflowError` still propagate. `deliver` is the only place that runs a
+  task (`collect` goes through it; the watcher thread only enqueues).
+- `RuntimeException` subclasses in the runtime: `PyException` (own clause), `PyGeneratorEnd` (a `NoSuchElementException`;
+  `liftForeign` turns it into a `KeyError` PyException, so it can reach the clause and is reported), `PySyntaxError`,
+  `NativeLoader.Failure`, `Sqlite3Blob.NoErrorSet`, `SreValidate.Invalid` (any of these reaching the clause is wrapped as
+  `RuntimeError` and reported, not propagated).
+- Case: `tests/conformance/weakref_ref.py` gained eight native callbacks (`[].pop`, `int`, `float`, `len`,
+  `operator.index`, `[].remove`, `{}.popitem`, `chr`), each printing dead, hook count and escaped, with a local
+  `sys.unraisablehook` restored in `finally`.
+- Gates: Windows `run_cases_n0.ps1` weakref_ref, weakref_containers, weakref_proxy, weakref_slots, gc_del, gc_module PASS on
+  315, 314, 313; W-min clean (javac, methodsize 0 over 8000, pytest 7 passed, 14 of 14 cases). Linux `conf_cases.sh` in
+  `~/pyjvm-n5-B` (patch `E:\pyjvm-work\q1b\t3.patch`): the same six cases PASS on 315, 314, 313. K-min (`kmin.sh weakref_ref`) clean: javac, methodsize 0 over 8000, new 3 PASS, core 171 PASS 2 SKIP, old 12 PASS, lmin 26 PASS 1 SKIP.
+- Open: no `finalizer*`/`del_*` cases exist (`gc_del` is the finalizer case).

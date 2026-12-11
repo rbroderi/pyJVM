@@ -121,6 +121,11 @@ final class WeakrefDelivery {
                         unraisable(t.what(), t.subject(), e);
                     } catch (StackOverflowError e) {
                         unraisable(t.what(), t.subject(), new PyException("RecursionError", "maximum recursion depth exceeded"));
+                    } catch (RuntimeException e) {
+                        // a native callable's host failure (or a control-flow throwable): a callback has no caller to deliver it to
+                        Throwable lifted = BuiltinsExtra.liftForeign(e);
+                        unraisable(t.what(), t.subject(), lifted instanceof PyException p ? p
+                            : new PyException(PyRuntime.pythonExceptionType(e), PyRuntime.exceptionValue(e)));
                     }
                 }
             }
