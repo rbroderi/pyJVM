@@ -28,6 +28,16 @@ killed with its whole tree (Windows: taskkill /T /F; elsewhere the child's own p
 cache runs first in a child of the lane's python (timeout 3600 s), because selfhost.cached_build has no timeout of its own;
 the in-process calls after it are cache hits.
 
+Run controls of ``tests`` (A1b, plan A3): ``--budget-hours H`` (H is the TOTAL for this OS and lane: the wall time of every
+invocation is added up in ``<out>/budget-<os>-<lane>.json``, a resume gets what is left, ``--reset-budget`` starts afresh; ids
+not started when it is used up get no JSON; a running id is never cut short). ``<out>/not-run-<os>-<lane>.txt`` is rebuilt
+on every exit from the disk state: every id of the whole table on this OS (``--only`` ignored) without a JSON, in run
+order; removed only when there is none. ``--order ticket|table``; a pyJVM timeout is rerun once with ``-v`` (900 s), the last started test is appended to
+deselect.txt as ``module:Class.method  # hang on pyJVM, <date>`` and the id runs again on both sides (a second timeout is
+final; all attempts are in the JSON, ``hang`` says what was found); ``hs_err_pid*.log`` files are moved to
+``<out>/crashes/<os>-<lane>-<id>-<n>.log`` (status ``crash``, never retried); one line per id is appended to
+``<out>/progress-<os>-<lane>.log`` (start, end, id, status, elapsed).
+
 Pass rate of a test id (owner answer 1): D = tests whose CPython status is ok; tests of D that pyJVM skips with a reason
 containing ``cpython``, ``CPython``, ``implementation detail`` or ``refcount`` leave D and count as impl-detail; N = tests
 of D that pyJVM passes. Rate N/D, floor 0.95. D == 0 is ``no-data``, never a pass.
@@ -751,7 +761,92 @@ def hs_err_text(cwd: Path) -> str:
     return ""
 
 
-def run_side(fn, python, env, args, timeout: int, pty: bool, cwd: Path) -> dict:
+# unittest's verbose start of a test: ``<method> (<dotted id>)`` (a docstring adds its first line after a newline), then
+# `` ... ``; the line starts at column 0 (subtest lines are indented and never start a test)
+_STARTED = re.compile(r"^(\S+) \(([A-Za-z_][\w.]*)\)(?:\n[^\n]*?)? \.\.\.(?= |\n|$)", re.M)
+_STATUS = r"(?:ok|FAIL|ERROR|skipped|expected failure|unexpected success)"
+_OWN_RESULT = re.compile(r" ?" + _STATUS + r"\b")                      # right after `` ... `` on the same line
+_LATER_RESULT = re.compile(r"^(?:ok|FAIL|ERROR|skipped\b.*|expected failure|unexpected success)$", re.M)   # column 0
+VERBOSE_TIMEOUT = 900
+
+
+def last_started_test(text: str) -> str | None:
+    """The id of the last test a ``-v`` run started (``test_m (test.test_x.T.test_m) ... ``) when that test has no result
+    yet, i.e. the one that hung. ``text`` is the runner's stderr (the unittest stream), not stdout. A test is finished only by
+    its own result right after `` ... `` on the same line, or by a later line at column 0 that is a bare result word; the
+    indented lines of its subtests (``  test_m (...) (i=0) ... FAIL``) never finish it. None when no test started, when the
+    last one finished (the hang was in a fixture between tests), or when the method name is not the id's last part."""
+    return started_test(text)[0]
+
+
+_SUBTEST_RESULT = re.compile(r"^[ \t]+\S.*\.\.\. ?" + _STATUS + r"\b", re.M)
+
+
+def started_test(text: str) -> tuple[str | None, bool]:
+    """``(id, ambiguous)``: see last_started_test. ``ambiguous`` is True when the open test's output already holds indented
+    subtest result lines: unittest prints no parent line for a test with a failed or skipped subtest, so "hung in a later
+    subtest" and "finished, then a fixture hung" (the next class's setUpClass, tearDownClass, tearDownModule) look the same;
+    nothing is named then."""
+    last = None
+    for last in _STARTED.finditer(text):
+        pass
+    if last is None or last.group(1) != last.group(2).rsplit(".", 1)[-1]:
+        return None, False
+    rest = text[last.end():]
+    first, _, later = rest.partition("\n")
+    if _OWN_RESULT.match(first) or _LATER_RESULT.search(later):
+        return None, False
+    if _SUBTEST_RESULT.search(later):
+        return None, True
+    return last.group(2), False
+
+
+def split_test_id(stuck_id: str, test_id: str, test_dir: Path | None = None) -> tuple[str, str] | None:
+    """``(module, qualname)`` of ``test.<test_id>...<module>.<Class>[.<Inner>].<method>``: the module is the id's own module
+    or a submodule of it (a file or package of the corpus under it, when ``test_dir`` is given), otherwise None."""
+    name = stuck_id.split(" (")[0]
+    id_parts = test_id.split(".")
+    parts = name.split(".")
+    if parts[:1 + len(id_parts)] != ["test", *id_parts]:
+        return None
+    module, rest = parts[:1 + len(id_parts)], parts[1 + len(id_parts):]
+    while test_dir is not None and len(rest) > 2:
+        base = test_dir.joinpath(*module[1:], rest[0])
+        if base.with_suffix(".py").is_file() or (base / "__init__.py").is_file():
+            module.append(rest.pop(0))
+        else:
+            break
+    if len(rest) < 2:
+        return None
+    return module[-1], ".".join(rest)
+
+
+def deselect_entry(stuck_id: str, test_id: str, test_dir: Path | None = None) -> str | None:
+    """The guard's ``module:Class.method`` form (``module:Outer.Inner.method`` for nested classes: the guard matches
+    ``__qualname__``), module being the last component of the test module's name; a subtest suffix ``(i=1)`` is dropped."""
+    split = split_test_id(stuck_id, test_id, test_dir)
+    return f"{split[0]}:{split[1]}" if split else None
+
+
+def keep_crash_logs(cwd: Path, crashes: Path, host: str, lane: str, test_id: str) -> list[str]:
+    """Move every ``hs_err_pid*.log`` of a per-id working directory to ``<crashes>/<os>-<lane>-<id>-<n>.log`` (n counts
+    from 1 over the files already kept for that id) and return the new paths."""
+    found = sorted(cwd.glob("hs_err_pid*.log"))
+    if not found:
+        return []
+    crashes.mkdir(parents=True, exist_ok=True)
+    kept = []
+    for path in found:
+        n = 1
+        while (target := crashes / f"{host}-{lane}-{test_id}-{n}.log").exists():
+            n += 1
+        shutil.copyfile(path, target)
+        path.unlink()
+        kept.append(str(target))
+    return kept
+
+
+def run_side(fn, python, env, args, timeout: int, pty: bool, cwd: Path, verbose: bool = False) -> dict:
     """One runner process on one side: never raises for a hang or a dying JVM, which are outcomes."""
     start = time.monotonic()
     timed_out, proc = False, None
@@ -760,21 +855,118 @@ def run_side(fn, python, env, args, timeout: int, pty: bool, cwd: Path) -> dict:
     except subprocess.TimeoutExpired as exc:
         timed_out = True
         proc = subprocess.CompletedProcess(exc.cmd, None, exc.output, exc.stderr)
-    return side_record(timed_out, proc, time.monotonic() - start, pty, hs_err=hs_err_text(cwd))
+    record = side_record(timed_out, proc, time.monotonic() - start, pty, hs_err=hs_err_text(cwd))
+    if verbose:
+        # the unittest stream is stderr (stdout carries a test's own prints); a pty merges both into stdout
+        text = (_text(proc.stdout) + "\n" + _text(proc.stderr)) if pty else _text(proc.stderr)
+        record["last_started"], ambiguous = started_test(text.replace("\r", ""))
+        if ambiguous:
+            record["ambiguous"] = True
+    return record
 
 
-def run_test_id(rct, test_id: str, lane: str, python: Path, env: dict, timeout: int, pty: bool, cwd: Path) -> dict:
-    args = [f"test.{test_id}"]
-    rct.PTY = pty
-    cpython = run_side(rct.run_cpython, python, env, args, timeout, pty, cwd)
+def attempt_summary(kind: str, deselect: list[str], **sides) -> dict:
+    out = {"kind": kind, "deselect": len(deselect)}
+    for name, rec in sides.items():
+        out[name] = {"outcome": rec["outcome"], "wall": rec["wall"]}
+        for key in ("last_started", "crash_logs"):
+            if rec.get(key):
+                out[name][key] = rec[key]
+    return out
 
-    def locked_jvm(py, jenv, jargs, jtimeout):
-        with RunLock(f"A1 tests {lane} {test_id}"):
-            return rct.run_jvm(py, jenv, jargs, jtimeout)
 
-    jvm = run_side(locked_jvm, python, env, args, timeout, pty, cwd)
-    return {"id": test_id, "host_os": host_os(), "lane": lane, "finished": timestamp(), "timeout": timeout, "pty": pty,
-            "outcome": jvm["outcome"], "cpython": cpython, "jvm": jvm}
+def measure_id(run, test_id: str, deselect: list[str], add_deselect, timeout: int,
+               verbose_timeout: int = VERBOSE_TIMEOUT, test_dir: Path | None = None) -> dict:
+    """Both sides of one test id, with the hang rule of plan section A3. ``run(side, deselect, verbose, timeout)`` returns a
+    side record (side is ``cpython`` or ``jvm``); ``add_deselect(entry)`` appends a line to deselect.txt.
+
+    A pyJVM timeout is rerun once with ``-v`` and ``verbose_timeout``; the last test it started is the stuck test, which is
+    deselected (on both sides, as the list is shared) and the id runs once more on both sides: a second timeout is final.
+    No stuck test can be named (the -v rerun finished, or no test was open) -> nothing is deselected and the timeout stands.
+    Every attempt is kept in ``attempts``; ``hang`` says what was found. A crash is never retried."""
+    deselect = list(deselect)
+    attempts = []
+
+    def both(kind):
+        cpy = run("cpython", deselect, False, timeout)
+        jvm = run("jvm", deselect, False, timeout)
+        attempts.append(attempt_summary(kind, deselect, cpython=cpy, jvm=jvm))
+        return cpy, jvm
+
+    cpython, jvm = both("initial")
+    hang = None
+    if jvm["outcome"] == "timeout":
+        probe = run("jvm", deselect, True, verbose_timeout)
+        attempts.append(attempt_summary("verbose", deselect, jvm=probe))
+        stuck = probe.get("last_started")
+        hang = {"stuck_test": stuck, "deselected": None}
+        if probe.get("ambiguous"):
+            hang["ambiguous"] = True
+        if probe["outcome"] != "timeout":
+            hang["note"] = f"the -v rerun did not time out (outcome {probe['outcome']}): no stuck test named, nothing deselected"
+        elif probe.get("ambiguous"):
+            hang["note"] = ("the stuck test is ambiguous after a subtest result (no parent line is printed, so a hang in a later "
+                            "subtest and in a fixture look the same): nothing deselected, the timeout stands")
+        elif not stuck:
+            hang["note"] = "no stuck test could be named from the -v output (no test was open): nothing deselected"
+        else:
+            entry = deselect_entry(stuck, test_id, test_dir)
+            if entry is None:
+                hang["note"] = (f"the started test {stuck!r} is not a module:Class.method of the id test.{test_id} "
+                                f"(or a submodule): nothing deselected")
+            elif entry in deselect:
+                hang["note"] = f"{entry} is already deselected and the id still hangs: nothing added"
+            else:
+                add_deselect(entry)
+                deselect.append(entry)
+                hang["deselected"] = entry
+                cpython, jvm = both("after-deselect")
+    result = {"outcome": jvm["outcome"], "cpython": cpython, "jvm": jvm, "attempts": attempts, "deselect": deselect}
+    if hang:
+        result["hang"] = hang
+    crash = [p for rec in (cpython, jvm) for p in rec.get("crash_logs", [])]
+    if crash:
+        result["crash_logs"] = crash
+    return result
+
+
+def ticket_order(entries: list[dict], per_module: dict[str, list[str]], order: str = "ticket") -> list[str]:
+    """The test ids in run order. ``table``: the entries as given. ``ticket`` (plan A3): tiers B, C, D, A (then E), inside a
+    tier the table's order with proposed-tier entries after the roadmap's own; then test_asyncio.*, test_socket,
+    test_subprocess, test_signal and test_os.* last, in that order, whatever their tier."""
+    if order == "ticket":
+        rank = {tier: i for i, tier in enumerate("BCDAE")}
+        entries = sorted(entries, key=lambda e: (rank.get(e["tier"], len(rank)), bool(e.get("proposed"))))   # stable: table order
+    ids: list[str] = []
+    for entry in entries:
+        ids.extend(i for i in per_module[entry["module"]] if i not in ids)
+    if order != "ticket":
+        return ids
+    tail = [lambda i: i.startswith("test_asyncio"), lambda i: i == "test_socket", lambda i: i == "test_subprocess",
+            lambda i: i == "test_signal", lambda i: i == "test_os" or i.startswith("test_os.")]
+    last = [i for match in tail for i in ids if match(i)]
+    return [i for i in ids if i not in last] + last
+
+
+def append_progress(path: Path, test_id: str, start: str, end: str, status: str, elapsed: float) -> None:
+    with open(path, "a", encoding="utf-8", newline="\n") as f:
+        f.write(f"{start} {end} {test_id} {status} {elapsed:.0f}s\n")
+
+
+def write_not_run(path: Path, ids: list[str]) -> None:
+    """``not-run-<os>-<lane>.txt`` in the out directory: the ids the budget cut off, in run order, one per line. Removed when
+    nothing is left (a resumed run runs them: an id without a result JSON is not run)."""
+    if ids:
+        path.write_text("\n".join(ids) + "\n", encoding="utf-8", newline="\n")
+    elif path.exists():
+        path.unlink()
+
+
+def append_deselect_line(path: Path, entry: str, reason: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    prefix = "" if text.endswith("\n") or not text else "\n"
+    with open(path, "a", encoding="utf-8", newline="\n") as f:
+        f.write(f"{prefix}{entry}  # {reason}\n")
 
 
 def probe_run(argv, env, timeout, label, lock_who=None) -> tuple[dict, int]:
@@ -830,16 +1022,21 @@ def link_directory(link: Path, target: Path) -> None:
 
 def pty_run_in(rct, argv, env, timeout, cwd: Path):
     """The pty branch of run_cpython_test._run, which has no cwd parameter, with the per-id working directory."""
-    if os.name != "posix":
-        raise AuditError("--pty needs a POSIX system")
+    require_posix()
     spec = importlib.util.spec_from_file_location("pty_run", rct.PTY_RUN)
     pty_run = importlib.util.module_from_spec(spec)
     sys.modules.setdefault("pty_run", pty_run)
     spec.loader.exec_module(pty_run)
     res = pty_run.run(argv, timeout=timeout, env=dict(env, TERM="xterm"), cwd=str(cwd))
+    text = res.output.decode("utf-8", "replace")
     if res.timed_out:
-        raise subprocess.TimeoutExpired(argv, timeout)
-    return subprocess.CompletedProcess(argv, res.returncode, res.output.decode("utf-8", "replace"), "")
+        raise subprocess.TimeoutExpired(argv, timeout, output=text)     # what the pty drained: the -v rerun names the hang from it
+    return subprocess.CompletedProcess(argv, res.returncode, text, "")
+
+
+def require_posix() -> None:
+    if os.name != "posix":
+        raise AuditError("--pty needs a POSIX system")
 
 
 def jvm_argv(python: Path, runtime_dir: Path, stage1: Path, classes: Path, class_name: str, args: list[str]):
@@ -972,8 +1169,55 @@ def load_json_or_none(path: Path):
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
 
+class BudgetClock:
+    """Wall time spent on one (os, lane) over all invocations: ``<out>/budget-<os>-<lane>.json`` holds the seconds of the
+    earlier runs; ``--budget-hours`` is the total, so a resume gets what is left. ``--reset-budget`` starts from zero."""
+
+    def __init__(self, path: Path, reset: bool = False):
+        self.path = path
+        self.before = 0.0
+        self.active = False         # set once the arguments are accepted
+        if not reset and path.is_file():
+            self.before = float(json.loads(path.read_text(encoding="utf-8")).get("spent_seconds", 0.0))
+        self.start = time.monotonic()
+
+    def elapsed(self) -> float:
+        return self.before + (time.monotonic() - self.start)
+
+    def save(self) -> None:
+        if self.active and self.path.parent.is_dir():       # a run refused before it started writes nothing
+            write_json(self.path, {"spent_seconds": round(self.elapsed(), 1), "updated": timestamp()})
+
+
+def refresh_not_run(ns, host: str) -> None:
+    """Rebuild ``not-run-<os>-<lane>.txt`` from disk: every id of the whole table on this OS (ignoring --only) without a result
+    JSON, in run order; the file goes away only when there is none. Runs on every exit path of ``tests``."""
+    if not Path(ns.out).is_dir():
+        return
+    try:
+        corpus = Path(ns.corpus) if ns.corpus else default_corpus()
+        entries = load_table()
+        per_module, _ = resolve_tests(entries, corpus / "test", host)
+        ids = ticket_order(entries, per_module, ns.order)
+    except (AuditError, OSError, TypeError):
+        return          # nothing to rebuild from (no corpus): leave the file as it is
+    rdir = Path(ns.out) / f"tests-{host}-{ns.lane}"
+    write_not_run(Path(ns.out) / f"not-run-{host}-{ns.lane}.txt", [i for i in ids if not (rdir / f"{i}.json").is_file()])
+
+
 def cmd_tests(ns) -> int:
     host = host_os()
+    out = Path(ns.out)
+    clock = BudgetClock(out / f"budget-{host}-{ns.lane}.json", reset=ns.reset_budget)
+    try:
+        return _cmd_tests(ns, host, clock)
+    finally:
+        clock.save()
+        if clock.active:
+            refresh_not_run(ns, host)
+
+
+def _cmd_tests(ns, host: str, clock: BudgetClock) -> int:
     corpus_given = bool(ns.corpus)
     if ns.lane != "315" and (not corpus_given):
         raise refuse_default_corpus(ns.lane)
@@ -993,12 +1237,14 @@ def cmd_tests(ns) -> int:
     timeout = ns.timeout or TEST_TIMEOUT
     rdir = Path(ns.out) / f"tests-{host}-{ns.lane}"
     rdir.mkdir(parents=True, exist_ok=True)
+    clock.active = True
     cwd_root = Path(ns.out) / f"cwd-{host}-{ns.lane}"      # per-id working directories (hs_err logs land here), removed per id
     cwd_root.mkdir(parents=True, exist_ok=True)
+    crashes_dir = Path(ns.out) / "crashes"
+    progress = Path(ns.out) / f"progress-{host}-{ns.lane}.log"
+    budget = ns.budget_hours * 3600 if ns.budget_hours else None
     pty_ids = {i for e in entries if e.get("pty") for i in per_module[e["module"]]}
-    ids: list[str] = []
-    for entry in entries:
-        ids.extend(i for i in per_module[entry["module"]] if i not in ids)
+    ids = ticket_order(entries, per_module, ns.order)
     rct = run_cpython_test_module()
     with tempfile.TemporaryDirectory(prefix="phase4-tests-") as td:
         work = Path(td)
@@ -1021,23 +1267,56 @@ def cmd_tests(ns) -> int:
                     return pty_run_in(rct, argv, env, run_timeout, cwd)
                 return run_tree(argv, env, run_timeout, cwd=cwd)
             return run
+        def add_deselect(entry: str) -> None:
+            append_deselect_line(DESELECT_PATH, entry, f"hang on pyJVM, {datetime.date.today().isoformat()}")
+            deselect.append(entry)
+
         try:
             for index, test_id in enumerate(ids, 1):
                 path = rdir / f"{test_id}.json"
                 if path.is_file() and not ns.redo:
                     print(f"[{index}/{len(ids)}] {test_id}: kept ({id_status(load_json_or_none(path))})", flush=True)
                     continue
+                if budget is not None and clock.elapsed() >= budget:
+                    continue                        # never started: no result file, so it is in not-run-<os>-<lane>.txt
                 cwd = Path(tempfile.mkdtemp(prefix="run-", dir=cwd_root))
                 rct._run = make_run(cwd)
-                result = run_test_id(rct, test_id, ns.lane, python, base_env, timeout, test_id in pty_ids, cwd)
+                pty = test_id in pty_ids
+                started, t0 = timestamp(), time.monotonic()
+
+                def run(side, current, verbose, side_timeout, test_id=test_id, cwd=cwd, pty=pty):
+                    rct.PTY = pty
+                    env = dict(base_env, C1_DESELECT=",".join(current))
+                    args = (["-v"] if verbose else []) + [f"test.{test_id}"]
+                    if side == "cpython":
+                        rec = run_side(rct.run_cpython, python, env, args, side_timeout, pty, cwd, verbose)
+                    else:
+                        def locked_jvm(py, jenv, jargs, jtimeout):
+                            with RunLock(f"A1 tests {ns.lane} {test_id}"):
+                                return rct.run_jvm(py, jenv, jargs, jtimeout)
+                        rec = run_side(locked_jvm, python, env, args, side_timeout, pty, cwd, verbose)
+                        logs = keep_crash_logs(cwd, crashes_dir, host, ns.lane, test_id)
+                        if logs:
+                            rec["crash_logs"] = logs
+                    return rec
+
+                result = {"id": test_id, "host_os": host, "lane": ns.lane, "timeout": timeout, "pty": pty}
+                result.update(measure_id(run, test_id, deselect, add_deselect, timeout, test_dir=test_dir))
+                result["finished"] = timestamp()
                 result["resources"] = resources
-                result["deselect"] = deselect
                 write_json(path, result)
                 shutil.rmtree(cwd, ignore_errors=True)
-                print(f"[{index}/{len(ids)}] {test_id}: {id_status(result)} (cpython {result['cpython']['outcome']} "
-                      f"{result['cpython']['wall']}s, jvm {result['jvm']['outcome']} {result['jvm']['wall']}s)", flush=True)
+                status = id_status(result)
+                append_progress(progress, test_id, started, result["finished"], status, time.monotonic() - t0)
+                clock.save()
+                print(f"[{index}/{len(ids)}] {test_id}: {status} (cpython {result['cpython']['outcome']} "
+                      f"{result['cpython']['wall']}s, jvm {result['jvm']['outcome']} {result['jvm']['wall']}s, "
+                      f"{len(result['attempts'])} attempts)", flush=True)
         finally:
             rct._run = orig_run
+    if budget is not None and clock.elapsed() >= budget:
+        print(f"budget of {ns.budget_hours} h used up ({clock.elapsed() / 3600:.2f} h spent over all runs); "
+              f"the ids without a result are listed in not-run-{host}-{ns.lane}.txt", flush=True)
     for entry in entries:
         statuses = id_statuses(per_module[entry["module"]], rdir)
         print(f"MODULE {entry['module']} tier {entry['tier']}: {module_status({}, statuses)} "
@@ -1062,6 +1341,13 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--corpus", help="the Lib directory whose test package is run (default PYJVM_CPYTHON_LIB, "
                                             "else E:/cpython/Lib or ~/cpython/Lib; 3.15 only)")
             p.add_argument("--redo", action="store_true", help="run again test ids that already have a result file")
+            p.add_argument("--budget-hours", type=float, help="TOTAL wall-time budget for this OS and lane over all invocations "
+                           "(the spent time is kept in budget-<os>-<lane>.json; a resume gets what is left): ids not started when "
+                           "it is used up are listed in not-run-<os>-<lane>.txt (a running id is never cut short)")
+            p.add_argument("--reset-budget", action="store_true", help="forget the time spent by earlier invocations")
+            p.add_argument("--order", choices=("ticket", "table"), default="ticket",
+                           help="run order: ticket (plan A3: tiers B C D A, proposed entries after the roadmap's own, "
+                                "asyncio/socket/subprocess/signal/os last; default) or table")
     return ap
 
 

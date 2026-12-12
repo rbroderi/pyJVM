@@ -5,6 +5,7 @@ directory, and a few host-interpreter subprocesses (each with a timeout); no JVM
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -620,3 +621,330 @@ def test_pyjvm_regrtest_prints_one_skipreason_line_per_skipped_test(tmp_path):
     parsed = audit.parse_output(proc.stdout)
     assert parsed["results"]["test.test_skipper.T.test_b"] == "ok"
     assert audit.classify_outcome(False, parsed["results"], parsed["summaries"]) == "ran"
+
+
+# ---------------------------------------------------------------------------------------- A1b: run controls (fake runners)
+
+def _rec(outcome="ran", wall=1.0, results=None, **extra):
+    return {"outcome": outcome, "wall": wall, "results": results or {"a": "ok"}, "skipreasons": {}, **extra}
+
+
+class FakeRunner:
+    """run(side, deselect, verbose, timeout) from a script: a function (side, deselect, verbose) -> record. Keeps calls."""
+    def __init__(self, fn):
+        self.fn, self.calls = fn, []
+
+    def __call__(self, side, deselect, verbose, timeout):
+        self.calls.append((side, list(deselect), verbose, timeout))
+        return self.fn(side, list(deselect), verbose)
+
+
+def test_last_started_test_names_only_an_open_test():
+    hung = ("test_a (test.test_x.T.test_a) ... ok\ntest_b (test.test_x.T.test_b) ... ok\n"
+            "test_c (test.test_x.T.test_c) ... ")
+    assert audit.last_started_test(hung) == "test.test_x.T.test_c"
+    doc = "test_a (test.test_x.T.test_a)\nA docstring line ... ok\ntest_d (test.test_x.T.test_d)\nDoc of d ... "
+    assert audit.last_started_test(doc) == "test.test_x.T.test_d"
+    assert audit.last_started_test("test_a (test.test_x.T.test_a) ... ok\n") is None      # hang between tests
+    assert audit.last_started_test("test_a (test.test_x.T.test_a) ... skipped 'no'\n") is None
+    assert audit.last_started_test("no tests started\n") is None
+    assert audit.deselect_entry("test.test_x.T.test_c", "test_x") == "test_x:T.test_c"
+    assert audit.deselect_entry("T.m", "test_x") is None
+    assert audit.deselect_entry("test.test_y.T.test_c", "test_x") is None          # another module: name nothing
+    assert audit.deselect_entry("test.test_x.test_c", "test_x") is None
+
+
+def test_last_started_test_real_formats_subtests_prints_and_wrong_names():
+    start = "test_m (test.test_x.T.test_m) ... "
+    # a subtest FAIL / skip (indented) does not finish the parent, but unittest prints no parent line either, so a later hang
+    # (in a later subtest, or in the next class's setUpClass, a tearDownClass, tearDownModule) is ambiguous: nothing is named
+    sub_fail = "test_a (test.test_x.T.test_a) ... ok\n" + start + "\n  test_m (test.test_x.T.test_m) (i=0) ... FAIL\n"
+    sub_skip = start + "\n  test_m (test.test_x.T.test_m) (i=0) ... skipped 'no gui'\n"
+    for text in (sub_fail, sub_skip):
+        assert audit.last_started_test(text) is None
+        assert audit.started_test(text) == (None, True)
+    # the same bytes whatever hangs after the test: the three fixture shapes of real verbose output
+    for fixture in ("setUpClass of the next class", "tearDownClass", "tearDownModule"):
+        assert audit.started_test(sub_fail) == (None, True), fixture
+    # a test with no subtest lines is still named
+    assert audit.started_test(start) == ("test.test_x.T.test_m", False)
+    assert audit.started_test("test_a (test.test_x.T.test_a) ... ok\n" + start) == ("test.test_x.T.test_m", False)
+    # ... and the parent's own result (column 0) after its subtests finishes it
+    assert audit.last_started_test(sub_fail + "FAIL\n") is None
+    assert audit.last_started_test(sub_skip + "skipped 'no gui'\n") is None
+    # the test's own output ("ok" in its text, an "ok" line on stdout) is not its result: the parser reads stderr only, and
+    # a first line that merely contains the word does not finish the test
+    assert audit.last_started_test(start + "prints ok here\n") == "test.test_x.T.test_m"
+    assert audit.last_started_test(start + "okay\n") == "test.test_x.T.test_m"
+    # only unittest's start format counts: a stray `word (dotted.name)` line, or a method that is not the id's last part
+    assert audit.last_started_test("warning (foo.bar) happened\n") is None
+    assert audit.last_started_test("test_other (test.test_x.T.test_m) ... \n") is None
+
+
+def test_deselect_entries_for_submodules_and_nested_classes(tmp_path):
+    lib = tmp_path / "test"
+    (lib / "test_os").mkdir(parents=True)
+    (lib / "test_os" / "__init__.py").write_text("", encoding="utf-8")
+    (lib / "test_os" / "test_windows.py").write_text("", encoding="utf-8")
+    (lib / "test_x.py").write_text("", encoding="utf-8")
+    assert audit.deselect_entry("test.test_os.test_windows.W.test_k", "test_os", lib) == "test_windows:W.test_k"
+    assert audit.deselect_entry("test.test_os.test_windows.W.test_k", "test_os.test_windows", lib) == "test_windows:W.test_k"
+    assert audit.deselect_entry("test.test_x.Outer.Inner.test_k", "test_x", lib) == "test_x:Outer.Inner.test_k"
+    assert audit.deselect_entry("test.test_x.Outer.Inner.test_k", "test_x") == "test_x:Outer.Inner.test_k"
+    # the written line really deselects: the guard matches by __qualname__ (run in a subprocess on the host python)
+    pkg = tmp_path / "pk" / "test"
+    pkg.mkdir(parents=True)
+    (pkg / "__init__.py").write_text("", encoding="utf-8")
+    (pkg / "support.py").write_text("use_resources = []\ndef is_resource_enabled(resource):\n    return False\n", encoding="utf-8")
+    (pkg / "test_nest.py").write_text(
+        "import unittest\n"
+        "class Outer:\n"
+        "    class Inner(unittest.TestCase):\n"
+        "        def test_k(self): pass\n"
+        "        def test_j(self): pass\n"
+        "Alias = Outer.Inner\n", encoding="utf-8")       # the loader only finds top-level names; the id keeps the qualname
+    runner = tmp_path / "guard.py"
+    runner.write_text(audit.SHIM + audit.GUARD.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+    env = dict(os.environ, PYTHONPATH=str(tmp_path / "pk"), C1_TOOLS=str(TOOLS), C1_DESELECT="test_nest:Outer.Inner.test_k",
+               PYJVM_CPYTHON_LIB=str(tmp_path))
+    proc = subprocess.run([sys.executable, str(runner), "test_nest"], env=env, cwd=str(tmp_path), capture_output=True,
+                          text=True, timeout=120, stdin=subprocess.DEVNULL)
+    parsed = audit.parse_output(proc.stdout)["results"]
+    assert parsed.get("test.test_nest.Outer.Inner.test_k") == "deselected", proc.stdout + proc.stderr
+    assert parsed.get("test.test_nest.Outer.Inner.test_j") == "ok"
+
+
+def test_the_verbose_runner_streams_each_test_start_so_a_hang_can_be_named(tmp_path):
+    pkg = tmp_path / "test"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("", encoding="utf-8")
+    (pkg / "test_hangs.py").write_text(
+        "import time, unittest\n"
+        "class T(unittest.TestCase):\n"
+        "    def test_a(self): pass\n"
+        "    def test_b(self): time.sleep(300)\n", encoding="utf-8")
+    env = dict(os.environ, PYTHONPATH=str(tmp_path))
+    with pytest.raises(subprocess.TimeoutExpired) as info:
+        audit.run_tree([sys.executable, str(TOOLS / "pyjvm_regrtest.py"), "-v", "test_hangs"], env, 15, cwd=tmp_path)
+    assert audit.last_started_test(audit._text(info.value.stderr)) == "test.test_hangs.T.test_b"
+
+
+def test_a_timeout_is_rerun_with_v_the_stuck_test_deselected_and_the_id_rerun_and_passes():
+    def script(side, deselect, verbose):
+        if verbose:
+            return _rec("timeout", 900, last_started="test.test_x.T.test_c")
+        if side == "jvm" and "test_x:T.test_c" not in deselect:
+            return _rec("timeout", 1800)
+        return _rec()
+    run, added = FakeRunner(script), []
+    result = audit.measure_id(run, "test_x", ["test_s:S.m"], added.append, 1800)
+    assert added == ["test_x:T.test_c"]
+    assert result["outcome"] == "ran" and result["deselect"] == ["test_s:S.m", "test_x:T.test_c"]
+    assert [a["kind"] for a in result["attempts"]] == ["initial", "verbose", "after-deselect"]
+    assert result["hang"] == {"stuck_test": "test.test_x.T.test_c", "deselected": "test_x:T.test_c"}
+    assert (run.calls[2][0], run.calls[2][2], run.calls[2][3]) == ("jvm", True, 900)          # the -v rerun: 900 s
+    # CPython ran again with the new list, as the pyJVM side did
+    assert [c for c in run.calls[3:]] == [("cpython", ["test_s:S.m", "test_x:T.test_c"], False, 1800),
+                                         ("jvm", ["test_s:S.m", "test_x:T.test_c"], False, 1800)]
+    assert audit.id_status({"cpython": result["cpython"], "jvm": result["jvm"]}) == "meets-floor"
+
+
+def test_an_ambiguous_hang_after_a_subtest_result_deselects_nothing():
+    def script(side, deselect, verbose):
+        if verbose:
+            return _rec("timeout", 900, last_started=None, ambiguous=True)
+        return _rec("timeout", 1800) if side == "jvm" else _rec()
+    added = []
+    result = audit.measure_id(FakeRunner(script), "test_x", [], added.append, 1800)
+    assert added == [] and result["outcome"] == "timeout"
+    assert result["hang"]["ambiguous"] is True and "ambiguous after a subtest result" in result["hang"]["note"]
+    assert [a["kind"] for a in result["attempts"]] == ["initial", "verbose"]
+
+
+def test_a_second_timeout_after_the_deselect_is_final():
+    def script(side, deselect, verbose):
+        if side == "jvm":
+            return _rec("timeout", 900 if verbose else 1800, last_started="test.test_x.T.test_c" if verbose else None)
+        return _rec()
+    added = []
+    result = audit.measure_id(FakeRunner(script), "test_x", [], added.append, 1800)
+    assert added == ["test_x:T.test_c"] and result["outcome"] == "timeout"
+    assert len(result["attempts"]) == 3
+    assert audit.id_status({"cpython": result["cpython"], "jvm": result["jvm"]}) == "timeout"
+
+
+@pytest.mark.parametrize("probe", [_rec("timeout", 900, last_started=None), _rec("ran", 50)])
+def test_no_stuck_test_found_deselects_nothing_and_keeps_the_timeout(probe):
+    def script(side, deselect, verbose):
+        if verbose:
+            return probe
+        return _rec("timeout", 1800) if side == "jvm" else _rec()
+    added = []
+    run = FakeRunner(script)
+    result = audit.measure_id(run, "test_x", [], added.append, 1800)
+    assert added == [] and result["outcome"] == "timeout"
+    assert result["hang"]["stuck_test"] is None and result["hang"]["deselected"] is None and result["hang"]["note"]
+    assert [a["kind"] for a in result["attempts"]] == ["initial", "verbose"]
+    assert len(run.calls) == 3
+
+
+def test_a_stuck_test_that_is_already_deselected_is_not_added_twice():
+    def script(side, deselect, verbose):
+        return _rec("timeout", 5, last_started="test.test_x.T.test_c") if side == "jvm" else _rec()
+    added = []
+    result = audit.measure_id(FakeRunner(script), "test_x", ["test_x:T.test_c"], added.append, 10)
+    assert added == [] and "already deselected" in result["hang"]["note"]
+
+
+def test_the_deselect_file_gets_the_line_in_the_existing_format(tmp_path):
+    path = tmp_path / "deselect.txt"
+    path.write_text("# header\ntest_a:A.m  # why", encoding="utf-8")            # no final newline
+    audit.append_deselect_line(path, "test_x:T.test_c", "hang on pyJVM, 2026-12-12")
+    assert audit.parse_deselect(path.read_text(encoding="utf-8")) == ["test_a:A.m", "test_x:T.test_c"]
+    assert path.read_text(encoding="utf-8").endswith("test_x:T.test_c  # hang on pyJVM, 2026-12-12\n")
+
+
+def test_crash_logs_are_kept_before_the_cwd_goes_and_the_crash_is_not_retried(tmp_path):
+    cwd = tmp_path / "run-1"
+    cwd.mkdir()
+    (cwd / "hs_err_pid11.log").write_text("fatal error", encoding="utf-8")
+    (cwd / "hs_err_pid12.log").write_text("another", encoding="utf-8")
+    crashes = tmp_path / "out" / "crashes"
+    kept = audit.keep_crash_logs(cwd, crashes, "linux", "315", "test_x")
+    assert [Path(p).name for p in kept] == ["linux-315-test_x-1.log", "linux-315-test_x-2.log"]
+    assert (crashes / "linux-315-test_x-1.log").read_text(encoding="utf-8") == "fatal error"
+    assert not list(cwd.glob("hs_err_pid*.log"))
+    (cwd / "hs_err_pid13.log").write_text("third", encoding="utf-8")
+    assert [Path(p).name for p in audit.keep_crash_logs(cwd, crashes, "linux", "315", "test_x")] == ["linux-315-test_x-3.log"]
+    assert audit.keep_crash_logs(cwd, crashes, "linux", "315", "test_x") == []
+
+    def script(side, deselect, verbose):
+        return (_rec("crash", 3, results={}, crash_logs=kept) if side == "jvm" else _rec())
+    run = FakeRunner(script)
+    result = audit.measure_id(run, "test_x", [], lambda e: None, 1800)
+    assert result["outcome"] == "crash" and result["crash_logs"] == kept and len(run.calls) == 2    # one try per side
+    assert audit.id_status({"cpython": result["cpython"], "jvm": result["jvm"]}) == "crash"
+    assert result["attempts"][0]["jvm"]["crash_logs"] == kept
+
+
+def test_ticket_order_and_table_order_on_a_small_table():
+    def entry(module, tier, proposed=False):
+        return {"module": module, "tier": tier, **({"proposed": True, "reason": "r"} if proposed else {})}
+    entries = [entry("a1", "A"), entry("d1", "D"), entry("b_prop", "B", True), entry("b1", "B"), entry("c1", "C"),
+               entry("asyncio", "B"), entry("sock", "D"), entry("os", "D"), entry("d2", "D"), entry("sub", "C"),
+               entry("sig", "D")]
+    per = {"a1": ["test_a1"], "d1": ["test_d1"], "b_prop": ["test_bp"], "b1": ["test_b1"], "c1": ["test_c1"],
+           "asyncio": ["test_asyncio.test_tasks", "test_asyncio.test_locks"], "sock": ["test_socket"],
+           "os": ["test_os.test_posix", "test_os.test_windows"], "d2": ["test_d2"], "sub": ["test_subprocess"],
+           "sig": ["test_signal"]}
+    assert audit.ticket_order(entries, per, "ticket") == [
+        "test_b1", "test_bp",                       # tier B: the roadmap's own, then the proposed
+        "test_c1", "test_d1", "test_d2", "test_a1",
+        "test_asyncio.test_tasks", "test_asyncio.test_locks", "test_socket", "test_subprocess", "test_signal",
+        "test_os.test_posix", "test_os.test_windows"]
+    assert audit.ticket_order(entries, per, "table")[:4] == ["test_a1", "test_d1", "test_bp", "test_b1"]
+    assert len(audit.ticket_order(entries, per, "table")) == 13
+
+
+def _fake_corpus_and_args(tmp_path, monkeypatch, ids, budget, clock, redo=False):
+    """cmd_tests with fake pieces: no JVM, no process. Returns (namespace, calls)."""
+    test_dir = tmp_path / "Lib" / "test"
+    test_dir.mkdir(parents=True, exist_ok=True)
+    entries = [{"module": i, "tier": "A", "os": "all", "imports": [i], "tests": [i]} for i in ids]
+    monkeypatch.setattr(audit, "select_entries", lambda table, only: entries)
+    monkeypatch.setattr(audit, "load_table", lambda: entries)
+    monkeypatch.setattr(audit, "resolve_tests", lambda e, d, h: ({x["module"]: [x["module"]] for x in e}, []))
+    monkeypatch.setattr(audit, "corpus_resources", lambda c: [])
+    monkeypatch.setattr(audit, "lane_python", lambda lane, py: Path(sys.executable))
+    monkeypatch.setattr(audit, "warm_build", lambda *a, **k: None)
+    monkeypatch.setattr(audit, "link_directory", lambda link, target: link.mkdir())
+    monkeypatch.setattr(audit, "run_cpython_test_module", lambda: type("R", (), {"_run": None, "PTY": False, "run_cpython": None, "run_jvm": None})())
+    monkeypatch.setattr(audit.time, "monotonic", clock)
+    deselect = tmp_path / "deselect.txt"
+    deselect.write_text("t:T.m  # r\n", encoding="utf-8")
+    monkeypatch.setattr(audit, "DESELECT_PATH", deselect)
+    calls = []
+
+    def fake_run_side(fn, python, env, args, timeout, pty, cwd, verbose=False):
+        calls.append(args[-1])
+        clock.now += 100                         # each side run takes 100 s of the fake clock
+        return {"outcome": "ran", "wall": 100.0, "results": {"x": "ok"}, "skipreasons": {}}
+    monkeypatch.setattr(audit, "run_side", fake_run_side)
+    return audit.build_parser().parse_args(
+        ["tests", "--lane", "315", "--out", str(tmp_path / "out"), "--corpus", str(tmp_path / "Lib"),
+         *(["--budget-hours", str(budget)] if budget else []), *(["--redo"] if redo else [])]), calls
+
+
+class FakeClock:
+    def __init__(self):
+        self.now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+def test_a_pty_timeout_keeps_what_the_pty_drained_so_the_hang_can_be_named(tmp_path, monkeypatch):
+    fake = tmp_path / "fake_pty.py"
+    fake.write_text(
+        "import types\n"
+        "def run(argv, timeout=60.0, env=None, cwd=None, **kw):\n"
+        "    out = b'test_a (test.test_x.T.test_a) ... ok\\r\\ntest_b (test.test_x.T.test_b) ... '\n"
+        "    return types.SimpleNamespace(timed_out=True, returncode=None, output=out, cwd=cwd)\n", encoding="utf-8")
+    monkeypatch.setattr(audit, "require_posix", lambda: None)
+    rct = types_namespace = type("R", (), {"PTY_RUN": fake})()
+    with pytest.raises(subprocess.TimeoutExpired) as info:
+        audit.pty_run_in(rct, ["x"], {}, 5, tmp_path)
+    assert "test_b" in audit._text(info.value.output)
+    rec = audit.run_side(lambda py, env, args, t: audit.pty_run_in(rct, args, env, t, tmp_path), "py", {}, ["x"], 5, True,
+                         tmp_path, verbose=True)
+    assert rec["outcome"] == "timeout" and rec["last_started"] == "test.test_x.T.test_b"
+
+
+def test_the_budget_stops_starting_ids_lists_them_and_a_resume_runs_them(tmp_path, monkeypatch):
+    clock = FakeClock()
+    ids = ["test_one", "test_two", "test_three", "test_four"]
+    # 400 s budget; an id costs 200 s (cpython + jvm): two ids start, the others are not run
+    ns, calls = _fake_corpus_and_args(tmp_path, monkeypatch, ids, 400 / 3600, clock)
+    assert audit.cmd_tests(ns) == 0
+    out = tmp_path / "out"
+    host, rdir = audit.host_os(), None
+    rdir = out / f"tests-{host}-315"
+    assert sorted(p.stem for p in rdir.glob("*.json")) == ["test_one", "test_two"]
+    assert (out / f"not-run-{host}-315.txt").read_text(encoding="utf-8").split() == ["test_three", "test_four"]
+    lines = (out / f"progress-{host}-315.log").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2 and lines[0].split()[2:4] == ["test_one", "meets-floor"] and lines[0].endswith("s")
+    # the id that was running when the budget ran out is not cut short: both of its sides ran
+    assert calls == ["test.test_one"] * 2 + ["test.test_two"] * 2
+    assert json.loads((out / f"budget-{host}-315.json").read_text(encoding="utf-8"))["spent_seconds"] == 400
+    # the budget is cumulative: a second invocation with the same 400 s total has nothing left, every id stays not-run
+    ns1, calls1 = _fake_corpus_and_args(tmp_path, monkeypatch, ids, 400 / 3600, clock)
+    assert audit.cmd_tests(ns1) == 0 and calls1 == []
+    assert (out / f"not-run-{host}-315.txt").read_text(encoding="utf-8").split() == ["test_three", "test_four"]
+    # 450 s in total leaves 50 s: one more id starts (and runs to its end), then the budget is spent again
+    ns1b, calls1b = _fake_corpus_and_args(tmp_path, monkeypatch, ids, 450 / 3600, clock)
+    assert audit.cmd_tests(ns1b) == 0 and calls1b == ["test.test_three"] * 2
+    assert (out / f"not-run-{host}-315.txt").read_text(encoding="utf-8").split() == ["test_four"]
+    # --reset-budget forgets the spent time (here a stale list with a different scope is also rebuilt, not trusted)
+    (out / f"not-run-{host}-315.txt").write_text("stale\n", encoding="utf-8")
+    ns1c, calls1c = _fake_corpus_and_args(tmp_path, monkeypatch, ids, 100 / 3600, clock)
+    ns1c.reset_budget = True
+    assert audit.cmd_tests(ns1c) == 0 and calls1c == ["test.test_four"] * 2
+    assert not (out / f"not-run-{host}-315.txt").exists()
+    # an --only run still lists the whole scope's ids that have no result, and a crash mid-run still refreshes the file
+    (rdir / "test_four.json").unlink()
+    ns1d, _ = _fake_corpus_and_args(tmp_path, monkeypatch, ids, None, clock)
+    ns1d.only = "test_one"
+    monkeypatch.setattr(audit, "select_entries", lambda table, only: [e for e in table if e["module"] == only])
+    assert audit.cmd_tests(ns1d) == 0
+    assert (out / f"not-run-{host}-315.txt").read_text(encoding="utf-8").split() == ["test_four"]
+    (rdir / "test_four.json").write_text("{}", encoding="utf-8")
+    (out / f"not-run-{host}-315.txt").unlink()
+    # resume with no budget: kept ids are skipped, the not-run ones run, the list file goes away
+    for stale in ("test_three", "test_four"):
+        (rdir / f"{stale}.json").unlink()
+    ns2, calls2 = _fake_corpus_and_args(tmp_path, monkeypatch, ids, None, clock)
+    assert audit.cmd_tests(ns2) == 0
+    assert calls2 == ["test.test_three"] * 2 + ["test.test_four"] * 2
+    assert not (out / f"not-run-{host}-315.txt").exists()
+    assert len(list(rdir.glob("*.json"))) == 4
+    assert len((out / f"progress-{host}-315.log").read_text(encoding="utf-8").splitlines()) == 6     # appended, never rewritten

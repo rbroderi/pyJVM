@@ -103,7 +103,9 @@ def main(argv):
         if patterns:
             loader.testNamePatterns = ["*%s*" % p for p in patterns]
         suite = loader.loadTestsFromModule(module)
-        stream = io.StringIO()
+        # -v streams each test's name to stderr as it starts (tools/phase4_audit.py names a hung test from the last one);
+        # without -v the report is kept and written only for a failing module
+        stream = sys.stderr if verbose else io.StringIO()
         runner = unittest.TextTestRunner(stream=stream, verbosity=2 if verbose else 1, resultclass=_Result)
         result = runner.run(suite)
         for test_id, status in sorted(result.statuses):
@@ -113,7 +115,7 @@ def main(argv):
         print("SUMMARY %s run=%d failures=%d errors=%d skipped=%d xfail=%d xpass=%d" % (
             modname, result.testsRun, len(result.failures), len(result.errors), len(result.skipped),
             len(result.expectedFailures), len(result.unexpectedSuccesses)))
-        if verbose or not result.wasSuccessful():
+        if not verbose and not result.wasSuccessful():
             sys.stderr.write(stream.getvalue())
         failed = failed or not result.wasSuccessful()
     return 1 if failed else 0

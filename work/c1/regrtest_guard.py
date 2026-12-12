@@ -143,14 +143,16 @@ def install_deselect(names):
     def match(cls, n):
         mod = cls.__module__.rsplit(".", 1)[-1]
         c = cls.__name__
+        q = getattr(cls, "__qualname__", c)      # nested classes: Outer.Inner (tools/phase4_audit.py writes these)
         return (n in names or (c + "." + n) in names or (mod + ":" + n) in names
-                or (mod + ":" + c + "." + n) in names)
+                or (mod + ":" + c + "." + n) in names
+                or (q + "." + n) in names or (mod + ":" + q + "." + n) in names)
 
     def getTestCaseNames(self, cls):
         out = []
         for n in orig(self, cls):
             if match(cls, n):
-                print("RESULT %s.%s.%s deselected" % (cls.__module__, cls.__name__, n))
+                print("RESULT %s.%s.%s deselected" % (cls.__module__, getattr(cls, "__qualname__", cls.__name__), n))
                 continue
             out.append(n)
         return out
