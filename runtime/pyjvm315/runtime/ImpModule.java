@@ -38,6 +38,24 @@ public final class ImpModule {
         fn(m, "find_frozen", (a, k) -> null);
         fn(m, "get_frozen_object", (a, k) -> { throw frozenMissing(name(a)); });
         fn(m, "init_frozen", (a, k) -> { throw frozenMissing(name(a)); });
+        // What CPython's Python/import.c defines for the test support (import_helper.frozen_modules and
+        // multi_interp_extensions_check). pyJVM has no frozen modules, so the frozen override is stored but changes nothing,
+        // and the frozen table is empty.
+        fn(m, "_override_frozen_modules_for_tests", (a, k) -> {
+            frozenOverride = cInt(oneArg("_override_frozen_modules_for_tests", a, k));
+            return null;
+        });
+        fn(m, "_frozen_module_names", (a, k) -> {
+            if (!k.isEmpty()) throw new PyException("TypeError", "_imp._frozen_module_names() takes no keyword arguments");
+            if (!a.isEmpty()) throw new PyException("TypeError", "_imp._frozen_module_names() takes no arguments (" + a.size() + " given)");
+            return new ArrayList<Object>();
+        });
+        // pyJVM has only the main interpreter, and CPython refuses this function there (it exists to relax a
+        // sub-interpreter's check_multi_interp_extensions setting).
+        fn(m, "_override_multi_interp_extensions_check", (a, k) -> {
+            cInt(oneArg("_override_multi_interp_extensions_check", a, k));
+            throw new PyException("RuntimeError", "_imp._override_multi_interp_extensions_check() cannot be used in the main interpreter");
+        });
         fn(m, "extension_suffixes", (a, k) -> new ArrayList<Object>());
         fn(m, "_set_lazy_attributes", (a, k) -> null);
         fn(m, "source_hash", (a, k) -> { throw new PyException("NotImplementedError", "_imp.source_hash: hash-based .pyc files are not supported"); });
@@ -45,6 +63,22 @@ public final class ImpModule {
         m.attrs.put("pyc_magic_number_token", 0x0a0d7079L);
         m.attrs.put("check_hash_based_pycs", "never");
         return m;
+    }
+
+    /** The last value given to {@code _override_frozen_modules_for_tests}: 0 no override, 1 on, -1 off. */
+    private static volatile int frozenOverride;
+
+    private static Object oneArg(String fname, java.util.List<Object> a, java.util.Map<Object, Object> k) {
+        if (!k.isEmpty()) throw new PyException("TypeError", "_imp." + fname + "() takes no keyword arguments");
+        if (a.size() != 1) throw new PyException("TypeError", "_imp." + fname + "() takes exactly one argument (" + a.size() + " given)");
+        return a.get(0);
+    }
+
+    /** A Python int as a C {@code int}. */
+    private static int cInt(Object o) {
+        java.math.BigInteger b = BuiltinsExtra.rangeIndex(o);
+        if (b.bitLength() > 31) throw new PyException("OverflowError", "Python int too large to convert to C int");
+        return b.intValue();
     }
 
     private static String name(java.util.List<Object> a) {

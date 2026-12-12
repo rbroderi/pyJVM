@@ -4179,3 +4179,17 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   - Linux: pytest 557 passed, 0 failed; conformance at baseline only; strict 808 PASS / 0 FAIL; K-min (`KMIN_COMPILER=1`) clean.
   - Benchmarks (Windows, 3 runs per side, ABBA): every kernel within 1.015 of the base. calls/runtime is 1.037 of T0, but the base itself drifted to 1.05 of T0 that day.
   - Startup cost: `print('hi')` median 115.5 ms on the base, 122.7 ms on E1. The +7 ms is the registry's 51 lambdas linked in its static init.
+
+## 2026-12-12 - Q2 G1-X1 (slot B, on bed3ef3, not committed): `_imp` functions for CPython's test support
+
+- Grep of `_imp.` in Lib/test/support (3.15 corpus `E:\cpython`; the `E:\pyjvm-work\corpus\<tag>` trees of 3.13/3.14 do not exist yet, so those lanes were checked against the lane interpreters' own `_imp`, which has the same three names):
+  `import_helper.frozen_modules` calls `_override_frozen_modules_for_tests`, `multi_interp_extensions_check` calls `_override_multi_interp_extensions_check`; elsewhere `test_ctypes/test_values` uses `_frozen_module_names`.
+  Missing in ImpModule: those three. Still absent on purpose: `create_dynamic` / `exec_dynamic` (no extension loader until E3).
+- Added to `ImpModule.java`, behaviour measured on CPython 3.13.18 / 3.14.10 / 3.15.2 (identical there):
+  - `_override_frozen_modules_for_tests(override, /)`: C int (TypeError for str/float/None, OverflowError over 31 bits, bool accepted); stored; returns None. It changes nothing, as pyJVM has no frozen modules.
+  - `_frozen_module_names()`: empty list (CPython returns its frozen table). So `test_ctypes` `test_values` frozen-table check will differ.
+  - `_override_multi_interp_extensions_check(override, /)`: argument checked, then `RuntimeError: _imp._override_multi_interp_extensions_check() cannot be used in the main interpreter`, exactly CPython's behaviour in the main interpreter (pyJVM has only that one), so `import_helper.multi_interp_extensions_check()` raises there on both.
+  - Argument-count and keyword TypeErrors carry the `_imp.<name>()` prefix as in CPython.
+- New case `tests/conformance/imp_test_support.py`: the three functions plus, where `test.support.import_helper` imports, `frozen_modules`, `multi_interp_extensions_check` and `import_fresh_module`. The lane venvs do not ship the `test` package, so that section is skipped on both sides there; it was exercised only through the audit below.
+- Gates: case PASS on 3.15/3.14/3.13 on Windows and WSL; W-min 15/15 cases, 7 pytest, methodsize 0 over 8000; K-min (javac methodsize lmin) clean, lmin 26 PASS 1 SKIP. Logs `E:\pyjvm-work\q2\g1x1\`.
+- `tools/phase4_audit.py tests --lane 315 --only bisect` (Windows): before `test-import-error` (`imp-override-frozen-modules`), after `below-floor` (jvm ran 24.0 s, 22 ok / 24 ERROR of 46; CPython 46 ok). The 24 errors are the `TestBisectC` / `TestInsortC` classes: `import_fresh_module('bisect', fresh=['_bisect'])` gives None because pyJVM has no `_bisect` module (a real gap for the audit, not a harness issue).

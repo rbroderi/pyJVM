@@ -71,6 +71,8 @@ Q1b (plan `work/q1b_plan.md`, tickets T1-T13) closed items 5-7. What its tickets
    - With an `__eq__` that mutates the dict, `d.items() & {...}` gives an empty result and `d.keys() == {...}` gives True; CPython raises RuntimeError.
    - A builtin type's `__dict__` is a plain `LinkedHashMap`: `[1] in int.__dict__` gives False (CPython: TypeError), and `'__add__'` is missing from `int.__dict__`.
 18. **Linux baseline.** `time_struct_time_and_strftime` also fails on 3.14 and 3.13 on Linux (main too): pyJVM prints `UTC` where CPython prints `GMT` for a `time.gmtime()` struct's zone on a box in America/New_York. Fix it or list it in the Linux baseline.
+19. **`__index__` returning a non-int, 3.15 text (Q2 G1-X1 review).** `BuiltinsExtra.rangeIndex` (used by `range()` and `_imp`'s int arguments) says `__index__ returned non-int (type str)` on every lane; CPython 3.15 says `BadIdx.__index__() must return an int, not str` (3.13 and 3.14 match). ctypes already picks the text per lane (`ctypes/PATCHES.md` ticket 12); do the same in the shared helper.
+20. **Startup cost of `ExtensionRegistry` (Q2 E1).** The registry's static init links 51 lambdas, so every JVM start costs about 7 ms more (`print('hi')` median 115.5 -> 122.7 ms, Windows). Make the factories lazy (for example a switch over names in `create`, keeping per-OS classes unloaded) if startup matters.
 
 ## Q2: Phase 4, native module replacement layer
 
