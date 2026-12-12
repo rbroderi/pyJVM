@@ -231,7 +231,8 @@ final class NativeSubclass {
         Object raw = unwrap(obj);
         // PEP 688 (C1 ticket 9): a bytes subclass is read as bytes; any other exporter through __buffer__, any error from it replaced
         if (!(raw instanceof PyBytes)) { byte[] ex = BufferProtocol.copyOr(obj, "decoding to str: need a bytes-like object, ", " found"); if (ex != null) raw = new PyBytes(ex); }
-        if (!(raw instanceof PyByteSequence seq)) throw new PyException("TypeError", "decoding to str: need a bytes-like object, " + typeName(obj) + " found");
+        if (!(raw instanceof PyByteSequence seq) || raw instanceof PyMemoryView sv && !sv.contiguous())   // Q1b T9: a strided view too
+            throw new PyException("TypeError", "decoding to str: need a bytes-like object, " + typeName(obj) + " found");
         String enc = encoding == null ? "utf-8" : (String) unwrap(encoding);
         return Codecs.decode(seq.toByteArray(), enc, errors == null ? "strict" : (String) unwrap(errors));
     }
@@ -285,7 +286,8 @@ final class NativeSubclass {
             case "bytearray": {
                 PyByteArray array = (PyByteArray) payload;
                 PyByteArray fresh = (PyByteArray) constructBytes("bytearray", new ArrayList<>(Arrays.asList(args)), kw);
-                array.data.clear(); array.data.addAll(fresh.data);
+                array.prepareResize();   // Q1b T12: CPython empties the array first, so any change from or to a non-empty content is checked against the exports (3.15: always, measured)
+                synchronized (array) { if (LangVersion.atLeast(3, 15) || !array.data.isEmpty() || !fresh.data.isEmpty()) array.checkResize(); array.data.clear(); array.data.addAll(fresh.data); }
                 return;
             }
             default: return;
@@ -417,7 +419,14 @@ final class NativeSubclass {
         Object p = inst.payload;
         other = unwrap(other);
         Object result = switch (op) {
-            case "__iadd__" -> iadd(p, other);
+            case "__iadd__" -> {
+                try { yield iadd(p, other); }
+                catch (PyException e) {   // Q1b T6: the text names the receiver's own type
+                    if (p instanceof PyByteArray && e.typeName.equals("TypeError") && ("can't concat " + typeName(other) + " to bytearray").equals(e.getMessage()))
+                        throw new PyException("TypeError", "can't concat " + typeName(other) + " to " + typeName(inst));
+                    throw e;
+                }
+            }
             case "__imul__" -> imul(p, other);
             case "__ior__" -> ibitOr(p, other);
             case "__iand__" -> ibitAnd(p, other);

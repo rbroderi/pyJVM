@@ -2218,11 +2218,10 @@ class Compiler:
                 gen_value(stmt.iter); b.invokestatic(RUNTIME,"iter",f"({OBJ}){OBJ}")
                 it_slot=scope.temp(); b.astore(it_slot); self._gen_env_store(syn,it_slot,b,scope)
                 start,normal_end,break_end=b.label(),b.label(),b.label(); self._loop_head(stmt,start,b)
-                self._gen_env_load(syn,b,scope); b.invokestatic(RUNTIME,"iterHasNext",f"({OBJ})Z"); b.ifeq(normal_end)
-                self._gen_env_load(syn,b,scope); b.invokestatic(RUNTIME,"iterNext",f"({OBJ}){OBJ}"); self._store_target(stmt.target,b,scope)
+                self._gen_env_load(syn,b,scope); exhausted=self._iter_step(b); self._store_target(stmt.target,b,scope)
                 self.loop_stack.append((start,break_end)); gen_loop_floors.append(len(gen_cleanup_order))
                 for x in stmt.body: gen_stmt(x)
-                gen_loop_floors.pop(); self.loop_stack.pop(); b.goto(start); b.mark(normal_end)
+                gen_loop_floors.pop(); self.loop_stack.pop(); b.goto(start); self._iter_exhausted(exhausted,normal_end,b); b.mark(normal_end)
                 for x in stmt.orelse: gen_stmt(x)
                 b.mark(break_end); return
             if isinstance(stmt,ast.If):
@@ -2558,6 +2557,13 @@ class Compiler:
         local_names=set(positional+kwonly)
         if args_obj.vararg: local_names.add(args_obj.vararg.arg)
         if args_obj.kwarg: local_names.add(args_obj.kwarg.arg)
+        # Walrus targets in the lambda's own body (also inside its comprehensions) are locals of the lambda.
+        pending=[node.body]
+        while pending:
+            cur=pending.pop()
+            if isinstance(cur,ast.Lambda): continue
+            if isinstance(cur,ast.NamedExpr) and isinstance(cur.target,ast.Name): local_names.add(cur.target.id)
+            pending.extend(ast.iter_child_nodes(cur))
         refs={n.id for n in ast.walk(node.body) if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Load)}
         if self._needs_class_cell(node): refs.add("__class__")
         free_names={name for name in refs if name not in local_names and scope.has(name) and name not in scope.global_decl}
@@ -2565,10 +2571,12 @@ class Compiler:
             free_names.add("__class__")
         java_name=f"__py_lambda_{self._method_counter}"; self._method_counter += 1
         is_generator=self._contains_yield(node.body)
+        # A lambda whose body holds another closure keeps its parameters in an environment, as a def with nested scopes does.
+        has_nested=any(isinstance(x,(ast.Lambda,ast.GeneratorExp,ast.ListComp,ast.SetComp,ast.DictComp)) for x in ast.walk(node.body))
         info=FunctionInfo("<lambda>", java_name, posonly,poskw,kwonly,
             args_obj.vararg.arg if args_obj.vararg else None,
             args_obj.kwarg.arg if args_obj.kwarg else None,
-            defaults,kw_defaults,None,False,bool(scope.env_mode) or is_generator,local_names,free_names,set(),is_generator,False)
+            defaults,kw_defaults,None,False,bool(scope.env_mode) or is_generator or has_nested,local_names,free_names,set(),is_generator,False)
         self.function_infos[id(node)]=info
         if is_generator:
             # A lambda whose body yields is a generator function returning its body value.
@@ -2787,7 +2795,22 @@ class Compiler:
     def _emit_comprehension(self, node: ast.ListComp | ast.SetComp | ast.DictComp, b: CodeBuilder, scope: Scope) -> None:
         if any(gen.is_async for gen in node.generators):
             raise CompileError("async comprehensions are not implemented yet")
-        if scope.env_mode and any(isinstance(inner, (ast.Lambda, ast.GeneratorExp)) for inner in ast.walk(node) if inner is not node):
+        # Only a closure that reads a comprehension target or a local of the enclosing scope needs the generator-expression scope; any other comprehension stays
+        # inline (module level, class bodies and lambdas included), which keeps walrus targets, StopIteration and tracebacks as in CPython.
+        comp_targets: set[str] = set()
+        for gen in node.generators: comp_targets.update(self._target_names(gen.target))
+        reads_target = any(isinstance(inner, (ast.Lambda, ast.GeneratorExp)) and
+                           any(isinstance(n, ast.Name) and (n.id in comp_targets or (scope.has(n.id) and n.id not in scope.global_decl))
+                               for n in ast.walk(inner))
+                           for inner in ast.walk(node) if inner is not node)
+        # A walrus inside a nested lambda binds in that lambda, so only walruses outside lambda bodies count.
+        has_walrus = False; pending_nodes: list[ast.AST] = [node]
+        while pending_nodes and not has_walrus:
+            cur = pending_nodes.pop()
+            if isinstance(cur, ast.Lambda): continue
+            if isinstance(cur, ast.NamedExpr): has_walrus = True
+            pending_nodes.extend(ast.iter_child_nodes(cur))
+        if reads_target and (scope.env_mode or not has_walrus):
             # Inline comprehensions keep their loop variables in JVM locals, which nested closures (lambdas,
             # generator expressions) cannot capture. When the comprehension contains such a closure, build the
             # result from a generator expression instead: it is a real scope, so captures resolve through its
@@ -2826,8 +2849,7 @@ class Compiler:
                 iterator_slot = child.temp()
                 self._expr(gen.iter, b, child); b.invokestatic(RUNTIME, "iter", f"({OBJ}){OBJ}"); b.astore(iterator_slot)
             start, end = b.label(), b.label()
-            b.mark(start); b.aload(iterator_slot); b.invokestatic(RUNTIME, "iterHasNext", f"({OBJ})Z"); b.ifeq(end)
-            b.aload(iterator_slot); b.invokestatic(RUNTIME, "iterNext", f"({OBJ}){OBJ}"); self._store_target(gen.target, b, child)
+            b.mark(start); b.aload(iterator_slot); exhausted = self._iter_step(b); self._store_target(gen.target, b, child)
             for condition in gen.ifs:
                 self._truthy(condition, b, child); b.ifeq(start)
             if index + 1 < len(node.generators):
@@ -2843,7 +2865,7 @@ class Compiler:
                     self._expr(elt, b, child)
                     method = "listAppend" if kind == "list" else "setAdd"
                     b.invokestatic(RUNTIME, method, f"({OBJ}{OBJ})V")
-            b.goto(start); b.mark(end)
+            b.goto(start); self._iter_exhausted(exhausted, end, b); b.mark(end)
 
         emit_generator(0)
         scope.next_slot = max(scope.next_slot, child.next_slot)
@@ -2994,6 +3016,21 @@ class Compiler:
             b.mark(start); return
         check = b.label()
         b.goto(check); b.mark(start); self._emit_stmt_line(node.lineno, b); b.mark(check)
+
+    @staticmethod
+    def _iter_step(b: CodeBuilder) -> Label:
+        """With the iterator on the stack: one PyRuntime.iterStep call (check and fetch in one step, atomic for shared
+        iterators). Leaves the element on the stack; at the end branches, with PyRuntime.ITER_END still on the stack, to
+        the returned label, which the caller places with _iter_exhausted where it is not fallen into."""
+        exhausted = b.label()
+        b.invokestatic(RUNTIME, "iterStep", f"({OBJ}){OBJ}"); b.dup()
+        b.getstatic(RUNTIME, "ITER_END", OBJ); b.if_acmpeq(exhausted)
+        return exhausted
+
+    @staticmethod
+    def _iter_exhausted(exhausted: Label, end: Label, b: CodeBuilder) -> None:
+        """Place _iter_step's end label: drop ITER_END (it never reaches a target) and leave the loop through end."""
+        b.mark(exhausted); b.pop(); b.goto(end)
 
     def _trace_handler_entry(self, handler, exc_slot: int, b: CodeBuilder) -> None:
         if self.trace:
@@ -3339,11 +3376,11 @@ class Compiler:
                     iterator_slot = scope.temp()
                     self._expr(iterable, b, scope); b.invokestatic(RUNTIME, "iter", f"({OBJ}){OBJ}"); b.astore(iterator_slot)
                     start, normal_end, break_end = b.label(), b.label(), b.label()
-                    self._loop_head(node, start, b); b.aload(iterator_slot); b.invokestatic(RUNTIME, "iterHasNext", f"({OBJ})Z"); b.ifeq(normal_end)
-                    b.aload(iterator_slot); b.invokestatic(RUNTIME, "iterNext", f"({OBJ}){OBJ}"); self._store_target(target, b, scope)
+                    self._loop_head(node, start, b); b.aload(iterator_slot); exhausted = self._iter_step(b); self._store_target(target, b, scope)
                     self.loop_stack.append((start, break_end))
                     for s in body: self._stmt(s, b, scope, in_function)
                     self.loop_stack.pop(); b.goto(start)
+                    self._iter_exhausted(exhausted, normal_end, b)
                     b.mark(normal_end)
                     for s in orelse: self._stmt(s, b, scope, in_function)
                     b.mark(break_end)

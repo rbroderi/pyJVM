@@ -40,6 +40,8 @@ def _buffer_arg(o):
     """A Py_buffer argument: bytes-like objects only."""
     if isinstance(o, str) or not _is_buffer(o):
         raise TypeError("a bytes-like object is required, not '" + _typename(o) + "'")
+    if isinstance(o, memoryview) and not o.contiguous:   # Q1b T9: "y*" asks for a simple buffer
+        raise BufferError("memoryview: underlying buffer is not C-contiguous")
     return bytes(o)
 
 

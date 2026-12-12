@@ -106,9 +106,9 @@ final class IoBytes {
 
     public static Object readinto(Object self, Object buffer) {
         St s = open(self);
-        int n = IoUtil.bufferSize(buffer);
+        int n = IoUtil.bufferSize(buffer, "readinto() argument");   // Q1b T9: CPython's text for BytesIO has no argument number
         byte[] d = take(s, n);
-        IoUtil.fill(buffer, d, 0, d.length);
+        IoUtil.fill(buffer, d, 0, d.length, "readinto() argument");
         return (long) d.length;
     }
 

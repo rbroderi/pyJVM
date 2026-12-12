@@ -85,11 +85,31 @@ final class NativeSubclassMethods {
         return kind != null && hasInstanceDunder(kind, name) ? new BuiltinBoundMethod(obj, name) : MISSING;
     }
 
+    private static final Set<String> IN_PLACE = Set.of("__iadd__", "__imul__", "__ior__", "__iand__", "__ixor__", "__isub__");
+
     /** getattr(instance, name) once the class MRO and instance dictionary did not answer. */
     static Object instanceAttribute(PyInstance inst, String name) {
         String kind = inst.cls.nativeKind;
         if ("dict".equals(kind) && name.equals("__getitem__")) return boundDictGetitem(inst);
-        if (hasInstanceDunder(kind, name)) return new BuiltinBoundMethod(inst.payload, name);
+        if (hasInstanceDunder(kind, name)) {
+            // Q1b T6: an in-place method answers the instance itself (CPython: x.__iadd__(y) is x), not its payload
+            if (inst.payload != null && IN_PLACE.contains(name))
+                return new NativeFunction(name, (a, k) -> {
+                    BufferProtocol.slotArity(a.toArray(), 1, name.equals("__imul__") ? " " : "", "");
+                    if (inst.payload instanceof Set<?> && !(NativeSubclass.unwrap(a.get(0)) instanceof Set<?>)) return NOT_IMPLEMENTED;
+                    return NativeSubclass.inplace(inst, name, name.equals("__imul__") ? BufferProtocol.countArg(a.get(0)) : a.get(0));
+                });
+            if (inst.payload instanceof PyByteArray && name.equals("__add__"))   // the concat text names the receiver's own type
+                return new NativeFunction(name, (a, k) -> {
+                    try { return SeqDunders.call(inst.payload, name, a.toArray()); }
+                    catch (PyException e) {
+                        if (e.typeName.equals("TypeError") && e.getMessage() != null && e.getMessage().startsWith("can't concat ") && e.getMessage().endsWith(" to bytearray"))
+                            throw new PyException("TypeError", e.getMessage().substring(0, e.getMessage().length() - "bytearray".length()) + typeName(inst));
+                        throw e;
+                    }
+                });
+            return new BuiltinBoundMethod(inst.payload, name);
+        }
         if (name.startsWith("__")) return MISSING;
         try { return getattr(inst.payload, name); }
         catch (PyException e) { if (e.typeName.equals("AttributeError")) return MISSING; throw e; }
@@ -426,19 +446,30 @@ final class NativeSubclassMethods {
                 return compact(new java.math.BigDecimal(r).toBigInteger());
             }
             case "__len__": requireArgs(name, a, 0); return len(p);
-            case "__getitem__": requireArgs(name, a, 1); return self instanceof PyInstance w && p instanceof Map<?, ?> ? NativeSubclass.dictGet(w, a[0]) : getitem(p, a[0]);
-            case "__setitem__": requireArgs(name, a, 2); setitem(p, a[0], a[1]); return null;
-            case "__delitem__": requireArgs(name, a, 1); delitem(p, a[0]); return null;
+            case "__getitem__": itemArity(kind, name, a, 1); return self instanceof PyInstance w && p instanceof Map<?, ?> ? NativeSubclass.dictGet(w, a[0]) : getitem(p, a[0]);
+            case "__setitem__": itemArity(kind, name, a, 2); setitem(p, a[0], a[1]); return null;
+            case "__delitem__": itemArity(kind, name, a, 1); delitem(p, a[0]); return null;
             case "__contains__": requireArgs(name, a, 1); return contains(p, kind.equals("str") || kind.startsWith("byte") ? NativeSubclass.unwrap(a[0]) : a[0]);
             case "__iter__": requireArgs(name, a, 0); return iter(p);
             case "__reversed__": requireArgs(name, a, 0); return reversed(p);
             case "__iadd__": case "__imul__": case "__ior__": case "__iand__": case "__ixor__": case "__isub__": {
-                requireArgs(name, a, 1);
-                Object result = self instanceof PyInstance w && w.payload != null ? NativeSubclass.inplace(w, name, a[0]) : inplacePlain(p, name, a[0]);
+                BufferProtocol.slotArity(a, 1, name.equals("__imul__") ? " " : "", "");   // Q1b T6: CPython's slot wrapper texts
+                Object arg = name.equals("__imul__") ? BufferProtocol.countArg(a[0]) : a[0];
+                if (p instanceof Set<?> && !(NativeSubclass.unwrap(arg) instanceof Set<?>)) return NOT_IMPLEMENTED;   // Q1b T6: a set's in-place operators refuse a non-set
+                Object result = self instanceof PyInstance w && w.payload != null ? NativeSubclass.inplace(w, name, arg) : inplacePlain(p, name, arg);
                 return result;
             }
             default: throw new PyException("AttributeError", "'" + kind + "' object has no attribute '" + name + "'");
         }
+    }
+
+    /** Q1b T6: the item slots' argument count text for bytearray and list (CPython's slot wrappers); other kinds keep requireArgs. */
+    private static void itemArity(String kind, String name, Object[] a, int n) {
+        if (kind.equals("list") && name.equals("__getitem__")) {
+            if (a.length != 1) throw new PyException("TypeError", "list.__getitem__() takes exactly one argument (" + a.length + " given)");
+        } else if (kind.equals("list") || kind.equals("bytearray")) {
+            BufferProtocol.slotArity(a, n, name.equals("__setitem__") ? " " : "", name.equals("__setitem__") ? "__setitem__ " : "");
+        } else requireArgs(name, a, n);
     }
 
     private static Object inplacePlain(Object p, String op, Object other) {

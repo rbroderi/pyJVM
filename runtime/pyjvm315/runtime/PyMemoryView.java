@@ -45,8 +45,8 @@ final class PyMemoryView implements PyByteSequence {
     // Q1 T4: an export of an array.array is a Managed with no exporter; the array holds it weakly (ArrayData.register) and
     // refuses to resize while one that is not closed is reachable.
     static final class Managed {
-        final Object exporter;          // the instance whose class defines __buffer__; null for an array export
-        final PyMemoryView exported;    // the view its __buffer__ returned; null for an array export
+        volatile Object exporter;          // the instance whose class defines __buffer__; null for an array export (Q1b T7: also an array subclass instance whose Python __release_buffer__ a direct release calls)
+        volatile PyMemoryView exported;    // the view its __buffer__ returned; null for an array export
         int views=1;                    // guarded by this
         volatile boolean closed;        // the last view was released (set once, under this)
         Managed(Object exporter,PyMemoryView exported){this.exporter=exporter;this.exported=exported;}
@@ -81,17 +81,41 @@ final class PyMemoryView implements PyByteSequence {
         }
     }
     /** memoryview.release() and __exit__: the first call drops this view; the last view of a managed buffer gives it back. Later calls do nothing. */
-    void release(){
+    private volatile boolean releasing;
+    boolean releasing(){return releasing;}
+    void releasing(boolean on){releasing=on;}
+    void release(){release(true);}
+    /**
+     * Q1b T7: {@code callback} false is the release a subclass's {@code super().__release_buffer__(view)} does: the buffer
+     * is given back without calling the subclass's Python {@code __release_buffer__} again.
+     */
+    void release(boolean callback){
         Managed m;
-        synchronized(this){if(released)return;released=true;m=managed;managed=null;}
-        if(m==null)return;
         boolean last;
-        synchronized(m){last=--m.views==0;if(last)m.closed=true;}
-        if(last&&m.exporter!=null)BufferProtocol.release(m.exporter,m.exported);   // Q1 T4: an array export has no exporter to call
+        if(!SyncSupport.MT){   // one thread: no monitors (Q1b T12 round 1)
+            if(released)return;released=true;m=managed;managed=null;
+            if(m==null)return;
+            last=--m.views==0;if(last)m.closed=true;
+        }else{
+            synchronized(this){if(released)return;released=true;m=managed;managed=null;}
+            if(m==null)return;
+            synchronized(m){last=--m.views==0;if(last)m.closed=true;}
+        }
+        Object exporter=m.exporter;
+        if(last&&callback&&!releasing&&exporter!=null)BufferProtocol.release(exporter,m.exported);   // Q1 T4: an array export has no exporter to call
     }
+    /** Q1b T7: the view {@code __buffer__} of an array subclass instance returned: releasing it calls the instance's Python {@code __release_buffer__}. */
+    void releasedThrough(Object obj){Managed m=managed;if(m!=null&&m.exporter==null){m.exported=this;m.exporter=obj;}}
     public int byteSize(){checkReleased();return length;}
     /** CPython's flag for one dimension: unit stride or exactly one item (an empty strided view is not contiguous). */
     boolean contiguous(){return step==1||length==itemsize;}
+    /** Q1b T9: the argument conversion of a C function asking for a simple buffer: a strided memoryview (also after {@link NativeSubclass#unwrap}) is a BufferError. */
+    static void requireContiguous(Object o){
+        o=NativeSubclass.unwrap(o);
+        if(!(o instanceof PyMemoryView v))return;
+        v.checkReleased();   // a released view is a ValueError for every consumer, whatever its stride
+        if(!v.contiguous())throw new PyException("BufferError","memoryview: underlying buffer is not C-contiguous");
+    }
     /** The offset in the source of byte {@code index} of the view: the items sit {@code step} items apart, the bytes of one item next to each other. */
     private int sourceAt(int index){return itemsize==1||step==1?start+index*step:start+(index/itemsize)*step*itemsize+index%itemsize;}
     public int unsignedAt(int index){return source.unsignedAt(sourceAt(index));}
@@ -112,6 +136,17 @@ final class PyMemoryView implements PyByteSequence {
             PyMemoryView view=arrayLayout(arr,exporter);
             view.managed=m;
             arr.register(m);
+            return view;
+        }
+    }
+    /** Q1b T12: {@code memoryview(ba)} and {@code ba.__buffer__()}: a new export of the bytearray, which refuses to resize until this view and every view derived from it are released (or collected). */
+    static PyMemoryView ofByteArray(PyByteArray ba){
+        Managed m=new Managed(null,null);
+        if(!SyncSupport.MT){PyMemoryView view=new PyMemoryView(ba);view.managed=m;ba.register(m);return view;}   // one thread: no monitor (T12 round 1)
+        synchronized(ba){   // the length snapshot and the registration are one step against a resize; no Python code runs here
+            PyMemoryView view=new PyMemoryView(ba);
+            view.managed=m;
+            ba.register(m);
             return view;
         }
     }
@@ -176,6 +211,8 @@ final class PyMemoryView implements PyByteSequence {
         if(src instanceof PyMemoryView sv&&(sv.shape!=null||sv.format!=null)||!srcFormat.equals(formatString())||src.byteSize()!=target.length)
             throw new PyException("ValueError","memoryview assignment: lvalue and rvalue have different structures");
         byte[] bytes=src.toByteArray();
+        // Q1b T8: a unit-stride slice of an array is one bulk write (one check against the switch to native storage, not one per byte)
+        if(target.step==1&&source instanceof ArrayData dst&&!readOnlyView&&target.start+bytes.length<=dst.byteSize()){dst.write(bytes,0,target.start,bytes.length);return;}
         for(int i=0;i<bytes.length;i++)target.setUnsigned(i,bytes[i]&0xff);
     }
     // Q1 T3, region ends

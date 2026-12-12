@@ -232,6 +232,7 @@ final class ArrayMethods {
         ArrayData a = self(self);
         Object raw = NativeSubclass.unwrap(buffer);   // Q1 T3: CPython asks for a buffer of one-byte items
         ArrayData other = asArray(raw);
+        if (!BufferProtocol.exports(buffer)) PyMemoryView.requireContiguous(raw);   // Q1b T9: the contiguity before the item size
         if (raw instanceof PyMemoryView v && v.itemsize != 1 || other != null && other.isz != 1) throw new PyException("TypeError", "a bytes-like object is required");
         frombytes(a, IoUtil.bytesLike(buffer));
         return null;
@@ -340,10 +341,10 @@ final class ArrayMethods {
         Object dict = inst.cls == arrayClass ? null : new PyDict(inst.fields);
         int mf = mformat(a.tc);
         if (proto < 3 || mf < 0) {
-            Object items = a.unicode() ? tounicode(a) : tolist(a);
+            Object items = tolist(a);   // Q1b T7: 'u' too, a list of one-char strings (CPython 3.13-3.15)
             return tuple(inst.cls, tuple(a.code(), items), dict);
         }
-        return tuple(reconstructor, tuple(inst.cls, a.code(), (long) mf, new PyBytes(a.toByteArray())), dict);
+        return tuple(reconstructor, tuple(inst.cls, a.code(), (long) mf, a.n == 0 ? PyConstants.EMPTY_BYTES : new PyBytes(a.toByteArray())), dict);   // Q1b T7: CPython's one empty bytes object
     }
 
     @SuppressWarnings("unchecked")

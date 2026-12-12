@@ -170,7 +170,14 @@ t("getconfig closed", lambda: a.getconfig(FK))
 t("setconfig closed", lambda: a.setconfig(FK))
 print("thread getconfig       ", in_thread(lambda: src.getconfig(FK)))
 print("thread setconfig       ", in_thread(lambda: src.setconfig(FK)))
-t("getconfig per connection", lambda: (lambda o: (o.setconfig(FK, True), o.getconfig(FK), src.getconfig(FK)))(sqlite3.connect(":memory:")))
+def per_connection_config():
+    o = sqlite3.connect(":memory:")
+    try:
+        return (o.setconfig(FK, True), o.getconfig(FK), src.getconfig(FK))
+    finally:
+        o.close()
+
+t("getconfig per connection", per_connection_config)
 
 # ---- extensions ------------------------------------------------------------------------------------------------------
 t("has load_extension", lambda: (hasattr(src, "enable_load_extension"), hasattr(src, "load_extension")))

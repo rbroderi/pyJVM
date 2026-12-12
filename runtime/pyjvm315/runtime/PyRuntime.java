@@ -73,6 +73,7 @@ public final class PyRuntime {
     static Object builtinFunctionAttr(PyBuiltinFunction bf, String name) {
         switch(name){
             case "__module__": return "builtins";
+            case "__self__": return Namespaces.builtinsModule();   // Q1b T7
             case "__reduce__": case "__reduce_ex__": return reduceByName(name,bf.name);
             default: return MISSING;
         }
@@ -92,6 +93,8 @@ public final class PyRuntime {
         });
     }
     static Object nativeFunctionAttr(NativeFunction nf, String name) {
+        if(name.equals("__module__"))return nf.module==null?null:nf.module.name;   // Q1b T7: the module's own name object
+        if(name.equals("__self__"))return nf.module;
         return name.equals("__reduce__") || name.equals("__reduce_ex__") ? reduceByName(name,nf.name) : MISSING;
     }
 
@@ -366,7 +369,7 @@ public final class PyRuntime {
     static Object callableIterator(Object function,Object sentinel) {
         if(!truth(callable_(function)) && !(function instanceof PyInstance i && i.cls.lookupMethod("__call__")!=null))
             throw new PyException("TypeError","iter(v, w): v must be callable");
-        return new Iterator<Object>() {
+        return new PyNamedIterator("callable_iterator",new Iterator<Object>() {   // Q1b T4: named, claims under MT; no __length_hint__
             boolean done=false, buffered=false; Object value;
             public boolean hasNext() {
                 if(done) return false;
@@ -376,8 +379,8 @@ public final class PyRuntime {
                 if(truth(eq(value,sentinel))){done=true;return false;}
                 buffered=true;return true;
             }
-            public Object next() { if(!hasNext())throw new NoSuchElementException();buffered=false;return value; }
-        };
+            public Object next() { if(!hasNext())throw new NoSuchElementException();buffered=false;Object out=value;value=null;return out; }
+        },null);
     }
 
     static Object powMod(Object base,Object exponent,Object modulus) {
@@ -904,12 +907,15 @@ public final class PyRuntime {
     public static Object iadd(Object a,Object b) {
         if(a instanceof PyInstance instance){PyMethod method=instance.cls.lookupMethod("__iadd__");if(method!=null){Object value=invoke(instance,method,new Object[]{b});if(value!=NOT_IMPLEMENTED)return value;}if(instance.payload!=null)return NativeSubclass.inplace(instance,"__iadd__",b);}
         if(a instanceof PyByteArray array) {
-            {byte[] ex=BufferProtocol.copyOr(b,"can't concat "," to bytearray");if(ex!=null){for(byte value:ex)array.data.add(value);return array;}}   // PEP 688 (C1 ticket 9)
+            {byte[] ex=BufferProtocol.copyOr(b,"can't concat "," to bytearray");if(ex!=null){array.appendAll(ex);return array;}}   // PEP 688 (C1 ticket 9); Q1b T12: the export check
             if((a==b || b instanceof PyMemoryView view && view.source==a) && ((PyByteSequence)b).byteSize()>0)
                 throw new PyException("BufferError","Existing exports of data: object cannot be re-sized");
             PyByteSequence seq=b instanceof PyByteSequence bs?bs:ArrayModule.asArray(b);
-            if(seq==null)throw new PyException("TypeError","cannot concatenate bytearray and non-buffer object");
-            byte[] data=seq.toByteArray(); for(byte value:data)array.data.add(value); return array;
+            if(seq==null||seq instanceof PyMemoryView sm&&!sm.contiguous())throw new PyException("TypeError","can't concat "+typeName(b)+" to bytearray");   // Q1b T6: CPython's text for += and __iadd__ (T9: a strided view too)
+            byte[] data=seq.toByteArray();
+            if(data.length==0)return array;   // Q1b T12: the export check (none for an empty growth)
+            if(SyncSupport.MT){array.appendAll(data);return array;}
+            array.checkResize(); for(byte value:data)array.data.add(value); return array;   // its own loop: sharing appendAll's with extend left the JIT's code for += slower in half the runs (T12 ABBA)
         }
         if(a instanceof List<?>){listExtend(a,a==b?new ArrayList<>((List<?>)b):b);return a;}
         return add(a,b);
@@ -918,7 +924,7 @@ public final class PyRuntime {
         if(a instanceof PyInstance instance){PyMethod method=instance.cls.lookupMethod("__imul__");if(method!=null){Object value=invoke(instance,method,new Object[]{b});if(value!=NOT_IMPLEMENTED)return value;}if(instance.payload!=null)return NativeSubclass.inplace(instance,"__imul__",b);}
         if(a instanceof PyByteArray array) {
             PyByteArray repeated=(PyByteArray)repeatBytes(array,bigInt(b),true);
-            array.data.clear();array.data.addAll(repeated.data);return array;
+            array.replaceAll(repeated.toByteArray());return array;   // Q1b T12: checked when the size changes
         }
         if(a instanceof List<?>) {
             @SuppressWarnings("unchecked") List<Object> list=(List<Object>)a;
@@ -940,7 +946,7 @@ public final class PyRuntime {
         if(b instanceof PyComplex y)return new PyComplex(complexReal(a,false)+y.real,y.imag);
         if (a instanceof String sa && b instanceof String sb) return sa + sb;
         if (a instanceof PyTuple ta && b instanceof PyTuple tb) { PyTuple out=new PyTuple(); out.items.addAll(ta.items); out.items.addAll(tb.items); return out; }
-        if((a instanceof PyBytes || a instanceof PyByteArray) && b instanceof PyByteSequence bb && !(bb instanceof PyMemoryView v && v.released())) {   // released: concatBuffer's TypeError (C1 ticket 9)
+        if((a instanceof PyBytes || a instanceof PyByteArray) && b instanceof PyByteSequence bb && !(bb instanceof PyMemoryView v && (v.released() || !v.contiguous()))) {   // Q1b T9: strided too; released: concatBuffer's TypeError (C1 ticket 9)
             byte[] x=((PyByteSequence)a).toByteArray(),y=bb.toByteArray(),out=new byte[x.length+y.length];
             System.arraycopy(x,0,out,0,x.length);System.arraycopy(y,0,out,x.length,y.length);
             return a instanceof PyByteArray?new PyByteArray(out):new PyBytes(out);
@@ -950,6 +956,7 @@ public final class PyRuntime {
             ArrayList<Object> out = new ArrayList<>(la.size() + lb.size());
             out.addAll(la); out.addAll(lb); return out;
         }
+        if (a instanceof List<?>) throw new PyException("TypeError","can only concatenate list (not \""+typeName(b)+"\") to list");   // Q1b T6
         if (a instanceof PyTuple ta && b instanceof PyTuple tb) {
             PyTuple out = new PyTuple();
             out.items.addAll(ta.items); out.items.addAll(tb.items); return out;
@@ -1217,7 +1224,13 @@ public final class PyRuntime {
             case "dict" -> names.addAll(List.of("keys","values","items","get","pop","popitem","setdefault","update","clear","copy"));
             case "set" -> names.addAll(List.of("add","remove","discard","pop","clear","copy","union","intersection","difference","symmetric_difference","update","intersection_update","difference_update","symmetric_difference_update","issubset","issuperset","isdisjoint"));
             case "frozenset" -> names.addAll(List.of("copy","union","intersection","difference","symmetric_difference","issubset","issuperset","isdisjoint","__contains__","__len__","__iter__"));
-            case "set_iterator" -> names.addAll(List.of("__iter__","__next__","__length_hint__"));
+            // the builtin iterators (Q1b T4): collections.abc.Iterator's __subclasshook__ looks for these in type.__dict__
+            case "set_iterator","list_iterator","list_reverseiterator","tuple_iterator","str_ascii_iterator","str_iterator",
+                 "bytes_iterator","bytearray_iterator","range_iterator","longrange_iterator","dict_keyiterator",
+                 "dict_valueiterator","dict_itemiterator","dict_reversekeyiterator","dict_reversevalueiterator",
+                 "dict_reverseitemiterator","reversed","iterator","_deque_iterator","_deque_reverse_iterator"
+                -> names.addAll(List.of("__iter__","__next__","__length_hint__"));
+            case "memory_iterator","callable_iterator" -> names.addAll(List.of("__iter__","__next__"));
             case "int", "bool", "float" -> names.add("__round__");
             case "complex" -> names.addAll(List.of("real","imag","conjugate"));
             case "object" -> names.addAll(List.of("__new__","__init__","__init_subclass__","__setattr__","__delattr__"));
@@ -1526,6 +1539,9 @@ public final class PyRuntime {
             if(text.equals("-inf") || text.equals("-infinity"))return Double.NEGATIVE_INFINITY;
             try{return Double.valueOf(text);}catch(NumberFormatException error){throw new PyException("ValueError","could not convert string to float");}
         }
+        // CPython's order: __float__, then __index__, then the buffer read as text
+        if (value instanceof PyInstance w && (w.cls.lookupMethod("__float__") != null || w.cls.lookupMethod("__index__") != null)) return NativeSubclass.floatOf(w);
+        { byte[] raw=FloatText.bufferBytes(value); if(raw!=null) return FloatText.parse(raw,value); }   // Q1b T7: float(b'1.5'), as pickle protocol 0 loads a float
         if (value instanceof PyInstance w) return NativeSubclass.floatOf(w);
         return number(value);
     }
@@ -1865,15 +1881,24 @@ public final class PyRuntime {
         if(value instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__delitem__");if(m!=null){invoke(instance,m,new Object[]{key});return;}if(instance.payload!=null)value=instance.payload;}
         if(key instanceof PySlice sl && (value instanceof List<?> || value instanceof PyByteArray)) {
             List<?> list=value instanceof PyByteArray array?array.data:(List<?>)value;
-            int size=list.size(),step=sl.step==null?1:asIndex(sl.step);
+            int step=sl.step==null?1:asIndex(sl.step);
             if(step==0)throw new PyException("ValueError","slice step cannot be zero");
-            int start=sl.start==null?(step>0?0:size-1):normalizeSliceIndex(asIndex(sl.start),size,step>0);
-            int stop=sl.stop==null?(step>0?size:-1):normalizeSliceStop(asIndex(sl.stop),size,step>0);
-            ArrayList<Integer> indexes=new ArrayList<>();
-            for(int i=start;step>0?i<stop:i>stop;i+=step)if(i>=0 && i<size)indexes.add(i);
-            indexes.sort(Collections.reverseOrder());for(int i:indexes)list.remove(i);return;
+            Integer rawStart=sl.start==null?null:asIndex(sl.start), rawStop=sl.stop==null?null:asIndex(sl.stop);   // Python code (__index__) before any monitor
+            if(value instanceof PyByteArray array){   // Q1b T12: CPython checks the exports for any deletion through an extended slice, even an empty one
+                array.prepareResize();
+                synchronized(array){   // the indexes from the size and the deletion are one step against another thread's resize
+                    ArrayList<Integer> indexes=sliceIndexes(array.data.size(),step,rawStart,rawStop);
+                    if(step!=1||!indexes.isEmpty())array.checkResize();
+                    indexes.sort(Collections.reverseOrder());
+                    for(int i:indexes)list.remove(i);
+                }
+                return;
+            }
+            ArrayList<Integer> indexes=sliceIndexes(list.size(),step,rawStart,rawStop);
+            indexes.sort(Collections.reverseOrder());
+            for(int i:indexes)list.remove(i);return;
         }
-        if(value instanceof PyByteArray array){int i=asIndex(key);synchronized(array){array.data.remove(normalizeIndex(i,array.data.size()));}return;}
+        if(value instanceof PyByteArray array){int i=asIndex(key);array.prepareResize();synchronized(array){int at=normalizeIndex(i,array.data.size());array.checkResize();array.data.remove(at);}return;}   // Q1b T12: the IndexError before the BufferError
         if (value instanceof Map<?,?> m) { if(!m.containsKey(key)) throw new NoSuchElementException("key not found"); ((Map<Object,Object>)m).remove(key); return; }
         if(value instanceof PyMemoryView dm){dm.checkReleased();throw new PyException("TypeError",dm.readonly()?"cannot modify read-only memory":"cannot delete memory");}   // Q1 T3: CPython's texts, the read-only mark first
         int i=asIndex(key);
@@ -1904,6 +1929,7 @@ public final class PyRuntime {
                 int v=byteValue(needle); for(int i=0;i<seq.byteSize();i++) if(seq.unsignedAt(i)==v)return true; return false;
             }
             if(needle instanceof PyByteSequence sub) {
+                PyMemoryView.requireContiguous(sub);   // Q1b T9
                 byte[] hay=seq.toByteArray(), nd=sub.toByteArray();
                 if(nd.length==0)return true;
                 outer: for(int i=0;i+nd.length<=hay.length;i++){for(int j=0;j<nd.length;j++)if(hay[i+j]!=nd[j])continue outer;return true;}return false;
@@ -1915,6 +1941,7 @@ public final class PyRuntime {
         if (container instanceof Set<?> s) return s.contains(needle);
         if (container instanceof List<?> xs) { if (SyncSupport.MT) synchronized (xs) { return sequenceContains(xs, needle); } return sequenceContains(xs, needle); }
         if (container instanceof PyTuple t) return sequenceContains(t.items, needle);
+        if (container instanceof PyDictView v && !v.kind.equals("values")) return v.contains(needle);   // Q1b T14: a lookup, not an iteration
         for (Object value : iterable(container)) if ((Boolean)eq(value, needle)) return true;
         return false;
     }
@@ -2007,12 +2034,8 @@ public final class PyRuntime {
         return values;
     }
     public static Object reversed(Object value) {
-        if(value instanceof Map<?,?> || value instanceof PyDictView) {
-            ArrayList<Object> items=new ArrayList<>();
-            for(Object item:iterable(value)) items.add(item);
-            Collections.reverse(items);
-            return items;
-        }
+        if(value instanceof Map<?,?> || value instanceof PyDictView) return dictReversed(value);   // Q1b T4: an iterator, not a list
+        if(value instanceof PyRange r) return PyRangeIterator.reversed(r);   // Q1b T4: CPython's reversed(range) is a range_iterator
         if(value instanceof PyInstance instance) {
             PyMethod method=instance.cls.lookupMethod("__reversed__");
             if(method!=null)return invoke(instance,method,new Object[0]);
@@ -2021,7 +2044,7 @@ public final class PyRuntime {
         if(!(value instanceof List<?> || value instanceof PyTuple || value instanceof String || value instanceof PyByteSequence || value instanceof PyRange || value instanceof PyInstance))
             throw new PyException("TypeError","object is not reversible");
         long size=((Number)len(value)).longValue();
-        return new Iterator<Object>() {
+        Iterator<Object> inner=new Iterator<Object>() {
             long position=size-1; boolean done=false;
             public boolean hasNext(){return !done && position>=0;}
             public Object next(){
@@ -2031,6 +2054,73 @@ public final class PyRuntime {
                 catch(IndexOutOfBoundsException e){done=true;throw new NoSuchElementException();}
             }
         };
+        // Q1b T4: list_reverseiterator for a list, reversed for the other sequences; CPython's __length_hint__ is the
+        // position + 1, or 0 once the sequence is shorter than that or the iterator is exhausted
+        java.util.function.ToLongFunction<PyNamedIterator> hint=it->{
+            if(it.ended)return 0;
+            long position=size-it.taken;
+            return ((Number)len(value)).longValue()<position?0:position;
+        };
+        String name=value instanceof List<?>?"list_reverseiterator":"reversed";
+        // a mutable container's monitor is also the iterator's (its own methods hold it while they pull an argument)
+        return value instanceof ArrayList<?> || value instanceof PyByteArray ? new PyNamedIterator(value,name,inner,hint) : new PyNamedIterator(name,inner,hint);
+    }
+    /** reversed() of a dict or a dict view (Q1b T4): CPython's dict_reverse*iterator over the keys in reverse insertion
+     * order, values and items read at each pull; a change of the dict's size raises RuntimeError at the next pull. */
+    private static Object dictReversed(Object value){
+        Map<?,?> m=value instanceof PyDictView v?v.map:(Map<?,?>)value;
+        String kind=value instanceof PyDictView v?v.kind:"keys";
+        final int startSize=m.size();
+        int code=kind.equals("keys")?0:kind.equals("values")?1:2;
+        Iterator<Object> inner;
+        if(m instanceof PyDict d) inner=d.reverseIterator(code);   // CPython's walk over the entries (deleted ones skipped)
+        else{   // another Map: a snapshot of its keys, skipping keys deleted since
+            ArrayList<Object> keys;
+            if(SyncSupport.MT) synchronized(m){keys=new ArrayList<>(m.keySet());}
+            else keys=new ArrayList<>(m.keySet());
+            inner=new Iterator<Object>() {
+                int position=startSize-1;
+                public boolean hasNext(){
+                    if(m.size()!=startSize)throw new PyException("RuntimeError","dictionary changed size during iteration");
+                    while(position>=0 && !m.containsKey(keys.get(position)))position--;
+                    return position>=0;
+                }
+                public Object next(){
+                    if(!hasNext())throw new NoSuchElementException();
+                    Object k=keys.get(position--);
+                    if(code==0)return k;
+                    Object v=m.get(k);
+                    if(code==1)return v;
+                    PyTuple t=new PyTuple();t.items.add(k);t.items.add(v);return t;
+                }
+            };
+        }
+        String name="dict_reverse"+kind.substring(0,kind.length()-1)+"iterator";
+        java.util.function.ToLongFunction<PyNamedIterator> hint=it->it.ended||m.size()!=startSize?0:Math.max(0,startSize-it.taken);
+        return m instanceof PyDict ? new PyNamedIterator(m,name,inner,hint) : new PyNamedIterator(name,inner,hint);
+    }
+    /** iter() of a dict or a dict view (Q1b T4): CPython's dict_keyiterator / dict_valueiterator / dict_itemiterator around
+     * the dict's own iterator (which keeps its "changed size during iteration" check); the dict's monitor is the lock. */
+    private static Object dictIterator(Map<?,?> m,String kind,Iterator<?> inner){
+        final int startSize=m.size();
+        String name="dict_"+kind.substring(0,kind.length()-1)+"iterator";
+        java.util.function.ToLongFunction<PyNamedIterator> hint=it->it.ended||m.size()!=startSize?0:Math.max(0,startSize-it.taken);
+        return m instanceof PyDict ? new PyNamedIterator(m,name,inner,hint) : new PyNamedIterator(name,inner,hint);
+    }
+    /**
+     * The iterator CPython names for a builtin container (Q1b T4), or null when the container's own iterator() already
+     * is one (list, set, bytearray) or the value is not a builtin container. Index-based classes for tuple, str, bytes,
+     * range and memoryview; the named wrapper for dicts and their views.
+     */
+    static Object builtinIterator(Object value){
+        if(value instanceof PyTuple t)return new PySeqIterator("tuple_iterator",t.items);
+        if(value instanceof String s)return PySeqIterator.ofStr(s);
+        if(value instanceof PyRange r)return new PyRangeIterator(r);
+        if(value instanceof PyBytes b)return new PyBytesIterator(b.data);
+        if(value instanceof PyMemoryView v)return new PyMemoryIterator(v);
+        if(value instanceof PyDictView v)return dictIterator(v.map,v.kind,v.map instanceof PyDict d && v.kind.equals("keys") ? d.keyIterator() : v.iterator());
+        if(value instanceof Map<?,?> m)return dictIterator(m,"keys",m instanceof PyDict d ? d.keyIterator() : m.keySet().iterator());
+        return null;
     }
     public static Object next_(Object iterator) {
         if(iterator instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__next__");if(m==null)throw new PyException("TypeError","object is not an iterator");return invoke(instance,m,new Object[0]);}
@@ -2054,7 +2144,24 @@ public final class PyRuntime {
         if(value instanceof PyMemoryView om && om.shaped() && !om.narrow()) om.refuseIteration();   // pyJVM: ticket 16 (ticket 20a: shaped)
         {Object meta=metaSpecial(value,"__iter__");if(meta!=MISSING)return meta;}
         if(value instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__iter__");if(m!=null){Object r=invoke(instance,m,new Object[0]);return r instanceof Iterator<?> ? r : protocolIterator(r);}}
+        {Object named=builtinIterator(value);if(named!=null)return named;}   // Q1b T4: tuple, str, bytes, range, memoryview, dict iterators
+        if(value instanceof PyInstance instance && instance.cls.lookupAttr("__iter__")==MISSING){   // as iterable(): no __iter__ of the class
+            if(instance.payload instanceof String s)return new PySeqIterator("str_iterator",strChars(s));   // a str subclass is never compact ASCII in CPython
+            if(instance.payload!=null){Object named=builtinIterator(instance.payload);if(named!=null)return named;}
+            else if(instance.cls.lookupAttr("__getitem__")!=MISSING || instance.cls.lookupMethod("__getitem__")!=null)
+                return new PyNamedIterator("iterator",sequenceIterator(instance),it->{   // CPython's seqiter_len_hint
+                    if(it.ended)return 0;
+                    if(instance.cls.lookupAttr("__len__")==MISSING && instance.cls.lookupMethod("__len__")==null)return -1;   // NotImplemented
+                    return Math.max(0,((Number)len(instance)).longValue()-it.taken);
+                });
+        }
         return iterable(value).iterator();
+    }
+    /** A str as the list of its code points, each a one-character string (what iterating a str yields). */
+    static ArrayList<String> strChars(String s){
+        ArrayList<String> chars=new ArrayList<>(s.length());
+        s.codePoints().forEach(cp -> chars.add(new String(Character.toChars(cp))));
+        return chars;
     }
     /** A Java iterator over an object that follows the __next__ protocol (what __iter__ returned). */
     static Object protocolIterator(Object it) {
@@ -2069,8 +2176,25 @@ public final class PyRuntime {
             public Object next() { if (!hasNext()) throw new NoSuchElementException(); Object out = buffered; buffered = null; hasBuffered = false; return out; }
         };
     }
+    // Class files compiled before Q1b T2 call this pair; the compiler now emits iterStep.
     public static boolean iterHasNext(Object iterator) { return ((Iterator<?>) iterator).hasNext(); }
     public static Object iterNext(Object iterator) { return ((Iterator<?>) iterator).next(); }
+
+    private static final class IterEnd { @Override public String toString() { return "<iteration end>"; } }
+    /** What iterStep returns at the end; compiled loops compare it by identity and drop it (never a Python value). */
+    public static final Object ITER_END = new IterEnd();
+    /**
+     * A compiled loop's one call per element: the next element, or ITER_END once the iterator is exhausted. The end test
+     * and the fetch are one step (as CPython's tp_iternext), so a shared iterator needs no hasNext/next claim here.
+     */
+    public static Object iterStep(Object it) {
+        // One step() site for every PyLazyIterator: their step bodies keep the MT path out of line (Q1b T4), and an
+        // exact-class test per hot class measured slower than this (perf_iter_t4.py, 3.13, Windows).
+        if (it instanceof PyLazyIterator l) return l.step();
+        if (it instanceof PySetIterator s) return s.step();
+        Iterator<?> i = (Iterator<?>) it;
+        return i.hasNext() ? i.next() : ITER_END;
+    }
 
     public static Object aiter(Object value) {
         if(value instanceof PyAsyncGenerator generator) return generator;
@@ -2131,11 +2255,7 @@ public final class PyRuntime {
             public Object next(){return iterator.next();}
         };
         if (value instanceof Map<?, ?> m) return m.keySet();
-        if (value instanceof String s) {
-            ArrayList<String> chars = new ArrayList<>();
-            s.codePoints().forEach(cp -> chars.add(new String(Character.toChars(cp))));
-            return chars;
-        }
+        if (value instanceof String s) return strChars(s);
         throw new PyException("TypeError", "'" + typeName(value) + "' object is not iterable");
     }
 
@@ -2220,10 +2340,16 @@ public final class PyRuntime {
     }
     public static Object memoryview1(Object value){
         { PyMemoryView exported=BufferProtocol.memoryview(value); if(exported!=null) return exported; }   // PEP 688, before any payload (C1 ticket 9)
+        return memoryviewNative(value);
+    }
+    /** Q1b T7: the view over a native payload (memoryview, bytes-like, array), never through the PEP 688 dispatch: {@code super().__buffer__()} of a subclass lands here. */
+    static Object memoryviewNative(Object value){
+        Object exporter=value;
         value=NativeSubclass.unwrap(value);
         if(value instanceof PyMemoryView view) return new PyMemoryView(view.source,view.start,view.length,view.step).derivedFrom(view).layoutFrom(view);   // pyJVM: ticket 16, layoutFrom (format, shape, read-only mark)
+        if(value instanceof PyByteArray ba) return PyMemoryView.ofByteArray(ba);   // Q1b T12: an export the bytearray tracks
         if(value instanceof PyByteSequence seq) return new PyMemoryView(seq);
-        { ArrayData arr=ArrayModule.asArray(value); if(arr!=null) return PyMemoryView.ofArray(arr,value); }   // Q1 T3: the array's format and item size, writable, obj is the array
+        { ArrayData arr=ArrayModule.asArray(value); if(arr!=null) return PyMemoryView.ofArray(arr,exporter); }   // Q1 T3: the array's format and item size, writable, obj is the array (Q1b T7: the instance itself for a subclass)
         throw new PyException("TypeError","memoryview: a bytes-like object is required");
     }
     public static Object bytesFromHexLiteral(Object hexObj){
@@ -2256,6 +2382,7 @@ public final class PyRuntime {
     }
     static byte[] requireBytesLike(Object value){
         { byte[] exported=BufferProtocol.copy(value,BufferProtocol.SIMPLE,true); if(exported!=null) return exported; }   // PEP 688, before any payload (C1 ticket 9)
+        PyMemoryView.requireContiguous(value);   // Q1b T9
         if(value instanceof PyInstance w && w.payload instanceof PyByteSequence seq) return seq.toByteArray();
         if(value instanceof PyByteSequence seq) return seq.toByteArray();
         throw new PyException("TypeError","a bytes-like object is required");
@@ -2497,23 +2624,38 @@ public final class PyRuntime {
     /** {@code view[a:b:c] = data}: same-size assignment only, as memoryview cannot change length. */
     static void memoryViewSetSlice(PyMemoryView view,PySlice sl,Object replacementObj){view.setSlice(sl,replacementObj);}   // Q1 T3: items, the format and the item count must agree
 
-    static void byteArraySetSlice(PyByteArray array,PySlice sl,Object replacementObj){
-        byte[] replacement=bytesFromObject(replacementObj);
-        int size=array.byteSize();
-        int step=sl.step==null?1:asIndex(sl.step);
-        if(step==0)throw new PyException("ValueError","slice step cannot be zero");
-        int start=sl.start==null?(step>0?0:size-1):normalizeSliceIndex(asIndex(sl.start),size,step>0);
-        int stop=sl.stop==null?(step>0?size:-1):normalizeSliceStop(asIndex(sl.stop),size,step>0);
+    /** The positions a slice with these already-converted bounds selects in a sequence of {@code size} (Q1b T12: computed under the bytearray's monitor). */
+    static ArrayList<Integer> sliceIndexes(int size,int step,Integer rawStart,Integer rawStop){
+        int start=rawStart==null?(step>0?0:size-1):normalizeSliceIndex(rawStart,size,step>0);
+        int stop=rawStop==null?(step>0?size:-1):normalizeSliceStop(rawStop,size,step>0);
         ArrayList<Integer> indexes=new ArrayList<>();
         for(int i=start;step>0?i<stop:i>stop;i+=step)if(i>=0&&i<size)indexes.add(i);
+        return indexes;
+    }
+    static void byteArraySetSlice(PyByteArray array,PySlice sl,Object replacementObj){
+        byte[] replacement=bytesFromObject(replacementObj);
+        int step=sl.step==null?1:asIndex(sl.step);
+        if(step==0)throw new PyException("ValueError","slice step cannot be zero");
+        Integer rawStart=sl.start==null?null:asIndex(sl.start), rawStop=sl.stop==null?null:asIndex(sl.stop);   // Python code (__index__) before the monitor
         if(step!=1){
-            if(indexes.size()!=replacement.length)throw new PyException("ValueError","attempt to assign bytes of size "+replacement.length+" to extended slice of size "+indexes.size());
-            for(int i=0;i<indexes.size();i++)array.data.set(indexes.get(i),replacement[i]);
+            synchronized(array){   // Q1b T12: the indexes from the size and the writes are one step against another thread's resize
+                int size=array.data.size();
+                ArrayList<Integer> indexes=sliceIndexes(size,step,rawStart,rawStop);
+                if(indexes.size()!=replacement.length)throw new PyException("ValueError","attempt to assign bytes of size "+replacement.length+" to extended slice of size "+indexes.size());
+                for(int i=0;i<indexes.size();i++)array.data.set(indexes.get(i),replacement[i]);
+            }
             return;
         }
-        int a=Math.max(0,Math.min(size,start)), z=Math.max(a,Math.min(size,stop));
-        for(int i=z-1;i>=a;i--)array.data.remove(i);
-        for(int i=0;i<replacement.length;i++)array.data.add(a+i,replacement[i]);
+        array.prepareResize();   // Q1b T12: a change of length is checked against the exports (CPython's bytearray_setslice_linear)
+        synchronized(array){
+            int size=array.data.size();
+            int start=rawStart==null?0:normalizeSliceIndex(rawStart,size,true);
+            int stop=rawStop==null?size:normalizeSliceStop(rawStop,size,true);
+            int a=Math.max(0,Math.min(size,start)), z=Math.max(a,Math.min(size,stop));
+            if(replacement.length!=z-a)array.checkResize();
+            for(int i=z-1;i>=a;i--)array.data.remove(i);
+            for(int i=0;i<replacement.length;i++)array.data.add(a+i,replacement[i]);
+        }
     }
 
     static Object binarySlice(PyByteSequence seq,PySlice sl,boolean asView){
@@ -4363,9 +4505,9 @@ public final class PyRuntime {
     }
 
     static Object callMethod(Object obj, String name, Object[] args) {
-        if(obj instanceof PyLazyIterator lazy && (name.equals("__iter__") || name.equals("__next__"))){
+        if(obj instanceof PyLazyIterator lazy && (name.equals("__iter__") || name.equals("__next__") || name.equals("__length_hint__") && lazy.hasLengthHint())){
             requireArgs(name,args,0);
-            return name.equals("__iter__")?lazy:next_(lazy);
+            return name.equals("__iter__")?lazy:name.equals("__next__")?next_(lazy):lazy.lengthHint();
         }
         if(obj instanceof PySetIterator iterator && Set.of("__iter__","__next__","__length_hint__").contains(name)){
             requireArgs(name,args,0);
@@ -4537,6 +4679,21 @@ public final class PyRuntime {
     });
     // attribute names answered with a bound builtin method (as IntMethods.NAMES)
     private static final Set<String> SET_ITERATOR_METHODS = Set.of("__iter__","__next__","__length_hint__");
+    /** The bound __iter__, __next__ or __length_hint__ of a builtin iterator (Q1b T4: __length_hint__ where CPython's
+     * type has one), or null; kept out of getattrRaw (method size). */
+    private static Object iteratorMethod(Object obj,String name){
+        if(obj instanceof PySetIterator && SET_ITERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
+        if(obj instanceof PyLazyIterator lazy && (name.equals("__iter__") || name.equals("__next__") || name.equals("__length_hint__") && lazy.hasLengthHint()))return new BuiltinBoundMethod(obj,name);
+        return null;
+    }
+    /** {@code __module__} of a builtin type: builtins, except the array and deque iterators (Q1b T4). */
+    static String builtinTypeModule(String name){
+        return switch(name){
+            case "arrayiterator" -> "array";
+            case "_deque_iterator", "_deque_reverse_iterator" -> "collections";
+            default -> "builtins";
+        };
+    }
     private static final Set<String> GENERATOR_METHODS = Set.of("__iter__","__next__","send","throw","close");
     private static final Set<String> COROUTINE_METHODS = Set.of("send","throw","close","__await__");
     private static final Set<String> ASYNC_GENERATOR_METHODS = Set.of("__aiter__","__anext__","asend","athrow","aclose");
@@ -4871,8 +5028,7 @@ public final class PyRuntime {
         if(obj instanceof String && StringMethods.NAMES.contains(name))return new BuiltinBoundMethod(obj,name);
         if(obj instanceof List<?> && ListMethods.NAMES.contains(name))return new BuiltinBoundMethod(obj,name);
         if((obj instanceof Long || obj instanceof BigInteger || obj instanceof Boolean) && IntMethods.NAMES.contains(name))return new BuiltinBoundMethod(obj,name);
-        if(obj instanceof PySetIterator && SET_ITERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
-        if(obj instanceof PyLazyIterator && (name.equals("__iter__") || name.equals("__next__")))return new BuiltinBoundMethod(obj,name);
+        if(obj instanceof Iterator<?>){Object m=iteratorMethod(obj,name);if(m!=null)return m;}
         if(obj instanceof PyGenerator && GENERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);   // email.feedparser stores gen.__next__
         if(obj instanceof PyCoroutine && COROUTINE_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
         if(obj instanceof PyAsyncGenerator && ASYNC_GENERATOR_METHODS.contains(name))return new BuiltinBoundMethod(obj,name);
@@ -4891,7 +5047,7 @@ public final class PyRuntime {
             if(nfAttr!=MISSING)return nfAttr;
         }
         if(obj instanceof PyBuiltinType type && (name.equals("__name__") || name.equals("__qualname__")))return type.name;
-        if(obj instanceof PyBuiltinType && name.equals("__module__"))return "builtins";
+        if(obj instanceof PyBuiltinType bt && name.equals("__module__"))return builtinTypeModule(bt.name);
         if(obj instanceof PyBuiltinType bt && name.equals("__flags__"))return (1L<<10)|(1L<<18)|switch(bt.name){case "int"->1L<<24;case "list"->1L<<25;case "tuple"->1L<<26;case "bytes"->1L<<27;case "str"->1L<<28;case "dict"->1L<<29;case "type"->1L<<31;default->0L;};
         if(obj instanceof PyBuiltinType type && name.equals("__mro__")){
             PyTuple mro=new PyTuple();

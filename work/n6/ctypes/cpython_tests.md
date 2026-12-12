@@ -64,7 +64,8 @@ limit (the test cannot pass on this build of the corpus or needs CPython's own C
 
 | code | cause | tests |
 |---|---|---|
-| D1.7 | `from_buffer` refuses `bytearray`, `array`, `memoryview` ("cannot share the memory ... use from_buffer_copy()") | test_aligned_structures (8), test_bitfields (3: uint32 swap x2, union_bitfield), test_frombuffer (3) |
+| D1.7 | `from_buffer` refuses `bytearray` and views of one ("cannot share the memory ... use from_buffer_copy()"); `array.array` is shared since Q1b T8 | test_aligned_structures (8), test_bitfields (3: uint32 swap x2, union_bitfield), test_frombuffer (1: `test_from_buffer_memoryview`) |
+| P9 | Q1b T8: `test_frombuffer.test_from_buffer` passes the array rows now but its `a.append(100)` after `del x; del y; gc.collect()` still raises BufferError: a view (also a plain `memoryview(a)`, no ctypes) stays reachable after `self.assertRaises(BufferError, a.append, 100)` in the same test (with the callable or the `with` form), where a `try/except` in the same frame does not keep it. Found by T8, not part of it (runtime retention through unittest's assertRaises path, not analysed further; probes `E:\pyjvm-work\q1b\t8\probe_fb*.py`) | test_frombuffer (1) |
 | P1 | `test_type_flags` / `test_cfield_type_flags`: `Py_TPFLAGS` bits of the ctypes types are 0 (the type has no flag word) | test_arrays, test_funcptr, test_pointers, test_simplesubclasses, test_structunion (Structure, Union), test_struct_fields |
 | P2 | `test_metaclass_details`: the metaclass `__init__` does not validate (SystemError / TypeError not raised, or `_length_` / `_type_` message differs) | test_arrays, test_funcptr, test_pointers, test_simplesubclasses, test_structunion (x2) |
 | P3 | resolved in Q1 T1 (one `_ctypes.CArgObject` class for `byref` and the `from_param` results, with `_obj`; `c_char_p` / `c_wchar_p` accept `byref` of their char type): `POINTER(T).from_param(None)` returns None (`test_int_pointers`). test_numbers, test_parameters and test_prototypes pass completely and are pinned | none |
@@ -198,3 +199,8 @@ fix its three `*_from_address` tests and `test_float_overflow` pass, but `test_b
 Q1 T1 (P3): with one `CArgObject` class and `POINTER(T).from_param(None)` returning None, `test_numbers` (17/2),
 `test_parameters` (13/2) and `test_prototypes` (13/0) pass completely on both OSes (three runs each) and are pinned. The
 per-file tables above are ticket 19's run and were not redone.
+
+Q1b T8 (2026-12-11, `from_buffer(array)`): the whole pinned list still passes on both OSes (Windows 19 passed, 3 Linux-only
+skipped; Linux 21 passed, 1 Windows-only skipped; no `hs_err`). The three D1.7 files were rerun: test_frombuffer has 2 errors
+(was 3; `test_from_buffer` now gets past every from_buffer row and stops at P9, `test_from_buffer_memoryview` is the bytearray
+refusal), test_aligned_structures (8) and test_bitfields (3) fail on `bytearray` only. Nothing new is pinned.

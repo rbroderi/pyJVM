@@ -21,14 +21,19 @@ final class PyListIterator extends PyLazyIterator {
     private final ArrayList<Object> src;        // the monitor of every multi-threaded step
     private ArrayList<Object> list;             // null once exhausted
     private int at;
-    private Thread owner;                       // the thread holding the claim below (multi-threaded only)
-    private Object claimed;
-    private HashMap<Thread, Object> moreClaims; // claims of further threads sharing this iterator
+    // owner, claimed, moreClaims: the claim fields of PyLazyIterator (used here under the list's monitor only)
 
     @SuppressWarnings("unchecked")
     PyListIterator(ArrayList<?> list) { this.src = (ArrayList<Object>) list; this.list = src; }
 
     @Override String pyTypeName() { return "list_iterator"; }
+
+    @Override boolean hasLengthHint() { return true; }
+    @Override Object lengthHint() {   // CPython's listiter_len: the list's size less the index, 0 once exhausted
+        if (SyncSupport.MT) synchronized (src) { return lengthHint0(); }
+        return lengthHint0();
+    }
+    private Object lengthHint0() { return list == null ? 0L : (long) Math.max(0, src.size() - at); }
 
     @Override public boolean hasNext() {
         if (SyncSupport.MT) synchronized (src) { return claim(Thread.currentThread()); }
@@ -45,6 +50,30 @@ final class PyListIterator extends PyLazyIterator {
         if (l == null) throw new NoSuchElementException();
         if (at >= l.size()) { list = null; throw new NoSuchElementException(); }
         return l.get(at++);
+    }
+
+    /**
+     * A compiled loop's one call per element: the next element or {@code PyRuntime.ITER_END}. Under {@code MT} the
+     * calling thread's own claim (left by a Java {@code hasNext}) comes first, then a direct fetch, in one monitor entry.
+     */
+    @Override Object step() {
+        if (SyncSupport.MT) return stepShared();   // out of line: PyRuntime.iterStep inlines this body (Q1b T4)
+        ArrayList<Object> l = list;
+        if (l == null) return PyRuntime.ITER_END;
+        if (at >= l.size()) { list = null; return PyRuntime.ITER_END; }
+        return l.get(at++);
+    }
+    private Object stepShared() {
+        synchronized (src) {
+            if (owner != null || moreClaims != null) {   // claims are rare (Java hasNext callers): no thread lookup without one
+                Thread t = Thread.currentThread();
+                if (owner == t) { Object out = claimed; owner = null; claimed = null; return out; }
+                if (moreClaims != null && moreClaims.containsKey(t)) return moreClaims.remove(t);
+            }
+            if (list == null) return PyRuntime.ITER_END;
+            if (at >= src.size()) { list = null; return PyRuntime.ITER_END; }
+            return src.get(at++);
+        }
     }
 
     /** Whether {@code t} holds a claim, taking the next element for it if not (caller holds the list's monitor). */

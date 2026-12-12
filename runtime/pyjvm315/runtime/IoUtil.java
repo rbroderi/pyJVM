@@ -42,7 +42,7 @@ final class IoUtil {
         o = NativeSubclass.unwrap(o);
         if (o instanceof PyBytes b) return b.data;
         // the C functions behind these callers ask for a simple (C-contiguous) buffer
-        if (o instanceof PyMemoryView v && !v.contiguous()) throw new PyException("BufferError", "memoryview: underlying buffer is not C-contiguous");
+        PyMemoryView.requireContiguous(o);
         if (o instanceof PyByteSequence s) return s.toByteArray();
         ArrayData arr = ArrayModule.asArray(o);
         if (arr != null) return arr.toByteArray();
@@ -75,7 +75,7 @@ final class IoUtil {
         }
         Object raw = NativeSubclass.unwrap(target);
         if (raw instanceof PyWritableBytes w) { for (int i = 0; i < n; i++) w.setUnsigned(i, src[off + i] & 0xFF); return; }
-        if (raw instanceof PyMemoryView m && !m.readonly()) { for (int i = 0; i < n; i++) m.setUnsigned(i, src[off + i] & 0xFF); return; }
+        if (raw instanceof PyMemoryView m && !m.readonly() && m.contiguous()) { for (int i = 0; i < n; i++) m.setUnsigned(i, src[off + i] & 0xFF); return; }
         ArrayData arr = ArrayModule.asArray(raw);
         if (arr != null) { arr.write(src, off, 0, n); return; }
         throw notWritable(arg, raw);
@@ -95,6 +95,8 @@ final class IoUtil {
             }
         }
         Object raw = NativeSubclass.unwrap(target);
+        // Q1b T9: before any read; a read-only target (bytes, a read-only view) is refused here, not by fill after the data was consumed
+        if (raw instanceof PyBytes || raw instanceof PyMemoryView m && (!m.contiguous() || m.readonly())) throw notWritable(arg, raw);
         if (raw instanceof PyByteSequence s) return s.byteSize();
         ArrayData arr = ArrayModule.asArray(raw);
         if (arr != null) return arr.byteSize();

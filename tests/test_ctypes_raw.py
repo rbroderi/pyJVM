@@ -5,7 +5,7 @@ Loading the helper (the trace line; a missing helper is the 1.4 ImportError with
 next import), the type-code table, store and load of every code against values computed here with ``struct`` (and an
 independent x87 encoder for Linux ``g``), raw arrays (bounds, slices, ``fromaddress``, ``byptr``, ``free``, the
 Cleaner), the ``py_object`` table, the string helpers, ``memoryview`` over raw memory (``newmemoryview``,
-``raw_address``, ``readinto``; a ``bytearray`` view stays writable), ``write_unraisable``, and which classes load.
+``raw_address``, ``share_address`` (Q1b T8), ``readinto``; a ``bytearray`` view stays writable), ``write_unraisable``, and which classes load.
 Programs are compiled once per module and run on the 3.15 lane; one smoke program runs on each other lane found.
 
 Needs the helper in the built runtime (``build_runtime`` installs it with cargo): skipped without it, unless
@@ -382,6 +382,20 @@ check("bytearray view writable", not bv.readonly and got2 == 3 and ba == bytearr
 check("raw_address", R.raw_address(memoryview(m)) == m.buffer and R.raw_address(memoryview(m)[2:]) == m.buffer + 2)
 check("raw_address bytearray", raises(lambda: R.raw_address(memoryview(bytearray(3))), ValueError, "no raw address") is True)
 check("raw_address strided", raises(lambda: R.raw_address(memoryview(m)[::2]), ValueError, "no raw address") is True)
+# Q1b T8: share_address (from_buffer) also takes an array; raw_address (from_buffer_copy) does not, so a copy leaves the
+# array's storage where it is; an array without storage shares one static non-NULL empty buffer, its buffer_info stays 0
+import array as _arr
+ha = _arr.array("i", [1, 2, 3])
+check("raw_address array", raises(lambda: R.raw_address(memoryview(ha)), ValueError, "no raw address") is True)
+hv = memoryview(ha)
+check("share_address array", R.share_address(hv[1:]) == ha.buffer_info()[0] + 4)
+hv.release()
+check("share_address ctypes", R.share_address(memoryview(m)) == m.buffer)
+check("share_address bytearray", raises(lambda: R.share_address(memoryview(bytearray(3))), ValueError, "no raw address") is True)
+e1, e2 = _arr.array("i"), _arr.array("d")
+v1, v2 = memoryview(e1), memoryview(e2)
+check("share_address empty", R.share_address(v1) != 0 and R.share_address(v1) == R.share_address(v2) and e1.buffer_info() == (0, 0))
+v1.release(); v2.release()
 
 # write_unraisable
 seen = []

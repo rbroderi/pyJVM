@@ -62,7 +62,7 @@ final class PyDict extends AbstractMap<Object,Object> {
         return PyRuntime.truth(PyRuntime.eq(stored, probe));
     }
 
-    /** Entry index of {@code key}, or -1. Restarts if a user __eq__ mutated the dict mid-probe. */
+    /** Entry index of {@code key}, or -1. Restarts if a user __eq__ resized the dict or replaced the compared entry mid-probe. */
     private int find(Object key, int hash) {
         restart:
         while (true) {
@@ -76,10 +76,12 @@ final class PyDict extends AbstractMap<Object,Object> {
                     Object stored = keys[idx];
                     if (stored == key) return idx;
                     if (hashes[idx] == hash) {
-                        int startVersion = version;
                         Object[] startKeys = keys;
                         boolean same = sameKey(stored, key);
-                        if (version != startVersion || startKeys != keys) continue restart;
+                        // CPython (do_lookup): restart only when the entry arrays were replaced or this entry's key changed;
+                        // an insertion elsewhere keeps the result (restarting on every version bump looped forever when
+                        // __eq__ inserts, Q1b T14)
+                        if (startKeys != keys || keys[idx] != stored) continue restart;
                         if (same) return idx;
                     }
                 }
@@ -202,6 +204,81 @@ final class PyDict extends AbstractMap<Object,Object> {
         return null;
     }
 
+    /**
+     * The keys in order, with the entry iterator's checks but no entry per key (Q1b T4: {@code iter(dict)}, which wraps
+     * it in the named {@code dict_keyiterator}).
+     */
+    Iterator<Object> keyIterator() {
+        return new Iterator<>() {
+            final int startSize = live, startVersion = version;
+            int next = 0;
+            boolean sizeChanged;   // CPython makes "changed size" sticky (di_used = -1)
+            private void checkSize() {
+                if (sizeChanged || live != startSize) {
+                    sizeChanged = true;
+                    throw new PyException("RuntimeError", "dictionary changed size during iteration");
+                }
+            }
+            @Override public boolean hasNext() {
+                if (SyncSupport.MT) synchronized (PyDict.this) { return hasNext0(); }
+                return hasNext0();
+            }
+            private boolean hasNext0() {
+                checkSize();   // before the end test: deleting the trailing keys still raises, as in CPython
+                while (next < used && keys[next] == DELETED) next++;
+                return next < used;
+            }
+            @Override public Object next() {
+                if (SyncSupport.MT) synchronized (PyDict.this) { return next0(); }
+                return next0();
+            }
+            private Object next0() {
+                checkSize();
+                if (version != startVersion) throw new PyException("RuntimeError", "dictionary keys changed during iteration");
+                if (!hasNext0()) throw new NoSuchElementException();
+                return keys[next++];
+            }
+        };
+    }
+
+    /**
+     * reversed() of the dict or a view (Q1b T4): CPython's dictreviter, from the last entry back, deleted entries skipped,
+     * values and items read at each pull; a change of size raises RuntimeError (sticky). {@code kind}: 0 keys, 1 values,
+     * 2 items.
+     */
+    Iterator<Object> reverseIterator(int kind) {
+        Iterator<Object> it = new Iterator<>() {
+            final int startSize = live;
+            int pos = used - 1;
+            boolean sizeChanged;
+            private boolean hasNext0() {
+                if (sizeChanged || live != startSize) {
+                    sizeChanged = true;
+                    throw new PyException("RuntimeError", "dictionary changed size during iteration");
+                }
+                while (pos >= 0 && (pos >= used || keys[pos] == DELETED)) pos--;
+                return pos >= 0;
+            }
+            private Object next0() {
+                if (!hasNext0()) throw new NoSuchElementException();
+                Object k = keys[pos], v = vals[pos];
+                pos--;
+                if (kind == 0) return k;
+                if (kind == 1) return v;
+                PyTuple t = new PyTuple(); t.items.add(k); t.items.add(v); return t;
+            }
+            @Override public boolean hasNext() {
+                if (SyncSupport.MT) synchronized (PyDict.this) { return hasNext0(); }
+                return hasNext0();
+            }
+            @Override public Object next() {
+                if (SyncSupport.MT) synchronized (PyDict.this) { return next0(); }
+                return next0();
+            }
+        };
+        return it;
+    }
+
     @Override public Set<Map.Entry<Object,Object>> entrySet() {
         return new AbstractSet<>() {
             @Override public int size() { return live; }
@@ -222,7 +299,10 @@ final class PyDict extends AbstractMap<Object,Object> {
                     }
                     private boolean hasNext0() {
                         while (next < used && keys[next] == DELETED) next++;
-                        return next < used;
+                        if (next < used) return true;
+                        // deleting the trailing keys still raises at the end, as in CPython (Q1b T4)
+                        if (live != startSize) throw new PyException("RuntimeError", "dictionary changed size during iteration");
+                        return false;
                     }
                     @Override public Map.Entry<Object,Object> next() {
                         if (SyncSupport.MT) synchronized (PyDict.this) { return next0(); }

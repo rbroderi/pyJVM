@@ -216,12 +216,32 @@ and `IllegalArgumentException` `TypeError`); the message is the Java one, so a l
 `list.pop()` on an empty list is one), so grep the output for the class of interest. Q1 T5 found the
 `threading_imports` race this way (`work/q1_t5_diagnosis.md`).
 
-**Shared list iterators.** Once a second thread exists (`SyncSupport.MT`), all state of a `PyListIterator` is read and written under the
-list's monitor, and `hasNext` claims the next element for the calling thread, so an iterator that two threads pull never loses, repeats or
-invents an element and ends with `StopIteration`, not a leaked `NoSuchElementException` (Q1 T5; 3.13's `importlib._bootstrap._has_deadlocked` walks
-another thread's `_blocking_on` list while it shrinks). Single-threaded loops are unchanged; loops over a list while several threads run take the
-monitor twice per element and were measured about 20-28% slower in the T5 review (not re-measured in T6). Other iterators (`PyByteArray`, `PySet`,
-the `PyLazyIterator` family) still have the split and can leak `KeyError('')` when shared (`work/queue.md`, Q1 item 6).
+**Shared iterators.** Compiled `for` loops and comprehensions make one call per element, `PyRuntime.iterStep`, which returns the next
+element or the sentinel `PyRuntime.ITER_END` (compared by identity and dropped at the loop exit; it never reaches a target). The end test
+and the fetch are one step, as CPython's `tp_iternext`, so a loop needs no state between two calls (Q1b T2; class files compiled before
+it still call `iterHasNext`/`iterNext`, which are kept). `PyListIterator`, every `PyLazyIterator` (map, zip, enumerate, filter, array,
+deque, itertools, struct, `bytearray_iterator`) and `PySetIterator` implement the step under one monitor once a second thread exists
+(`SyncSupport.MT`): the list's, the set's or the bytearray's (the monitor their own methods take), the deque's, or the iterator's own for
+the others. Java code that still uses the `hasNext`/`next` pair gets the element `hasNext` fetched as the calling thread's claim, which
+only that thread's `next` or step returns (Q1 T5's claim, now in all three classes). So one iterator pulled by several threads never
+loses, repeats or invents an element and ends cleanly; a thread that dies between `hasNext` and `next` leaves its claimed element in
+the iterator (lost for the others, which CPython, having no pair, never does). Since Q1b T4 every builtin iterator `iter()`
+returns is one of these classes, under CPython's type name and repr (`<tuple_iterator object at 0x...>`, `<memory_iterator ...>`,
+`<collections._deque_iterator ...>`), with `__next__`, `__iter__` and, where CPython has one, `__length_hint__`:
+`PySeqIterator` (tuple, `str_ascii_iterator`/`str_iterator`), `PyBytesIterator`, `PyMemoryIterator` (checks the release on every
+pull), `PyRangeIterator` (`range_iterator` in `long` arithmetic when start, stop, step and length fit, else `longrange_iterator`; the
+name follows CPython's C `long`, 32 bits on Windows and 64 on Linux) and `PyNamedIterator`, which wraps a Java iterator for the dict
+key/value/item and reverse iterators, `reversed`/`list_reverseiterator`, the sequence-protocol `iterator` and `callable_iterator`.
+Without `MT` their steps take no claim and no monitor; with it a dict's iterators lock the dict and a reversed list or bytearray the
+container. Java consumers of a tuple or str still get the plain list iterator (`iterable()`). Cost (`perf_iter.py`, a million-element list, best
+of five process runs, 3.13 lane, ms): Windows: pre-T5 base 25.2 / 12.1 / 27.9 / 15.0 (ST loop / ST comp / MT loop / MT comp), Q1 T5
+25.2 / 12.1 / 33.6 / 19.0, T2 25.4 / 11.9 / 28.2 / 15.3; Linux: base 26.9 / 12.6 / 28.7 / 15.7, Q1 T5 26.1 / 13.0 / 33.8 / 19.2, T2
+24.3 / 12.0 / 29.3 / 15.5. Multi-threaded list loops are back within 2.5% of the pre-T5 code; single-threaded loops are not slower.
+T4 (`perf_iter_t4.py`, best of ten process runs against T2's head in alternating order, 3.13): Windows ST loop / comp +3.9% / +4.9%
+(medians +0.4% / +5.9%), Linux -0.9% / +1.7%; single-threaded range loops are about 30% faster (`long` steps, no `BigInteger`), tuple
+and str loops 3-8% faster, dict loops within 1% (a key iterator without a `Map.Entry` per key); multi-threaded tuple and str loops,
+now under the iterator's monitor, are 3-12% slower. The step bodies keep their `MT` paths out of line, since `PyRuntime.iterStep`
+inlines them: with the `MT` branch inline, or one exact-class test per hot class in `iterStep`, single-threaded loops measured 3-15% slower.
 
 ## Finalizers and reference-counting timing
 
@@ -1506,7 +1526,14 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   API: <name> cannot be called through ctypes`. `PyObj_FromPtr`, `Py_INCREF` and `Py_DECREF` are absent. A `PYFUNCTYPE` made from a Python callable runs
   the callable (`cast`, `string_at`, `wstring_at`, `memoryview_at` work that way). `ctypes.call_function` (3.14+) with `paramflags` out parameters passes
   the arguments as given, and a Python-API call reports address 0 in its audit event.
-- *`from_buffer`* works when the source is a ctypes object or a `memoryview` over one. For `bytearray`, `array.array`, `mmap` and views over them
+- *`from_buffer`* works when the source is a ctypes object, an `array.array` (Q1b T8), or a `memoryview` over one. The result shares the array's
+  elements (`addressof(x) == a.buffer_info()[0]`) and keeps its own view of the array, which is a buffer export: while the result is reachable
+  the array refuses to resize with CPython's `BufferError`, so its native block never moves under the pointer. A result dropped without its view
+  being released keeps the array locked until the collector has seen the view (the "collect first" rule of array resizes makes this invisible
+  except under `-XX:+DisableExplicitGC`). The first share moves a heap-backed array to native storage once; a write by another thread
+  during that move is not lost (the move flags itself and fences, and a heap write that may have missed the copy repeats under the array's
+  monitor). An array that never had storage shares CPython's static non-NULL empty buffer (its `buffer_info()` stays `(0, 0)`).
+  `from_buffer_copy` of an array copies through its view and leaves it where it is. For `bytearray`, `mmap` and views over them
   it raises `TypeError: pyJVM cannot share the memory of '<type>' with ctypes; use from_buffer_copy()` (a read-only source keeps CPython's `underlying buffer
   is not writable`), because `bytearray` is not native memory. A buffer shorter than the offset plus the instance's field extent is refused where
   CPython reaches past it. `from_buffer_copy` works for every source. `multiprocessing.sharedctypes` therefore cannot work; it does not even import today,
@@ -1588,11 +1615,17 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   Releasing views (`release()`, `with memoryview(a) as m:`) avoids the cost. A view that is still reachable, also one a running frame
   keeps without a name, locks the array where CPython would not. A new export (with its length) and a resize are one step under the array's
   monitor, so with no GIL a view's length is the array's while it lives.
+  A `bytearray` does the same since Q1b T12 (case `bytearray_export_resize`): `memoryview(ba)` and `ba.__buffer__()` are exports
+  (`PyByteArray`'s weak registry, the same collect-first rule and cost), and `append`, `extend`, `insert`, `pop`, `remove`, `clear`,
+  `take_bytes` (3.15), `+=`, `*=`, `del`, a length-changing slice assignment, `__iadd__`/`__imul__`/`__setitem__`/`__delitem__` and
+  `bytearray.__init__` of a subclass raise `BufferError: Existing exports of data: object cannot be re-sized` where CPython does (also an
+  empty extended-slice deletion; not an empty growth, a same-length slice or an item write). `extend` converts every item before the check
+  (a bad item appends nothing). Not covered: `BytesIO.getbuffer()` exports (`write`/`truncate`/`close` while one lives succeed on pyJVM;
+  CPython raises `BufferError`); a temporary view inside an expression of a frame that is still running can stay reachable
+  (`x = (ba == memoryview(ba))` at module level keeps `ba` locked until the module code ends).
 - Names: on 3.13 an unbound global `COMError` in exec'd code resolves to a builtins-module class instead of raising `NameError`; `os` lacks `RTLD_LOCAL`/`RTLD_GLOBAL`.
 - `sys.version` on Windows has no `MSC v.` part, so `ctypes.util._get_build_version()` gives 6 and `find_msvcrt()` / `find_library("c")` return `msvcrt.dll`
   where CPython returns `None` (and CPython's `test_win32.test_SEH` is skipped); `sys.getwindowsversion` does not exist (CPython's `test.support.os_helper` needs it).
-- Compiler: G5, a nested lambda that captures the outer lambda's parameter does not compile (`compiler.py`; the package does not hit it). Reproducer:
-  `g = (lambda x, y: (lambda p: y)(x)); print(g(1, 2))` prints `2` on CPython; pyJVM raises `CompileError: Name 'y' referenced before assignment`.
 - Minor texts (spike, ticket 20 lists them): `types.GenericAlias(list)` says `unsupported builtin constructor GenericAlias` (CPython: `GenericAlias expected 2 arguments, got 1`);
   `memoryview(object())` lacks CPython's `, not 'object'` suffix; `sys.winver` does not exist on Windows (ctypes does not use it).
 - Constants (ticket 14c, still open): empty results of slicing or `*0` are new objects where CPython uses the singletons; `co_consts` does not list constants;
@@ -1603,8 +1636,8 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   (an identity hash times 16) that `from_address` then read. An array now keeps its elements in a Java `byte[]` until `buffer_info()` is called and in a
   native block (`Arena.ofAuto`, 16-byte aligned, freed with the array) from then on, so the address is real and writes through ctypes and through the array
   see each other, as in CPython (`ArrayData`). As in CPython, the address changes when the array grows past its capacity, and reading it afterwards, or after
-  the array is gone, is undefined. `buffer_info()` of an array that never had storage is `(0, 0)`, as CPython's. `from_buffer` still refuses an `array.array`
-  (section 1.7). `test_as_parameter.test_recursive_as_param` looped forever in `_conv_param`; the undeclared-argument path now stops after 100000
+  the array is gone, is undefined. `buffer_info()` of an array that never had storage is `(0, 0)`, as CPython's. `from_buffer` of an `array.array`
+  shares that block since Q1b T8 (see *`from_buffer`* above). `test_as_parameter.test_recursive_as_param` looped forever in `_conv_param`; the undeclared-argument path now stops after 100000
   `_as_parameter_` links with `RecursionError: maximum recursion depth exceeded while processing _as_parameter_` (CPython 3.14+: ConvParam's recursion
   check, whose message starts with a C stack size, `Stack overflow (used N kB)`; CPython 3.13 has no check there and dies of a stack overflow).
 - Tooling: `tools/stdlib_status.py` `probe_one` labels a module `runtime-error` when its import raises `ImportError` even if CPython fails the same way (`_ios_support`
@@ -1615,7 +1648,8 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
 (`tests/native/ctypes_test_stub/`) by `tools/build_ctypes_test.py` into the native cache (never shipped); 58 files, of which the ones that pass completely are pinned in
 `tests/test_ctypes_cpython.py` (skipped with a reason when the corpus or a C compiler is missing, a failure under `PYJVM_REQUIRE_CTYPES_TEST=1`, which the full gates set). The
 R4-01 acceptance "core cases pass" is met for that pinned list and for the repository's 13 ctypes cases, **not** for every file of CPython's group (i): the failing
-tests are `from_buffer` on `bytearray`/`array`/`memoryview` (the 1.7 refusal), the type flag words, the metaclass `__init__` validation details (`CArgObject`
+tests are `from_buffer` on `bytearray` and views of one (the 1.7 refusal; `array.array` is shared since Q1b T8, but `test_frombuffer.test_from_buffer`
+still fails: after `assertRaises(BufferError, a.append, 100)` the test's dropped views stay reachable, cpython_tests.md P9), the type flag words, the metaclass `__init__` validation details (`CArgObject`
 identity was fixed in Q1 T1: `test_numbers`, `test_parameters` and `test_prototypes` now pass completely and are pinned), pickling a ctypes object (the state carries the raw
 buffer), `__slots__`/`__mro__` of the ctypes classes, the pointer-type cache of custom types and the CPython-internals tests. `test_ctypes` on 3.13 and 3.14 was not run (the corpus imports only on 3.15).
 
@@ -1754,8 +1788,11 @@ re-measured. The probe showed these earlier entries fixed: `delattr` hooks and m
   subclass of a Unicode error without its own `__str__`, gives the args tuple; a self-referencing list in `repr`, in an exception argument or in
   `pickle` recurses (no `Py_ReprEnter` guard). C1-F1..F4 (assert-failure traceback, `del (a[await x], b)`, `__context__` inside generator handlers),
   C1-F8 and C1-F9 (r).
-- **Compiler.** A free variable of a nested lambda or nested genexpr is not found or resolves to a global
-  (`lambda o: (lambda s: (s, o))(1)` with a module-level `o` returns the global; a `:=` target read by a nested lambda raises `NameError`).
+- **Compiler.** Nested lambdas that read an outer lambda's parameter work since Q1b T5 (case `lambda_nested_closures`: a lambda holding a lambda,
+  genexpr or comprehension gets an environment, also at module level and in a class body). Still different from CPython: a comprehension whose nested
+  lambda or genexpr reads a comprehension target or an enclosing local runs as a generator expression, so a `:=` in it does not bind outward, a
+  `StopIteration` raised inside becomes `RuntimeError` and the traceback has an extra `<genexpr>` frame; a `:=` in a genexpr does not bind in the
+  enclosing scope; the `UnboundLocalError` wording differs.
 - **Functions, code and generators.** `co_freevars` omits pass-through variables; `del code.co_flags` and `del gen.__name__` raise `TypeError`;
   `code.replace` accepts `co_flags` only; a genexpr's `co_qualname` is `<genexpr>`; `dir(types.FunctionType)` and `dir(types.MethodType)` lack
   `__code__` and `__func__`; `types.CodeType.co_name` is not a member descriptor; `isinstance(bound_method, types.MethodType)`,
@@ -1766,9 +1803,24 @@ re-measured. The probe showed these earlier entries fixed: `delattr` hooks and m
 - **Hooks and special lookups.** `with` and `async with` find `__enter__`/`__aenter__` on the instance `__dict__`; `[0, 1][x]` with only
   `__index__` raises; reduce, `dir()` and `isinstance` do not read through a `__getattribute__` hook; `async with` error texts and `tb=None` (r).
 - **Buffers.** `memoryview` methods cannot be fetched as bound methods (`m.release`, `hasattr(m, 'hex')`); `memoryview.__doc__` is None;
-  `b'x' + memoryview(b'abcd')[::2]` concatenates (CPython refuses a non-contiguous view); `bytes.hex(sep)` is unsupported; `b''.join([array])` raises;
-  `class X(memoryview)` has another error text; `bytearray().__iadd__` is not callable; `SubBytes in bytes` and `float(b'1.5')` raise; plus the
-  T9 list (r): `__release_buffer__` timing, `join`, `codecs.decode`, `bytearray +=` on its own buffer.
+  `bytes.hex(sep)` is unsupported; `b''.join([array])` raises;
+  `class X(memoryview)` has another error text; `SubBytes in bytes` raises; plus the
+  T9 list (r): `__release_buffer__` timing, `join`, `codecs.decode`, `bytearray +=` on its own buffer. Left open by Q1b (details in the
+  Q1b entries of `HANDOFF.md` and `work/queue.md`): `bytes.startswith((m,))` fails for every memoryview; `re` refuses `array.array` and gives
+  `ValueError` instead of `TypeError` for a released contiguous view; Windows has no `socket.recvfrom_into`; `readinto()` says "argument 1" where
+  CPython 3.13/3.14 does not; `int(m)`, `float(m)`, `compile(m)`; `float(str)` error texts (underscores, NUL, NBSP) and `float(None)`/`float([])`;
+  `functools.reduce.__self__`; deepcopy of an array subclass names `array`; a subclass that defines only `__release_buffer__` is never called;
+  bytearray index arguments and slice bounds ignore `__index__`, huge slice bounds give `IndexError` instead of clamping, `ba[::2] = b''` raises
+  `ValueError`, `inst.__init__(...)` on a bytearray subclass does nothing, and reading `a[::2]` while another thread resizes can raise `IndexError`;
+  in `SyncSupport.MT` mode Python code inside `ba.extend(gen)` holds the bytearray's monitor.
+- **Special methods and texts.** The attribute forms of `__iadd__`, `__imul__`, `__getitem__`, `__setitem__`, `__delitem__` work on `bytearray` and
+  `list` since Q1b T6; still missing or different: the dunders of `bytes`, `str`, `memoryview`, `range` and the set comparisons, `list.__repr__`/
+  `__str__`/`__init__` as attributes, the text of `(1,) + [2]`, of set `|=` and of dict `__getitem__` with the wrong arity, short type names in the
+  list-concat text, `countArg` with a `BigInteger`, `ba == array`, `l += R()`, and the shared `normalizeIndex` texts (`index out of range` where
+  CPython says `list index out of range`, `tuple index out of range`). `dir()` of the builtin types lists a few names (`dir(bytearray)` 6, CPython 90).
+- **Iterators.** Not done by Q1b T4: pickling of the builtin iterators, `OrderedDict` iterators, the `itertools` reprs, `abc` registration of map,
+  filter and enumerate, `map`'s sticky `StopIteration` done state; a ctypes callback on a thread C created runs Python code without `SyncSupport.MT`
+  (`CtypesCallback` never sets it), so the unlocked single-thread paths of the containers could race with the main thread (read, not reproduced).
 - **Warnings.** On 3.14 and 3.15 `warnings.warn` is the pure-Python one, which sees `<native>` frames; the Java warn ignores `source` and
   `skip_file_prefixes` (r, ticket 14).
 - **Not changed by C1 (plan section 7).** `os.chdir` and `getcwdb` go through `java.nio`; a `dir_fd` other than `None` is unsupported for the

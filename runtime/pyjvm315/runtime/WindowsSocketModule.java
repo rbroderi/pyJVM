@@ -557,7 +557,7 @@ final class WindowsSocketModule {
 
     public static Object sockRecvInto(Object self, Object buffer, Object nbytes, Object flags) {
         Sock s = sock(self);
-        int size = IoUtil.bufferSize(buffer);
+        int size = IoUtil.bufferSize(buffer, "recv_into() argument 1");   // Q1b T9: CPython's text; refuses before anything is received
         long n = IoUtil.asLong(nbytes);
         if (n < 0) throw new PyException("ValueError", "negative buffersize in recv_into");
         if (n == 0) n = size;
@@ -565,7 +565,7 @@ final class WindowsSocketModule {
         int f = flagsArg(flags);
         byte[] buf = new byte[(int) n];
         int got = (int) call(s, false, 0, err -> WindowsSockets.recv(s.fd, buf, buf.length, f, err));
-        IoUtil.fill(buffer, buf, 0, got);
+        IoUtil.fill(buffer, buf, 0, got, "recv_into() argument 1");
         return (long) got;
     }
 

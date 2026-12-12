@@ -333,12 +333,13 @@ final class IoBuffered {
     public static Object readinto1(Object self, Object buffer) { return readIntoImpl(self, buffer, true); }
 
     private static Object readIntoImpl(Object self, Object buffer, boolean one) {
-        int n = IoUtil.bufferSize(buffer);
+        String arg = one ? "readinto1() argument" : "readinto() argument";   // Q1b T9: CPython's texts have no argument number
+        int n = IoUtil.bufferSize(buffer, arg);
         byte[] d;
         if (one) d = read1Raw(self, (long) n);
         else { Object r = read(self, (long) n); d = r == null ? null : IoUtil.bytesLike(r); }
         if (d == null) return null;                     // the read would block
-        IoUtil.fill(buffer, d, 0, d.length);
+        IoUtil.fill(buffer, d, 0, d.length, arg);
         return (long) d.length;
     }
 

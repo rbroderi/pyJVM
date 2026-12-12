@@ -3718,3 +3718,394 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   Open: queue Q1 items 5-7.
 - Process note: the lead's combined-check scripts called Exit-RunLock without the handle and left stale
   run-lock files that blocked T4; fixed (scripts now pass the handle).
+
+## 2026-12-10 Q1b T1: math.sumprod ported to CPython's accumulators (slot B, base be6e05a)
+- `MathModule.sumprod` (new private static method, plus `spPull`/`spIntStep`/`spFloatStep`/`spToD` helpers) replaces the
+  drain-and-pick-a-strategy lambda: both iterators pulled one round at a time (p then q), int path in a C long (32 bits on
+  Windows, 64 on Linux, `ImportSupport.WINDOWS`), float path in triple-length arithmetic with `Math.fma`, then generic
+  `PyRuntime.add`/`mul`. Argument-count and keyword TypeErrors as CPython. `exact()` removed (unused); `drain` kept for `dist`.
+- Cases: `math_sumprod` gained the `sp_edges.py` rows; new `math_sumprod_sample` (80,000 inputs, digest per 200).
+  Operator-text gaps, rows left out of `math_sumprod` (message comes from `PyRuntime.add`/`mul`, e.g. "numeric operand
+  required: str" against CPython's "unsupported operand type(s) ..."): decimal float, str int, str str, list int, None,
+  len after bad type, str iter. Not fixed here.
+- Gates: math_sumprod, math_sumprod_sample, float_int_overflow, threading_imports_wide PASS on 315/314/313 on Windows and
+  Linux; W-min (javac clean, methodsize 0 over 8000, test_import_runtime 7 passed, 16/16 cases) and K-min all green.
+  `sumprod` is not among the 20 largest methods (all under 3935 bytes).
+
+## 2026-12-10 Q1b T10: `sqlite3_types` closes its leaked connection (slot B, base d696377)
+- Two temporary connections were never closed, and a collection during a later step could deliver their
+  `ResourceWarning`: `sqlite3_types.py` line 235 (now the helper `decl_only_names`, closes in `finally`) and
+  `sqlite3_dump_limits.py` line 173 (the same shape, now `per_connection_config`). Printed labels and values unchanged; no
+  `gc.collect()` or warning filter added. Other `sqlite3_*.py` lambdas that call `connect` already close their connection or
+  raise before one exists. Module-level connections that are never closed (e.g. `sqlite3_types.py` `other`) live until exit,
+  so no step can collect them; not changed.
+- Gates (Windows, `run_cases_n0.ps1`): `sqlite3_types` 20 of 20 PASS on 313; `sqlite3_types` PASS on 315 and 314. All 14
+  `sqlite3_*` cases PASS on 315, 314, 313 (42 of 42).
+- Gates (Linux, `conf_cases.sh` in `~/pyjvm-n5-B`, patch from `E:\pyjvm-work\q1b\t10.patch`): all 14 `sqlite3_*` cases
+  PASS on 315, 314, 313 (42 of 42); output `E:\pyjvm-work\q1b\t10\linux_all_sqlite.out`.
+- Open: none from this ticket.
+## 2026-12-10 - Q1b T2 (branch followups): one-step loops, per-thread claims for shared iterators
+
+- Plan: work/q1b_plan.md (T2). Compiled `for` loops (statement, generator-function, comprehension) now call
+  `PyRuntime.iterStep` once per element and leave the loop on `if_acmpeq ITER_END` (new in classfile.py and
+  stackmap.py, with the inverted `if_acmpne` long form); `iterHasNext`/`iterNext` are kept for old class files.
+- PyLazyIterator: claims (owner/claimed/moreClaims, sticky `done`) and `step()`; an optional lock object (default
+  the iterator) so the deque iterator and the new PyByteArrayIterator (`bytearray_iterator`) lock only their
+  container, which deque.extend/bytearray.extend hold while they drain an argument. PyListIterator: `step()`, uses
+  the base claim fields. PySetIterator: claims under the set's monitor, `step()`; an exhausted re-walk ends cleanly.
+- Audit (item 7): Java callers of hasNext/next on these iterators are for-each loops or next_/pull, always on one
+  thread. Lock order: list.extend, set update and similar methods iterate their argument while holding their own
+  monitor (container then iterator), older than T2; a map/zip/itertools iterator over a second container takes its
+  own monitor then that container's, so two threads doing `a.extend(map(f, b))` and `b.extend(map(f, a))` could
+  still deadlock (not new; not changed).
+- Acceptance: threading_shared_iterators 20/20 Windows 3.13 and Linux 3.13, 10/10 on 314 and 315 both OSes;
+  threading_imports and _wide 30/30 each on both 3.13s; t5r shared_iter and mut_iter 5/5 each on both 3.13s.
+- Speed (perf_iter.py, best of five process runs, ms, ST loop/ST comp/MT loop/MT comp): Windows base
+  25.2/12.1/27.9/15.0, head 25.2/12.1/33.6/19.0, T2 25.4/11.9/28.2/15.3; Linux base 26.9/12.6/28.7/15.7, head
+  26.1/13.0/33.8/19.2, T2 24.3/12.0/29.3/15.5.
+- Gates: conformance Windows 315 500/0/3, 314 485/0/18, 313 476/0/27; Linux 315 497/3/3, 314 483/2/18, 313
+  474/2/27 (only the baseline socket_posix_names, time_struct_time_and_strftime, zlib_streams); W-min, K-min
+  (with the compiler pytest step), methodsize 7358 methods 0 over 8000, test_import_runtime, test_threads_stress
+  (PYJVM_STRESS=1) on both OSes. Logs: E:\pyjvm-work\q1b\t2\ and WSL ~/pyjvm-work/q1b-t2/.
+- Open: tuple/str/bytes/range/dict/memoryview/reversed iterators (T4).
+
+## 2026-12-10 Q1b T3: `WeakrefDelivery.deliver` reports Java failures of native callbacks as unraisable (slot B, base 9e7ed68)
+- `deliver` caught only `PyException` and `StackOverflowError`, so a native callable used as a weakref callback (`[].pop`,
+  `int`, `float`, `len`) leaked its Java exception out of `gc.collect()`. New `catch (RuntimeException e)` after those two:
+  `BuiltinsExtra.liftForeign(e)`, and if that is not a `PyException`, `new PyException(pythonExceptionType(e),
+  exceptionValue(e))`; then `unraisable(...)`. The loop continues with the next task and `busy[0]` is reset by the
+  existing `finally`. `Error`s other than `StackOverflowError` still propagate. `deliver` is the only place that runs a
+  task (`collect` goes through it; the watcher thread only enqueues).
+- `RuntimeException` subclasses in the runtime: `PyException` (own clause), `PyGeneratorEnd` (a `NoSuchElementException`;
+  `liftForeign` turns it into a `KeyError` PyException, so it can reach the clause and is reported), `PySyntaxError`,
+  `NativeLoader.Failure`, `Sqlite3Blob.NoErrorSet`, `SreValidate.Invalid` (any of these reaching the clause is wrapped as
+  `RuntimeError` and reported, not propagated).
+- Case: `tests/conformance/weakref_ref.py` gained eight native callbacks (`[].pop`, `int`, `float`, `len`,
+  `operator.index`, `[].remove`, `{}.popitem`, `chr`), each printing dead, hook count and escaped, with a local
+  `sys.unraisablehook` restored in `finally`.
+- Gates: Windows `run_cases_n0.ps1` weakref_ref, weakref_containers, weakref_proxy, weakref_slots, gc_del, gc_module PASS on
+  315, 314, 313; W-min clean (javac, methodsize 0 over 8000, pytest 7 passed, 14 of 14 cases). Linux `conf_cases.sh` in
+  `~/pyjvm-n5-B` (patch `E:\pyjvm-work\q1b\t3.patch`): the same six cases PASS on 315, 314, 313. K-min (`kmin.sh weakref_ref`) clean: javac, methodsize 0 over 8000, new 3 PASS, core 171 PASS 2 SKIP, old 12 PASS, lmin 26 PASS 1 SKIP.
+- Open: no `finalizer*`/`del_*` cases exist (`gc_del` is the finalizer case).
+
+## 2026-12-10 Q1b T5: closures of lambdas outside functions (slot B, base 114383c)
+- `compiler.py` `_lambda_info`: `has_nested` = the lambda's own body (`ast.walk(node.body)`) holds a Lambda, GeneratorExp,
+  ListComp, SetComp or DictComp; then the lambda's `env_mode` is `scope.env_mode or is_generator or has_nested`. Only such
+  lambdas changed mode; plain lambdas keep JVM slots, so no speed change is expected (no benchmark run).
+- `_emit_lambda` needed no change: it already passes the parent environment only when the enclosing scope has one, else null;
+  `PyRuntime.envChild(null)` builds a root `PyEnv`, the path a module-level `def` with nested scopes takes.
+- `_emit_comprehension` (design step 3): the "comprehension holding a lambda or genexpr goes through a generator expression"
+  branch no longer requires `scope.env_mode`; a module-level `[(lambda: i)() for i in range(3)]` was refused
+  ("Name 'i' referenced before assignment") without that. Module-level generator expressions with lambdas already worked.
+- New case `lambda_nested_closures` (24 shapes of `mk_lam.py`, module-level list/set/dict comprehensions and generator
+  expressions with lambdas, nested lambdas as default / dict value / decorator argument / f-string, `__name__`, `len`, a global
+  assigned later, class-body lambda reading the global not the class attribute). `array_memoryview` has its BufferedWriter row
+  back in nested-lambda form. No row had to be left out.
+- Gates: Windows 8 cases (lambda_nested_closures, lambdas, closures, closure_cells, comprehension_closures,
+  class_body_closures, local_class_closures, array_memoryview) PASS on 315/314/313; full conformance Windows 315 502/0/3,
+  314 487/0/18, 313 478/0/27 (self-hosted build included); Linux (patch `E:\pyjvm-work\q1b\t5.patch`) the same 8 PASS on all
+  lanes, full 315 499 pass 3 fail, 314 485/2, 313 476/2 (only the baseline socket_posix_names, time_struct_time_and_strftime,
+  zlib_streams). W-min clean (javac, methodsize 7365 methods 0 over 8000, pytest 7 passed, 15 of 15 cases); K-min with the compiler
+  pytest step clean (new 3 PASS, core 171/2 skip, old 12, lmin 26, selfhost+exec_backend 11 passed).
+- Open: none. Not committed (lead commits).
+
+## 2026-12-10 Q1b T5 fix round 1 (review findings)
+- Cause: dropping `scope.env_mode` in `_emit_comprehension` sent every comprehension holding a lambda/genexpr through a
+  generator expression (module level, class bodies, newly-env lambdas), losing walrus binding, StopIteration and the
+  traceback shape. Now the routing needs a nested Lambda/GeneratorExp that reads a comprehension target or a name the
+  enclosing scope has (`scope.has`, not `global`); otherwise the comprehension stays inline. With a walrus in the
+  comprehension it routes only in an environment-mode scope (as before T5), so a module-level walrus comprehension whose
+  closure reads its loop variable is still refused at compile time (as before T5).
+- `_lambda_info` adds walrus targets of the lambda's own body (not nested lambdas) to its local names, so
+  `(lambda: ([(a6 := x) for x in range(3) if (lambda: 0)], a6))()` gives `([0, 1, 2], 2)`.
+- Rows added to `lambda_nested_closures`: walrus at module level and in a lambda, StopIteration at module level and in a
+  class body, traceback frame names (`['<module>']`).
+- Still differing from CPython and left alone (in a def or other environment-mode scope, pre-existing): a comprehension whose
+  closure reads a local goes through a generator expression, so a walrus in it does not bind in the def and StopIteration
+  inside it becomes RuntimeError; the extra `<genexpr>` frame shows in its traceback.
+- Gates after the fix: Windows 8 acceptance cases PASS on 315/314/313; Linux the same 24 runs PASS; Windows 315 full conformance
+  502/0/3 (the pre-fix result; full 314/313 and Linux full runs were not repeated after the fix).
+- Correction: the Windows 315 full conformance 502/0/3 above was run AFTER the fix (314/313 full and the Linux full runs were not repeated).
+
+## 2026-12-10 Q1b T5 fix round 2
+- `_emit_comprehension`: the walrus test skips `ast.Lambda` subtrees (a walrus inside a nested lambda binds in that lambda);
+  walruses in nested genexprs and comprehensions still count. `[(lambda: (u := x))() for x in range(2)]` at module level and
+  in a class body now gives `[0, 1]`; rows added to `lambda_nested_closures`.
+- Accepted and left: a comprehension whose nested lambda or genexpr reads a comprehension target or an enclosing local still
+  goes through a generator expression (walrus binding, StopIteration and the traceback frame differ from CPython there).
+- Gates: 8 acceptance cases PASS on 315/314/313 on Windows and Linux; W-min clean (15 of 15 cases); K-min with
+  KMIN_COMPILER=1 clean (new 3 PASS, core 171/2 skip, old 12, lmin 26, selfhost+exec_backend 11 passed); full conformance
+  Windows 313 478/0/27, Linux 313 476/2/27 (only socket_posix_names, time_struct_time_and_strftime).
+
+## 2026-12-10 Q1b T6 (slot B)
+- `bytearray` and `list`: `__iadd__`, `__imul__`, `__getitem__`, `__setitem__`, `__delitem__` now work as bound attributes
+  (`PyByteArrayMethods.call0`, `ListMethods.call0`, forwarding to `iadd`/`imul`/`getitem`/`setitem`/`delitem`). Argument-count
+  texts are CPython's per lane (`BufferProtocol.slotArity`: imul and setitem differ on 3.13 vs 3.14+; list `__getitem__` has its own
+  text). New `SeqDunders` (a forwarding file, since the width needed more than one case per type): `__len__ __iter__ __contains__
+  __add__ __mul__ __rmul__ __reversed__ __eq__ __ne__ __lt__ __le__ __gt__ __ge__` on list and bytearray (probe step 3).
+- Operator text fixes: `ba += 'x'` / `__iadd__('x')` now `can't concat str to bytearray`; `__imul__('x')` is `'str' object cannot be
+  interpreted as an integer` (`BufferProtocol.countArg`, attribute form only; the `*=` operator text is unchanged).
+- Native subclass instances: `x.__iadd__(y)` etc. (the six in-place names) return the instance, not its payload
+  (`NativeSubclassMethods.instanceAttribute`); a Python override is not shadowed.
+- Case `inplace_method_attributes` (g2_iadd rows minus `repr` and `in dir` rows, g2b call rows, subclass and arity rows).
+- Method sizes (bytes): `PyByteArrayMethods.call0` 2320 -> 2620, `ListMethods.call0` 1065 -> 1354, `SeqDunders.call` 798 (new);
+  methodsize 0 over 8000.
+- Left open (recorded, not fixed): (1) a live memoryview export does not make a bytearray refuse resize (`ba.append`, `+=`,
+  `*=`, `__iadd__` all grow; CPython raises BufferError); only `ba += ba` raises. (2) IndexError texts of list/bytearray item
+  operators and `__getitem__`/`__setitem__`/`__delitem__` are `index out of range` (CPython: `list index out of range`, `list
+  assignment index out of range`, `bytearray index out of range`; `normalizeIndex` is shared). (3) the special-method attributes of
+  bytes, str, memoryview, range, set/frozenset (`__eq__ __ne__ __lt__`) and dict `__lt__` still raise AttributeError when called
+  or are missing; each needs a forwarding file like `SeqDunders`. (4) `dir()` of builtin types (owner decision: separate item).
+- Gates: see the T6 report; Windows 23 related cases PASS on 315/314/313, Linux the same 69 runs PASS, W-min clean.
+- T6 fix rounds 1-2: bound comparisons unwrap subclass instances (an array compares by its buffer; a released memoryview gives
+  NotImplemented); bound `__add__` never tries `__radd__` and names the receiver's type (`can't concat str to BA`);
+  `[1] + (2,)` has CPython's text; type-level and native-subclass `__imul__`/`__iadd__`/item slots use `countArg`/`slotArity`;
+  a set's in-place methods return NotImplemented for a non-set. Open (queued): bytearray export tracking (BufferError on resize
+  while a memoryview lives) needs a weak export registry on `PyByteArray` plus a `prepareResize` call at every
+  `data.add/remove/clear/addAll/subList` site (about 20, in PyByteArrayMethods, PyRuntime, IoBytes, StructModule, NativeSubclass),
+  as ArrayData does: its own ticket.
+## 2026-12-11 - Q1b T4 (branch followups): named builtin iterators, shared pulls for all of them
+
+- Plan: work/q1b_plan.md (T4); owner: fix all unnamed or unsafe builtin iterators. New PyLazyIterator classes:
+  PySeqIterator (`tuple_iterator`, `str_ascii_iterator`/`str_iterator`), PyBytesIterator, PyMemoryIterator (checks
+  the release on every pull), PyRangeIterator (`long` path when start, stop, step and length fit, else BigInteger;
+  name per CPython's C long, 32 bits on Windows), PyNamedIterator (wraps a Java iterator: dict key/value/item and
+  reverse iterators, `reversed`/`list_reverseiterator`, sequence-protocol `iterator`, `callable_iterator`). All have
+  repr `<[module.]name object at 0x...>`, `__next__`, `__iter__`, and `__length_hint__` where CPython has one (also
+  list, bytearray, deque, now `_deque_iterator`). `iter()` makes them; Java consumers of tuple/str keep `iterable()`.
+  PyDict.keyIterator: keys without a Map.Entry each (same changed-size/keys checks).
+- Locks: dict iterators lock the dict, reversed list/bytearray the container, the rest themselves. Step bodies keep
+  the MT path out of line (PyRuntime.iterStep inlines them); exact-class tests in iterStep measured slower.
+- Acceptance: iterator_types PASS on 315/314/313 both OSes; threading_shared_iterators 20/20 on 3.13 and 10/10 on
+  314 and 315, both OSes.
+- Speed (perf_iter_t4.py, best of 10 process runs vs 051692d, 3.13): ST list loop/comp Windows +3.9%/+4.9% (ABBA
+  order; medians +0.4%/+5.9%), Linux -0.9%/+1.7%; ST range -28 to -31%, tuple/str -3 to -8%, dict within 1%; MT
+  tuple/str +3 to +12% (now locked). The Windows comprehension cost stayed in every variant tried.
+- Gates: conformance Windows 315 502/0/3, 314 487/0/18, 313 478/0/27; Linux 315 499/3/3, 314 485/2/18, 313 476/2/27
+  (baseline fails only); W-min, K-min, methodsize 7435 methods 0 over 8000, test_threads_stress both OSes. Logs:
+  E:\pyjvm-work\q1b\t4\ and WSL ~/pyjvm-work/q1b-t4/.
+- Open: dict "same size, keys changed" (pyJVM raises RuntimeError, CPython yields the new key; row left out of
+  iterator_types); `type(it).__next__(it)` on builtin iterators (no unbound methods on their types; row dropped).
+
+## 2026-12-11 - Q1b T4 review fix round 1
+
+- collections.abc Iterator/Iterable: every builtin iterator type now lists __iter__/__next__ (and __length_hint__
+  where CPython has it) in nativeDirNames, so _check_methods finds them (str_iterator, memory_iterator, reversed,
+  iterator, callable_iterator, dict_reverse*iterator, ...).
+- reversed(dict / view): PyDict.reverseIterator walks the entry array backwards as CPython's dictreviter (deleted
+  entries skipped, values read at each pull, sticky "changed size" error); other Maps keep a key snapshot that skips
+  keys no longer present.
+- dict keys/items iterators: a size change raises at the end too (deleting the trailing keys), sticky for iter(dict).
+- memory_iterator: the released check runs only while items are left (release after the last item -> StopIteration).
+- reversed(range) name uses CPython's range_reverse test on the original range (C long per OS); iter(str subclass)
+  is str_iterator.
+- Rows for all of these in iterator_types.py. Cases (iterator_types, threading_shared_iterators, array_memoryview,
+  memoryview_*, dict_*, class_dict_view) pass on 315/314/313 on Windows and Linux.
+## 2026-12-11 - Q1b T7 (branch followups): array subclass __buffer__, pickle bytes, slice texts
+
+- Plan: work/q1b_plan.md (T7); owner: byte-equal pickles. `BufferProtocol.exportSelf` builds the view through the new
+  `PyRuntime.memoryviewNative` (the payload part of `memoryview1`, no PEP 688 dispatch), so `super().__buffer__(flags)` and
+  `array.array.__buffer__(self, flags)` in a subclass no longer recurse; `v.obj` is the subclass instance. For a subclass whose
+  Python `__release_buffer__` exists, the view returned by `__buffer__` calls it when released directly (`PyMemoryView.releasedThrough`);
+  `releaseSelf` (what `super().__release_buffer__(view)` runs) releases with `release(false)`, so it is not called twice.
+- Pickle: `ArrayMethods.reduceEx` always uses `tolist` below protocol 3 (`u` too). `NativeFunction` has a `module` field
+  (`NativeTypes.fn(PyModule, ...)` and the array reconstructor set it); `__module__` is the module's own name object (None when
+  unset), `__self__` the module; `len.__self__` is the builtins module. `NativeTypes.define` gives each native class its own
+  `new String` module name (not for builtins) and qualified name, so a protocol 4 pickle writes `array`, `_array_reconstructor`,
+  `array`, `array` in full (49/42/43/81/89/89 bytes for `array('i', [1, 2, 3])`).
+- Protocol 0 floats: the defect was `float(b'1.5')` (pickle's FLOAT opcode): `float()` of bytes, bytearray and memoryview now
+  parses the text (`PyRuntime.floatOfBuffer`; bad text is `ValueError: could not convert string to float: b'x'`).
+- Texts: `ArrayOps.checkSliceIndices` (get, set, del; step, start, stop order, before the value checks of an assignment) gives
+  `slice indices must be integers or None or have an __index__ method` (3.15: without `or None`); `a * n` with `n` outside 64
+  bits is `OverflowError: cannot fit 'int' into an index-sized integer` (also negative).
+- Cases: new `array_subclass_buffer`; section C of g5 appended to `array_export_resize` (section 8); section B and the memo opcode
+  rows appended to `pickle_builtin_types` (the `reduce_ex 2` row indexes `r[1][1]`, not `r[1][2]`: the tuple IndexError text of
+  pyJVM is `index out of range`, CPython `tuple index out of range`, shared `normalizeIndex`, not part of T7).
+- JVM_BACKEND.md: the array gaps list had no pickle-size or recursion line to remove.
+- Gates: the nine array/pickle cases PASS on 315/314/313 on Windows (25 PASS, array_315_codes skipped on 314/313) and on Linux (same);
+  `tests/test_array_exports.py` 5 runs PASS on both OSes; W-min clean (methodsize 7458 methods, 0 over 8000); K-min clean (core 171
+  PASS, old 12, lmin 26). Logs E:\pyjvm-work\q1b\t7\ (win_cases.log, wmin\, exports_win.log).
+
+## 2026-12-11 - Q1b T8 (slot A, base 7775479, not committed): ctypes from_buffer(array)
+
+- Plan: work/q1b_plan.md (T8); owner default: arrays only, `from_buffer(bytearray)` and `mmap` stay refused.
+- `CtypesRawModule.rawAddress`: a contiguous view whose source is an `ArrayData` gives `arr.address() + view.start` (the array moves to
+  its native block once; 0 for an array that never had storage). `basics.py` `from_buffer`: the early refusal names only `mmap`.
+- Divergence from design point 3: the result now always keeps `buf` (its own `memoryview(obj)`), also when `obj` is a memoryview (PyPy
+  kept the argument). CPython keeps its own `PyMemoryView_FromObject(obj)` too. Keeping the argument was a use-after-free: after
+  `m = memoryview(a); x = from_buffer(m); m.release()` nothing reachable held the export, so the array could grow and free the block
+  under `x` (CPython: the array stays locked; the new case checks it).
+- New case `ctypes_from_buffer_array` (g5 section A minus bytearray, plus sliced/cast/read-only/strided views, a released view argument,
+  a `with` block, simple type and Structure keepalive, a subclass). `test_ctypes_pyjvm` array row now `1`; `test_array_exports` new
+  `ctypes` stress section (4 sharers, 1 appender, 2 s). PATCHES.md, JVM_BACKEND.md, cpython_tests.md updated.
+- Gates: ctypes_* and array_* (23 cases) PASS on 315/314/313 on Windows and Linux (67 PASS + 2 version skips each); test_ctypes_pyjvm,
+  test_ctypes_raw, test_ctypes_threads, test_array_exports 36 passed on both OSes; test_ctypes_cpython: every pinned file passes on both
+  OSes, no hs_err; W-min clean (methodsize 7465, 0 over 8000; 15/15 cases); K-min clean (new 3+1+1, core 171, old 12, lmin 26).
+- Open: nothing new pinned. `test_frombuffer.test_from_buffer` still fails (cpython_tests.md P9): after `self.assertRaises(BufferError,
+  a.append, 100)` the test frame's dropped views stay reachable (also a plain memoryview; a try/except in the same frame does not keep
+  them) - a runtime retention bug on unittest's assertRaises path, pre-existing, for the queue. Probes E:\pyjvm-work\q1b\t8\probe_fb*.py.
+  The lane venvs have no pytest-timeout on Windows (overall WaitForExit timeouts used). Logs E:\pyjvm-work\q1b\t8\.
+
+## 2026-12-11 - Q1b T8 review fix round 1 (slot A, base 7775479, not committed)
+
+- Lost writes at the heap-to-native switch: `ArrayData.address()` now sets a volatile `moving` flag and fences before copying; heap
+  writers (`put`, `putRaw`, `write`) fence after the write and check `!moving && store == h` (`landed`), else repeat the write under the
+  monitor into the live storage. `copy` into a heap destination runs under the destination's monitor. Native arrays stay lock-free;
+  heap writes cost a fence plus two volatile reads. New `test_array_exports` section `switch` (30 rounds, 'B'/'i' items and slices,
+  256 KiB): fails on the old ArrayData (6-11 items lost per round), passes now.
+- `from_buffer` calls a new `_pyjvm_rawffi.share_address`; `raw_address` refuses arrays again, so `from_buffer_copy(array)` copies
+  through the view and leaves the array on the heap (its audit address stays 0, as before T8). An array without storage shares a static
+  non-NULL 16-byte global block (CPython's emptybuf; measured: addressof != buffer_info()[0], cast value not None, buffer_info (0, 0)).
+  Rows in ctypes_from_buffer_array and test_ctypes_raw.
+- Gates: 23 cases x 3 lanes on both OSes 67 PASS + 2 skips; 4 pytest files 37 passed on both; test_ctypes_cpython pinned 19+3s (Win),
+  21+1s (Linux); W-min clean (methodsize 7472, 0 over 8000; 15/15; 7 passed).
+
+## 2026-12-11 - Q1b T8 fence cost (slot A vs 7775479, Windows 3.13, ABBA, 10 JVMs per side, best/median)
+
+- Round 1 measured: a[i]=v on 'i' and 'B' (1M), slice64, frombytes, readinto, pack_into all within +-2.3%; only
+  `memoryview(a)[0:4096] = bytes(4096)` regressed, +82% best / +42% median (one fence per byte through setUnsigned).
+- Fix: `PyMemoryView.setSlice` writes a unit-stride slice of an array in one `ArrayData.write` (one landed() check). Re-measured:
+  that row is 0.0059 s base vs 0.0007 s now (-88%), the others -3.5%..+1.4%. The `switch` stress gained a memoryview-slice variant (40 rounds).
+- Acceptance rerun after the change: cases 67 PASS + 2 skips on both OSes; 4 pytest files 37 passed on both; ctypes_cpython 19+3s Win,
+  21+1s Linux; W-min clean. Bench scripts and results: E:\pyjvm-work\q1b\t8\bench\ (r1 before, r2 after); scratch worktree removed.
+
+## 2026-12-11 - Q1b T13: Windows ST list-comprehension cost of T4 (investigation, no code change)
+
+- Reproduced against 4e659aa (pre-T4, with T5/T6): perf_iter_t4.py, 3.13, Windows, ABBA 10 rounds, one JVM per run:
+  ST comp +6.3% / +5.8% / +4.3% best in three series (73830a3 vs 4e659aa).
+- Not the per-element code: C2 LogCompilation inline trees of ConformanceMain.comp are the same in the hot loop
+  (iterStep -> PyListIterator.step, frameSetLocalValue, listAppend -> ArrayList.add) on both builds. iterStep with a
+  PyListIterator test first: still +5.5%. iter() with T4's named-iterator body moved out of line: still +4.5%.
+- It is G1 heap state: the comprehension grows a 1M-element list whose arrays are humongous with the default 8M
+  regions. With the GC behaviour pinned the cost is gone: -Xmn1g +0.1%, -XX:G1HeapRegionSize=32m -0.9%,
+  -XX:+UseParallelGC +1.0% (best of 10, ABBA). T4 shifts allocation and GC timing before the row (the range iterator
+  no longer allocates a BigInteger per element: about 185 MB less in the setup, JFR), which moves G1's young sizing and
+  GC points. Reverting iter()'s named iterators (tuple/str/dict) happens to move it back (-1.5% / -2.5%), but that
+  undoes T4. No behaviour-preserving code fix; scripts and logs in E:\pyjvm-work\q1b\t13\ (series.ps1, abba.py,
+  res\s1..s7). The MT tuple/str +8-10% rows of T4 stay under every GC setting (a real cost of T4, recorded here).
+  Owner closed T13 on 2026-12-11 with this cause recorded; no follow-up ticket.
+## 2026-12-11 - Q1b T9 byte consumers refuse non-contiguous memoryviews (slot A, on 3d1556d, not committed)
+
+- One check: `PyMemoryView.requireContiguous(Object)` (BufferError, after `NativeSubclass.unwrap`); `IoUtil.bytesLike` uses it. Added at:
+  `PyRuntime.requireBytesLike` (find/index/count/startswith/endswith/replace/translate/split/strip/partition/join), `PyRuntime.contains`
+  (`m in bytes`), `Codecs.bytesOf`, `HashArgs.bytes` (BufferError instead of its TypeError), `ArrayMethods.frombytes` (before the item-size check).
+  TypeError consumers with the consumer's own text: `bytes + m` / `bytes.fromhex(..) + m` (`PyRuntime.add` falls to `BytesSupport.concatBuffer`),
+  `bytearray += m` (`PyRuntime.iadd`), `str(m, enc)` (`NativeSubclass`); `bytearray.extend` and `bytes.join` already mapped the error.
+  Writers (`IoUtil.fill`/`bufferSize` for readinto of BytesIO/BufferedReader/file/os/Windows socket, `StructModule.writable` for pack_into):
+  a strided view is "not read-write bytes-like", checked before any read or write. Posix `recv_into` already refused it.
+- Case: `memoryview_noncontiguous` gained 8 view shapes x 49 consumers (incl. socketpair send/recv_into, os.write, file, BytesIO). Writer rows print
+  the exception type only: their texts differ by lane (see below). `JVM_BACKEND.md`: the "bytes + strided view concatenates" gap removed.
+- Divergences from the ticket: (1) `int.from_bytes` refuses a strided view on 3.15 only; live 3.13.18 and 3.14.10 accept it (the g9 .out files'
+  3.14 column did not match the live interpreter), so the existing 3.15 gate in `IntMethods` stays. (2) Not done, left out of the case: the writers'
+  wording per lane (CPython 3.13/3.14: `readinto() argument must be ...`, pyJVM prints `readinto() argument 1 must be ...`; `struct.pack_into`
+  wording per lane is unverified for 3.14 (the 3.14 probe file appears to hold 3.15 output); Windows `recv_into` prints `readinto()` not `recv_into()`).
+  Also open (not contiguity): `bytearray.__setitem__` (T6), `int(m)`, `float(m)`, `compile(m)`.
+- Gates: 44 cases x 3 lanes on Windows 130 PASS + 2 skips; Linux 127 PASS, only `socket_posix_names` fails on all lanes (getaddrinfo scope id of
+  fe80::1; it fails identically on the unmodified 3d1556d clone, so not from T9). W-min clean (methodsize 7473, 0 over 8000; 15/15; 7 passed).
+  K-min clean (new 3/3 + reruns, core 171 PASS, old 12, lmin 26; methodsize 0 over 8000).
+
+## 2026-12-11 - Q1b T9 fix round 1 (slot A, on 3d1556d, not committed)
+
+- Released strided view: `PyMemoryView.requireContiguous` calls `checkReleased()` first, so every consumer gives CPython's ValueError.
+- `re`: `SreSubject` refuses a strided view as subject (`expected string or bytes-like object, got 'memoryview'`). CJK codecs: `_multibytecodec._buffer_arg`
+  raises the BufferError (the Python wrapper copied the logical bytes before `CjkModule`; `CjkModule.decode` checks too).
+- Read-only targets (pre-T9 data loss): `IoUtil.bufferSize` refuses `bytes` and read-only views before anything is read, with the consumer's own text:
+  BytesIO/BufferedReader `readinto() argument` / `readinto1() argument` (no number), FileIO `readinto() argument 1`, Windows `recv_into() argument 1`.
+  Rows check the data left in socket/BytesIO/BufferedReader, FileIO.tell() and the pipe (os.readinto row POSIX-gated, type only).
+- Case rows: released strided consumers (19), re and gbk over the 8 shapes, 5 read-only/strided targets x 6 writers. Queue item: `bytes.startswith((m,))` fails for memoryviews.
+- Gates: see the report of the round (cases, W-min, K-min).
+
+## 2026-12-11 - Q1b T12 (slot A, on 26f29f0, not committed): bytearray BufferError on resize while exported
+
+- Design: Q1 T4's ArrayData export registry copied into `PyByteArray` (weak `Export` records, `register`/`purge`, `prepareResize` runs
+  `System.gc()` outside the monitor when an unreleased export remains, `checkResize` raises CPython's BufferError). `memoryview(ba)` /
+  `ba.__buffer__` go through `PyMemoryView.ofByteArray` (registered under the bytearray's monitor). Checks in every resize: append, extend,
+  clear, take_bytes (3.15: always, also take_bytes(0)), pop, remove, insert, `+=`, `*=`, `del a[i]`, `del a[slice]` (extended slice: always,
+  even empty), length-changing slice assignment, `bytearray.__init__` of a subclass (3.13/3.14: not empty->empty; 3.15: always).
+  Same-size resizes never check (empty growth, `*= 1`, `+= b''`, clear of empty). Argument conversion errors come first.
+- extend converts every item before the check (a bad item appends nothing): `extendInPlace` appends a list/tuple of plain ints straight in
+  and undoes them on error (no export); otherwise `extendBytes` builds the bytes first. bytes/bytearray arguments use `toByteArray`.
+- New case `bytearray_export_resize` (8 sections incl. a threads row). JVM_BACKEND.md paragraph after the array exports one.
+- Gates: Windows 93 related cases x 3 lanes 273 PASS + 6 version skips; Linux only the pre-existing socket_posix_names (all) and
+  zlib_streams (3.15). 20/20 repeats on 3.13 on each OS. K-min clean (new 3+2, core 172, old 12, lmin 26; methodsize 0 over 8000). W-min clean (javac, methodsize 7491/0 over 8000, 7 passed, 15/15).
+- Cost (Windows 3.13, ABBA 10+10 vs 26f29f0, bench in E:/pyjvm-work/q1b/t12/bench): each row alone (iso.ps1): append +1.3% best/+3.3% median,
+  extend(bytes) -9%, extend(list) -1%/-4%, += 0%/+0.6%, pop +1.5%/+0.6%. Mixed run (all rows in one JVM, r8): append +1.4/+1.0, extend -27/-20,
+  += +7.8/+10.4, pop +10/+12; the += row is bimodal across JVMs (36-60 ms) in the mixed run only, mostly gone with a fixed heap (-Xms2g),
+  so a GC/JIT-state interaction, not the check (AA control: +-3%). memoryview create+release +50-80% (the registry; T4's array has the same).
+- Open (not fixed): BytesIO.getbuffer exports are not tracked (write/truncate/close do not raise); `ba[::2] = b''` gives ValueError (CPython
+  deletes); bytearray index arguments ignore `__index__`; explicit `inst.__init__(...)` on a bytearray subclass is a no-op; a subclass's Python
+  `__release_buffer__` is not called and `m.obj` is the payload; a temporary view in a running frame keeps the bytearray locked (as T4/T8);
+  ctypes from_buffer_copy leaves an unreleased view (one GC on the next resize).
+
+## 2026-12-11 - Q1b T12 fix round 1 (slot A, on 26f29f0, not committed)
+
+- Threads mode: `PyByteArrayMethods.call` converts append/insert/extend arguments (`item`, `extendBytes`: `__index__`, iterators,
+  `__buffer__`) before taking the bytearray's monitor, then prepareResize, then check+mutate under it. A view such Python code drops no
+  longer gives a false BufferError. extend stays atomic; `ba.extend(ba)` and a generator appending to `ba` unchanged. Case sections 8a
+  (one thread) and 9 (after a thread ran) cover it. Not covered: `ba.__iadd__(exporter)` called as a method in threads mode still runs
+  `__buffer__` under the monitor.
+- memoryview(bytearray) cost: no monitors in ofByteArray/register/purge/release while `!SyncSupport.MT`, and the exports list stays
+  allocated (`exported()` = volatile read + isEmpty). Alone: +81% -> +39% vs base (best 9.2 -> 12.7 ms per 200k create+release).
+- Gates: Windows 93 cases x 3 lanes 273 PASS + 6 skips; Linux only the known socket_posix_names / zlib_streams(3.15); 20/20 repeats on
+  3.13 both OSes; W-min clean (methodsize 7495, 0 over 8000). ABBA r9: append +1.8/+1.5, += +4.4/+4.6, pop +8.8/+8.6; with -Xms2g (r9x):
+  append +1.9/+0.7, += -1.4/-6.2, pop +1.4/+1.6 (all within 3%).
+
+## 2026-12-11 - Q1b T12 fix round 2 (slot A, on 26f29f0, not committed)
+
+- Threads mode: `PyByteArrayMethods.call` sends `__iadd__`, `__imul__`, `__setitem__`, `__delitem__` (after unwrapBytesArgs and slotArity,
+  in call0's order) straight to PyRuntime iadd/imul/setitem/delitem without the outer monitor; those convert, prepare, then lock. Closes the
+  round-1 open item (a dropped view made by `__buffer__` / `__index__` gave a false BufferError). Section 9 rows for the dunder forms.
+- Gates: bytearray_* + inplace_method_attributes + the new case on 3 lanes: Windows 36/36, Linux 36/36; 20/20 repeats on 3.13 each OS;
+  W-min clean (methodsize 7495, 0 over 8000).
+
+## 2026-12-11 - Q1b T12 fix round 3 (slot A, on 26f29f0, not committed)
+
+- `PyRuntime.byteArraySetSlice` (both paths) and `delitem` with a slice on a bytearray: the slice bounds' `__index__` runs first, then
+  the indexes are computed from the size inside `synchronized(array)` together with the write/deletion (new helper `sliceIndexes`).
+  Before, the extended-slice write was unlocked and both used a size read outside the monitor. A list's `del l[slice]` now also takes its
+  size after the bounds' `__index__` (as CPython).
+- Case section 10: a thread resizes while the main thread does `a[::2] = ...`, `del a[5:9:2]`, `a.__setitem__(slice(1, None, 3), ...)`;
+  prints no errors. Found, not fixed (pre-T12, queue): reading `a[::2]` while another thread resizes can raise IndexError
+  (`binarySlice` reads the size once, then each byte); the row avoids slice reads.
+- Gates: bytearray_* + inplace_method_attributes + the new case on 3 lanes, Windows 36/36 and Linux 36/36; W-min clean.
+
+## 2026-12-12 - Q1b T11 (slot A, on 5dd67d8, not committed): docs, queue marks, full gates
+
+- Docs: JVM_BACKEND.md (G5 nested-lambda gap and the `bytearray().__iadd__` / `float(b'1.5')` gap lines removed; Compiler line rewritten to the T5
+  leftovers; Buffers, special-methods and iterator leftovers added), work/queue.md (items 5-7 done; new items 8-16 from the T1-T13 leftovers, item 8
+  = ctypes callbacks on C-created threads run without `SyncSupport.MT`), work/q1b_plan.md (status table). No other file edited.
+- Windows full gates (E:\pyjvm-work\q1b\t11\logs\, fresh caches, exclusive lock): methodsize 7496 methods 0 over 8000; pytest
+  (PYJVM_REQUIRE_CTYPES_TEST=1) 381 passed, 198 skipped, 2 xfailed, 0 failed (25 min); conformance 315 507/0 fail/3 skip, 314 492/0/18, 313 483/0/27
+  (2026-12-10: 499/0/3, 484/0/18, 474/1/27); compare.py problems 0; `sqlite3_types` passes on 3.13.
+- Linux full gates (WSL ~/pyjvm-n5-A, logs ~/pyjvm-work/logs/pyjvm-n5-A-5dd67d8/, copies in E:\pyjvm-work\q1b\t11\linlogs\): methodsize 0 over 8000;
+  pytest 546 passed, 30 skipped, 2 xfailed; conformance 315 504/3 fail/3 skip, 314 490/2/18, 313 481/2/27; strict 807 PASS, 1 FAIL.
+- Failures: socket_posix_names (all lanes) and zlib_streams (3.15) are the baseline. Outside it:
+  (a) `time_struct_time_and_strftime` also fails on 3.14 and 3.13 (baseline: 3.15 only). Fails 2/2 on each lane at 5dd67d8 and also at main
+  3cd1879 (lane 314 and 313, 1 run each), so it is not from Q1b. The one differing row is `... 1970 GMT 0 9 1970 0` (CPython) against `... 1970 UTC ...`
+  (pyJVM): a timezone-name text on a box whose zone is America/New_York; environmental/pre-existing.
+  (b) strict q018 `test_dict.py::DictTest.test_dictitems_contains_use_after_free[objects]`: `(0, X()) in d.items()` raises `RuntimeError: dictionary changed
+  size during iteration` on pyJVM (CPython passes). 5/5 reruns at 5dd67d8 fail, so it is not a flake. Likely T4's dict items iterator (sticky
+  changed-size check) meeting `__eq__` that mutates the dict; main 3cd1879 PASSES it 3/3 (a worktree ~/pyjvm-main3cd, logs ~/pyjvm-work/q1b-t11/recheck/pyjvm-main3cd/), so this is a Q1b regression, not baseline. Not fixed here.
+- Scripts: E:\pyjvm-work\q1b\t11\ (wfull.ps1, lfull.sh, recheck.sh).
+
+## 2026-12-12 - Q1b T14 (slot B, on 4853380, not committed): dict view membership regression from T4
+
+- Cause: `PyRuntime.contains` had no branch for `PyDictView`, so `x in d.items()` / `x in d.keys()` iterated the view and compared each
+  element. Harmless before T4; T4 (73830a3) made the entry iterator raise "dictionary changed size during iteration" at the end
+  (`PyDict.entrySet().iterator().hasNext0`) and gave keys views `PyDict.keyIterator` (size check before the end test), so an `__eq__`
+  that mutates the dict now raised. CPython never iterates there (dictitems_contains: look the key up, hold the value, compare).
+- Fix: `PyDictView.contains` (keys: `map.containsKey`; items: a 2-tuple or tuple subclass only, `getOrDefault(key)`, then identity or
+  `==` against the second item; unhashable keys raise TypeError as CPython; before they gave False). `PyRuntime.contains` sends keys and
+  items views there; values views still iterate (CPython has no `dictvalues.__contains__` and raises on a size change, already matched).
+- Same path, found while testing: `PyDict.find` restarted the probe on every version bump, so an `__eq__` that inserts into the dict
+  restarted forever (`K() in d` grew the dict to ~344M entries before failing). Now as CPython's do_lookup: restart only when the
+  entry arrays were replaced (resize) or the compared entry's key changed (deleted/cleared). Iteration paths untouched (T4's thread
+  safety and the dict loop speed path are unchanged by construction; `iterator_types`, `threading_shared_iterators` pass).
+- New case `dict_view_contains_mutation` (items/keys/values membership with clearing/growing `__eq__`, dict `in`/`get`, set-like ops that
+  agree with CPython, dict ==, list/tuple `in`, a threads row). CPython 3.13/3.14/3.15 print the same.
+- Gates: Windows 14 dict*/iterator*/set_iterator* cases x 3 lanes: 40 PASS + 2 version skips (frozendict_basic); Linux the same 40 + 2;
+  strict on Linux: piece q018 25/25 PASS and all 53 test_dict.py lines PASS (test_dictitems_contains_use_after_free included);
+  W-min clean (javac, methodsize 7497 / 0 over 8000, 7 passed, 15/15 cases). Logs: E:\pyjvm-work\q1b\t14\, ~/pyjvm-work/q1b-t14/.
+- Not fixed (pre-existing, same at 3cd1879 by the T4 diff): views have no `isdisjoint` / `__contains__` attributes and `type()` names them
+  `dict_view`; `d.items() & {...}` and `{...} & d.items()` with a mutating `__eq__` give 0 (CPython: RuntimeError); `d.keys() == {...}`
+  with a mutating `__eq__` gives True (CPython: RuntimeError).

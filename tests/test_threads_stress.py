@@ -379,6 +379,76 @@ run(race)
 print(set(errors) <= {"generator already executing"}, sum(taken) + len(errors))
 finish()
 ''',
+    # Q1b T2: one iterator shared by N threads delivers every element exactly once, with no error
+    "shared_map": '''
+for _ in range(3):
+    it = map(int, range(20000))
+    got = [[] for _ in range(N)]
+    errors = []
+    def pull(i):
+        try:
+            for x in it: got[i].append(x)
+        except Exception as exc:
+            errors.append(repr(exc))
+    run(pull)
+    every = [x for g in got for x in g]
+    print(errors, len(every), len(set(every)), sorted(every) == list(range(20000)))
+finish()
+''',
+    "shared_set_iterator": '''
+for _ in range(3):
+    it = iter(set(range(20000)))
+    got = [[] for _ in range(N)]
+    errors = []
+    def pull(i):
+        try:
+            for x in it: got[i].append(x)
+        except Exception as exc:
+            errors.append(repr(exc))
+    run(pull)
+    every = [x for g in got for x in g]
+    print(errors, len(every), len(set(every)), sorted(every) == list(range(20000)))
+finish()
+''',
+    "shared_bytearray_iterator": '''
+for _ in range(3):
+    it = iter(bytearray(range(256)) * 80)
+    got = [0] * N
+    sums = [0] * N
+    errors = []
+    def pull(i):
+        try:
+            for x in it:
+                got[i] += 1
+                sums[i] += x
+        except Exception as exc:
+            errors.append(repr(exc))
+    run(pull)
+    print(errors, sum(got), sum(sums))
+finish()
+''',
+    "bytearray_shrunk": '''
+ba = bytearray(50)
+errors = []
+stop = []
+def mutate():
+    while not stop:
+        ba.pop()
+        ba.append(1)
+def read():
+    try:
+        for _ in range(2000):
+            for x in ba: pass
+    except Exception as exc:
+        errors.append(repr(exc))
+    finally:
+        stop.append(1)
+ts = [threading.Thread(target=mutate), threading.Thread(target=read)]
+for t in ts: t.start()
+for t in ts: t.join()
+print(errors, len(ba))
+finish()
+''',
 }
 
 

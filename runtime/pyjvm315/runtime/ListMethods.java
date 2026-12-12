@@ -66,7 +66,12 @@ final class ListMethods {
             }
             case "reverse" -> { requireArgs(name,args,0); Collections.reverse(list); yield null; }
             case "sort" -> { if(args.length!=0) throw new PyException("TypeError","sort() takes no positional arguments"); sortInPlace(list,new LinkedHashMap<Object,Object>()); yield null; }
-            default -> throw new PyException("AttributeError","'list' object has no attribute '"+name+"'");
+            case "__iadd__" -> { BufferProtocol.slotArity(args,1,"",""); yield iadd(list,args[0]); }   // Q1b T6: in-place and item special methods as attributes
+            case "__imul__" -> { BufferProtocol.slotArity(args,1," ",""); yield imul(list,BufferProtocol.countArg(args[0])); }
+            case "__getitem__" -> { if(args.length!=1) throw new PyException("TypeError","list.__getitem__() takes exactly one argument ("+args.length+" given)"); yield getitem(list,args[0]); }
+            case "__setitem__" -> { BufferProtocol.slotArity(args,2," ","__setitem__ "); setitem(list,args[0],args[1]); yield null; }
+            case "__delitem__" -> { BufferProtocol.slotArity(args,1,"",""); delitem(list,args[0]); yield null; }
+            default -> { Object seq=SeqDunders.call(list,name,args); if(seq==MISSING) throw new PyException("AttributeError","'list' object has no attribute '"+name+"'"); yield seq; }   // Q1b T6
         };
     }
 }

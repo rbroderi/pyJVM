@@ -35,6 +35,7 @@ final class DefaultRepr {
         if (value instanceof NativeFunction n && (TYPE_BOUND.contains(n.name) || n.name.equals("__init_subclass__")))   // int.from_bytes reached through a class; object.__init_subclass__ bound to its class
             return "<built-in method " + n.name + " of type object at " + address(n.attrs.getOrDefault("__self__", n)) + ">";
         if (value instanceof BuiltinBoundMethod m) return builtinMethod(m);
+        if (value instanceof PyLazyIterator || value instanceof PySetIterator) return iterator(value);
         if (value instanceof PyObject) return "<object object at " + address(value) + ">";
         if (value instanceof PyInstance i) return instance(i);
         return null;
@@ -48,6 +49,12 @@ final class DefaultRepr {
     static String instance(PyInstance i) {
         String module = i.cls.attrs.get("__module__") instanceof String declared ? declared : i.cls.moduleName;   // as getattr(cls, '__module__')
         return "<" + (module.equals("builtins") ? "" : module + ".") + i.cls.qualname + " object at " + address(i) + ">";
+    }
+
+    /** A builtin iterator (Q1b T4): {@code <name object at 0xN>}, with the module for the array and deque iterators. */
+    private static String iterator(Object it) {
+        String name = PyRuntime.typeName(it), module = PyRuntime.builtinTypeModule(name);
+        return "<" + (module.equals("builtins") ? "" : module + ".") + name + " object at " + address(it) + ">";
     }
 
     /** Whether an instance without a __repr__ of its own prints as the plain object repr (not an exception, group or native subclass). */

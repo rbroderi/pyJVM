@@ -232,7 +232,14 @@ t("converter on a fresh execute", lambda: (c2.execute("select a from d where a =
 t("converter by decltype again", lambda: (c2.execute("select a from d where a = 'x'").fetchall(), c2.execute("select 1").fetchall()))
 t("converters in iteration", lambda: list(cd.execute("select a from d where a = 'x'")))
 t("converters in fetchmany", lambda: cd.execute("select a, b from d where a = 'x'").fetchmany(5))
-t("detect_types only DECLTYPES keeps names", lambda: [x[0] for x in sqlite3.connect(":memory:", detect_types=sqlite3.PARSE_DECLTYPES).execute("select 1 as \"x [myt]\"").description])
+def decl_only_names():
+    c = sqlite3.connect(":memory:", detect_types=sqlite3.PARSE_DECLTYPES)
+    try:
+        return [x[0] for x in c.execute("select 1 as \"x [myt]\"").description]
+    finally:
+        c.close()
+
+t("detect_types only DECLTYPES keeps names", decl_only_names)
 cdt = sqlite3.connect(":memory:", detect_types=sqlite3.PARSE_DECLTYPES)
 cdt.execute("create table z(a myt)")
 cdt.execute("insert into z values ('v')")

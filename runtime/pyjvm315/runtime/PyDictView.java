@@ -33,5 +33,20 @@ final class PyDictView implements Iterable<Object> {
             public Object next(){var e=base.next();PyTuple t=new PyTuple();t.items.add(e.getKey());t.items.add(e.getValue());return t;}
         };
     }
+    /**
+     * {@code needle in view} for keys and items (Q1b T14): CPython's dictkeys_contains / dictitems_contains, a dict lookup and
+     * never an iteration, so an {@code __eq__} that mutates the dict cannot raise "changed size during iteration". Items:
+     * a 2-tuple (or tuple subclass) only; the key is looked up (unhashable raises), the value is held, then compared with
+     * the tuple's second item (identity first). Values views have no {@code __contains__} in CPython and still iterate.
+     */
+    boolean contains(Object needle) {
+        if(kind.equals("keys")) return map.containsKey(needle);
+        Object n=needle instanceof PyInstance w && w.payload instanceof PyTuple ? w.payload : needle;
+        if(!(n instanceof PyTuple t) || t.items.size()!=2) return false;
+        Object found=map.getOrDefault(t.items.get(0),MISSING);
+        if(found==MISSING) return false;
+        Object value=t.items.get(1);
+        return found==value || truth(eq(found,value));
+    }
     String pyRepr(){return "dict_"+kind+"("+seqRepr(this,"[","]")+")";}
 }

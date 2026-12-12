@@ -10,6 +10,9 @@ final class NativeFunction {
     final String name; final Body body;
     /** Attributes of the function object (for example itertools.chain.from_iterable). */
     final Map<String,Object> attrs = new java.util.LinkedHashMap<>();
+    /** Q1b T7: the owning module (its name object, one per module); null when unset. */
+    PyModule module;
     NativeFunction(String name, Body body) { this.name = name; this.body = body; }
+    NativeFunction(String name, Body body, PyModule module) { this.name = name; this.body = body; this.module = module; }
     @Override public String toString() { return "<built-in function " + name + ">"; }
 }
