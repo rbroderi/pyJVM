@@ -229,10 +229,10 @@ def _package_names() -> list[str]:
 
 
 def test_package_files_and_native_names_agree():
-    """Every package file is served under its _ctypes.<stem> name, and CtypesSource and ImportSupport list nothing else."""
+    """Every package file is served under its _ctypes.<stem> name, and CtypesSource and ExtensionRegistry list nothing else."""
     runtime = ROOT / "runtime" / "pyjvm315" / "runtime"
     source = (runtime / "CtypesSource.java").read_text(encoding="utf-8")
-    support = (runtime / "ImportSupport.java").read_text(encoding="utf-8")
+    support = (runtime / "ExtensionRegistry.java").read_text(encoding="utf-8")
     stems = [n.split(".", 1)[1] for n in _package_names()[1:]]
     for stem in stems:
         assert f'"{stem}"' in source, stem

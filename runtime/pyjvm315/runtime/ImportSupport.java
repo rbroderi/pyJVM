@@ -29,22 +29,11 @@ public final class ImportSupport {
 
     static final PyDict MODULES = new PyDict();
     static final boolean WINDOWS = System.getProperty("os.name", "").startsWith("Windows");
-    /** As in CPython, each OS has its own set: the POSIX modules do not exist on Windows, nor {@code nt}/{@code winreg} elsewhere. */
-    private static final Set<String> POSIX_ONLY = Set.of("posix", "_posixsubprocess", "fcntl", "pwd", "grp", "resource", "termios", "_curses", "_curses_panel");
-    private static final Set<String> WINDOWS_ONLY = Set.of("nt", "winreg", "_winapi", "msvcrt", "_overlapped");
-    /** Modules implemented in Java: importlib's BuiltinImporter serves exactly these. */
-    static final Set<String> NATIVE_NAMES = platformNames("_string", "ast","_ast", "sys", "builtins", "jvm_io", "_imp", "_thread", "_warnings",
-        "_weakref", "_io", "marshal", "itertools", "_collections", "errno", "math", "time", "_contextvars", "_codecs", "_locale", "gc", "atexit", "_sre", "_queue", "_struct", "binascii", "_random", "_md5", "_sha1", "_sha2", "_sha3", "_blake2", "_operator", "array", "zlib", "_signal", "select", "_opcode", "_tokenize", "_socket", "_typing", "_cjkcore", "_multibytecodec", "_codecs_cn", "_codecs_hk", "_codecs_iso2022", "_codecs_jp", "_codecs_kr", "_codecs_tw", "_sqlite3", "_pyjvm_rawffi",
-        "_ctypes", "_ctypes._cfield", "_ctypes._compat", "_ctypes._lane", "_ctypes._layout313", "_ctypes._layout_pyjvm", "_ctypes.array", "_ctypes.basics", "_ctypes.builtin", "_ctypes.dll", "_ctypes.dummy", "_ctypes.function", "_ctypes.pointer", "_ctypes.primitive", "_ctypes.structure", "_ctypes.union");
+    /** Modules implemented in Java, this OS's set ({@link ExtensionRegistry}): importlib's BuiltinImporter serves exactly these. */
+    static final Set<String> NATIVE_NAMES = ExtensionRegistry.builtinNames();
     /** The OS module importlib and os.py are built on. */
     static final String OS_MODULE = WINDOWS ? "nt" : "posix";
     private static final String[] BOOT_ORDER = {"sys", "builtins", "_imp", "_thread", "_warnings", "_weakref", OS_MODULE, "_io", "marshal"};
-
-    private static Set<String> platformNames(String... common) {
-        java.util.HashSet<String> s = new java.util.HashSet<>(List.of(common));
-        s.addAll(WINDOWS ? WINDOWS_ONLY : POSIX_ONLY);
-        return Set.copyOf(s);
-    }
 
     private static boolean bootstrapping, bootstrapped;
     private static PyModule bootstrapModule;
@@ -58,49 +47,6 @@ public final class ImportSupport {
     static void register(String name, PyModule module) { synchronized (MODULES) { MODULES.put(name, module); } }
 
     static void unregister(String name, PyModule module) { synchronized (MODULES) { if (MODULES.get(name) == module) MODULES.remove(name); } }
-
-    static PyModule createNative(String name) {
-        if (!NATIVE_NAMES.contains(name) && (POSIX_ONLY.contains(name) || WINDOWS_ONLY.contains(name))) throw notFound(name);   // another OS's module
-        return switch (name) {
-            case "_imp" -> ImpModule.create();
-            case "_thread" -> ThreadModule.create();
-            case "_warnings" -> WarningsModule.create();
-            case "_weakref" -> WeakrefModule.create();
-            case "gc" -> GcModule.create();
-            case "atexit" -> AtexitModule.create();
-            case "posix" -> PosixModule.create();
-            case "_io" -> IoModule.create();
-            case "marshal" -> MarshalModule.create();
-            case "itertools" -> ItertoolsModule.create();
-            case "_collections" -> CollectionsModule.create();
-            case "errno" -> ErrnoModule.create();
-            case "math" -> MathModule.create();
-            case "time" -> TimeModule.create();
-            case "_contextvars" -> ContextvarsModule.create();
-            case "_queue" -> QueueModule.create();
-            case "_codecs" -> CodecsModule.create();
-            case "_locale" -> LocaleModule.create();
-            case "_struct" -> StructModule.create();
-            case "binascii" -> BinasciiModule.create(); case "_random" -> RandomModule.create(); case "array" -> ArrayModule.create(); case "zlib" -> ZlibModule.create(); case "_signal" -> SignalModule.create(); case "select" -> SelectModule.create(); case "_opcode" -> OpcodeModule.create(); case "_md5" -> HashModule.create("_md5", "md5"); case "_sha1" -> HashModule.create("_sha1", "sha1"); case "_sha3" -> Hash3Module.createSha3(); case "_blake2" -> Hash3Module.createBlake2(); case "_operator" -> OperatorModule.create(); case "_sha2" -> HashModule.create("_sha2", "sha224", "sha256", "sha384", "sha512");
-            case "_sre" -> SreModule.create();
-            case "_tokenize" -> TokenizeModule.create(); case "termios" -> PosixTermiosModule.create();
-            case "_posixsubprocess" -> PosixSubprocessModule.create(); case "fcntl" -> PosixFcntlModule.create(); case "pwd" -> PosixAccounts.pwd(); case "grp" -> PosixAccounts.grp(); case "resource" -> PosixResourceModule.create(); case "_socket" -> WINDOWS ? WindowsSocketModule.create() : PosixSocketModule.create(); case "_typing" -> typingModule(); case "_cjkcore" -> CjkModule.create(); case "_multibytecodec", "_codecs_cn", "_codecs_hk", "_codecs_iso2022", "_codecs_jp", "_codecs_kr", "_codecs_tw" -> CjkSource.module(name);
-            case "_sqlite3" -> Sqlite3Module.create();
-            case "_pyjvm_rawffi" -> CtypesRawModule.create();
-            case "_ctypes", "_ctypes._cfield", "_ctypes._compat", "_ctypes._lane", "_ctypes._layout313", "_ctypes._layout_pyjvm", "_ctypes.array", "_ctypes.basics", "_ctypes.builtin", "_ctypes.dll", "_ctypes.dummy", "_ctypes.function", "_ctypes.pointer", "_ctypes.primitive", "_ctypes.structure", "_ctypes.union" -> CtypesSource.module(name);
-            case "_curses" -> PosixCursesModule.create();
-            case "_curses_panel" -> PosixCursesPanel.create();
-            case "nt" -> WindowsNtModule.create();
-            case "winreg" -> WindowsRegModule.create(); case "_winapi" -> WindowsWinApiModule.create(); case "msvcrt" -> WindowsMsvcrtModule.create(); case "_overlapped" -> WindowsOverlappedModule.create();
-            default -> throw notFound(name);
-        };
-    }
-
-    private static PyException notFound(String name) {
-        return new PyException("ModuleNotFoundError", new PyExcArgs(tuple("No module named '" + name + "'"), null, attrs("name", name)));
-    }
-
-    private static Map<String,Object> attrs(String k, Object v) { LinkedHashMap<String,Object> m = new LinkedHashMap<>(); m.put(k, v); return m; }
 
     // ---- module objects created at run time ------------------------------------------------------
 
@@ -433,7 +379,7 @@ public final class ImportSupport {
     }
 
     /** {@code _typing}: Python source plus the runtime's own {@code Generic}, the implicit base of PEP 695 classes. */
-    private static PyModule typingModule() {
+    static PyModule typingModule() {
         ClassCache.bundleResource(ImportSupport.class, "embedded/_typing.py", "<_typing>", TypingSource.TEXT);   // compiled by the build (10c)
         PyModule impl = execText("_typing", TypingSource.TEXT, "<_typing>");   // helpers stay in impl's private namespace
         for (String sealedName : new String[]{"TypeVar", "ParamSpec", "TypeVarTuple", "TypeAliasType", "ParamSpecArgs", "ParamSpecKwargs", "NoDefaultType"})

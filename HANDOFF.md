@@ -4158,3 +4158,24 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   7. `link_directory`: symlink, else on Windows `mklink /J` (timeout 30).
   Recheck: on 3.15 a test with a skipped subtest prints no parent `ok` line, only `RESULT <id> (i=1) skipped`; such a CPython test folds to skipped and leaves D (docstrings and the canned
   case now use that real output). `RunLock.release` leaves a slot whose `read_text` raises PermissionError (test added). `test_phase4_audit.py`: 39 passed Windows, 38 passed + 1 skipped WSL.
+## 2026-12-12 - Q2 E1 (slot A, on 05c396e, not committed): R1-01 `ExtensionRegistry` and `--ext-path`
+
+- New `ExtensionRegistry` (package-private): one `LinkedHashMap<String, Supplier<PyModule>>` of every name of the two old switches (`PyRuntime.importNative`'s six and
+  `ImportSupport.createNative`'s), each a lambda; POSIX names (and the POSIX `_socket`) inside `if (!WINDOWS)`, Windows names inside `if (WINDOWS)`; `_ctypes.*` and the CJK codec
+  family in loops; its own `WINDOWS`; `notFound` moved here. `ImportSupport`: `createNative`, `POSIX_ONLY`, `WINDOWS_ONLY`, `platformNames` gone, `NATIVE_NAMES` = `builtinNames()`,
+  `typingModule` package-private. `importNative`'s switch is `ExtensionRegistry.create(name)` (caches, shortcuts, `NATIVE_LOCK`, registration unchanged). `_imp.is_builtin` /
+  `create_builtin` ask `knows` (built-in only until E3).
+- Compiler: `Compiler(..., ext_modules=frozenset())`, the three `NATIVE_MODULES` tests also accept `self.ext_modules`; `compile_source`, `driver.plan_compile` / `compile_file` take
+  `ext_modules` by keyword (the driver's is a dict module -> archive from `pyjvm315/ext/paths.module_names`, for the "both a source module and an extension module" `CompileError`).
+  `cli --ext-path` (repeatable, split on `os.pathsep`; a bad path is `pyjvm315: error: --ext-path: ...`, exit 2).
+- Tests: `tests/test_extension_registry.py` (golden list, every name imports via `BuiltinImporter`/`_imp.create_builtin`, other-OS module error, `is_builtin`, class-load log has no
+  other-OS class, `ext_modules` program raises `ModuleNotFoundError` until E3), `tests/test_ext_path.py` (constant pool, byte identity on 50 conformance sources, `module_names`, CLI).
+  Each run 3x alone: Windows and Linux (3.15) 10 + 2 passed every time; Windows `tests/test_import_runtime.py` 7 passed; methodsize 7562 / 0 over 8000 on both OSes.
+  Logs: `E:\pyjvm-work\q2\e1\`, `~/pyjvm-work/q2/e1/`. Full gates and benchmarks: lead.
+- Review (fresh Opus): clean. All 545 `tests/conformance` sources compile byte-identically with the base and E1 compilers.
+- Lead full gates (exclusive lock, scripts and logs `E:\pyjvm-work\q2\e1\gates\`):
+  - Windows: methodsize 7562 / 0 over; pytest 391 passed, 1 failed. The failure was `test_ctypes_pyjvm.py::test_package_files_and_native_names_agree`, which read the `_ctypes.*` names from `ImportSupport.java`; it now reads `ExtensionRegistry.java` and passes.
+  - Windows conformance 508/0, 493/0, 484/0 (compare.py 0 problems); 3000-case probe 2920 compile (min 2918); W-min clean.
+  - Linux: pytest 557 passed, 0 failed; conformance at baseline only; strict 808 PASS / 0 FAIL; K-min (`KMIN_COMPILER=1`) clean.
+  - Benchmarks (Windows, 3 runs per side, ABBA): every kernel within 1.015 of the base. calls/runtime is 1.037 of T0, but the base itself drifted to 1.05 of T0 that day.
+  - Startup cost: `print('hi')` median 115.5 ms on the base, 122.7 ms on E1. The +7 ms is the registry's 51 lambdas linked in its static init.

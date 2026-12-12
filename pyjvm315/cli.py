@@ -10,6 +10,7 @@ import sys
 
 from .compiler import CompileError
 from .driver import compile_file
+from .ext.paths import module_names
 from .classfile import DEFAULT_TARGET, JAVA_TARGETS
 from .stackmap import FrameError
 
@@ -230,12 +231,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--trace", action="store_true",
                         help="Instrumented mode: line/handler events for sys.settrace, setprofile and sys.monitoring "
                              "(also PYJVM_TRACE=1; modules mentioning settrace/setprofile/monitoring are instrumented automatically)")
+    parser.add_argument("--ext-path", action="append", default=[], metavar="PATHS",
+                        help=f"Jars or directories of extension modules (META-INF/pyjvm/extensions/<module>.json), separated "
+                             f"by {os.pathsep!r}; may be repeated. Imports of those modules compile to the runtime's native import")
     ns = parser.parse_args(argv)
 
+    try:
+        ext_modules = module_names([p for value in ns.ext_path for p in value.split(os.pathsep) if p])
+    except ValueError as exc:
+        print(f"pyjvm315: error: --ext-path: {exc}", file=sys.stderr)
+        return 2
     out = Path(ns.output)
     out.mkdir(parents=True, exist_ok=True)
     try:
-        class_file = compile_file(ns.source, out, ns.class_name, target=ns.target, trace=ns.trace)
+        class_file = compile_file(ns.source, out, ns.class_name, target=ns.target, trace=ns.trace, ext_modules=ext_modules)
         if not ns.no_runtime:
             build_runtime(out)
     except (CompileError, FrameError, RuntimeError, subprocess.CalledProcessError) as exc:

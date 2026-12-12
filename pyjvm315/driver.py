@@ -154,15 +154,20 @@ def _build_import_exports(modules: dict[str, Path]) -> dict[str, list[str] | Non
 
 
 class CompilePlan:
-    """Everything needed to compile a program's modules: the import map/exports and one job per module."""
+    """Everything needed to compile a program's modules: the import map/exports, the extension modules (names) and one
+    job per module."""
 
-    def __init__(self, import_map, import_exports, jobs):
+    def __init__(self, import_map, import_exports, jobs, ext_modules=frozenset()):
         self.import_map = import_map
         self.import_exports = import_exports
         self.jobs = jobs   # (source path, jvm class name, module name, package name)
+        self.ext_modules = frozenset(ext_modules)
 
 
-def plan_compile(source_path, class_name=None) -> CompilePlan:
+def plan_compile(source_path, class_name=None, *, ext_modules: dict[str, str] | None = None) -> CompilePlan:
+    """``ext_modules``: extension module name -> the archive or directory that provides it (``pyjvm315.ext.paths.module_names``).
+    Those names compile to ``PyRuntime.importNative``; a name that is also a local source module is a ``CompileError``."""
+    ext_modules = dict(ext_modules or {})
     source_path = Path(source_path)
     class_name = class_name or source_path.stem.title().replace("_", "")
     # Walk upward through package markers so imports are resolved from the package root.
@@ -180,6 +185,9 @@ def plan_compile(source_path, class_name=None) -> CompilePlan:
             parent = '.'.join(parts[:i])
             path = _find_module(root, parent)
             if path is not None: modules.setdefault(parent, path)
+    for name, path in modules.items():
+        if name in ext_modules:
+            raise CompileError(f"module '{name}' is both a source module ({path}) and an extension module ({ext_modules[name]})")
     import_map = {name: "pyjvm315/imports/" + name.replace('.', '/') for name in modules}
     import_exports = _build_import_exports(modules)
     jobs = []
@@ -187,7 +195,7 @@ def plan_compile(source_path, class_name=None) -> CompilePlan:
         is_pkg = path.name == "__init__.py"
         package_name = name if is_pkg else name.rpartition('.')[0]
         jobs.append((path, import_map[name] if name != "__main__" else class_name, name, package_name))
-    return CompilePlan(import_map, import_exports, jobs)
+    return CompilePlan(import_map, import_exports, jobs, frozenset(ext_modules))
 
 
 def class_file_path(output_dir, jvm_name):
@@ -199,16 +207,19 @@ def embedded_name(path, embed_root=None) -> str:
 
 
 def compile_file(source_path: str | Path, output_dir: str | Path, class_name: str | None = None,
-                 *, target: int = DEFAULT_TARGET, trace: bool = False, embed_root: str | Path | None = None) -> Path:
+                 *, target: int = DEFAULT_TARGET, trace: bool = False, embed_root: str | Path | None = None,
+                 ext_modules: dict[str, str] | None = None) -> Path:
     """``embed_root``: record file names (``__file__``, code objects, tracebacks) relative to this directory instead of
-    as given, so the class files do not depend on where the sources happen to be checked out."""
+    as given, so the class files do not depend on where the sources happen to be checked out. ``ext_modules``: as for
+    ``plan_compile``."""
     trace = trace or os.environ.get("PYJVM_TRACE", "") not in ("", "0")
-    plan = plan_compile(source_path, class_name)
+    plan = plan_compile(source_path, class_name, ext_modules=ext_modules)
     out = None
     for path, jvm_name, module_name, package_name in plan.jobs:
         data = compile_source(path.read_text(encoding="utf-8"), jvm_name, embedded_name(path, embed_root),
                               import_map=plan.import_map, import_exports=plan.import_exports,
-                              module_name=module_name, package_name=package_name, target=target, trace=trace)
+                              module_name=module_name, package_name=package_name, target=target, trace=trace,
+                              ext_modules=plan.ext_modules)
         out = class_file_path(output_dir, jvm_name)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(data)

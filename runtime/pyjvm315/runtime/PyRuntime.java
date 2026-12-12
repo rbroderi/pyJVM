@@ -170,15 +170,7 @@ public final class PyRuntime {
         if (CjkSource.handles(name)) return CjkSource.load(name);   // Python-source modules compile on another thread: not under NATIVE_LOCK
         synchronized (NATIVE_LOCK) {
         cached=ImportSupport.cachedModule(name); if(cached!=null) return cached;
-        PyModule module = switch(name){
-            case "ast" -> AstModule.module();
-            case "_ast" -> AstModule.privateModule();
-            case "sys" -> NativeModules.sys();
-            case "builtins" -> Namespaces.builtinsModule();
-            case "jvm_io" -> NativeModules.jvmIo();
-            case "_string" -> NativeModules.stringHelpers();
-            default -> ImportSupport.createNative(name);
-        };
+        PyModule module = ExtensionRegistry.create(name);
         MODULE_CACHE.put(name,module); ImportSupport.register(name,module);
         return module;
         }

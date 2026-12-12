@@ -8,7 +8,7 @@ import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * {@code _imp}: what importlib's bootstrap asks of the interpreter. Built-in modules are the Java-implemented
- * ones ({@link ImportSupport#NATIVE_NAMES}); there are no frozen modules and no C extension modules, so the
+ * ones ({@link ExtensionRegistry}); there are no frozen modules and no C extension modules, so the
  * frozen and extension entry points report that honestly (is_frozen is False, extension_suffixes is empty and
  * create_dynamic is absent, so importlib registers no extension loader).
  */
@@ -26,10 +26,10 @@ public final class ImpModule {
             IMPORT_LOCK.unlock();
             return null;
         });
-        fn(m, "is_builtin", (a, k) -> ImportSupport.NATIVE_NAMES.contains(name(a)) ? 1L : 0L);
+        fn(m, "is_builtin", (a, k) -> ExtensionRegistry.knows(name(a)) ? 1L : 0L);
         fn(m, "create_builtin", (a, k) -> {
             String name = (String) PyRuntime.getattr(a.get(0), "name");
-            if (!ImportSupport.NATIVE_NAMES.contains(name)) throw new PyException("ImportError", "no built-in module named " + name);
+            if (!ExtensionRegistry.knows(name)) throw new PyException("ImportError", "no built-in module named " + name);
             return PyRuntime.importNative(name);
         });
         fn(m, "exec_builtin", (a, k) -> 0L);
