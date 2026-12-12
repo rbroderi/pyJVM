@@ -190,14 +190,16 @@ def copy_runtime_resources(rt_root: Path, output_dir: Path) -> None:
         shutil.copyfile(res, dest)
 
 
-def build_runtime(output_dir: Path) -> None:
+def build_runtime(output_dir: Path, timeout: float | None = None) -> None:
+    """``timeout``: seconds allowed for the javac run (``subprocess.TimeoutExpired`` after that); None waits for it."""
     source = _runtime_class_source()
     if not source.exists():
         raise RuntimeError(f"Runtime source not found: {source}")
     javac = shutil.which("javac")
     if not javac:
         raise RuntimeError("javac is required once to build the pyjvm315 runtime support class")
-    subprocess.run([javac, "--release", "25", "-d", str(output_dir), *map(str, _runtime_sources())], check=True)
+    subprocess.run([javac, "--release", "25", "-d", str(output_dir), *map(str, _runtime_sources())], check=True,
+                   timeout=timeout)
     rt_root = _runtime_class_source().parent.parent.parent
     copy_runtime_resources(rt_root, Path(output_dir))
     precompile_runtime_sources(Path(output_dir))

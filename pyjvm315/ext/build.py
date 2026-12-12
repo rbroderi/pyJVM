@@ -17,6 +17,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 RUST_DIR = Path(__file__).resolve().parents[2] / "rust"
@@ -80,6 +81,19 @@ def _kill_tree(proc: subprocess.Popen) -> None:
             proc.kill()
 
 
+def communicate(proc: subprocess.Popen, timeout: float) -> tuple[str, str]:
+    """``proc.communicate(timeout=timeout)`` in slices of 0.25 s. On Windows a blocking wait does not return to run a Python
+    signal handler (Ctrl+Break), so a long wait is cut up; ``TimeoutExpired`` after ``timeout`` as before."""
+    deadline = time.monotonic() + timeout
+    while True:
+        remaining = deadline - time.monotonic()
+        try:
+            return proc.communicate(timeout=max(0.0, min(0.25, remaining)))
+        except subprocess.TimeoutExpired:
+            if remaining <= 0.25:
+                raise
+
+
 def _library(stdout: str, manifest: Path) -> Path | None:
     found = None
     for line in stdout.splitlines():
@@ -114,11 +128,19 @@ def cargo_build(project: Path, *, release: bool, online: bool = False, timeout: 
     proc = subprocess.Popen(args, cwd=project, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True, errors="replace", **kwargs)
     try:
-        stdout, stderr = proc.communicate(timeout=timeout)
+        stdout, stderr = communicate(proc, timeout)
     except subprocess.TimeoutExpired:
         _kill_tree(proc)
         stdout, stderr = proc.communicate(timeout=60)
         raise CargoBuildError(f"cargo build of {project} timed out after {timeout} s", stdout, stderr) from None
+    except BaseException:
+        # an interrupt or a signal handler's exception in this process: cargo leads its own session, so stop its tree here
+        _kill_tree(proc)
+        try:
+            proc.wait(timeout=30)
+        except Exception:
+            pass
+        raise
     if proc.returncode != 0:
         raise CargoBuildError(f"cargo build of {project} failed (exit {proc.returncode})", stdout, stderr)
     lib = _library(stdout, manifest)

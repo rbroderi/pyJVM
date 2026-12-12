@@ -81,6 +81,7 @@ Q1b (plan `work/q1b_plan.md`, tickets T1-T13) closed items 5-7. What its tickets
 26. **Extension load holds `NATIVE_LOCK` throughout (Q2 E3 review).** `ExtModule.load` holds the lock for the descriptor read, jar extraction and table comparison on every load, not only the first, so static built-in imports on other threads wait behind it. Correct, only slower under concurrent imports.
 27. **Failed extension import leaks class ids (Q2 E3 recheck).** `ExtAbi.registerException` runs before the `id_slot` write (`ExtModule.build`), so each failed import of a module with a bad table leaves orphan ids in `ExtAbi.OWN`. A retry overwrites the earlier slots with fresh ids.
 28. **Misleading "cannot read the module table" text (Q2 E3 recheck).** The `RuntimeException` catch around `ExtModule.build` also labels runtime-side bugs (`classCreate`, `classAddBase`, `NativeTypes.finish`) this way. The `__cause__` still names the Java class. Narrow the catch to the extension-memory reads.
+29. **Second signal during `pyjvm-ext` cleanup (Q2 E6 recheck).** The SIGTERM/SIGHUP/SIGBREAK handlers stay installed while `run_tree` and `cargo_build` kill and reap a child, so a second signal raises `_Terminated` out of the `except Exception` around `proc.wait` (`pyjvm315/ext/cli.py:136-139`) and can skip the reap. Ignore further signals, or catch `BaseException`, during cleanup. Also `main()` turns KeyboardInterrupt into return 130, so direct callers of `main()` don't see it.
 
 ## Q2: Phase 4, native module replacement layer
 

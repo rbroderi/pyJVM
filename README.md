@@ -201,6 +201,36 @@ This preserves Python arbitrary-precision behavior while avoiding `BigInteger`
 allocation for ordinary integer arithmetic. A later optimization tier can
 lower proven-safe hot locals all the way to primitive JVM `long` values.
 
+## Native extensions (preview)
+
+Extension modules written in Rust (the `pyjvm` crate, see `NATIVE_EXTENSIONS_PLAN.md`) are created, built and tested with
+`pyjvm-ext`. This preview works from a repository checkout with `cargo` and Java 25 installed, offline. The project is not
+installable yet, so run the tool as a module of the checkout, from the directory of your extension project (never create a
+project inside the repository: its `target` directory and jar would land in the tree):
+
+```
+# PowerShell
+$env:PYTHONPATH = "C:\path\to\pyjvm"; uv run --no-project --python 3.15 -m pyjvm315.ext new demo
+# POSIX shell
+PYTHONPATH=/path/to/pyjvm uv run --no-project --python 3.15 -m pyjvm315.ext new demo
+```
+
+With `PYTHONPATH` set, `-m pyjvm315.ext` works from any directory; `develop`, `build` and `test` also take
+`--project DIR` instead of running in the project directory. Below, `pyjvm-ext` stands for that command line (or the
+installed script, once the project is installable).
+
+```
+pyjvm-ext new demo             # a project: Cargo.toml, src/lib.rs (a gcd function), tests/test_demo.py, pyjvm-ext.toml
+cd demo
+pyjvm-ext test                 # debug build into .pyjvm-ext/dev, then each tests/*.py on the JVM
+pyjvm-ext develop              # the debug build only; prints the layout directory
+pyjvm-ext build --release      # dist/demo-0.1.0.jar for this host; prints its path
+```
+
+Use the jar with `pyjvm315 app.py -o out -c App --ext-path dist/demo-0.1.0.jar`, then
+`java --enable-native-access=ALL-UNNAMED -cp out:dist/demo-0.1.0.jar App` (`;` instead of `:` on Windows). Cross targets
+(`build --target`) are not supported yet.
+
 ## Licensing
 
 | Part | License |
