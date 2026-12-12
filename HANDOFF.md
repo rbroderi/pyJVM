@@ -3968,3 +3968,19 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   that row is 0.0059 s base vs 0.0007 s now (-88%), the others -3.5%..+1.4%. The `switch` stress gained a memoryview-slice variant (40 rounds).
 - Acceptance rerun after the change: cases 67 PASS + 2 skips on both OSes; 4 pytest files 37 passed on both; ctypes_cpython 19+3s Win,
   21+1s Linux; W-min clean. Bench scripts and results: E:\pyjvm-work\q1b\t8\bench\ (r1 before, r2 after); scratch worktree removed.
+
+## 2026-12-11 - Q1b T13: Windows ST list-comprehension cost of T4 (investigation, no code change)
+
+- Reproduced against 4e659aa (pre-T4, with T5/T6): perf_iter_t4.py, 3.13, Windows, ABBA 10 rounds, one JVM per run:
+  ST comp +6.3% / +5.8% / +4.3% best in three series (73830a3 vs 4e659aa).
+- Not the per-element code: C2 LogCompilation inline trees of ConformanceMain.comp are the same in the hot loop
+  (iterStep -> PyListIterator.step, frameSetLocalValue, listAppend -> ArrayList.add) on both builds. iterStep with a
+  PyListIterator test first: still +5.5%. iter() with T4's named-iterator body moved out of line: still +4.5%.
+- It is G1 heap state: the comprehension grows a 1M-element list whose arrays are humongous with the default 8M
+  regions. With the GC behaviour pinned the cost is gone: -Xmn1g +0.1%, -XX:G1HeapRegionSize=32m -0.9%,
+  -XX:+UseParallelGC +1.0% (best of 10, ABBA). T4 shifts allocation and GC timing before the row (the range iterator
+  no longer allocates a BigInteger per element: about 185 MB less in the setup, JFR), which moves G1's young sizing and
+  GC points. Reverting iter()'s named iterators (tuple/str/dict) happens to move it back (-1.5% / -2.5%), but that
+  undoes T4. No behaviour-preserving code fix; scripts and logs in E:\pyjvm-work\q1b\t13\ (series.ps1, abba.py,
+  res\s1..s7). The MT tuple/str +8-10% rows of T4 stay under every GC setting (a real cost of T4, recorded here).
+  Owner closed T13 on 2026-12-11 with this cause recorded; no follow-up ticket.

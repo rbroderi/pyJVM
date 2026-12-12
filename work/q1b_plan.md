@@ -28,7 +28,7 @@ shows up as a case failure in the ticket.
 | T9 | Byte consumers refuse non-contiguous memoryviews (item 7) | sonnet | T6 (bytearray methods), T4 (memoryview iteration) | T1, T10 |
 | T10 | `sqlite3_types` case: close the leaked connection (item 7) | haiku | none | any |
 | T12 | `bytearray` refuses resize while exported (BufferError), added by the lead 2026-12-11 from the T6 review | opus | T9 | none |
-| T13 | find and remove the Windows single-threaded list-comprehension cost of T4 (about +6%), added 2026-12-11 by owner decision | opus | T4 | T7, T8 |
+| T13 | find and remove the Windows single-threaded list-comprehension cost of T4 (about +6%), added 2026-12-11 by owner decision. CLOSED 2026-12-11: no code fix; cause is G1 heap timing (gone with GC pinned), see HANDOFF | opus | T4 | T7, T8 |
 | T11 | docs, queue marks, full gates, group PR | sonnet | all | none |
 
 Order for one slot: T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11. "Parallel" needs a second slot (B: `E:\pyjvm-work\wt-n5-B`,
