@@ -9,5 +9,9 @@ artifacts/
 # default output of `python -m pyjvm315` (-o build/jvm): classes and the stdlib jar
 /build/
 
+# build caches that a script run with $work set to the repository's work directory leaves under work/n0 (bc-<tree>-<lane>, c-<tree>-<lane>)
+/work/n0/bc-*/
+/work/n0/c-*/
+
 # Claude Code subagent worktrees
 .claude/worktrees/

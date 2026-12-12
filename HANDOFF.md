@@ -4109,3 +4109,24 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
 - Not fixed (pre-existing, same at 3cd1879 by the T4 diff): views have no `isdisjoint` / `__contains__` attributes and `type()` names them
   `dict_view`; `d.items() & {...}` and `{...} & d.items()` with a mutating `__eq__` give 0 (CPython: RuntimeError); `d.keys() == {...}`
   with a mutating `__eq__` gives True (CPython: RuntimeError).
+
+## 2026-12-12 - Q2 T0 (slot A, on 212cdb4, not committed): environment, slots, baselines, spikes; step 4 pending (lead-run)
+
+- Slots: WSL clone diffs saved first (A: only untracked `.venv313`; B: the T14 patch, 4028 bytes, already in ea0636b) to `E:\pyjvm-work\q2\t0\wsl-n5-{A,B}.*`; both worktrees and both
+  clones then at 212cdb4 (`git checkout --detach q2`, `refresh_one.sh <A|B> win/q2`). Facts: `work/q2/env.md`.
+- Baselines on 212cdb4: W-min (Windows, slot A) 15/15 cases, 7 pytest, methodsize 7497 / 0 over 8000, pass list identical to Q1b T11's (`q1b\t14\wmin`). K-min (clone A) core 172 PASS / 2 SKIP of 174,
+  old 12, lmin 26 + 1 SKIP, pass list identical to the last Q1b K-min (26f29f0, T9). Golden `sys.builtin_module_names` (3.15): `work/q2/builtin_names_{windows,linux}.txt` (72 and 76 names).
+  Benchmarks, three runs per OS under the exclusive lock: medians in `work/q2/env.md` (e.g. calls/runtime 236672 ns Windows, 199625 ns Linux).
+- Spikes (`work/q2/spike.md`): S1 the `--config patch.crates-io.pyjvm.path` route resolves offline on both OSes (no fallback needed); S3 a Rust cdylib's static `#[repr(C)]` table is read by ctypes under
+  3.15, 3.14, 3.13 on both OSes; S6 a `ScopedValue` bound around a downcall is bound inside the upcall, and an exception thrown in an upcall ends the JVM (exit 1) on both OSes.
+  S4 and S5: `tools/run_cpython_test.py --jvm-only` with the guard runner works on Windows (the symlink step works, no junction needed), but `test_bisect` and `test_json.test_decode` fail to import:
+  `_imp` has no `_override_frozen_modules_for_tests` (used by `test.support.import_helper.frozen_modules` / `import_fresh_module`). Same on Linux. A1/A3 must expect `import-error` for such files
+  (a pyJVM gap, not T0's file). S2 (proc-macro crate with syn offline) waits for step 4.
+- Found, not fixed: no lane venv has `pytest-timeout` (W-ext/K-ext apply `--timeout` only when it imports); clone A's `.venv314` has no pytest. Orphan `Cargo.lock` entries (the four macro crates before a
+  member uses them) make `cargo ... --locked` fail ("cannot update the lock file", probe `q2\t0\lock_probe.py`): so step 4 copies only the vendor directories, and E5 creates the lock entries.
+- Written: `work/q2/{env.md,spike.md,builtin_names_windows.txt,builtin_names_linux.txt,wext.ps1,kext.sh}`, `.gitignore` (`/work/n0/bc-*/`, `/work/n0/c-*/`), `E:\pyjvm-work\q2\brief_common.md`.
+  Step 4 (lead-run) is prepared in `E:\pyjvm-work\q2\t0\`: `vendor-scratch\`, `step4_lead.ps1`, `step4_check.py`.
+- Step 4 done (lead): proc-macro2 1.0.107, quote 1.0.47, syn 2.0.119, unicode-ident 1.0.27 added to `rust/vendor/` (existing 548 files unchanged); `rust/Cargo.lock` deliberately unchanged, its four entries
+  are deferred to E5 (orphan entries break `--locked`). THIRD_PARTY_LICENSES 4.6-4.9 added, `tests/test_licenses.py` 8 passed on both OSes; `rust/.gitattributes` `vendor/** -text` already covers the new files.
+  S2 passed on both OSes (cold build about 3.1 s). Open gaps for later tickets: `_imp._override_frozen_modules_for_tests` is missing (breaks every test file using `import_fresh_module`);
+  `~/pyjvm-n5-A/.venv314` has no pytest; no lane venv has pytest-timeout.
