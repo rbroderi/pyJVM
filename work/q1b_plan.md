@@ -55,6 +55,7 @@ All tickets are done and merged on `followups` (5dd67d8); the group PR to main i
 | T12 | 2026-12-11 | bytearray BufferError on resize while exported; `bytearray_export_resize` passes, 20/20 repeats on each OS |
 | T13 | 2026-12-11 | closed, no code change: the cost is G1 heap timing, gone with GC pinned |
 | T11 | 2026-12-11 | docs, queue marks, full gates on both OSes (numbers in the `HANDOFF.md` T11 entry) |
+| T14 | 2026-12-12 | regression from T4 fixed: `in` on keys/items views is a lookup (no iteration), `PyDict.find` restarts only as CPython; `dict_view_contains_mutation` passes; strict `test_dictitems_contains_use_after_free` passes on Linux |
 
 ## Rules for every brief (copy into each)
 

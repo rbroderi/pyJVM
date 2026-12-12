@@ -4087,3 +4087,25 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   size during iteration` on pyJVM (CPython passes). 5/5 reruns at 5dd67d8 fail, so it is not a flake. Likely T4's dict items iterator (sticky
   changed-size check) meeting `__eq__` that mutates the dict; main 3cd1879 PASSES it 3/3 (a worktree ~/pyjvm-main3cd, logs ~/pyjvm-work/q1b-t11/recheck/pyjvm-main3cd/), so this is a Q1b regression, not baseline. Not fixed here.
 - Scripts: E:\pyjvm-work\q1b\t11\ (wfull.ps1, lfull.sh, recheck.sh).
+
+## 2026-12-12 - Q1b T14 (slot B, on 4853380, not committed): dict view membership regression from T4
+
+- Cause: `PyRuntime.contains` had no branch for `PyDictView`, so `x in d.items()` / `x in d.keys()` iterated the view and compared each
+  element. Harmless before T4; T4 (73830a3) made the entry iterator raise "dictionary changed size during iteration" at the end
+  (`PyDict.entrySet().iterator().hasNext0`) and gave keys views `PyDict.keyIterator` (size check before the end test), so an `__eq__`
+  that mutates the dict now raised. CPython never iterates there (dictitems_contains: look the key up, hold the value, compare).
+- Fix: `PyDictView.contains` (keys: `map.containsKey`; items: a 2-tuple or tuple subclass only, `getOrDefault(key)`, then identity or
+  `==` against the second item; unhashable keys raise TypeError as CPython; before they gave False). `PyRuntime.contains` sends keys and
+  items views there; values views still iterate (CPython has no `dictvalues.__contains__` and raises on a size change, already matched).
+- Same path, found while testing: `PyDict.find` restarted the probe on every version bump, so an `__eq__` that inserts into the dict
+  restarted forever (`K() in d` grew the dict to ~344M entries before failing). Now as CPython's do_lookup: restart only when the
+  entry arrays were replaced (resize) or the compared entry's key changed (deleted/cleared). Iteration paths untouched (T4's thread
+  safety and the dict loop speed path are unchanged by construction; `iterator_types`, `threading_shared_iterators` pass).
+- New case `dict_view_contains_mutation` (items/keys/values membership with clearing/growing `__eq__`, dict `in`/`get`, set-like ops that
+  agree with CPython, dict ==, list/tuple `in`, a threads row). CPython 3.13/3.14/3.15 print the same.
+- Gates: Windows 14 dict*/iterator*/set_iterator* cases x 3 lanes: 40 PASS + 2 version skips (frozendict_basic); Linux the same 40 + 2;
+  strict on Linux: piece q018 25/25 PASS and all 53 test_dict.py lines PASS (test_dictitems_contains_use_after_free included);
+  W-min clean (javac, methodsize 7497 / 0 over 8000, 7 passed, 15/15 cases). Logs: E:\pyjvm-work\q1b\t14\, ~/pyjvm-work/q1b-t14/.
+- Not fixed (pre-existing, same at 3cd1879 by the T4 diff): views have no `isdisjoint` / `__contains__` attributes and `type()` names them
+  `dict_view`; `d.items() & {...}` and `{...} & d.items()` with a mutating `__eq__` give 0 (CPython: RuntimeError); `d.keys() == {...}`
+  with a mutating `__eq__` gives True (CPython: RuntimeError).

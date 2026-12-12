@@ -62,7 +62,7 @@ final class PyDict extends AbstractMap<Object,Object> {
         return PyRuntime.truth(PyRuntime.eq(stored, probe));
     }
 
-    /** Entry index of {@code key}, or -1. Restarts if a user __eq__ mutated the dict mid-probe. */
+    /** Entry index of {@code key}, or -1. Restarts if a user __eq__ resized the dict or replaced the compared entry mid-probe. */
     private int find(Object key, int hash) {
         restart:
         while (true) {
@@ -76,10 +76,12 @@ final class PyDict extends AbstractMap<Object,Object> {
                     Object stored = keys[idx];
                     if (stored == key) return idx;
                     if (hashes[idx] == hash) {
-                        int startVersion = version;
                         Object[] startKeys = keys;
                         boolean same = sameKey(stored, key);
-                        if (version != startVersion || startKeys != keys) continue restart;
+                        // CPython (do_lookup): restart only when the entry arrays were replaced or this entry's key changed;
+                        // an insertion elsewhere keeps the result (restarting on every version bump looped forever when
+                        // __eq__ inserts, Q1b T14)
+                        if (startKeys != keys || keys[idx] != stored) continue restart;
                         if (same) return idx;
                     }
                 }

@@ -1941,6 +1941,7 @@ public final class PyRuntime {
         if (container instanceof Set<?> s) return s.contains(needle);
         if (container instanceof List<?> xs) { if (SyncSupport.MT) synchronized (xs) { return sequenceContains(xs, needle); } return sequenceContains(xs, needle); }
         if (container instanceof PyTuple t) return sequenceContains(t.items, needle);
+        if (container instanceof PyDictView v && !v.kind.equals("values")) return v.contains(needle);   // Q1b T14: a lookup, not an iteration
         for (Object value : iterable(container)) if ((Boolean)eq(value, needle)) return true;
         return false;
     }

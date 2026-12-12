@@ -66,6 +66,11 @@ Q1b (plan `work/q1b_plan.md`, tickets T1-T13) closed items 5-7. What its tickets
    - Reading `a[::2]` while another thread resizes can raise IndexError (`binarySlice` reads the size once).
    - A list slice delete takes no lock in MT mode.
    - Cost: the default heap shows +4-9% on bytearray `+=`/`pop` in a mixed bench (gone with a fixed heap); `memoryview(bytearray)` create+release is +39%.
+17. **Dict views and type dicts (Q1b T14 leftovers, all pre-existing at 3cd1879).**
+   - Dict views have no `isdisjoint` or `__contains__` attribute; `type(d.items()).__name__` is `dict_view` (CPython: `dict_items`, `dict_keys`, `dict_values`).
+   - With an `__eq__` that mutates the dict, `d.items() & {...}` gives an empty result and `d.keys() == {...}` gives True; CPython raises RuntimeError.
+   - A builtin type's `__dict__` is a plain `LinkedHashMap`: `[1] in int.__dict__` gives False (CPython: TypeError), and `'__add__'` is missing from `int.__dict__`.
+18. **Linux baseline.** `time_struct_time_and_strftime` also fails on 3.14 and 3.13 on Linux (main too): pyJVM prints `UTC` where CPython prints `GMT` for a `time.gmtime()` struct's zone on a box in America/New_York. Fix it or list it in the Linux baseline.
 
 ## Q2: Phase 4, native module replacement layer
 
