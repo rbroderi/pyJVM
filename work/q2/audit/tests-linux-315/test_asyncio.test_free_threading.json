@@ -1,0 +1,125 @@
+{
+ "id": "test_asyncio.test_free_threading",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.7,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_all_tasks_different_thread": "ok",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_all_tasks_from_other_thread_includes_eager_tasks": "ok",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_all_tasks_race": "ok",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_run_coroutine_threadsafe": "ok",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_run_coroutine_threadsafe_exception": "ok",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_task_different_thread_finalized": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_all_tasks_different_thread": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_all_tasks_from_other_thread_includes_eager_tasks": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_all_tasks_race": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_run_coroutine_threadsafe": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_run_coroutine_threadsafe_exception": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_task_different_thread_finalized": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerPyFreeThreading.test_all_tasks_different_thread": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerPyFreeThreading.test_all_tasks_from_other_thread_includes_eager_tasks": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerPyFreeThreading.test_all_tasks_race": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerPyFreeThreading.test_run_coroutine_threadsafe": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerPyFreeThreading.test_run_coroutine_threadsafe_exception": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerPyFreeThreading.test_task_different_thread_finalized": "ok",
+   "test.test_asyncio.test_free_threading.TestPyFreeThreading.test_all_tasks_different_thread": "ok",
+   "test.test_asyncio.test_free_threading.TestPyFreeThreading.test_all_tasks_from_other_thread_includes_eager_tasks": "ok",
+   "test.test_asyncio.test_free_threading.TestPyFreeThreading.test_all_tasks_race": "ok",
+   "test.test_asyncio.test_free_threading.TestPyFreeThreading.test_run_coroutine_threadsafe": "ok",
+   "test.test_asyncio.test_free_threading.TestPyFreeThreading.test_run_coroutine_threadsafe_exception": "ok",
+   "test.test_asyncio.test_free_threading.TestPyFreeThreading.test_task_different_thread_finalized": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_free_threading": "run=24 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 10.8,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_all_tasks_different_thread": "skipped",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_all_tasks_from_other_thread_includes_eager_tasks": "skipped",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_all_tasks_race": "skipped",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_run_coroutine_threadsafe": "skipped",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_run_coroutine_threadsafe_exception": "skipped",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_task_different_thread_finalized": "skipped",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_all_tasks_different_thread": "skipped",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_all_tasks_from_other_thread_includes_eager_tasks": "skipped",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_all_tasks_race": "skipped",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_run_coroutine_threadsafe": "skipped",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_run_coroutine_threadsafe_exception": "skipped",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_task_different_thread_finalized": "skipped",
+   "test.test_asyncio.test_free_threading.TestEagerPyFreeThreading.test_all_tasks_different_thread": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerPyFreeThreading.test_all_tasks_from_other_thread_includes_eager_tasks": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerPyFreeThreading.test_all_tasks_race": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerPyFreeThreading.test_run_coroutine_threadsafe": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerPyFreeThreading.test_run_coroutine_threadsafe_exception": "ok",
+   "test.test_asyncio.test_free_threading.TestEagerPyFreeThreading.test_task_different_thread_finalized": "ok",
+   "test.test_asyncio.test_free_threading.TestPyFreeThreading.test_all_tasks_different_thread": "ok",
+   "test.test_asyncio.test_free_threading.TestPyFreeThreading.test_all_tasks_from_other_thread_includes_eager_tasks": "ok",
+   "test.test_asyncio.test_free_threading.TestPyFreeThreading.test_all_tasks_race": "ok",
+   "test.test_asyncio.test_free_threading.TestPyFreeThreading.test_run_coroutine_threadsafe": "ok",
+   "test.test_asyncio.test_free_threading.TestPyFreeThreading.test_run_coroutine_threadsafe_exception": "ok",
+   "test.test_asyncio.test_free_threading.TestPyFreeThreading.test_task_different_thread_finalized": "ok"
+  },
+  "skipreasons": {
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_all_tasks_different_thread": "requires _asyncio",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_all_tasks_from_other_thread_includes_eager_tasks": "requires _asyncio",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_all_tasks_race": "requires _asyncio",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_run_coroutine_threadsafe": "requires _asyncio",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_run_coroutine_threadsafe_exception": "requires _asyncio",
+   "test.test_asyncio.test_free_threading.TestCFreeThreading.test_task_different_thread_finalized": "requires _asyncio",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_all_tasks_different_thread": "requires _asyncio",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_all_tasks_from_other_thread_includes_eager_tasks": "requires _asyncio",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_all_tasks_race": "requires _asyncio",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_run_coroutine_threadsafe": "requires _asyncio",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_run_coroutine_threadsafe_exception": "requires _asyncio",
+   "test.test_asyncio.test_free_threading.TestEagerCFreeThreading.test_task_different_thread_finalized": "requires _asyncio"
+  },
+  "summary": {
+   "test.test_asyncio.test_free_threading": "run=24 failures=0 errors=0 skipped=12 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nException in thread Thread-13 (runner):\n  + Exception Group Traceback (most recent call last):\n  |   File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/threading.py\", line 1219, in _bootstrap_inner\n  |     self._context.run(self.run)\n  |   File \"<native>\", line 0, in run\n  |   File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/threading.py\", line 1165, in run\n  |     del self._target, self._args, self._kwargs\n  |   File \"/tmp/phase4-tests-cx8pns8y/path/test/test_asyncio/test_free_threading.py\", line 52, in runner\n  |     runner.run(main())\n  |   File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/runners.py\", line 128, in run\n  |     return self._loop.run_until_complete(task)\n  |   File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/base_events.py\", line 724, in run_until_complete\n  |     return future.result()\n  |   File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/futures.py\", line 212, in result\n  |     raise self._exception.with_traceback(self._exception_tb)\n  |   File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/tasks.py\", line 298, in __step_run_and_handle_result\n  |     result = coro.send(None)\n  |   File \"/tmp/phase4-tests-cx8pns8y/path/test/test_asyncio/test_free_threading.py\", line 32, in main\n  |     async with asyncio.TaskGroup() as tg:\n  |   File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/taskgroups.py\", line 84, in __aexit__\n  |     exc = None\n  |   File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/taskgroups.py\", line 200, in _aexit\n  |     exc = None\n  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)\n  +-+---------------- 1 ----------------\n    | Traceback (most recent call last):\n    |   File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/tasks.py\", line 50, in all_tasks\n    |     eager_tasks = list(_eager_tasks)\n    | RuntimeError: Set changed size during iteration\n    +------------------------------------\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.7
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 10.8
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
+ ],
+ "finished": "2026-12-12T14:37:43-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

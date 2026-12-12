@@ -1,0 +1,117 @@
+{
+ "id": "test_sqlite3.test_factory",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_sqlite3.test_factory.ConnectionFactoryTests.test_connection_factories": "ok",
+   "test.test_sqlite3.test_factory.ConnectionFactoryTests.test_connection_factory_as_positional_arg": "ok",
+   "test.test_sqlite3.test_factory.ConnectionFactoryTests.test_connection_factory_relayed_call": "ok",
+   "test.test_sqlite3.test_factory.CursorFactoryTests.test_invalid_factory": "ok",
+   "test.test_sqlite3.test_factory.CursorFactoryTests.test_is_instance": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_custom_factory": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_delete_connection_row_factory": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_delete_connection_text_factory": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_fake_cursor_class": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_as_dict": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_as_sequence": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_as_tuple": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_hash_cmp": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_hash_unhashable": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_index": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_index_unicode": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_iter": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_keys": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_slice": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTestsBackwardsCompat.test_is_produced_by_factory": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTests.test_custom": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTests.test_string": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTests.test_unicode": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTestsWithEmbeddedZeroBytes.test_bytearray": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTestsWithEmbeddedZeroBytes.test_bytes": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTestsWithEmbeddedZeroBytes.test_custom": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTestsWithEmbeddedZeroBytes.test_string": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_sqlite3.test_factory": "run=27 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 4.0,
+  "returncode": 0,
+  "results": {
+   "test.test_sqlite3.test_factory.ConnectionFactoryTests.test_connection_factories": "ok",
+   "test.test_sqlite3.test_factory.ConnectionFactoryTests.test_connection_factory_as_positional_arg": "ok",
+   "test.test_sqlite3.test_factory.ConnectionFactoryTests.test_connection_factory_relayed_call": "ok",
+   "test.test_sqlite3.test_factory.CursorFactoryTests.test_invalid_factory": "ok",
+   "test.test_sqlite3.test_factory.CursorFactoryTests.test_is_instance": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_custom_factory": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_delete_connection_row_factory": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_delete_connection_text_factory": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_fake_cursor_class": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_as_dict": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_as_sequence": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_as_tuple": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_hash_cmp": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_hash_unhashable": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_index": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_index_unicode": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_iter": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_keys": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTests.test_sqlite_row_slice": "ok",
+   "test.test_sqlite3.test_factory.RowFactoryTestsBackwardsCompat.test_is_produced_by_factory": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTests.test_custom": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTests.test_string": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTests.test_unicode": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTestsWithEmbeddedZeroBytes.test_bytearray": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTestsWithEmbeddedZeroBytes.test_bytes": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTestsWithEmbeddedZeroBytes.test_custom": "ok",
+   "test.test_sqlite3.test_factory.TextFactoryTestsWithEmbeddedZeroBytes.test_string": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_sqlite3.test_factory": "run=27 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 4.0
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:00:17-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

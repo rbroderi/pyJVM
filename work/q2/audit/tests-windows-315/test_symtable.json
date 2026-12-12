@@ -1,0 +1,105 @@
+{
+ "id": "test_symtable",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_symtable.CommandLineTest.test_file": "ok",
+   "test.test_symtable.CommandLineTest.test_stdin": "ok",
+   "test.test_symtable.ComprehensionTests.test_loopvar_in_only_one_scope": "ok",
+   "test.test_symtable.SymtableTest.test__symtable_refleak": "ok",
+   "test.test_symtable.SymtableTest.test_annotated": "ok",
+   "test.test_symtable.SymtableTest.test_assigned": "ok",
+   "test.test_symtable.SymtableTest.test_bytes": "ok",
+   "test.test_symtable.SymtableTest.test_cells": "ok",
+   "test.test_symtable.SymtableTest.test_children": "ok",
+   "test.test_symtable.SymtableTest.test_class_get_methods": "ok",
+   "test.test_symtable.SymtableTest.test_eval": "ok",
+   "test.test_symtable.SymtableTest.test_exec": "ok",
+   "test.test_symtable.SymtableTest.test_filename_correct": "ok",
+   "test.test_symtable.SymtableTest.test_filter_syntax_warnings_by_module": "ok",
+   "test.test_symtable.SymtableTest.test_free": "ok",
+   "test.test_symtable.SymtableTest.test_function_info": "ok",
+   "test.test_symtable.SymtableTest.test_genexpr": "ok",
+   "test.test_symtable.SymtableTest.test_globals": "ok",
+   "test.test_symtable.SymtableTest.test_id": "ok",
+   "test.test_symtable.SymtableTest.test_imported": "ok",
+   "test.test_symtable.SymtableTest.test_lambda": "ok",
+   "test.test_symtable.SymtableTest.test_lineno": "ok",
+   "test.test_symtable.SymtableTest.test_local": "ok",
+   "test.test_symtable.SymtableTest.test_name": "ok",
+   "test.test_symtable.SymtableTest.test_namespaces": "ok",
+   "test.test_symtable.SymtableTest.test_nested": "ok",
+   "test.test_symtable.SymtableTest.test_nested_genexpr": "ok",
+   "test.test_symtable.SymtableTest.test_nested_lambda": "ok",
+   "test.test_symtable.SymtableTest.test_nonlocal": "ok",
+   "test.test_symtable.SymtableTest.test_optimized": "ok",
+   "test.test_symtable.SymtableTest.test_parameters": "ok",
+   "test.test_symtable.SymtableTest.test_referenced": "ok",
+   "test.test_symtable.SymtableTest.test_single": "ok",
+   "test.test_symtable.SymtableTest.test_symbol_lookup": "ok",
+   "test.test_symtable.SymtableTest.test_symbol_repr": "ok",
+   "test.test_symtable.SymtableTest.test_symtable_entry_repr": "ok",
+   "test.test_symtable.SymtableTest.test_symtable_repr": "ok",
+   "test.test_symtable.SymtableTest.test_type": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_symtable": "run=38 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 17.2,
+  "returncode": 1,
+  "results": {
+   "test.test_symtable": "import-error ModuleNotFoundError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_symtable",
+   "exc_type": "ModuleNotFoundError",
+   "text": "No module named '_symtable'",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_symtable failed: ModuleNotFoundError: No module named '_symtable'\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 17.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:01:29-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

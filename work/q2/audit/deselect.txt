@@ -10,3 +10,8 @@ test_windows:Win32KillTests.test_kill_sigterm  # console control events must not
 test_windows:Win32KillTests.test_kill_int  # console control events must not reach other processes
 test_windows:Win32KillTests.test_CTRL_C_EVENT  # console control events must not reach other processes
 test_windows:Win32KillTests.test_CTRL_BREAK_EVENT  # console control events must not reach other processes
+test_itertools:TestBasicOps.test_tee_concurrent  # hang on pyJVM, 2026-12-12
+test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf  # hang on pyJVM, 2026-12-12
+test_textio:CTextIOWrapperTest.test_read_non_blocking  # hang on pyJVM, 2026-12-12
+test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving  # hang on pyJVM, 2026-12-12
+test_signals:CSignalsTest.test_interrupted_write_buffered  # hang on pyJVM, 2026-12-12

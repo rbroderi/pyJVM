@@ -1,0 +1,132 @@
+{
+ "id": "test_io.test_univnewlines",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_tell": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_tell": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_seek": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_io.test_univnewlines": "run=34 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 3.1,
+  "returncode": 1,
+  "results": {
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_tell": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_read": "ERROR",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_tell": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_read": "ERROR",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_read": "ERROR",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_read": "ERROR",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_seek": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_io.test_univnewlines": "run=34 failures=0 errors=4 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "test_io/test_univnewlines.py\", line 61, in test_read\n    data = fp.read()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 2610, in read\n    chunk = self.buffer.read()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 1080, in read\n    return self._read_unlocked(size)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 1092, in _read_unlocked\n    chunk = self.raw.readall()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 1750, in readall\n    result.resize(bytes_read)\nAttributeError: 'bytearray' object has no attribute 'resize'\n\n======================================================================\nERROR: test_read (test.test_io.test_univnewlines.PyTestLFNewlines.test_read)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_io/test_univnewlines.py\", line 61, in test_read\n    data = fp.read()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 2610, in read\n    chunk = self.buffer.read()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 1080, in read\n    return self._read_unlocked(size)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 1092, in _read_unlocked\n    chunk = self.raw.readall()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 1750, in readall\n    result.resize(bytes_read)\nAttributeError: 'bytearray' object has no attribute 'resize'\n\n======================================================================\nERROR: test_read (test.test_io.test_univnewlines.PyTestMixedNewlines.test_read)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_io/test_univnewlines.py\", line 61, in test_read\n    data = fp.read()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 2610, in read\n    chunk = self.buffer.read()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 1080, in read\n    return self._read_unlocked(size)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 1092, in _read_unlocked\n    chunk = self.raw.readall()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 1750, in readall\n    result.resize(bytes_read)\nAttributeError: 'bytearray' object has no attribute 'resize'\n\n----------------------------------------------------------------------\nRan 34 tests in 0.184s\n\nFAILED (errors=4)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 3.1
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
+ ],
+ "finished": "2026-12-12T14:22:27-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

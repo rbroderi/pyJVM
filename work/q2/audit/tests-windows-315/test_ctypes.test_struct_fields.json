@@ -1,0 +1,119 @@
+{
+ "id": "test_ctypes.test_struct_fields",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_1_A": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_1_B": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_2": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_3": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_4": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_5": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_6": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test___get__": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test___set__": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_bitfield_overflow_error_message": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_cfield_inheritance_hierarchy": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_cfield_type_flags": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_gh99275": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_invalid_byte_size_raises_gh132470": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_max_field_size_gh126937": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_1_A": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_1_B": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_2": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_3": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_4": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_5": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_6": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test___get__": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test___set__": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_bitfield_overflow_error_message": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_gh99275": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_invalid_byte_size_raises_gh132470": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_max_field_size_gh126937": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_struct_fields": "run=28 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 24.5,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_1_A": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_1_B": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_2": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_3": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_4": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_5": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_6": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test___get__": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test___set__": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_bitfield_overflow_error_message": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_cfield_inheritance_hierarchy": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_cfield_type_flags": "FAIL",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_gh99275": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_invalid_byte_size_raises_gh132470": "ok",
+   "test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_max_field_size_gh126937": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_1_A": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_1_B": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_2": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_3": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_4": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_5": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_6": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test___get__": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test___set__": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_bitfield_overflow_error_message": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_gh99275": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_invalid_byte_size_raises_gh132470": "ok",
+   "test.test_ctypes.test_struct_fields.UnionFieldsTestCase.test_max_field_size_gh126937": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_struct_fields": "run=28 failures=1 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n...........F................\n======================================================================\nFAIL: test_cfield_type_flags (test.test_ctypes.test_struct_fields.StructFieldsTestCase.test_cfield_type_flags)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ctypes\\test_struct_fields.py\", line 167, in test_cfield_type_flags\n    self.assertTrue(CField.__flags__ & Py_TPFLAGS_IMMUTABLETYPE)\nAssertionError: 0 is not true\n\n----------------------------------------------------------------------\nRan 28 tests in 0.079s\n\nFAILED (failures=1)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 24.5
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:32:07-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

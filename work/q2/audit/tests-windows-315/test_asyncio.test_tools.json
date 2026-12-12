@@ -1,0 +1,90 @@
+{
+ "id": "test_asyncio.test_tools",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.4,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_tools.TestAsyncioToolsBasic.test_complex_table": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsBasic.test_complex_tree": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsBasic.test_cycle_detection": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsBasic.test_deep_coroutine_chain": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsBasic.test_empty_input_table": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsBasic.test_empty_input_tree": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsBasic.test_multiple_cycles_same_node": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsBasic.test_only_independent_tasks_table": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsBasic.test_only_independent_tasks_tree": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsBasic.test_single_task_table": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsBasic.test_single_task_tree": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsBasic.test_table_output_format": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsEdgeCases.test_duplicate_coroutine_frames": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsEdgeCases.test_task_awaits_self": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsEdgeCases.test_task_with_missing_awaiter_id": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsEdgeCases.test_task_with_no_name": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsEdgeCases.test_tree_rendering_with_custom_emojis": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsTable.test_asyncio_utils": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsTree.test_asyncio_utils": "ok",
+   "test.test_asyncio.test_tools.TestAsyncioToolsTree.test_asyncio_utils_cycles": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_tools": "run=20 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 26.8,
+  "returncode": 1,
+  "results": {
+   "test.test_asyncio.test_tools": "import-error ModuleNotFoundError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_asyncio.test_tools",
+   "exc_type": "ModuleNotFoundError",
+   "text": "No module named '_remote_debugging'",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_asyncio.test_tools failed: ModuleNotFoundError: No module named '_remote_debugging'\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 9,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.4
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 26.8
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving"
+ ],
+ "finished": "2026-12-12T11:44:28-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

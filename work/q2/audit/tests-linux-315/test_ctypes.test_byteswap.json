@@ -1,0 +1,100 @@
+{
+ "id": "test_ctypes.test_byteswap",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_byteswap.Test.test_build_struct_union_opposite_system_byteorder": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_double": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_double_complex": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_float": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_float_complex": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_int": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_longlong": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_other": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_short": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_slots": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_struct_field_alignment": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_struct_fields_unsupported_byte_order": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_struct_struct": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_unaligned_native_struct_fields": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_unaligned_nonnative_struct_fields": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_union_fields_unsupported_byte_order": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_union_struct": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_byteswap": "run=17 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 4.4,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_byteswap.Test.test_build_struct_union_opposite_system_byteorder": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_double": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_double_complex": "skipped",
+   "test.test_ctypes.test_byteswap.Test.test_endian_float": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_float_complex": "skipped",
+   "test.test_ctypes.test_byteswap.Test.test_endian_int": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_longlong": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_other": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_endian_short": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_slots": "FAIL",
+   "test.test_ctypes.test_byteswap.Test.test_struct_field_alignment": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_struct_fields_unsupported_byte_order": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_struct_struct": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_unaligned_native_struct_fields": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_unaligned_nonnative_struct_fields": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_union_fields_unsupported_byte_order": "ok",
+   "test.test_ctypes.test_byteswap.Test.test_union_struct": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_byteswap.Test.test_endian_double_complex": "No complex types",
+   "test.test_ctypes.test_byteswap.Test.test_endian_float_complex": "No complex types"
+  },
+  "summary": {
+   "test.test_ctypes.test_byteswap": "run=17 failures=1 errors=0 skipped=2 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n..s.s....F.......\n======================================================================\nFAIL: test_slots (test.test_ctypes.test_byteswap.Test.test_slots)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_byteswap.py\", line 47, in test_slots\n    big.z = 42\nAssertionError: AttributeError not raised\n\n----------------------------------------------------------------------\nRan 17 tests in 0.121s\n\nFAILED (failures=1, skipped=2)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 4.4
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:01:34-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

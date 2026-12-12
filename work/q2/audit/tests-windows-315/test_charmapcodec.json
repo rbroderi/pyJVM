@@ -1,0 +1,71 @@
+{
+ "id": "test_charmapcodec",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_charmapcodec.CharmapCodecTest.test_constructorx": "ok",
+   "test.test_charmapcodec.CharmapCodecTest.test_constructory": "ok",
+   "test.test_charmapcodec.CharmapCodecTest.test_encodex": "ok",
+   "test.test_charmapcodec.CharmapCodecTest.test_maptoundefined": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_charmapcodec": "run=4 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 22.0,
+  "returncode": 1,
+  "results": {
+   "test.test_charmapcodec.CharmapCodecTest.test_constructorx": "ERROR",
+   "test.test_charmapcodec.CharmapCodecTest.test_constructory": "ERROR",
+   "test.test_charmapcodec.CharmapCodecTest.test_encodex": "ERROR",
+   "test.test_charmapcodec.CharmapCodecTest.test_maptoundefined": "ERROR"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_charmapcodec": "run=4 failures=0 errors=4 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nEEEE\n======================================================================\nERROR: test_constructorx (test.test_charmapcodec.CharmapCodecTest.test_constructorx)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_charmapcodec.py\", line 33, in test_constructorx\n    self.assertEqual(str(b'abc', codecname), 'abc')\nAttributeError: 'tuple' object has no attribute 'decode'\n\n======================================================================\nERROR: test_constructory (test.test_charmapcodec.CharmapCodecTest.test_constructory)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_charmapcodec.py\", line 47, in test_constructory\n    self.assertEqual(str(b'ydef', codecname), 'def')\nAttributeError: 'tuple' object has no attribute 'decode'\n\n======================================================================\nERROR: test_encodex (test.test_charmapcodec.CharmapCodecTest.test_encodex)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_charmapcodec.py\", line 40, in test_encodex\n    self.assertEqual('abc'.encode(codecname), b'abc')\nAttributeError: 'tuple' object has no attribute 'encode'\n\n======================================================================\nERROR: test_maptoundefined (test.test_charmapcodec.CharmapCodecTest.test_maptoundefined)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_charmapcodec.py\", line 53, in test_maptoundefined\n    self.assertRaises(UnicodeError, str, b'abc\\001', codecname)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\unittest\\case.py\", line 838, in assertRaises\n    context = None\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\unittest\\case.py\", line 248, in handle\n    self = None\nAttributeError: 'tuple' object has no attribute 'decode'\n\n----------------------------------------------------------------------\nRan 4 tests in 0.157s\n\nFAILED (errors=4)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 22.0
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T06:54:59-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

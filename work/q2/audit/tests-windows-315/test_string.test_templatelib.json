@@ -1,0 +1,89 @@
+{
+ "id": "test_string.test_templatelib",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_string.test_templatelib.TemplateIterTests.test_abc": "ok",
+   "test.test_string.test_templatelib.TemplateIterTests.test_exhausted": "ok",
+   "test.test_string.test_templatelib.TemplateIterTests.test_final": "ok",
+   "test.test_string.test_templatelib.TemplateIterTests.test_iter": "ok",
+   "test.test_string.test_templatelib.TestFunctions.test_convert": "ok",
+   "test.test_string.test_templatelib.TestTemplate.test_basic_creation": "ok",
+   "test.test_string.test_templatelib.TestTemplate.test_common": "ok",
+   "test.test_string.test_templatelib.TestTemplate.test_creation_interleaving": "ok",
+   "test.test_string.test_templatelib.TestTemplate.test_final_types": "ok",
+   "test.test_string.test_templatelib.TestTemplate.test_interpolation_creation": "ok",
+   "test.test_string.test_templatelib.TestTemplate.test_pickle_interpolation": "ok",
+   "test.test_string.test_templatelib.TestTemplate.test_pickle_template": "ok",
+   "test.test_string.test_templatelib.TestTemplate.test_template_values": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_string.test_templatelib": "run=13 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 21.9,
+  "returncode": 1,
+  "results": {
+   "test.test_string.test_templatelib.TemplateIterTests.test_abc": "FAIL",
+   "test.test_string.test_templatelib.TemplateIterTests.test_exhausted": "ok",
+   "test.test_string.test_templatelib.TemplateIterTests.test_final": "FAIL",
+   "test.test_string.test_templatelib.TemplateIterTests.test_iter": "ok",
+   "test.test_string.test_templatelib.TestFunctions.test_convert": "ok",
+   "test.test_string.test_templatelib.TestTemplate.test_basic_creation": "ok",
+   "test.test_string.test_templatelib.TestTemplate.test_common": "ok",
+   "test.test_string.test_templatelib.TestTemplate.test_creation_interleaving": "ok",
+   "test.test_string.test_templatelib.TestTemplate.test_final_types": "FAIL",
+   "test.test_string.test_templatelib.TestTemplate.test_interpolation_creation": "ok",
+   "test.test_string.test_templatelib.TestTemplate.test_pickle_interpolation": "ERROR",
+   "test.test_string.test_templatelib.TestTemplate.test_pickle_template": "ERROR",
+   "test.test_string.test_templatelib.TestTemplate.test_template_values": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_string.test_templatelib": "run=13 failures=3 errors=72 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "ib\\pickle.py\", line 1898, in _dumps\n    _Pickler(f, protocol, fix_imports=fix_imports,\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\pickle.py\", line 514, in dump\n    self.save(obj)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\pickle.py\", line 606, in save\n    rv = reduce(self.proto)\nTypeError: cannot pickle 'string.templatelib.Template' object\n\n======================================================================\nERROR: test_pickle_template (test.test_string.test_templatelib.TestTemplate.test_pickle_template) (proto=5, template=Template(strings=('a', ''), interpolations=(Interpolation('Nikita', 'name', 'r', ''),)))\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\pickle.py\", line 1898, in _dumps\n    _Pickler(f, protocol, fix_imports=fix_imports,\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\pickle.py\", line 514, in dump\n    self.save(obj)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\pickle.py\", line 606, in save\n    rv = reduce(self.proto)\nTypeError: cannot pickle 'string.templatelib.Template' object\n\n======================================================================\nFAIL: test_abc (test.test_string.test_templatelib.TemplateIterTests.test_abc)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_string\\test_templatelib.py\", line 144, in test_abc\n    self.assertIsInstance(iter(t''), Iterable)\nAssertionError: java.util.ArrayList$Itr@2898ac89 is not an instance of <class 'collections.abc.Iterable'>\n\n======================================================================\nFAIL: test_final (test.test_string.test_templatelib.TemplateIterTests.test_final)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_string\\test_templatelib.py\", line 150, in test_final\n    class Sub(TemplateIter): ...\nAssertionError: \"is not an acceptable base type\" does not match \"class base must be a class (got builtin type Itr)\"\n\n======================================================================\nFAIL: test_final_types (test.test_string.test_templatelib.TestTemplate.test_final_types)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_string\\test_templatelib.py\", line 24, in test_final_types\n    class Sub(Template): ...\nAssertionError: TypeError not raised\n\n----------------------------------------------------------------------\nRan 13 tests in 0.228s\n\nFAILED (failures=3, errors=72)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 21.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T06:58:52-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

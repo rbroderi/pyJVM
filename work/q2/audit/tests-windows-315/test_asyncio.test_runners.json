@@ -1,0 +1,92 @@
+{
+ "id": "test_asyncio.test_runners",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "crash",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.6,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_runners.RunTests.test_asyncio_run_cancels_hanging_tasks": "ok",
+   "test.test_asyncio.test_runners.RunTests.test_asyncio_run_closes_gens_after_hanging_tasks_errors": "ok",
+   "test.test_asyncio.test_runners.RunTests.test_asyncio_run_debug": "ok",
+   "test.test_asyncio.test_runners.RunTests.test_asyncio_run_from_running_loop": "ok",
+   "test.test_asyncio.test_runners.RunTests.test_asyncio_run_loop_factory": "ok",
+   "test.test_asyncio.test_runners.RunTests.test_asyncio_run_only_coro": "ok",
+   "test.test_asyncio.test_runners.RunTests.test_asyncio_run_raises": "ok",
+   "test.test_asyncio.test_runners.RunTests.test_asyncio_run_reports_hanging_tasks_errors": "ok",
+   "test.test_asyncio.test_runners.RunTests.test_asyncio_run_return": "ok",
+   "test.test_asyncio.test_runners.RunTests.test_asyncio_run_set_event_loop": "ok",
+   "test.test_asyncio.test_runners.RunTests.test_asyncio_run_without_uncancel": "ok",
+   "test.test_asyncio.test_runners.RunTests.test_loop_factory_default_event_loop": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_custom_factory": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_debug": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_double_close": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_explicit_close": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_interrupt_call_soon": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_interrupt_cancelled_task": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_interrupt_wait": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_no_repr_is_call_on_the_task_result": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_non_debug": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_recursive_run": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_run": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_run_awaitable": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_run_future": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_run_keeps_context": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_run_non_coro": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_second_with_block_raises": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_set_event_loop_called_once": "ok",
+   "test.test_asyncio.test_runners.RunnerTests.test_signal_install_not_supported_ok": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_runners": "run=30 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "crash",
+  "wall": 34.5,
+  "returncode": 1,
+  "results": {},
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "\", line 260, in run\n    stopTestRun()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\unittest\\suite.py\", line 84, in __call__\n    return self.run(*args, **kwds)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\unittest\\suite.py\", line 122, in run\n    test(result)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\unittest\\suite.py\", line 84, in __call__\n    return self.run(*args, **kwds)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\unittest\\suite.py\", line 122, in run\n    test(result)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\unittest\\case.py\", line 747, in __call__\n    return self.run(*args, **kwds)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\unittest\\case.py\", line 718, in run\n    if stopTestRun is not None:\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\unittest\\case.py\", line 637, in _callTestMethod\n    result = method()\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\test_runners.py\", line 264, in test_asyncio_run_without_uncancel\n    asyncio.run(main())\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\runners.py\", line 205, in run\n    return runner.run(main)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\runners.py\", line 128, in run\n    return self._loop.run_until_complete(task)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\base_events.py\", line 711, in run_until_complete\n    self.run_forever()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\base_events.py\", line 686, in run_forever\n    self._run_forever_cleanup()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\base_events.py\", line 2073, in _run_once\n    handle._run()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\events.py\", line 94, in _run\n    self._context.run(self._callback, *self._args)\n  File \"<native>\", line 0, in run\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\tasks.py\", line 290, in __step\n    self = None  # Needed to break cycles when an exception occurs.\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\tasks.py\", line 298, in __step_run_and_handle_result\n    result = coro.send(None)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\test_runners.py\", line 254, in main\n    interrupt_self()\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\test_runners.py\", line 19, in interrupt_self\n    _thread.interrupt_main()\nKeyboardInterrupt\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 8,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.6
+   },
+   "jvm": {
+    "outcome": "crash",
+    "wall": 34.5
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+ ],
+ "finished": "2026-12-12T10:15:39-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

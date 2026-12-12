@@ -1,0 +1,94 @@
+{
+ "id": "test_asyncio.test_server",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_server.ProactorStartServerTests.test_start_server_1": "skipped",
+   "test.test_asyncio.test_server.SelectorStartServerTests.test_start_server_1": "ok",
+   "test.test_asyncio.test_server.SelectorStartServerTests.test_start_unix_server_1": "ok",
+   "test.test_asyncio.test_server.TestServer2.test_abort_clients": "ok",
+   "test.test_asyncio.test_server.TestServer2.test_close_clients": "ok",
+   "test.test_asyncio.test_server.TestServer2.test_close_with_hanging_client": "ok",
+   "test.test_asyncio.test_server.TestServer2.test_wait_closed_basic": "ok",
+   "test.test_asyncio.test_server.TestServer2.test_wait_closed_race": "ok",
+   "test.test_asyncio.test_server.UnixServerCleanupTests.test_unix_server_addr_cleanup": "ok",
+   "test.test_asyncio.test_server.UnixServerCleanupTests.test_unix_server_cleanup_gone": "ok",
+   "test.test_asyncio.test_server.UnixServerCleanupTests.test_unix_server_cleanup_prevented": "ok",
+   "test.test_asyncio.test_server.UnixServerCleanupTests.test_unix_server_cleanup_replaced": "ok",
+   "test.test_asyncio.test_server.UnixServerCleanupTests.test_unix_server_sock_cleanup": "ok"
+  },
+  "skipreasons": {
+   "test.test_asyncio.test_server.ProactorStartServerTests.test_start_server_1": "Windows only"
+  },
+  "summary": {
+   "test.test_asyncio.test_server": "run=13 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 5.8,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_server.ProactorStartServerTests.test_start_server_1": "skipped",
+   "test.test_asyncio.test_server.SelectorStartServerTests.test_start_server_1": "ok",
+   "test.test_asyncio.test_server.SelectorStartServerTests.test_start_unix_server_1": "ok",
+   "test.test_asyncio.test_server.TestServer2.test_abort_clients": "ok",
+   "test.test_asyncio.test_server.TestServer2.test_close_clients": "ok",
+   "test.test_asyncio.test_server.TestServer2.test_close_with_hanging_client": "ok",
+   "test.test_asyncio.test_server.TestServer2.test_wait_closed_basic": "ok",
+   "test.test_asyncio.test_server.TestServer2.test_wait_closed_race": "ok",
+   "test.test_asyncio.test_server.UnixServerCleanupTests.test_unix_server_addr_cleanup": "ok",
+   "test.test_asyncio.test_server.UnixServerCleanupTests.test_unix_server_cleanup_gone": "ok",
+   "test.test_asyncio.test_server.UnixServerCleanupTests.test_unix_server_cleanup_prevented": "ok",
+   "test.test_asyncio.test_server.UnixServerCleanupTests.test_unix_server_cleanup_replaced": "ok",
+   "test.test_asyncio.test_server.UnixServerCleanupTests.test_unix_server_sock_cleanup": "ok"
+  },
+  "skipreasons": {
+   "test.test_asyncio.test_server.ProactorStartServerTests.test_start_server_1": "Windows only"
+  },
+  "summary": {
+   "test.test_asyncio.test_server": "run=13 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 5.8
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
+ ],
+ "finished": "2026-12-12T14:41:52-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

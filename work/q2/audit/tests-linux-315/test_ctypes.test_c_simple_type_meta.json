@@ -1,0 +1,81 @@
+{
+ "id": "test_ctypes.test_c_simple_type_meta",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_bad_type_message": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_creating_pointer_in_dunder_init_1": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_creating_pointer_in_dunder_init_2": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_creating_pointer_in_dunder_init_3": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_creating_pointer_in_dunder_init_4": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_creating_pointer_in_dunder_new_1": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_creating_pointer_in_dunder_new_2": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_custom_pointer_cache_for_ctypes_type1": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_custom_pointer_cache_for_ctypes_type2": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_c_simple_type_meta": "run=9 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 3.5,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_bad_type_message": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_creating_pointer_in_dunder_init_1": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_creating_pointer_in_dunder_init_2": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_creating_pointer_in_dunder_init_3": "FAIL",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_creating_pointer_in_dunder_init_4": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_creating_pointer_in_dunder_new_1": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_creating_pointer_in_dunder_new_2": "ok",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_custom_pointer_cache_for_ctypes_type1": "FAIL",
+   "test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_custom_pointer_cache_for_ctypes_type2": "ERROR"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_c_simple_type_meta": "run=9 failures=2 errors=1 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n...F...FE\n======================================================================\nERROR: test_custom_pointer_cache_for_ctypes_type2 (test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_custom_pointer_cache_for_ctypes_type2)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_c_simple_type_meta.py\", line 378, in test_custom_pointer_cache_for_ctypes_type2\n    class P(ctypes._Pointer, metaclass=PointerMeta):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_c_simple_type_meta.py\", line 373, in __init__\n    assert C.__pointer_type__ is self\n  File \"<_ctypes.pointer>\", line 139, in __get__\n  File \"<_ctypes.pointer>\", line 126, in _get_pointer_type\nAttributeError: <class 'test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_custom_pointer_cache_for_ctypes_type2.<locals>.C'> has no attribute '__pointer_type__'\n\n======================================================================\nFAIL: test_creating_pointer_in_dunder_init_3 (test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_creating_pointer_in_dunder_init_3)\nCheck if interfcase subclasses properly creates according internal\n----------------------------------------------------------------------\nAssertionError\n\n======================================================================\nFAIL: test_custom_pointer_cache_for_ctypes_type1 (test.test_ctypes.test_c_simple_type_meta.PyCSimpleTypeAsMetaclassTest.test_custom_pointer_cache_for_ctypes_type1)\n----------------------------------------------------------------------\nAssertionError\n\n----------------------------------------------------------------------\nRan 9 tests in 0.023s\n\nFAILED (failures=2, errors=1)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 3.5
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:01:37-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

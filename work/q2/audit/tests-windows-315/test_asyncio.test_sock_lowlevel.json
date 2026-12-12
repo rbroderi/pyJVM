@@ -1,0 +1,141 @@
+{
+ "id": "test_asyncio.test_sock_lowlevel",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 9.4,
+  "returncode": 1,
+  "results": {
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_cancel_sock_accept": "ok",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_create_connection_sock": "ok",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_datagram_send_to_non_listening_address_recvfrom": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_datagram_send_to_non_listening_address_recvfrom_into": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_huge_content": "ok",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_huge_content_recvinto": "ok",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_recvfrom": "ok",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_recvfrom_into": "ok",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_recvfrom_into_wrong_size": "ok",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sendto_blocking": "skipped",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_accept": "ok",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_accept_racing": "skipped",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_client_connect_racing": "ok",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_client_fail": "ok",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_client_ops": "ok",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_client_racing": "ok",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_unix_sock_client_ops": "skipped",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_cancel_sock_accept": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_create_connection_sock": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_huge_content": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_huge_content_recvinto": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_recvfrom": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_recvfrom_into": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_recvfrom_into_wrong_size": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sendto_blocking": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_accept": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_accept_racing": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_client_connect_racing": "skipped",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_client_fail": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_client_ops": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_client_racing": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_unix_sock_client_ops": "skipped"
+  },
+  "skipreasons": {
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sendto_blocking": "Not relevant to ProactorEventLoop",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_accept_racing": "Not relevant to ProactorEventLoop",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_unix_sock_client_ops": "No UNIX Sockets",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_client_connect_racing": "[WinError 10022] An invalid argument was supplied",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_unix_sock_client_ops": "No UNIX Sockets"
+  },
+  "summary": {
+   "test.test_asyncio.test_sock_lowlevel": "run=32 failures=0 errors=2 skipped=5 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "ating at the destination network endpoint on the remote system\n\n======================================================================\nERROR: test_datagram_send_to_non_listening_address_recvfrom_into (test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_datagram_send_to_non_listening_address_recvfrom_into)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\windows_events.py\", line 462, in finish_socket_func\n    return ov.getresult()\n           ~~~~~~~~~~~~^^\nOSError: [WinError 1234] No service is operating at the destination network endpoint on the remote system\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\test_sock_lowlevel.py\", line 705, in test_datagram_send_to_non_listening_address_recvfrom_into\n    self.loop.run_until_complete(\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\n        self._basetest_datagram_send_to_non_listening_address(\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            recvfrom_into))\n            ^^^^^^^^^^^^^^^\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\base_events.py\", line 724, in run_until_complete\n    return future.result()\n           ~~~~~~~~~~~~~^^\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\test_sock_lowlevel.py\", line 673, in _basetest_datagram_send_to_non_listening_address\n    self.assertEqual(await socket_1_recv_task, b'')\n                     ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\test_sock_lowlevel.py\", line 701, in recvfrom_into\n    length, _ = await self.loop.sock_recvfrom_into(socket, buf,\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                                                   4096)\n                                                   ^^^^^\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\proactor_events.py\", line 745, in sock_recvfrom_into\n    return await self._proactor.recvfrom_into(sock, buf, nbytes)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\windows_events.py\", line 800, in _poll\n    value = callback(transferred, key, ov)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\windows_events.py\", line 474, in finish_socket_func\n    raise ConnectionResetError(*exc.args)\nConnectionResetError: [WinError 1234] No service is operating at the destination network endpoint on the remote system\n\n----------------------------------------------------------------------\nRan 32 tests in 9.082s\n\nFAILED (errors=2, skipped=5)\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 81.9,
+  "returncode": 1,
+  "results": {
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_cancel_sock_accept": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_create_connection_sock": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_datagram_send_to_non_listening_address_recvfrom": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_datagram_send_to_non_listening_address_recvfrom_into": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_huge_content": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_huge_content_recvinto": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_recvfrom": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_recvfrom_into": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_recvfrom_into_wrong_size": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sendto_blocking": "skipped",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_accept": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_accept_racing": "skipped",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_client_connect_racing": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_client_fail": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_client_ops": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_client_racing": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_unix_sock_client_ops": "skipped",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_cancel_sock_accept": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_create_connection_sock": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_huge_content": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_huge_content_recvinto": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_recvfrom": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_recvfrom_into": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_recvfrom_into_wrong_size": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sendto_blocking": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_accept": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_accept_racing": "ok",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_client_connect_racing": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_client_fail": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_client_ops": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_client_racing": "ERROR",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_unix_sock_client_ops": "skipped"
+  },
+  "skipreasons": {
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sendto_blocking": "Not relevant to ProactorEventLoop",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_sock_accept_racing": "Not relevant to ProactorEventLoop",
+   "test.test_asyncio.test_sock_lowlevel.ProactorEventLoopTests.test_unix_sock_client_ops": "No UNIX Sockets",
+   "test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_unix_sock_client_ops": "No UNIX Sockets"
+  },
+  "summary": {
+   "test.test_asyncio.test_sock_lowlevel": "run=32 failures=0 errors=26 skipped=4 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": ", in __enter__\n    return next(self.gen)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\utils.py\", line 266, in run_test_server\n    yield from _run_test_server(address=(host, port), use_ssl=use_ssl,\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\utils.py\", line 186, in _run_test_server\n    httpd = server_class(address, SilentWSGIRequestHandler)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\socketserver.py\", line 454, in __init__\n    self.server_bind()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\wsgiref\\simple_server.py\", line 49, in server_bind\n    HTTPServer.server_bind(self)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\http\\server.py\", line 124, in server_bind\n    self.server_name = socket.getfqdn(host)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\socket.py\", line 826, in getfqdn\n    hostname, aliases, ipaddrs = gethostbyaddr(name)\nNameError: name 'gethostbyaddr' is not defined\n\n======================================================================\nERROR: test_sock_client_racing (test.test_asyncio.test_sock_lowlevel.SelectEventLoopTests.test_sock_client_racing)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\test_sock_lowlevel.py\", line 294, in test_sock_client_racing\n    with test_utils.run_test_server() as httpd:\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\contextlib.py\", line 203, in __enter__\n    return next(self.gen)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\utils.py\", line 266, in run_test_server\n    yield from _run_test_server(address=(host, port), use_ssl=use_ssl,\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\utils.py\", line 186, in _run_test_server\n    httpd = server_class(address, SilentWSGIRequestHandler)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\socketserver.py\", line 454, in __init__\n    self.server_bind()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\wsgiref\\simple_server.py\", line 49, in server_bind\n    HTTPServer.server_bind(self)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\http\\server.py\", line 124, in server_bind\n    self.server_name = socket.getfqdn(host)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\socket.py\", line 826, in getfqdn\n    hostname, aliases, ipaddrs = gethostbyaddr(name)\nNameError: name 'gethostbyaddr' is not defined\n\n----------------------------------------------------------------------\nRan 32 tests in 43.762s\n\nFAILED (errors=26, skipped=4)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 9,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 9.4
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 81.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving"
+ ],
+ "finished": "2026-12-12T11:34:17-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

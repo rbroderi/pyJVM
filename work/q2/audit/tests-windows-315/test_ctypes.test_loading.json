@@ -1,0 +1,77 @@
+{
+ "id": "test_ctypes.test_loading",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 1.3,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_loading.LoaderTest.test_1703286_A": "ok",
+   "test.test_ctypes.test_loading.LoaderTest.test_1703286_B": "ok",
+   "test.test_ctypes.test_loading.LoaderTest.test_find": "skipped",
+   "test.test_ctypes.test_loading.LoaderTest.test_load": "ok",
+   "test.test_ctypes.test_loading.LoaderTest.test_load_dll_with_flags": "ok",
+   "test.test_ctypes.test_loading.LoaderTest.test_load_hasattr": "ok",
+   "test.test_ctypes.test_loading.LoaderTest.test_load_library": "ok",
+   "test.test_ctypes.test_loading.LoaderTest.test_load_ordinal_functions": "ok",
+   "test.test_ctypes.test_loading.LoaderTest.test_load_version": "skipped",
+   "test.test_ctypes.test_loading.LoaderTest.test_load_without_name_and_with_handle": "ok",
+   "test.test_ctypes.test_loading.LoaderTest.test_load_without_name_and_with_handle_posix": "skipped"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_loading.LoaderTest.test_find": "Could not find c and m libraries",
+   "test.test_ctypes.test_loading.LoaderTest.test_load_version": "could not find libc",
+   "test.test_ctypes.test_loading.LoaderTest.test_load_without_name_and_with_handle_posix": "POSIX-specific test"
+  },
+  "summary": {
+   "test.test_ctypes.test_loading": "run=11 failures=0 errors=0 skipped=3 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 29.7,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_loading": "skipped-module No module named '_ctypes_test'"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 1.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 29.7
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:22:33-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

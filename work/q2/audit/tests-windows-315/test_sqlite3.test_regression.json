@@ -1,0 +1,139 @@
+{
+ "id": "test_sqlite3.test_regression",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.4,
+  "returncode": 0,
+  "results": {
+   "test.test_sqlite3.test_regression.RecursiveUseOfCursors.test_recursive_cursor_close": "ok",
+   "test.test_sqlite3.test_regression.RecursiveUseOfCursors.test_recursive_cursor_init": "ok",
+   "test.test_sqlite3.test_regression.RecursiveUseOfCursors.test_recursive_cursor_iter": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_auto_commit": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_bind_mutating_list": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_bpo31770": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_bpo37347": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_collation": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_column_name_with_spaces": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_commit_cursor_reset": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_connection_call": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_connection_constructor_call_check": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_convert_timestamp_microsecond_padding": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_cursor_constructor_call_check": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_del_isolation_level_segfault": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_empty_statement": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_error_msg_decode_error": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_executescript_step_through_select": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_invalid_isolation_level_type": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_large_sql": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_null_character": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_on_conflict_rollback": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_pragma_autocommit": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_pragma_schema_version": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_pragma_user_version": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_recursive_cursor_use": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_register_adapter": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_return_empty_bytestring": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_set_isolation_level": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_statement_finalization_on_close_db": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_statement_reset": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_str_subclass": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_surrogates": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_table_lock_cursor_dealloc": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_table_lock_cursor_non_readonly_select": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_table_lock_cursor_replace_stmt": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_type_map_usage": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_workaround_for_buggy_sqlite_transfer_bindings": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_sqlite3.test_regression": "run=38 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 39.7,
+  "returncode": 1,
+  "results": {
+   "test.test_sqlite3.test_regression.RecursiveUseOfCursors.test_recursive_cursor_close": "ok",
+   "test.test_sqlite3.test_regression.RecursiveUseOfCursors.test_recursive_cursor_init": "ok",
+   "test.test_sqlite3.test_regression.RecursiveUseOfCursors.test_recursive_cursor_iter": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_auto_commit": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_bind_mutating_list": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_bpo31770": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_bpo37347": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_collation": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_column_name_with_spaces": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_commit_cursor_reset": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_connection_call": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_connection_constructor_call_check": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_convert_timestamp_microsecond_padding": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_cursor_constructor_call_check": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_del_isolation_level_segfault": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_empty_statement": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_error_msg_decode_error": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_executescript_step_through_select": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_invalid_isolation_level_type": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_large_sql": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_null_character": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_on_conflict_rollback": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_pragma_autocommit": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_pragma_schema_version": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_pragma_user_version": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_recursive_cursor_use": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_register_adapter": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_return_empty_bytestring": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_set_isolation_level": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_statement_finalization_on_close_db": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_statement_reset": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_str_subclass": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_surrogates": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_table_lock_cursor_dealloc": "ERROR",
+   "test.test_sqlite3.test_regression.RegressionTests.test_table_lock_cursor_non_readonly_select": "ERROR",
+   "test.test_sqlite3.test_regression.RegressionTests.test_table_lock_cursor_replace_stmt": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_type_map_usage": "ok",
+   "test.test_sqlite3.test_regression.RegressionTests.test_workaround_for_buggy_sqlite_transfer_bindings": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_sqlite3.test_regression": "run=38 failures=0 errors=2 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n.................................EE...\n======================================================================\nERROR: test_table_lock_cursor_dealloc (test.test_sqlite3.test_regression.RegressionTests.test_table_lock_cursor_dealloc)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_sqlite3\\test_regression.py\", line 437, in test_table_lock_cursor_dealloc\n    con.execute(\"drop table t\")\n  File \"<native>\", line 0, in execute\nsqlite3.OperationalError: database table is locked\n\n======================================================================\nERROR: test_table_lock_cursor_non_readonly_select (test.test_sqlite3.test_regression.RegressionTests.test_table_lock_cursor_non_readonly_select)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_sqlite3\\test_regression.py\", line 453, in test_table_lock_cursor_non_readonly_select\n    con.execute(\"drop table t\")\n  File \"<native>\", line 0, in execute\nsqlite3.OperationalError: database table is locked\n\n----------------------------------------------------------------------\nRan 38 tests in 4.610s\n\nFAILED (errors=2)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.4
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 39.7
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:06:22-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

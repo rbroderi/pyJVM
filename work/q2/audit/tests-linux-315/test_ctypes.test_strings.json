@@ -1,0 +1,85 @@
+{
+ "id": "test_ctypes.test_strings",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_strings.StringArrayTestCase.test": "ok",
+   "test.test_ctypes.test_strings.StringArrayTestCase.test_create_string_buffer_raw": "ok",
+   "test.test_ctypes.test_strings.StringArrayTestCase.test_create_string_buffer_value": "ok",
+   "test.test_ctypes.test_strings.StringArrayTestCase.test_del_segfault": "ok",
+   "test.test_ctypes.test_strings.StringArrayTestCase.test_param_1": "ok",
+   "test.test_ctypes.test_strings.StringArrayTestCase.test_param_2": "ok",
+   "test.test_ctypes.test_strings.WStringArrayTestCase.test": "ok",
+   "test.test_ctypes.test_strings.WStringArrayTestCase.test_nonbmp": "ok",
+   "test.test_ctypes.test_strings.WStringTestCase.test_basic_wstrings": "ok",
+   "test.test_ctypes.test_strings.WStringTestCase.test_toolong": "ok",
+   "test.test_ctypes.test_strings.WStringTestCase.test_wchar": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_strings": "run=11 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 2.7,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_strings.StringArrayTestCase.test": "ok",
+   "test.test_ctypes.test_strings.StringArrayTestCase.test_create_string_buffer_raw": "ok",
+   "test.test_ctypes.test_strings.StringArrayTestCase.test_create_string_buffer_value": "ok",
+   "test.test_ctypes.test_strings.StringArrayTestCase.test_del_segfault": "ERROR",
+   "test.test_ctypes.test_strings.StringArrayTestCase.test_param_1": "ok",
+   "test.test_ctypes.test_strings.StringArrayTestCase.test_param_2": "ok",
+   "test.test_ctypes.test_strings.WStringArrayTestCase.test": "ok",
+   "test.test_ctypes.test_strings.WStringArrayTestCase.test_nonbmp": "ok",
+   "test.test_ctypes.test_strings.WStringTestCase.test_basic_wstrings": "ok",
+   "test.test_ctypes.test_strings.WStringTestCase.test_toolong": "ok",
+   "test.test_ctypes.test_strings.WStringTestCase.test_wchar": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_strings": "run=11 failures=0 errors=1 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n...E.......\n======================================================================\nERROR: test_del_segfault (test.test_ctypes.test_strings.StringArrayTestCase.test_del_segfault)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_strings.py\", line 59, in test_del_segfault\n    del buf.raw\n  File \"<_ctypes.array>\", line 361, in _nodelete\nTypeError: can't delete attribute\n\n----------------------------------------------------------------------\nRan 11 tests in 0.029s\n\nFAILED (errors=1)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 2.7
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:03:45-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

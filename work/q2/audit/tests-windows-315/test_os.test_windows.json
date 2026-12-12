@@ -1,0 +1,93 @@
+{
+ "id": "test_os.test_windows",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 5.3,
+  "returncode": 0,
+  "results": {
+   "test.test_os.test_windows.Win32KillTests.test_CTRL_BREAK_EVENT": "deselected",
+   "test.test_os.test_windows.Win32KillTests.test_CTRL_C_EVENT": "deselected",
+   "test.test_os.test_windows.Win32KillTests.test_kill_int": "deselected",
+   "test.test_os.test_windows.Win32KillTests.test_kill_sigterm": "deselected",
+   "test.test_os.test_windows.Win32JunctionTests.test_create_junction": "ok",
+   "test.test_os.test_windows.Win32JunctionTests.test_unlink_removes_junction": "ok",
+   "test.test_os.test_windows.Win32ListdirTests.test_listdir_extended_path": "ok",
+   "test.test_os.test_windows.Win32ListdirTests.test_listdir_no_extended_path": "ok",
+   "test.test_os.test_windows.Win32ListdriveTests.test_listdrives": "ok",
+   "test.test_os.test_windows.Win32ListdriveTests.test_listmounts": "ok",
+   "test.test_os.test_windows.Win32ListdriveTests.test_listvolumes": "ok",
+   "test.test_os.test_windows.Win32NtTests.test_getfinalpathname_handles": "ok",
+   "test.test_os.test_windows.Win32NtTests.test_stat_inaccessible_file": "ok",
+   "test.test_os.test_windows.Win32NtTests.test_stat_unlink_race": "ok",
+   "test.test_os.test_windows.Win32SymlinkTests.test_12084": "ok",
+   "test.test_os.test_windows.Win32SymlinkTests.test_29248": "ok",
+   "test.test_os.test_windows.Win32SymlinkTests.test_appexeclink": "ok",
+   "test.test_os.test_windows.Win32SymlinkTests.test_buffer_overflow": "ok",
+   "test.test_os.test_windows.Win32SymlinkTests.test_directory_link": "ok",
+   "test.test_os.test_windows.Win32SymlinkTests.test_file_link": "ok",
+   "test.test_os.test_windows.Win32SymlinkTests.test_isdir_on_directory_link_to_missing_target": "ok",
+   "test.test_os.test_windows.Win32SymlinkTests.test_remove_directory_link_to_missing_target": "ok",
+   "test.test_os.test_windows.Win32SymlinkTests.test_rmdir_on_directory_link_to_missing_target": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_os.test_windows": "run=19 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 24.3,
+  "returncode": 1,
+  "results": {
+   "test.test_os.test_windows": "import-error ModuleNotFoundError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_os.test_windows",
+   "exc_type": "ModuleNotFoundError",
+   "text": "No module named 'mmap'",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_os.test_windows failed: ModuleNotFoundError: No module named 'mmap'\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 9,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 5.3
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 24.3
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving"
+ ],
+ "finished": "2026-12-12T11:54:33-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

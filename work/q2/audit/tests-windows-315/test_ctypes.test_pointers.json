@@ -1,0 +1,100 @@
+{
+ "id": "test_ctypes.test_pointers",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_pointers.PointerTypeCacheTestCase.test_deprecated_cache_with_ctypes_type": "ok",
+   "test.test_ctypes.test_pointers.PointerTypeCacheTestCase.test_deprecated_cache_with_ints": "ok",
+   "test.test_ctypes.test_pointers.PointerTypeCacheTestCase.test_deprecated_cache_with_not_ctypes_type": "ok",
+   "test.test_ctypes.test_pointers.PointerTypeCacheTestCase.test_get_not_registered": "ok",
+   "test.test_ctypes.test_pointers.PointerTypeCacheTestCase.test_repeated_set_type": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_abstract": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_arbitrary_pointer_type_attribute": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_basic": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_basics": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_bug_1467852": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_c_void_p": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_callbacks_with_pointers": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_change_pointers": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_charpp": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_from_address": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_incomplete_pointer_types_cannot_instantiate": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_incomplete_pointer_types_still_equal": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_inheritance_hierarchy": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_metaclass_details": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_other": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pass_pointers": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pointer_crash": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pointer_from_pointer": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pointer_not_ctypes_type": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pointer_proto_missing_argtypes_error": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pointer_set_python_type": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pointer_set_type_twice": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pointer_set_wrong_type": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pointer_type_attribute_is_none": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pointer_type_name": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pointer_type_str_name": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pointer_types_equal": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pointer_types_factory": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_pointers_bool": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_read_null_pointer": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_set_pointer_to_null_and_read": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_type_flags": "ok",
+   "test.test_ctypes.test_pointers.PointersTestCase.test_write_null_pointer": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_pointers": "run=38 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 31.6,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_pointers": "skipped-module No module named '_ctypes_test'"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 31.6
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:26:51-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

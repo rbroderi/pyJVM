@@ -1,0 +1,88 @@
+{
+ "id": "test_ctypes.test_functions",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_functions.FunctionTestCase.test_byval": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_c_char_p_parm": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_c_char_parm": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_c_void_p_parm": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_c_wchar_p_parm": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_callbacks": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_callbacks_2": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_doubleresult": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_errors": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_floatresult": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_intresult": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_longdoubleresult": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_longlong_callbacks": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_longlongresult": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_mro": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_pointers": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_sf1651235": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_shorts": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_stringresult": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_struct_return_2H": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_struct_return_2H_stdcall": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_struct_return_8H": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_struct_return_8H_stdcall": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_voidresult": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_wchar_parm": "ok",
+   "test.test_ctypes.test_functions.FunctionTestCase.test_wchar_result": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_functions": "run=26 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 22.2,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_functions": "skipped-module No module named '_ctypes_test'"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 22.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:19:02-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

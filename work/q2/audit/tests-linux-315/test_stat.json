@@ -1,0 +1,127 @@
+{
+ "id": "test_stat",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_stat.TestFilemodeCStat.test_devices": "ok",
+   "test.test_stat.TestFilemodeCStat.test_directory": "ok",
+   "test.test_stat.TestFilemodeCStat.test_fifo": "ok",
+   "test.test_stat.TestFilemodeCStat.test_file_attribute_constants": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_filemode_does_not_misclassify_random_bits": "ok",
+   "test.test_stat.TestFilemodeCStat.test_flags_consistent": "ok",
+   "test.test_stat.TestFilemodeCStat.test_link": "ok",
+   "test.test_stat.TestFilemodeCStat.test_macosx_attribute_values": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_mode": "ok",
+   "test.test_stat.TestFilemodeCStat.test_module_attributes": "ok",
+   "test.test_stat.TestFilemodeCStat.test_socket": "ok",
+   "test.test_stat.TestFilemodePyStat.test_devices": "ok",
+   "test.test_stat.TestFilemodePyStat.test_directory": "ok",
+   "test.test_stat.TestFilemodePyStat.test_fifo": "ok",
+   "test.test_stat.TestFilemodePyStat.test_file_attribute_constants": "skipped",
+   "test.test_stat.TestFilemodePyStat.test_filemode_does_not_misclassify_random_bits": "ok",
+   "test.test_stat.TestFilemodePyStat.test_flags_consistent": "ok",
+   "test.test_stat.TestFilemodePyStat.test_link": "ok",
+   "test.test_stat.TestFilemodePyStat.test_macosx_attribute_values": "skipped",
+   "test.test_stat.TestFilemodePyStat.test_mode": "ok",
+   "test.test_stat.TestFilemodePyStat.test_module_attributes": "ok",
+   "test.test_stat.TestFilemodePyStat.test_socket": "ok"
+  },
+  "skipreasons": {
+   "test.test_stat.TestFilemodeCStat.test_file_attribute_constants": "FILE_ATTRIBUTE_* constants are Win32 specific",
+   "test.test_stat.TestFilemodeCStat.test_macosx_attribute_values": "macOS system check",
+   "test.test_stat.TestFilemodePyStat.test_file_attribute_constants": "FILE_ATTRIBUTE_* constants are Win32 specific",
+   "test.test_stat.TestFilemodePyStat.test_macosx_attribute_values": "macOS system check"
+  },
+  "summary": {
+   "test.test_stat": "run=22 failures=0 errors=0 skipped=4 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 3.7,
+  "returncode": 0,
+  "results": {
+   "test.test_stat.TestFilemodeCStat.test_devices": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_directory": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_fifo": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_file_attribute_constants": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_filemode_does_not_misclassify_random_bits": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_flags_consistent": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_link": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_macosx_attribute_values": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_mode": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_module_attributes": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_socket": "skipped",
+   "test.test_stat.TestFilemodePyStat.test_devices": "ok",
+   "test.test_stat.TestFilemodePyStat.test_directory": "ok",
+   "test.test_stat.TestFilemodePyStat.test_fifo": "ok",
+   "test.test_stat.TestFilemodePyStat.test_file_attribute_constants": "skipped",
+   "test.test_stat.TestFilemodePyStat.test_filemode_does_not_misclassify_random_bits": "ok",
+   "test.test_stat.TestFilemodePyStat.test_flags_consistent": "ok",
+   "test.test_stat.TestFilemodePyStat.test_link": "ok",
+   "test.test_stat.TestFilemodePyStat.test_macosx_attribute_values": "skipped",
+   "test.test_stat.TestFilemodePyStat.test_mode": "ok",
+   "test.test_stat.TestFilemodePyStat.test_module_attributes": "ok",
+   "test.test_stat.TestFilemodePyStat.test_socket": "ok"
+  },
+  "skipreasons": {
+   "test.test_stat.TestFilemodeCStat.test_devices": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_directory": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_fifo": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_file_attribute_constants": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_filemode_does_not_misclassify_random_bits": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_flags_consistent": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_link": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_macosx_attribute_values": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_mode": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_module_attributes": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_socket": "need _stat extension",
+   "test.test_stat.TestFilemodePyStat.test_file_attribute_constants": "FILE_ATTRIBUTE_* constants are Win32 specific",
+   "test.test_stat.TestFilemodePyStat.test_macosx_attribute_values": "macOS system check"
+  },
+  "summary": {
+   "test.test_stat": "run=22 failures=0 errors=0 skipped=13 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 3.7
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
+ ],
+ "finished": "2026-12-12T14:30:25-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

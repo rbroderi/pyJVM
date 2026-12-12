@@ -1,0 +1,97 @@
+{
+ "id": "test_msvcrt",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.4,
+  "returncode": 0,
+  "results": {
+   "test.test_msvcrt.TestConsoleIO.test_getch": "ok",
+   "test.test_msvcrt.TestConsoleIO.test_getche": "ok",
+   "test.test_msvcrt.TestConsoleIO.test_getwch": "skipped",
+   "test.test_msvcrt.TestConsoleIO.test_getwche": "skipped",
+   "test.test_msvcrt.TestConsoleIO.test_kbhit": "skipped",
+   "test.test_msvcrt.TestConsoleIO.test_putch": "ok",
+   "test.test_msvcrt.TestConsoleIO.test_putwch": "ok",
+   "test.test_msvcrt.TestFileOperations.test_get_osfhandle": "ok",
+   "test.test_msvcrt.TestFileOperations.test_locking": "ok",
+   "test.test_msvcrt.TestFileOperations.test_open_osfhandle": "ok",
+   "test.test_msvcrt.TestFileOperations.test_setmode": "ok",
+   "test.test_msvcrt.TestFileOperations.test_unlockfile": "ok",
+   "test.test_msvcrt.TestOther.test_heap_min": "ok"
+  },
+  "skipreasons": {
+   "test.test_msvcrt.TestConsoleIO.test_getwch": "resource 'gui' is not enabled",
+   "test.test_msvcrt.TestConsoleIO.test_getwche": "resource 'gui' is not enabled",
+   "test.test_msvcrt.TestConsoleIO.test_kbhit": "resource 'gui' is not enabled"
+  },
+  "summary": {
+   "test.test_msvcrt": "run=13 failures=0 errors=0 skipped=3 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 27.2,
+  "returncode": 1,
+  "results": {
+   "test.test_msvcrt.TestConsoleIO.test_getch": "ERROR",
+   "test.test_msvcrt.TestConsoleIO.test_getche": "ERROR",
+   "test.test_msvcrt.TestConsoleIO.test_getwch": "skipped",
+   "test.test_msvcrt.TestConsoleIO.test_getwche": "skipped",
+   "test.test_msvcrt.TestConsoleIO.test_kbhit": "skipped",
+   "test.test_msvcrt.TestConsoleIO.test_putch": "ERROR",
+   "test.test_msvcrt.TestConsoleIO.test_putwch": "ERROR",
+   "test.test_msvcrt.TestFileOperations.test_get_osfhandle": "ok",
+   "test.test_msvcrt.TestFileOperations.test_locking": "ERROR",
+   "test.test_msvcrt.TestFileOperations.test_open_osfhandle": "ok",
+   "test.test_msvcrt.TestFileOperations.test_setmode": "ok",
+   "test.test_msvcrt.TestFileOperations.test_unlockfile": "ERROR",
+   "test.test_msvcrt.TestOther.test_heap_min": "ERROR"
+  },
+  "skipreasons": {
+   "test.test_msvcrt.TestConsoleIO.test_getwch": "Tk unavailable due to ModuleNotFoundError: No module named '_tkinter'",
+   "test.test_msvcrt.TestConsoleIO.test_getwche": "Tk unavailable due to ModuleNotFoundError: No module named '_tkinter'",
+   "test.test_msvcrt.TestConsoleIO.test_kbhit": "Tk unavailable due to ModuleNotFoundError: No module named '_tkinter'"
+  },
+  "summary": {
+   "test.test_msvcrt": "run=13 failures=0 errors=7 skipped=3 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "al\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_msvcrt.py\", line 86, in test_getch\n    msvcrt.ungetch(b'c')\nAttributeError: module 'msvcrt' has no attribute 'ungetch'\n\n======================================================================\nERROR: test_getche (test.test_msvcrt.TestConsoleIO.test_getche)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_msvcrt.py\", line 103, in test_getche\n    msvcrt.ungetch(b'c')\nAttributeError: module 'msvcrt' has no attribute 'ungetch'\n\n======================================================================\nERROR: test_putch (test.test_msvcrt.TestConsoleIO.test_putch)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_msvcrt.py\", line 110, in test_putch\n    msvcrt.putch(b'c')\nAttributeError: module 'msvcrt' has no attribute 'putch'\n\n======================================================================\nERROR: test_putwch (test.test_msvcrt.TestConsoleIO.test_putwch)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_msvcrt.py\", line 113, in test_putwch\n    msvcrt.putwch(c)\nAttributeError: module 'msvcrt' has no attribute 'putwch'\n\n======================================================================\nERROR: test_locking (test.test_msvcrt.TestFileOperations.test_locking)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_msvcrt.py\", line 23, in test_locking\n    msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)\nAttributeError: module 'msvcrt' has no attribute 'locking'\n\n======================================================================\nERROR: test_unlockfile (test.test_msvcrt.TestFileOperations.test_unlockfile)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_msvcrt.py\", line 30, in test_unlockfile\n    msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)\nAttributeError: module 'msvcrt' has no attribute 'locking'\n\n======================================================================\nERROR: test_heap_min (test.test_msvcrt.TestOther.test_heap_min)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_msvcrt.py\", line 119, in test_heap_min\n    msvcrt.heapmin()\nAttributeError: module 'msvcrt' has no attribute 'heapmin'\n\n----------------------------------------------------------------------\nRan 13 tests in 0.080s\n\nFAILED (errors=7, skipped=3)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.4
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 27.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:39:19-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

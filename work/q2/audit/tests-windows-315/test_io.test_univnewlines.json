@@ -1,0 +1,133 @@
+{
+ "id": "test_io.test_univnewlines",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_tell": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_tell": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_seek": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_io.test_univnewlines": "run=34 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 22.9,
+  "returncode": 1,
+  "results": {
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.CTestCRLFNewlines.test_tell": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestCRNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_read": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.CTestMixedNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_read": "ERROR",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestCRLFNewlines.test_tell": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_read": "ERROR",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestCRNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_read": "ERROR",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestLFNewlines.test_seek": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_read": "ERROR",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_readline": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_readlines": "ok",
+   "test.test_io.test_univnewlines.PyTestMixedNewlines.test_seek": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_io.test_univnewlines": "run=34 failures=0 errors=4 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "oaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 2610, in read\n    chunk = self.buffer.read()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1080, in read\n    return self._read_unlocked(size)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1092, in _read_unlocked\n    chunk = self.raw.readall()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1740, in readall\n    while n := os.readinto(self._fd, memoryview(result)[bytes_read:]):\nAttributeError: module 'os' has no attribute 'readinto'\n\n======================================================================\nERROR: test_read (test.test_io.test_univnewlines.PyTestLFNewlines.test_read)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_io\\test_univnewlines.py\", line 61, in test_read\n    data = fp.read()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 2610, in read\n    chunk = self.buffer.read()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1080, in read\n    return self._read_unlocked(size)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1092, in _read_unlocked\n    chunk = self.raw.readall()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1740, in readall\n    while n := os.readinto(self._fd, memoryview(result)[bytes_read:]):\nAttributeError: module 'os' has no attribute 'readinto'\n\n======================================================================\nERROR: test_read (test.test_io.test_univnewlines.PyTestMixedNewlines.test_read)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_io\\test_univnewlines.py\", line 61, in test_read\n    data = fp.read()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 2610, in read\n    chunk = self.buffer.read()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1080, in read\n    return self._read_unlocked(size)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1092, in _read_unlocked\n    chunk = self.raw.readall()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1740, in readall\n    while n := os.readinto(self._fd, memoryview(result)[bytes_read:]):\nAttributeError: module 'os' has no attribute 'readinto'\n\n----------------------------------------------------------------------\nRan 34 tests in 0.175s\n\nFAILED (errors=4)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 8,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 22.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+ ],
+ "finished": "2026-12-12T09:45:29-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

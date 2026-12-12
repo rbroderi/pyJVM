@@ -1,0 +1,80 @@
+{
+ "id": "test_asyncio.test_windows_utils",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.4,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_windows_utils.OverlappedRefleakTests.test_wsarecvfrom_failure": "ok",
+   "test.test_asyncio.test_windows_utils.OverlappedRefleakTests.test_wsarecvfrominto_failure": "ok",
+   "test.test_asyncio.test_windows_utils.OverlappedRefleakTests.test_wsasendto_failure": "ok",
+   "test.test_asyncio.test_windows_utils.PipeTests.test_pipe_handle": "ok",
+   "test.test_asyncio.test_windows_utils.PipeTests.test_pipe_handle_close_after_external_close": "ok",
+   "test.test_asyncio.test_windows_utils.PipeTests.test_pipe_overlapped": "ok",
+   "test.test_asyncio.test_windows_utils.PopenTests.test_popen": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_windows_utils": "run=7 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 35.0,
+  "returncode": 1,
+  "results": {
+   "test.test_asyncio.test_windows_utils.OverlappedRefleakTests.test_wsarecvfrom_failure": "ERROR",
+   "test.test_asyncio.test_windows_utils.OverlappedRefleakTests.test_wsarecvfrominto_failure": "ERROR",
+   "test.test_asyncio.test_windows_utils.OverlappedRefleakTests.test_wsasendto_failure": "ERROR",
+   "test.test_asyncio.test_windows_utils.PipeTests.test_pipe_handle": "ERROR",
+   "test.test_asyncio.test_windows_utils.PipeTests.test_pipe_handle_close_after_external_close": "ok",
+   "test.test_asyncio.test_windows_utils.PipeTests.test_pipe_overlapped": "ok",
+   "test.test_asyncio.test_windows_utils.PopenTests.test_popen": "ERROR"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_windows_utils": "run=7 failures=0 errors=5 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "ws_utils.py\", line 167, in test_wsarecvfrom_failure\n    ov.WSARecvFrom(0x1234, 1024, 0)\nAttributeError: 'Overlapped' object has no attribute 'WSARecvFrom'\n\n======================================================================\nERROR: test_wsarecvfrominto_failure (test.test_asyncio.test_windows_utils.OverlappedRefleakTests.test_wsarecvfrominto_failure)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\test_windows_utils.py\", line 173, in test_wsarecvfrominto_failure\n    ov.WSARecvFromInto(0x1234, buf, len(buf), 0)\nAttributeError: 'Overlapped' object has no attribute 'WSARecvFromInto'\n\n======================================================================\nERROR: test_wsasendto_failure (test.test_asyncio.test_windows_utils.OverlappedRefleakTests.test_wsasendto_failure)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\test_windows_utils.py\", line 162, in test_wsasendto_failure\n    ov.WSASendTo(0x1234, buf, 0, (\"127.0.0.1\", 1))\nAttributeError: 'Overlapped' object has no attribute 'WSASendTo'\n\n======================================================================\nERROR: test_pipe_handle (test.test_asyncio.test_windows_utils.PipeTests.test_pipe_handle)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\test_windows_utils.py\", line 78, in test_pipe_handle\n    raise RuntimeError('expected ERROR_INVALID_HANDLE')\nRuntimeError: expected ERROR_INVALID_HANDLE\n\n======================================================================\nERROR: test_popen (test.test_asyncio.test_windows_utils.PopenTests.test_popen)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\test_windows_utils.py\", line 116, in test_popen\n    p = windows_utils.Popen([sys.executable, '-c', command],\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\windows_utils.py\", line 161, in __init__\n    super().__init__(args, stdin=stdin_rfd, stdout=stdout_wfd,\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\subprocess.py\", line 1213, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\subprocess.py\", line 1734, in _execute_child\n    self._close_pipe_fds(p2cread, p2cwrite,\nFileNotFoundError: [WinError 2] The system cannot find the file specified\n\n----------------------------------------------------------------------\nRan 7 tests in 3.077s\n\nFAILED (errors=5)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 9,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.4
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 35.0
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving"
+ ],
+ "finished": "2026-12-12T11:48:39-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

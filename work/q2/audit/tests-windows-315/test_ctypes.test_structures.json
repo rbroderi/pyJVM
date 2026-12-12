@@ -1,0 +1,88 @@
+{
+ "id": "test_ctypes.test_structures",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_structures.StructureTestCase.test_38368": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_array_in_struct": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_bitfield_by_value": "skipped",
+   "test.test_ctypes.test_structures.StructureTestCase.test_conflicting_initializers": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_do_not_share_pointer_type_cache_via_stginfo_clone": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_init_errors": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_initializers": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_issue18060_a": "skipped",
+   "test.test_ctypes.test_structures.StructureTestCase.test_issue18060_b": "skipped",
+   "test.test_ctypes.test_structures.StructureTestCase.test_issue18060_c": "skipped",
+   "test.test_ctypes.test_structures.StructureTestCase.test_keyword_initializers": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_nested_initializers": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_packed": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_packed_c_limits": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_pass_by_value": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_pass_by_value_finalizer": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_pass_by_value_in_register": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_positional_args": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_structures_with_wchar": "ok",
+   "test.test_ctypes.test_structures.StructureTestCase.test_union_by_value": "skipped"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_structures.StructureTestCase.test_bitfield_by_value": "Test disabled for now - see gh-60779/gh-60780",
+   "test.test_ctypes.test_structures.StructureTestCase.test_issue18060_a": "can't test Windows x64 build",
+   "test.test_ctypes.test_structures.StructureTestCase.test_issue18060_b": "can't test Windows x64 build",
+   "test.test_ctypes.test_structures.StructureTestCase.test_issue18060_c": "can't test Windows x64 build",
+   "test.test_ctypes.test_structures.StructureTestCase.test_union_by_value": "Test disabled for now - see gh-60779/gh-60780"
+  },
+  "summary": {
+   "test.test_ctypes.test_structures": "run=20 failures=0 errors=0 skipped=5 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 32.9,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_structures": "skipped-module No module named '_ctypes_test'"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 32.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:33:09-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

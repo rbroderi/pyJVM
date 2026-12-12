@@ -1,0 +1,81 @@
+{
+ "id": "test_ctypes.test_memfunctions",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_cast": "ok",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_memmove": "ok",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_memoryview_at": "ok",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_memoryview_at_readonly": "ok",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_memset": "ok",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_overflow": "ok",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_string_at": "ok",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_wstring_at": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_memfunctions": "run=8 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 34.2,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_cast": "ok",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_memmove": "ok",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_memoryview_at": "ok",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_memoryview_at_readonly": "ok",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_memset": "ok",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_overflow": "FAIL",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_string_at": "skipped",
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_wstring_at": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_memfunctions.MemFunctionsTest.test_string_at": "implementation detail specific to cpython"
+  },
+  "summary": {
+   "test.test_ctypes.test_memfunctions": "run=8 failures=1 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n.....Fs.\n======================================================================\nFAIL: test_overflow (test.test_ctypes.test_memfunctions.MemFunctionsTest.test_overflow)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ctypes\\test_memfunctions.py\", line 19, in test_overflow\n    self.assertRaises((OverflowError, MemoryError, SystemError),\nAssertionError: (<class 'OverflowError'>, <class 'MemoryError'>, <class 'SystemError'>) not raised by <lambda>\n\n----------------------------------------------------------------------\nRan 8 tests in 0.087s\n\nFAILED (failures=1, skipped=1)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 34.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:23:41-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

@@ -1,0 +1,69 @@
+{
+ "id": "test_ctypes.test_varsize_struct",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_varsize_struct.VarSizeTest.test_array_invalid_length": "ok",
+   "test.test_ctypes.test_varsize_struct.VarSizeTest.test_resize": "ok",
+   "test.test_ctypes.test_varsize_struct.VarSizeTest.test_zerosized_array": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_varsize_struct": "run=3 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 30.3,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_varsize_struct.VarSizeTest.test_array_invalid_length": "ok",
+   "test.test_ctypes.test_varsize_struct.VarSizeTest.test_resize": "ok",
+   "test.test_ctypes.test_varsize_struct.VarSizeTest.test_zerosized_array": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_varsize_struct": "run=3 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 30.3
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:35:09-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

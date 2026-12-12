@@ -1,0 +1,102 @@
+{
+ "id": "test_asyncio.test_waitfor",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 1.0,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_asyncio_wait_for_cancelled": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_asyncio_wait_for_timeout": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_cancel_blocking_wait_for": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_cancel_wait_for": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_blocking": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_cancel_suppressed": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_cancellation_race_condition": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_issue86296": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_race_condition": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_reraises_exception_during_cancellation": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_timeout_less_then_0_or_0": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_timeout_less_then_0_or_0_coroutine_do_not_started": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_timeout_less_then_0_or_0_future_done": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_waits_for_task_cancellation": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_waits_for_task_cancellation_w_timeout_0": "ok",
+   "test.test_asyncio.test_waitfor.WaitForShieldTests.test_none_timeout": "ok",
+   "test.test_asyncio.test_waitfor.WaitForShieldTests.test_shielded_timeout": "ok",
+   "test.test_asyncio.test_waitfor.WaitForShieldTests.test_zero_timeout": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_waitfor": "run=19 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 5.3,
+  "returncode": 1,
+  "results": {
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_asyncio_wait_for_cancelled": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_asyncio_wait_for_timeout": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_cancel_blocking_wait_for": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_cancel_wait_for": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_blocking": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_cancel_suppressed": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_cancellation_race_condition": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_issue86296": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_race_condition": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_reraises_exception_during_cancellation": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_timeout_less_then_0_or_0": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_timeout_less_then_0_or_0_coroutine_do_not_started": "FAIL",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_timeout_less_then_0_or_0_future_done": "ok",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_waits_for_task_cancellation": "FAIL",
+   "test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_waits_for_task_cancellation_w_timeout_0": "ok",
+   "test.test_asyncio.test_waitfor.WaitForShieldTests.test_none_timeout": "ok",
+   "test.test_asyncio.test_waitfor.WaitForShieldTests.test_shielded_timeout": "ok",
+   "test.test_asyncio.test_waitfor.WaitForShieldTests.test_zero_timeout": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_waitfor": "run=19 failures=2 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n............F.F....\n======================================================================\nFAIL: test_wait_for_timeout_less_then_0_or_0_coroutine_do_not_started (test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_timeout_less_then_0_or_0_coroutine_do_not_started)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/runners.py\", line 128, in run\n    return self._loop.run_until_complete(task)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/base_events.py\", line 724, in run_until_complete\n    return future.result()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/futures.py\", line 212, in result\n    raise self._exception.with_traceback(self._exception_tb)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/tasks.py\", line 298, in __step_run_and_handle_result\n    result = coro.send(None)\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_asyncio/test_waitfor.py\", line 82, in test_wait_for_timeout_less_then_0_or_0_coroutine_do_not_started\n    await asyncio.wait_for(foo(), 0)\nAssertionError: TimeoutError not raised\n\n======================================================================\nFAIL: test_wait_for_waits_for_task_cancellation (test.test_asyncio.test_waitfor.AsyncioWaitForTest.test_wait_for_waits_for_task_cancellation)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/runners.py\", line 128, in run\n    return self._loop.run_until_complete(task)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/base_events.py\", line 724, in run_until_complete\n    return future.result()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/futures.py\", line 212, in result\n    raise self._exception.with_traceback(self._exception_tb)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/tasks.py\", line 300, in __step_run_and_handle_result\n    result = coro.throw(exc)\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_asyncio/test_waitfor.py\", line 181, in test_wait_for_waits_for_task_cancellation\n    self.assertEqual(type(chained), asyncio.CancelledError)\nAssertionError: <class 'NoneType'> != <class 'asyncio.exceptions.CancelledError'>\n\n----------------------------------------------------------------------\nRan 19 tests in 1.251s\n\nFAILED (failures=2)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 1.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 5.3
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
+ ],
+ "finished": "2026-12-12T14:48:23-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

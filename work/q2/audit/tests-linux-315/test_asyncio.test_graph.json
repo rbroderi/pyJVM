@@ -1,0 +1,135 @@
+{
+ "id": "test_asyncio.test_graph",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.1,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_graph.TestCallStackC.test_call_graph_finished_task": "ok",
+   "test.test_asyncio.test_graph.TestCallStackC.test_capture_call_graph_generator_keeps_caller_frames": "ok",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_as_completed": "ok",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_as_completed_timeout": "ok",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_async_gen": "ok",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_future": "ok",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_gather": "ok",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_gather_survivor": "ok",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_shield": "ok",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_task": "ok",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_tgroup": "ok",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_timeout": "ok",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_wait": "ok",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_wait_for_non_positive_timeout": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_call_graph_finished_task": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_capture_call_graph_generator_keeps_caller_frames": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_as_completed": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_as_completed_timeout": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_async_gen": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_future": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_gather": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_gather_survivor": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_shield": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_task": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_tgroup": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_timeout": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_wait": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_wait_for_non_positive_timeout": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_graph": "run=28 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 4.9,
+  "returncode": 1,
+  "results": {
+   "test.test_asyncio.test_graph.TestCallStackC.test_call_graph_finished_task": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackC.test_capture_call_graph_generator_keeps_caller_frames": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_as_completed": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_as_completed_timeout": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_async_gen": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_future": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_gather": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_gather_survivor": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_shield": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_task": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_tgroup": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_timeout": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_wait": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_wait_for_non_positive_timeout": "skipped",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_call_graph_finished_task": "ok",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_capture_call_graph_generator_keeps_caller_frames": "ERROR",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_as_completed": "ERROR",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_as_completed_timeout": "ERROR",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_async_gen": "ERROR",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_future": "FAIL",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_gather": "ERROR",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_gather_survivor": "FAIL",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_shield": "ERROR",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_task": "ERROR",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_tgroup": "ERROR",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_timeout": "ERROR",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_wait": "ERROR",
+   "test.test_asyncio.test_graph.TestCallStackPy.test_stack_wait_for_non_positive_timeout": "FAIL"
+  },
+  "skipreasons": {
+   "test.test_asyncio.test_graph.TestCallStackC.test_call_graph_finished_task": "C-accelerated asyncio call graph backend missing",
+   "test.test_asyncio.test_graph.TestCallStackC.test_capture_call_graph_generator_keeps_caller_frames": "C-accelerated asyncio call graph backend missing",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_as_completed": "C-accelerated asyncio call graph backend missing",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_as_completed_timeout": "C-accelerated asyncio call graph backend missing",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_async_gen": "C-accelerated asyncio call graph backend missing",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_future": "C-accelerated asyncio call graph backend missing",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_gather": "C-accelerated asyncio call graph backend missing",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_gather_survivor": "C-accelerated asyncio call graph backend missing",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_shield": "C-accelerated asyncio call graph backend missing",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_task": "C-accelerated asyncio call graph backend missing",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_tgroup": "C-accelerated asyncio call graph backend missing",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_timeout": "C-accelerated asyncio call graph backend missing",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_wait": "C-accelerated asyncio call graph backend missing",
+   "test.test_asyncio.test_graph.TestCallStackC.test_stack_wait_for_non_positive_timeout": "C-accelerated asyncio call graph backend missing"
+  },
+  "summary": {
+   "test.test_asyncio.test_graph": "run=28 failures=3 errors=10 skipped=14 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "ather_survivor (test.test_asyncio.test_graph.TestCallStackPy.test_stack_gather_survivor)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/runners.py\", line 128, in run\n    return self._loop.run_until_complete(task)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/base_events.py\", line 724, in run_until_complete\n    return future.result()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/futures.py\", line 212, in result\n    raise self._exception.with_traceback(self._exception_tb)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/tasks.py\", line 300, in __step_run_and_handle_result\n    result = coro.throw(exc)\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_asyncio/test_graph.py\", line 218, in test_stack_gather_survivor\n    self.assertEqual(capture_test_stack(fut=t)[0], [\nAssertionError: Lists differ: ['T<survivor>', [], []] != ['T<survivor>', ['a survivor'], []]\n\nFirst differing element 1:\n[]\n['a survivor']\n\n- ['T<survivor>', [], []]\n+ ['T<survivor>', ['a survivor'], []]\n?                  ++++++++++++\n\n\n======================================================================\nFAIL: test_stack_wait_for_non_positive_timeout (test.test_asyncio.test_graph.TestCallStackPy.test_stack_wait_for_non_positive_timeout)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/runners.py\", line 128, in run\n    return self._loop.run_until_complete(task)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/base_events.py\", line 724, in run_until_complete\n    return future.result()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/futures.py\", line 212, in result\n    raise self._exception.with_traceback(self._exception_tb)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/tasks.py\", line 298, in __step_run_and_handle_result\n    result = coro.send(None)\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_asyncio/test_graph.py\", line 172, in test_stack_wait_for_non_positive_timeout\n    self.assertEqual(stack[0][2], [\nAssertionError: Lists differ: [['T<probe>', [], []]] != [['T<probe>', ['a _cancel_and_wait', 'a wait_for', 'a probe'], []]]\n\nFirst differing element 0:\n['T<probe>', [], []]\n['T<probe>', ['a _cancel_and_wait', 'a wait_for', 'a probe'], []]\n\n- [['T<probe>', [], []]]\n+ [['T<probe>', ['a _cancel_and_wait', 'a wait_for', 'a probe'], []]]\n\n----------------------------------------------------------------------\nRan 28 tests in 0.419s\n\nFAILED (failures=3, errors=10, skipped=14)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.1
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 4.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
+ ],
+ "finished": "2026-12-12T14:38:55-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

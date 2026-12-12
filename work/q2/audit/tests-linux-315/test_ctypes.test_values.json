@@ -1,0 +1,79 @@
+{
+ "id": "test_ctypes.test_values",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.1,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_values.PythonValuesTestCase.test_frozentable": "ok",
+   "test.test_ctypes.test_values.PythonValuesTestCase.test_optimizeflag": "ok",
+   "test.test_ctypes.test_values.PythonValuesTestCase.test_undefined": "ok",
+   "test.test_ctypes.test_values.ValuesTestCase.test_an_integer": "skipped",
+   "test.test_ctypes.test_values.ValuesTestCase.test_undefined": "skipped"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_values.ValuesTestCase.test_an_integer": "No module named '_ctypes_test'",
+   "test.test_ctypes.test_values.ValuesTestCase.test_undefined": "No module named '_ctypes_test'"
+  },
+  "summary": {
+   "test.test_ctypes.test_values": "run=5 failures=0 errors=0 skipped=2 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 2.6,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_values.PythonValuesTestCase.test_frozentable": "ERROR",
+   "test.test_ctypes.test_values.PythonValuesTestCase.test_optimizeflag": "ERROR",
+   "test.test_ctypes.test_values.PythonValuesTestCase.test_undefined": "ok",
+   "test.test_ctypes.test_values.ValuesTestCase.test_an_integer": "skipped",
+   "test.test_ctypes.test_values.ValuesTestCase.test_undefined": "skipped"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_values.ValuesTestCase.test_an_integer": "No module named '_ctypes_test'",
+   "test.test_ctypes.test_values.ValuesTestCase.test_undefined": "No module named '_ctypes_test'"
+  },
+  "summary": {
+   "test.test_ctypes.test_values": "run=5 failures=0 errors=2 skipped=2 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nEE.ss\n======================================================================\nERROR: test_frozentable (test.test_ctypes.test_values.PythonValuesTestCase.test_frozentable)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<_ctypes.basics>\", line 143, in in_dll\n  File \"<native>\", line 0, in getaddressindll\nValueError: No symbol _PyImport_FrozenBootstrap found in library <handle 0x72502868a2e0>\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_values.py\", line 69, in test_frozentable\n    ft = FrozenTable.in_dll(pythonapi, f\"_PyImport_Frozen{group}\")\n  File \"<_ctypes.basics>\", line 145, in in_dll\nValueError: symbol '_PyImport_FrozenBootstrap' not found\n\n======================================================================\nERROR: test_optimizeflag (test.test_ctypes.test_values.PythonValuesTestCase.test_optimizeflag)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<_ctypes.basics>\", line 143, in in_dll\n  File \"<native>\", line 0, in getaddressindll\nValueError: No symbol Py_OptimizeFlag found in library <handle 0x72502868a2e0>\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_values.py\", line 46, in test_optimizeflag\n    opt = c_int.in_dll(pythonapi, \"Py_OptimizeFlag\").value\n  File \"<_ctypes.basics>\", line 145, in in_dll\nValueError: symbol 'Py_OptimizeFlag' not found\n\n----------------------------------------------------------------------\nRan 5 tests in 0.042s\n\nFAILED (errors=2, skipped=2)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.1
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 2.6
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:04:08-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

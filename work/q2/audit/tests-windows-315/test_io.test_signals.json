@@ -1,0 +1,130 @@
+{
+ "id": "test_io.test_signals",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_read_retry_buffered": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_read_retry_text": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_buffered": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_retry_buffered": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_retry_text": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_text": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_unbuffered": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_reentrant_write_buffered": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_reentrant_write_text": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_read_retry_buffered": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_read_retry_text": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_buffered": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_retry_buffered": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_retry_text": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_text": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_unbuffered": "skipped"
+  },
+  "skipreasons": {
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_read_retry_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_read_retry_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_retry_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_retry_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_unbuffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_reentrant_write_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_reentrant_write_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_read_retry_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_read_retry_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_retry_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_retry_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_unbuffered": "POSIX signals required for this test."
+  },
+  "summary": {
+   "test.test_io.test_signals": "run=16 failures=0 errors=0 skipped=16 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 29.5,
+  "returncode": 0,
+  "results": {
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_read_retry_buffered": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_read_retry_text": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_buffered": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_retry_buffered": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_retry_text": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_text": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_unbuffered": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_reentrant_write_buffered": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_reentrant_write_text": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_read_retry_buffered": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_read_retry_text": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_buffered": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_retry_buffered": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_retry_text": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_text": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_unbuffered": "skipped"
+  },
+  "skipreasons": {
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_read_retry_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_read_retry_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_retry_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_retry_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_unbuffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_reentrant_write_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.CSignalsTest.test_reentrant_write_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_read_retry_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_read_retry_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_retry_buffered": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_retry_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_text": "POSIX signals required for this test.",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_unbuffered": "POSIX signals required for this test."
+  },
+  "summary": {
+   "test.test_io.test_signals": "run=16 failures=0 errors=0 skipped=16 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 29.5
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf"
+ ],
+ "finished": "2026-12-12T08:59:12-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

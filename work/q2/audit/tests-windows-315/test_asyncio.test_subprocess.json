@@ -1,0 +1,156 @@
+{
+ "id": "test_asyncio.test_subprocess",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 3.6,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_cancel_make_subprocess_transport_exec": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_cancel_post_init": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_cancel_process_wait": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_close_dont_kill_finished": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_close_kill_running": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_communicate": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_communicate_ignore_broken_pipe": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_communicate_none_input": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_create_subprocess_env_exec": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_create_subprocess_env_shell": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_create_subprocess_exec_text_mode_fails": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_create_subprocess_exec_with_path": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_create_subprocess_shell_text_mode_fails": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_devnull_error": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_devnull_input": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_devnull_output": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_devstdin_input": "skipped",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_empty_input": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_kill": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_kill_issue43884": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_pause_reading": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_popen_error": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_popen_error_with_stdin_pipe": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_read_stdout_after_process_exit": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_send_signal": "skipped",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_shell": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_start_new_session": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_stdin_broken_pipe": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_stdin_not_inheritable": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_stdin_stdout": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_communicate_stdout": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_concurrent_wait": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_protocol_events": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_read_pipe_cancelled": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_read_write_pipe_cancelled": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_send_signal_race": "skipped",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_write_pipe_cancelled": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_terminate": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_wait_even_if_pipe_is_open": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessTransportTests.test_proc_exited": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessTransportTests.test_subprocess_repr": "ok"
+  },
+  "skipreasons": {
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_devstdin_input": "Don't have /dev/stdin",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_send_signal": "Don't have SIGHUP",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_send_signal_race": "Linux only"
+  },
+  "summary": {
+   "test.test_asyncio.test_subprocess": "run=41 failures=0 errors=0 skipped=3 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 41.9,
+  "returncode": 1,
+  "results": {
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_cancel_make_subprocess_transport_exec": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_cancel_post_init": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_cancel_process_wait": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_close_dont_kill_finished": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_close_kill_running": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_communicate": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_communicate_ignore_broken_pipe": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_communicate_none_input": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_create_subprocess_env_exec": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_create_subprocess_env_shell": "FAIL",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_create_subprocess_exec_text_mode_fails": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_create_subprocess_exec_with_path": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_create_subprocess_shell_text_mode_fails": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_devnull_error": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_devnull_input": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_devnull_output": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_devstdin_input": "skipped",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_empty_input": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_kill": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_kill_issue43884": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_pause_reading": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_popen_error": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_popen_error_with_stdin_pipe": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_read_stdout_after_process_exit": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_send_signal": "skipped",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_shell": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_start_new_session": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_stdin_broken_pipe": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_stdin_not_inheritable": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_stdin_stdout": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_communicate_stdout": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_concurrent_wait": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_protocol_events": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_read_pipe_cancelled": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_read_write_pipe_cancelled": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_send_signal_race": "skipped",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_write_pipe_cancelled": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_terminate": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_wait_even_if_pipe_is_open": "ERROR",
+   "test.test_asyncio.test_subprocess.SubprocessTransportTests.test_proc_exited": "ok",
+   "test.test_asyncio.test_subprocess.SubprocessTransportTests.test_subprocess_repr": "ok"
+  },
+  "skipreasons": {
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_devstdin_input": "Don't have /dev/stdin",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_send_signal": "Don't have SIGHUP",
+   "test.test_asyncio.test_subprocess.SubprocessProactorTests.test_subprocess_send_signal_race": "Linux only"
+  },
+  "summary": {
+   "test.test_asyncio.test_subprocess": "run=41 failures=1 errors=29 skipped=3 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "thon-3.15-windows-x86_64-none\\Lib\\asyncio\\subprocess.py\", line 224, in create_subprocess_exec\n    transport, protocol = await loop.subprocess_exec(\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\base_events.py\", line 1822, in subprocess_exec\n    transport = await self._make_subprocess_transport(\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\windows_events.py\", line 400, in _make_subprocess_transport\n    transp = _WindowsSubprocessTransport(self, protocol, args, shell,\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\base_subprocess.py\", line 39, in __init__\n    self._start(args=args, shell=shell, stdin=stdin, stdout=stdout,\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\windows_events.py\", line 875, in _start\n    self._proc = windows_utils.Popen(\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\windows_utils.py\", line 161, in __init__\n    super().__init__(args, stdin=stdin_rfd, stdout=stdout_wfd,\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\subprocess.py\", line 1213, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\subprocess.py\", line 1734, in _execute_child\n    self._close_pipe_fds(p2cread, p2cwrite,\nFileNotFoundError: [WinError 2] The system cannot find the file specified\n\n======================================================================\nFAIL: test_create_subprocess_env_shell (test.test_asyncio.test_subprocess.SubprocessProactorTests.test_create_subprocess_env_shell)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\test_subprocess.py\", line 793, in test_create_subprocess_env_shell\n    self.loop.run_until_complete(self.check_stdout_output(main(), b'bar'))\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\base_events.py\", line 724, in run_until_complete\n    return future.result()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\futures.py\", line 212, in result\n    raise self._exception.with_traceback(self._exception_tb)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\tasks.py\", line 298, in __step_run_and_handle_result\n    result = coro.send(None)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_asyncio\\test_subprocess.py\", line 774, in check_stdout_output\n    self.assertEqual(stdout, output)\nAssertionError: b'' != b'bar'\n\n----------------------------------------------------------------------\nRan 41 tests in 1.745s\n\nFAILED (failures=1, errors=29, skipped=3)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 9,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 3.6
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 41.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving"
+ ],
+ "finished": "2026-12-12T11:37:52-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

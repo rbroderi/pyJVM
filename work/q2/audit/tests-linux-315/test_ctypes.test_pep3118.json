@@ -1,0 +1,67 @@
+{
+ "id": "test_ctypes.test_pep3118",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_pep3118.Test.test_endian_types": "ok",
+   "test.test_ctypes.test_pep3118.Test.test_native_types": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_pep3118": "run=2 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 4.9,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_pep3118.Test.test_endian_types": "ok",
+   "test.test_ctypes.test_pep3118.Test.test_native_types": "FAIL"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_pep3118": "run=2 failures=1 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n.F\n======================================================================\nFAIL: test_native_types (test.test_ctypes.test_pep3118.Test.test_native_types)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_pep3118.py\", line 34, in test_native_types\n    self.assertEqual(normalize(v.format), normalize(fmt))\nAssertionError: '&T{<q:a:}' != '&B'\n- &T{<q:a:}\n+ &B\n\n\n----------------------------------------------------------------------\nRan 2 tests in 0.026s\n\nFAILED (failures=1)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 4.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:03:08-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

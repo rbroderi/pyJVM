@@ -1,0 +1,133 @@
+{
+ "id": "test_strptime",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_strptime.CacheTests.test_TimeRE_recreation_locale": "ok",
+   "test.test_strptime.CacheTests.test_TimeRE_recreation_timezone": "skipped",
+   "test.test_strptime.CacheTests.test_new_localetime": "ok",
+   "test.test_strptime.CacheTests.test_regex_cleanup": "ok",
+   "test.test_strptime.CacheTests.test_time_re_recreation": "ok",
+   "test.test_strptime.CalculationTests.test_day_of_week_calculation": "ok",
+   "test.test_strptime.CalculationTests.test_gregorian_calculation": "ok",
+   "test.test_strptime.CalculationTests.test_julian_calculation": "ok",
+   "test.test_strptime.CalculationTests.test_week_0": "ok",
+   "test.test_strptime.CalculationTests.test_week_of_year_and_day_of_week_calculation": "ok",
+   "test.test_strptime.JulianTests.test_all_julian_days": "ok",
+   "test.test_strptime.LocaleTime_Tests.test_am_pm": "ok",
+   "test.test_strptime.LocaleTime_Tests.test_date_time": "ok",
+   "test.test_strptime.LocaleTime_Tests.test_lang": "ok",
+   "test.test_strptime.LocaleTime_Tests.test_month": "ok",
+   "test.test_strptime.LocaleTime_Tests.test_timezone": "ok",
+   "test.test_strptime.LocaleTime_Tests.test_weekday": "ok",
+   "test.test_strptime.Strptime12AMPMTests.test_twelve_noon_midnight": "ok",
+   "test.test_strptime.StrptimeTests.test_ValueError": "ok",
+   "test.test_strptime.StrptimeTests.test_bad_offset": "ok",
+   "test.test_strptime.StrptimeTests.test_bad_timezone": "skipped",
+   "test.test_strptime.StrptimeTests.test_caseinsensitive": "ok",
+   "test.test_strptime.StrptimeTests.test_date_locale": "ok",
+   "test.test_strptime.StrptimeTests.test_date_locale2": "ok",
+   "test.test_strptime.StrptimeTests.test_date_time_locale": "ok",
+   "test.test_strptime.StrptimeTests.test_date_time_locale2": "skipped",
+   "test.test_strptime.StrptimeTests.test_day": "ok",
+   "test.test_strptime.StrptimeTests.test_defaults": "ok",
+   "test.test_strptime.StrptimeTests.test_escaping": "ok",
+   "test.test_strptime.StrptimeTests.test_feb29_on_leap_year_without_year": "ok",
+   "test.test_strptime.StrptimeTests.test_fraction": "ok",
+   "test.test_strptime.StrptimeTests.test_hour": "ok",
+   "test.test_strptime.StrptimeTests.test_hour_locale": "ok",
+   "test.test_strptime.StrptimeTests.test_julian": "ok",
+   "test.test_strptime.StrptimeTests.test_minute": "ok",
+   "test.test_strptime.StrptimeTests.test_month": "ok",
+   "test.test_strptime.StrptimeTests.test_month_locale": "ok",
+   "test.test_strptime.StrptimeTests.test_month_locale2": "ok",
+   "test.test_strptime.StrptimeTests.test_offset": "ok",
+   "test.test_strptime.StrptimeTests.test_percent": "ok",
+   "test.test_strptime.StrptimeTests.test_second": "ok",
+   "test.test_strptime.StrptimeTests.test_strptime_D_format": "ok",
+   "test.test_strptime.StrptimeTests.test_strptime_F_format": "ok",
+   "test.test_strptime.StrptimeTests.test_strptime_T_format": "ok",
+   "test.test_strptime.StrptimeTests.test_strptime_exception_context": "ok",
+   "test.test_strptime.StrptimeTests.test_strptime_n_and_t_format": "ok",
+   "test.test_strptime.StrptimeTests.test_time_locale": "ok",
+   "test.test_strptime.StrptimeTests.test_timezone": "ok",
+   "test.test_strptime.StrptimeTests.test_unconverteddata": "ok",
+   "test.test_strptime.StrptimeTests.test_weekday": "ok",
+   "test.test_strptime.StrptimeTests.test_weekday_locale": "ok",
+   "test.test_strptime.StrptimeTests.test_year": "ok",
+   "test.test_strptime.TimeRETests.test_blankpattern": "ok",
+   "test.test_strptime.TimeRETests.test_compile": "ok",
+   "test.test_strptime.TimeRETests.test_locale_data_w_regex_metacharacters": "ok",
+   "test.test_strptime.TimeRETests.test_matching_with_escapes": "ok",
+   "test.test_strptime.TimeRETests.test_pattern": "ok",
+   "test.test_strptime.TimeRETests.test_pattern_escaping": "ok",
+   "test.test_strptime.TimeRETests.test_whitespace_substitution": "ok",
+   "test.test_strptime.getlang_Tests.test_basic": "ok"
+  },
+  "skipreasons": {
+   "test.test_strptime.CacheTests.test_TimeRE_recreation_timezone": "tzset required",
+   "test.test_strptime.StrptimeTests.test_bad_timezone": "time module has no attribute tzset",
+   "test.test_strptime.StrptimeTests.test_date_time_locale2": "tzset required"
+  },
+  "summary": {
+   "test.test_strptime": "run=60 failures=0 errors=0 skipped=3 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 21.7,
+  "returncode": 1,
+  "results": {
+   "test.test_strptime": "import-error FileNotFoundError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_strptime",
+   "exc_type": "FileNotFoundError",
+   "text": "[Errno 2] No such file or directory: 'E:\\\\pyjvm-work\\\\wt-n5-B\\\\work\\\\q2\\\\audit\\\\cwd-windows-315\\\\run-gx11eena\\\\pyjvm'",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_strptime failed: FileNotFoundError: [Errno 2] No such file or directory: 'E:\\\\pyjvm-work\\\\wt-n5-B\\\\work\\\\q2\\\\audit\\\\cwd-windows-315\\\\run-gx11eena\\\\pyjvm'\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 8,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 21.7
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+ ],
+ "finished": "2026-12-12T10:01:48-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

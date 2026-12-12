@@ -1,0 +1,79 @@
+{
+ "id": "test_ctypes.test_python_api",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_PyBytes_FromStringAndSize": "ok",
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_PyLong_Long": "ok",
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_PyOS_snprintf": "ok",
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_PyObj_FromPtr": "ok",
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_PyString_FromString": "ok",
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_pyobject_repr": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_python_api": "run=6 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 2.5,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_PyBytes_FromStringAndSize": "ERROR",
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_PyLong_Long": "skipped",
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_PyOS_snprintf": "ERROR",
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_PyObj_FromPtr": "skipped",
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_PyString_FromString": "skipped",
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_pyobject_repr": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_PyLong_Long": "implementation detail specific to cpython",
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_PyObj_FromPtr": "implementation detail specific to cpython",
+   "test.test_ctypes.test_python_api.PythonAPITestCase.test_PyString_FromString": "implementation detail specific to cpython"
+  },
+  "summary": {
+   "test.test_ctypes.test_python_api": "run=6 failures=0 errors=2 skipped=3 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nEsEss.\n======================================================================\nERROR: test_PyBytes_FromStringAndSize (test.test_ctypes.test_python_api.PythonAPITestCase.test_PyBytes_FromStringAndSize)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_python_api.py\", line 11, in test_PyBytes_FromStringAndSize\n    PyBytes_FromStringAndSize = pythonapi.PyBytes_FromStringAndSize\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/ctypes/__init__.py\", line 475, in __getattr__\n    func = self.__getitem__(name)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/ctypes/__init__.py\", line 480, in __getitem__\n    func = self._FuncPtr((name_or_ordinal, self))\n  File \"<_ctypes.function>\", line 386, in __init__\n  File \"<_ctypes.function>\", line 689, in _getfuncptr\n  File \"<native>\", line 0, in getfunc\nAttributeError: java: undefined symbol: PyBytes_FromStringAndSize\n\n======================================================================\nERROR: test_PyOS_snprintf (test.test_ctypes.test_python_api.PythonAPITestCase.test_PyOS_snprintf)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_python_api.py\", line 61, in test_PyOS_snprintf\n    PyOS_snprintf = pythonapi.PyOS_snprintf\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/ctypes/__init__.py\", line 475, in __getattr__\n    func = self.__getitem__(name)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/ctypes/__init__.py\", line 480, in __getitem__\n    func = self._FuncPtr((name_or_ordinal, self))\n  File \"<_ctypes.function>\", line 386, in __init__\n  File \"<_ctypes.function>\", line 689, in _getfuncptr\n  File \"<native>\", line 0, in getfunc\nAttributeError: java: undefined symbol: PyOS_snprintf\n\n----------------------------------------------------------------------\nRan 6 tests in 0.018s\n\nFAILED (errors=2, skipped=3)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 2.5
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:03:22-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

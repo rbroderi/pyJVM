@@ -1,0 +1,73 @@
+{
+ "id": "test_ctypes.test_random_things",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_FloatDivisionError": "ok",
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_IntegerDivisionError": "ok",
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_TypeErrorDivisionError": "ok",
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_ValueError": "ok",
+   "test.test_ctypes.test_random_things.call_function_TestCase.test": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_random_things": "run=5 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 27.1,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_FloatDivisionError": "ok",
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_IntegerDivisionError": "ok",
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_TypeErrorDivisionError": "FAIL",
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_ValueError": "ok",
+   "test.test_ctypes.test_random_things.call_function_TestCase.test": "ERROR"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_random_things": "run=5 failures=1 errors=1 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n..F.E\n======================================================================\nERROR: test (test.test_ctypes.test_random_things.call_function_TestCase.test)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ctypes\\test_random_things.py\", line 29, in test\n    self.assertEqual(_ctypes.call_function(funcaddr, (None,)),\n  File \"<_ctypes.function>\", line 177, in call_function\n  File \"<_ctypes.function>\", line 595, in __call__\n  File \"<_ctypes.function>\", line 868, in _convert_args\nTypeError: this function takes 0 arguments (1 given)\n\n======================================================================\nFAIL: test_TypeErrorDivisionError (test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_TypeErrorDivisionError)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ctypes\\test_random_things.py\", line 77, in test_TypeErrorDivisionError\n    cb(b\"spam\")\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\contextlib.py\", line 210, in __exit__\n    next(self.gen)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ctypes\\test_random_things.py\", line 52, in expect_unraisable\n    self.assertEqual(str(cm.unraisable.exc_value), exc_msg)\nAssertionError: 'numeric operand required: bytes' != \"unsupported operand type(s) for /: 'int' and 'bytes'\"\n- numeric operand required: bytes\n+ unsupported operand type(s) for /: 'int' and 'bytes'\n\n\n----------------------------------------------------------------------\nRan 5 tests in 0.051s\n\nFAILED (failures=1, errors=1)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 27.1
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:28:14-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

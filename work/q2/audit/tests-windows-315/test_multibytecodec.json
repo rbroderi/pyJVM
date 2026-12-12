@@ -1,0 +1,140 @@
+{
+ "id": "test_multibytecodec",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_multibytecodec.TestHZStateful.test_encode": "ok",
+   "test.test_multibytecodec.TestHZStateful.test_incrementalencoder": "ok",
+   "test.test_multibytecodec.TestHZStateful.test_incrementalencoder_final": "ok",
+   "test.test_multibytecodec.TestStateful.test_encode": "ok",
+   "test.test_multibytecodec.TestStateful.test_incrementalencoder": "ok",
+   "test.test_multibytecodec.TestStateful.test_incrementalencoder_final": "ok",
+   "test.test_multibytecodec.Test_ISO2022.test_bug1572832": "skipped",
+   "test.test_multibytecodec.Test_ISO2022.test_g2": "ok",
+   "test.test_multibytecodec.Test_ISO2022.test_iso2022_jp_g0": "ok",
+   "test.test_multibytecodec.Test_IncrementalDecoder.test_dbcs": "ok",
+   "test.test_multibytecodec.Test_IncrementalDecoder.test_dbcs_keep_buffer": "ok",
+   "test.test_multibytecodec.Test_IncrementalDecoder.test_decode_unicode": "ok",
+   "test.test_multibytecodec.Test_IncrementalDecoder.test_iso2022": "ok",
+   "test.test_multibytecodec.Test_IncrementalDecoder.test_setstate_validates_input": "ok",
+   "test.test_multibytecodec.Test_IncrementalDecoder.test_state_methods": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_getstate_returns_expected_value": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_issue5640": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_setstate_validates_input_bytes": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_setstate_validates_input_size": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_state_methods_with_buffer_state": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_state_methods_with_non_buffer_state": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_stateful": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_stateful_keep_buffer": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_stateless": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_subinterp": "ok",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_codingspec": "ok",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_decode_unicode": "ok",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_errorcallback_custom_ignore": "ok",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_errorcallback_longindex": "ok",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_init_segfault": "ok",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_nullcoding": "ok",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_str_decode": "ok",
+   "test.test_multibytecodec.Test_StreamReader.test_bug1728403": "ok",
+   "test.test_multibytecodec.Test_StreamWriter.test_gb18030": "ok",
+   "test.test_multibytecodec.Test_StreamWriter.test_streamwriter_strwrite": "ok",
+   "test.test_multibytecodec.Test_StreamWriter.test_utf_8": "ok"
+  },
+  "skipreasons": {
+   "test.test_multibytecodec.Test_ISO2022.test_bug1572832": "resource 'cpu' is not enabled"
+  },
+  "summary": {
+   "test.test_multibytecodec": "run=36 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 31.8,
+  "returncode": 0,
+  "results": {
+   "test.test_multibytecodec.TestHZStateful.test_encode": "ok",
+   "test.test_multibytecodec.TestHZStateful.test_incrementalencoder": "ok",
+   "test.test_multibytecodec.TestHZStateful.test_incrementalencoder_final": "ok",
+   "test.test_multibytecodec.TestStateful.test_encode": "ok",
+   "test.test_multibytecodec.TestStateful.test_incrementalencoder": "ok",
+   "test.test_multibytecodec.TestStateful.test_incrementalencoder_final": "ok",
+   "test.test_multibytecodec.Test_ISO2022.test_bug1572832": "skipped",
+   "test.test_multibytecodec.Test_ISO2022.test_g2": "ok",
+   "test.test_multibytecodec.Test_ISO2022.test_iso2022_jp_g0": "ok",
+   "test.test_multibytecodec.Test_IncrementalDecoder.test_dbcs": "ok",
+   "test.test_multibytecodec.Test_IncrementalDecoder.test_dbcs_keep_buffer": "ok",
+   "test.test_multibytecodec.Test_IncrementalDecoder.test_decode_unicode": "ok",
+   "test.test_multibytecodec.Test_IncrementalDecoder.test_iso2022": "ok",
+   "test.test_multibytecodec.Test_IncrementalDecoder.test_setstate_validates_input": "ok",
+   "test.test_multibytecodec.Test_IncrementalDecoder.test_state_methods": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_getstate_returns_expected_value": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_issue5640": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_setstate_validates_input_bytes": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_setstate_validates_input_size": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_state_methods_with_buffer_state": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_state_methods_with_non_buffer_state": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_stateful": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_stateful_keep_buffer": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_stateless": "ok",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_subinterp": "skipped",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_codingspec": "ok",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_decode_unicode": "ok",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_errorcallback_custom_ignore": "ok",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_errorcallback_longindex": "ok",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_init_segfault": "ok",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_nullcoding": "ok",
+   "test.test_multibytecodec.Test_MultibyteCodec.test_str_decode": "ok",
+   "test.test_multibytecodec.Test_StreamReader.test_bug1728403": "ok",
+   "test.test_multibytecodec.Test_StreamWriter.test_gb18030": "ok",
+   "test.test_multibytecodec.Test_StreamWriter.test_streamwriter_strwrite": "ok",
+   "test.test_multibytecodec.Test_StreamWriter.test_utf_8": "ok"
+  },
+  "skipreasons": {
+   "test.test_multibytecodec.Test_ISO2022.test_bug1572832": "resource 'cpu' is not enabled",
+   "test.test_multibytecodec.Test_IncrementalEncoder.test_subinterp": "implementation detail specific to cpython"
+  },
+  "summary": {
+   "test.test_multibytecodec": "run=36 failures=0 errors=0 skipped=2 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 31.8
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T06:55:32-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

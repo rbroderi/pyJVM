@@ -1,0 +1,79 @@
+{
+ "id": "test_ctypes.test_macholib",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_macholib.MachOTest.test_find": "skipped",
+   "test.test_ctypes.test_macholib.MachOTest.test_framework_info": "skipped",
+   "test.test_ctypes.test_macholib.MachOTest.test_info": "skipped",
+   "test.test_ctypes.test_macholib.TestModule.test_deprecated__version__": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_macholib.MachOTest.test_find": "OSX-specific test",
+   "test.test_ctypes.test_macholib.MachOTest.test_framework_info": "OSX-specific test",
+   "test.test_ctypes.test_macholib.MachOTest.test_info": "OSX-specific test"
+  },
+  "summary": {
+   "test.test_ctypes.test_macholib": "run=4 failures=0 errors=0 skipped=3 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 32.9,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_macholib.MachOTest.test_find": "skipped",
+   "test.test_ctypes.test_macholib.MachOTest.test_framework_info": "skipped",
+   "test.test_ctypes.test_macholib.MachOTest.test_info": "skipped",
+   "test.test_ctypes.test_macholib.TestModule.test_deprecated__version__": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_macholib.MachOTest.test_find": "OSX-specific test",
+   "test.test_ctypes.test_macholib.MachOTest.test_framework_info": "OSX-specific test",
+   "test.test_ctypes.test_macholib.MachOTest.test_info": "OSX-specific test"
+  },
+  "summary": {
+   "test.test_ctypes.test_macholib": "run=4 failures=0 errors=0 skipped=3 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 32.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:23:07-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

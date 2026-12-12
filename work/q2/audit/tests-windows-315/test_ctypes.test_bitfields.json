@@ -1,0 +1,94 @@
+{
+ "id": "test_ctypes.test_bitfields",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_anon_bitfields": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_c_wchar": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_generic_checks": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_gh_73939": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_gh_84039": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_gh_86098": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_gh_95496": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_longlong": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_mixed_1": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_mixed_10": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_mixed_2": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_mixed_3": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_mixed_4": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_mixed_5": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_mixed_6": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_mixed_7": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_mixed_8": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_mixed_9": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_multi_bitfields_size": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_nonint_types": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_signed": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_single_bitfield_size": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_uint32": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_uint32_swap_big_endian": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_uint32_swap_little_endian": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_uint64": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_ulonglong": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_union_bitfield": "ok",
+   "test.test_ctypes.test_bitfields.BitFieldTest.test_unsigned": "ok",
+   "test.test_ctypes.test_bitfields.C_Test.test_ints": "ok",
+   "test.test_ctypes.test_bitfields.C_Test.test_shorts": "ok",
+   "test.test_ctypes.test_bitfields.C_Test.test_shorts_msvc_mode": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_bitfields": "run=32 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 33.9,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_bitfields": "skipped-module No module named '_ctypes_test'"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 33.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:11:39-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

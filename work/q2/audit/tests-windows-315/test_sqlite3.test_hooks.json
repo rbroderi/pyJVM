@@ -1,0 +1,129 @@
+{
+ "id": "test_sqlite3.test_hooks",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_sqlite3.test_hooks.AuthorizerTests.test_authorizer_concurrent_mutation_in_call": "ok",
+   "test.test_sqlite3.test_hooks.AuthorizerTests.test_authorizer_concurrent_mutation_with_overflown_value": "ok",
+   "test.test_sqlite3.test_hooks.AuthorizerTests.test_authorizer_invalid_signature": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_collation_is_used": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_collation_register_twice": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_collation_register_when_busy": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_collation_returns_large_integer": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_create_collation_bad_upper": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_create_collation_not_ascii": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_create_collation_not_callable": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_create_collation_not_string": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_deregister_collation": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_cancel_operation": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_clear_handler": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_error_in_progress_handler": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_error_in_progress_handler_result": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_opcode_count": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_progress_handler_concurrent_mutation_in_call": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_progress_handler_concurrent_mutation_in_conversion": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_progress_handler_invalid_signature": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_progress_handler_used": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_set_progress_handler_keyword_args": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_clear_trace_callback": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_set_trace_callback_keyword_args": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_bad_handler": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_callback_concurrent_mutation_in_call": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_callback_content": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_callback_used": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_expanded_sql": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_handler_invalid_signature": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_too_much_expanded_sql": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_unicode_content": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_sqlite3.test_hooks": "run=32 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 34.2,
+  "returncode": 1,
+  "results": {
+   "test.test_sqlite3.test_hooks.AuthorizerTests.test_authorizer_concurrent_mutation_in_call": "ok",
+   "test.test_sqlite3.test_hooks.AuthorizerTests.test_authorizer_concurrent_mutation_with_overflown_value": "skipped",
+   "test.test_sqlite3.test_hooks.AuthorizerTests.test_authorizer_invalid_signature": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_collation_is_used": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_collation_register_twice": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_collation_register_when_busy": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_collation_returns_large_integer": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_create_collation_bad_upper": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_create_collation_not_ascii": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_create_collation_not_callable": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_create_collation_not_string": "ok",
+   "test.test_sqlite3.test_hooks.CollationTests.test_deregister_collation": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_cancel_operation": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_clear_handler": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_error_in_progress_handler": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_error_in_progress_handler_result": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_opcode_count": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_progress_handler_concurrent_mutation_in_call": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_progress_handler_concurrent_mutation_in_conversion": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_progress_handler_invalid_signature": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_progress_handler_used": "ok",
+   "test.test_sqlite3.test_hooks.ProgressTests.test_set_progress_handler_keyword_args": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_clear_trace_callback": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_set_trace_callback_keyword_args": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_bad_handler": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_callback_concurrent_mutation_in_call": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_callback_content": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_callback_used": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_expanded_sql": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_handler_invalid_signature": "FAIL",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_too_much_expanded_sql": "ok",
+   "test.test_sqlite3.test_hooks.TraceCallbackTests.test_unicode_content": "ok"
+  },
+  "skipreasons": {
+   "test.test_sqlite3.test_hooks.AuthorizerTests.test_authorizer_concurrent_mutation_with_overflown_value": "No module named '_testcapi'"
+  },
+  "summary": {
+   "test.test_sqlite3.test_hooks": "run=32 failures=1 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n.s...........................F..\n======================================================================\nFAIL: test_trace_handler_invalid_signature (test.test_sqlite3.test_hooks.TraceCallbackTests.test_trace_handler_invalid_signature)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_sqlite3\\util.py\", line 36, in wrapper\n    func(self, *args, **kwargs)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\contextlib.py\", line 210, in __exit__\n    next(self.gen)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_sqlite3\\util.py\", line 63, in check_tracebacks\n    sqlite3.enable_callback_tracebacks(False)\nAssertionError: unexpectedly None : (re.compile('.*<lambda>\\\\(\\\\) missing 6 required positional arguments'), \"__py_lambda_71() missing required positional argument: 'y'\")\n\n----------------------------------------------------------------------\nRan 32 tests in 0.103s\n\nFAILED (failures=1, skipped=1)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 34.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:05:42-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

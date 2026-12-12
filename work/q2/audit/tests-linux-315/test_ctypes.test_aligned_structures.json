@@ -1,0 +1,87 @@
+{
+ "id": "test_ctypes.test_aligned_structures",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_packed_structures": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_string": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_struct_in_union": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_structures": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_subclasses": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_union": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_larger_aligned_subclassed_union": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_negative_align": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_oversized_structure": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_smaller_aligned_subclassed_union": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_zero_align_no_fields": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_zero_align_with_fields": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_aligned_structures": "run=12 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 4.2,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_packed_structures": "ERROR",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_string": "ERROR",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_struct_in_union": "ERROR",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_structures": "ERROR",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_subclasses": "ERROR",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_union": "ERROR",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_larger_aligned_subclassed_union": "ERROR",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_negative_align": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_oversized_structure": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_smaller_aligned_subclassed_union": "ERROR",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_zero_align_no_fields": "ok",
+   "test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_zero_align_with_fields": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_aligned_structures": "run=12 failures=0 errors=8 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "igned_structures)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_aligned_structures.py\", line 60, in test_aligned_structures\n    main = Main.from_buffer(data)\n  File \"<_ctypes.basics>\", line 184, in from_buffer\nTypeError: pyJVM cannot share the memory of 'bytearray' with ctypes; use from_buffer_copy()\n\n======================================================================\nERROR: test_aligned_subclasses (test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_subclasses)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_aligned_structures.py\", line 158, in test_aligned_subclasses\n    main = Main.from_buffer(data)\n  File \"<_ctypes.basics>\", line 184, in from_buffer\nTypeError: pyJVM cannot share the memory of 'bytearray' with ctypes; use from_buffer_copy()\n\n======================================================================\nERROR: test_aligned_union (test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_aligned_union)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_aligned_structures.py\", line 190, in test_aligned_union\n    main = Main.from_buffer(data)\n  File \"<_ctypes.basics>\", line 184, in from_buffer\nTypeError: pyJVM cannot share the memory of 'bytearray' with ctypes; use from_buffer_copy()\n\n======================================================================\nERROR: test_larger_aligned_subclassed_union (test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_larger_aligned_subclassed_union)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_aligned_structures.py\", line 295, in test_larger_aligned_subclassed_union\n    main = Main.from_buffer(data)\n  File \"<_ctypes.basics>\", line 184, in from_buffer\nTypeError: pyJVM cannot share the memory of 'bytearray' with ctypes; use from_buffer_copy()\n\n======================================================================\nERROR: test_smaller_aligned_subclassed_union (test.test_ctypes.test_aligned_structures.TestAlignedStructures.test_smaller_aligned_subclassed_union)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_aligned_structures.py\", line 265, in test_smaller_aligned_subclassed_union\n    main = Main.from_buffer(data)\n  File \"<_ctypes.basics>\", line 184, in from_buffer\nTypeError: pyJVM cannot share the memory of 'bytearray' with ctypes; use from_buffer_copy()\n\n----------------------------------------------------------------------\nRan 12 tests in 0.094s\n\nFAILED (errors=8)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 4.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:01:05-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

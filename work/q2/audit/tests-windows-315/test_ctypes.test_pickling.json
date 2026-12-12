@@ -1,0 +1,86 @@
+{
+ "id": "test_ctypes.test_pickling",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_pickling.PickleTest_0.test_simple": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_0.test_struct": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_0.test_unpickable": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_0.test_wchar": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_1.test_simple": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_1.test_struct": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_1.test_unpickable": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_1.test_wchar": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_2.test_simple": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_2.test_struct": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_2.test_unpickable": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_2.test_wchar": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_3.test_simple": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_3.test_struct": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_3.test_unpickable": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_3.test_wchar": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_4.test_simple": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_4.test_struct": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_4.test_unpickable": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_4.test_wchar": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_5.test_simple": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_5.test_struct": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_5.test_unpickable": "ok",
+   "test.test_ctypes.test_pickling.PickleTest_5.test_wchar": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_pickling": "run=24 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 21.3,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_pickling": "skipped-module No module named '_ctypes_test'"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 21.3
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:26:19-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

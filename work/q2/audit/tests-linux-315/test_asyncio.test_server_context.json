@@ -1,0 +1,95 @@
+{
+ "id": "test_asyncio.test_server_context",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_create_server1": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_create_server2": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_gh140947": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_start_server1": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_start_server2": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_start_server3": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopTests.test_create_server1": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopTests.test_create_server2": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopTests.test_gh140947": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopTests.test_start_server1": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopTests.test_start_server2": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopTests.test_start_server3": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_server_context": "run=12 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 6.3,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_create_server1": "skipped",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_create_server2": "skipped",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_gh140947": "skipped",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_start_server1": "skipped",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_start_server2": "skipped",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_start_server3": "skipped",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopTests.test_create_server1": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopTests.test_create_server2": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopTests.test_gh140947": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopTests.test_start_server1": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopTests.test_start_server2": "ok",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopTests.test_start_server3": "ok"
+  },
+  "skipreasons": {
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_create_server1": "SSL not available",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_create_server2": "SSL not available",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_gh140947": "SSL not available",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_start_server1": "SSL not available",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_start_server2": "SSL not available",
+   "test.test_asyncio.test_server_context.AsyncioEventLoopSSLTests.test_start_server3": "SSL not available"
+  },
+  "summary": {
+   "test.test_asyncio.test_server_context": "run=12 failures=0 errors=0 skipped=6 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 6.3
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
+ ],
+ "finished": "2026-12-12T14:41:59-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

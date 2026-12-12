@@ -1,0 +1,116 @@
+{
+ "id": "test_asyncio.test_eager_task_factory",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 5.2,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_all_tasks_with_blocking": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_all_tasks_with_eager_completion": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_await_future_during_eager_step": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_block_after_eager_step": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_cancellation_after_eager_completion": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_cancellation_after_eager_step_blocks": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_context_vars": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_current_task": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_eager_completion": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_eager_start_false": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_eager_task_factory_set": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_issue105987": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_issue122332": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_name": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_staggered_race_with_eager_tasks": "ok",
+   "test.test_asyncio.test_eager_task_factory.CEagerTaskFactoryLoopTests.test_staggered_race_with_eager_tasks_no_delay": "ok",
+   "test.test_asyncio.test_eager_task_factory.DefaultTaskFactoryEagerStart.test_eager_start_true_with_default_factory": "ok",
+   "test.test_asyncio.test_eager_task_factory.EagerCTaskTests.test_awaitables_chain": "ok",
+   "test.test_asyncio.test_eager_task_factory.EagerCTaskTests.test_recursive_gather": "ok",
+   "test.test_asyncio.test_eager_task_factory.EagerCTaskTests.test_recursive_taskgroups": "ok",
+   "test.test_asyncio.test_eager_task_factory.EagerPyTaskTests.test_awaitables_chain": "ok",
+   "test.test_asyncio.test_eager_task_factory.EagerPyTaskTests.test_recursive_gather": "ok",
+   "test.test_asyncio.test_eager_task_factory.EagerPyTaskTests.test_recursive_taskgroups": "ok",
+   "test.test_asyncio.test_eager_task_factory.EagerTests.test_awaitables_chain": "ok",
+   "test.test_asyncio.test_eager_task_factory.EagerTests.test_recursive_gather": "ok",
+   "test.test_asyncio.test_eager_task_factory.EagerTests.test_recursive_taskgroups": "ok",
+   "test.test_asyncio.test_eager_task_factory.NonEagerCTaskTests.test_awaitables_chain": "ok",
+   "test.test_asyncio.test_eager_task_factory.NonEagerCTaskTests.test_recursive_gather": "ok",
+   "test.test_asyncio.test_eager_task_factory.NonEagerCTaskTests.test_recursive_taskgroups": "ok",
+   "test.test_asyncio.test_eager_task_factory.NonEagerPyTaskTests.test_awaitables_chain": "ok",
+   "test.test_asyncio.test_eager_task_factory.NonEagerPyTaskTests.test_recursive_gather": "ok",
+   "test.test_asyncio.test_eager_task_factory.NonEagerPyTaskTests.test_recursive_taskgroups": "ok",
+   "test.test_asyncio.test_eager_task_factory.NonEagerTests.test_awaitables_chain": "ok",
+   "test.test_asyncio.test_eager_task_factory.NonEagerTests.test_recursive_gather": "ok",
+   "test.test_asyncio.test_eager_task_factory.NonEagerTests.test_recursive_taskgroups": "ok",
+   "test.test_asyncio.test_eager_task_factory.PyEagerTaskFactoryLoopTests.test_all_tasks_with_blocking": "ok",
+   "test.test_asyncio.test_eager_task_factory.PyEagerTaskFactoryLoopTests.test_all_tasks_with_eager_completion": "ok",
+   "test.test_asyncio.test_eager_task_factory.PyEagerTaskFactoryLoopTests.test_await_future_during_eager_step": "ok",
+   "test.test_asyncio.test_eager_task_factory.PyEagerTaskFactoryLoopTests.test_block_after_eager_step": "ok",
+   "test.test_asyncio.test_eager_task_factory.PyEagerTaskFactoryLoopTests.test_cancellation_after_eager_completion": "ok",
+   "test.test_asyncio.test_eager_task_factory.PyEagerTaskFactoryLoopTests.test_cancellation_after_eager_step_blocks": "ok",
+   "test.test_asyncio.test_eager_task_factory.PyEagerTaskFactoryLoopTests.test_context_vars": "ok",
+   "test.test_asyncio.test_eager_task_factory.PyEagerTaskFactoryLoopTests.test_current_task": "ok",
+   "test.test_asyncio.test_eager_task_factory.PyEagerTaskFactoryLoopTests.test_eager_completion": "ok",
+   "test.test_asyncio.test_eager_task_factory.PyEagerTaskFactoryLoopTests.test_eager_start_false": "ok",
+   "test.test_asyncio.test_eager_task_factory.PyEagerTaskFactoryLoopTests.test_eager_task_factory_set": "ok",
+   "test.test_asyncio.test_eager_task_factory.PyEagerTaskFactoryLoopTests.test_staggered_race_with_eager_tasks": "ok",
+   "test.test_asyncio.test_eager_task_factory.PyEagerTaskFactoryLoopTests.test_staggered_race_with_eager_tasks_no_delay": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_eager_task_factory": "run=48 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 6.6,
+  "returncode": 1,
+  "results": {
+   "test.test_asyncio.test_eager_task_factory": "import-error AttributeError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_asyncio.test_eager_task_factory",
+   "exc_type": "AttributeError",
+   "text": "module 'asyncio.tasks' has no attribute '_CTask'",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_asyncio.test_eager_task_factory failed: AttributeError: module 'asyncio.tasks' has no attribute '_CTask'\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 5.2
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 6.6
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
+ ],
+ "finished": "2026-12-12T14:32:26-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

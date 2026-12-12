@@ -1,0 +1,113 @@
+{
+ "id": "test_io.test_signals",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "timeout",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 7.1,
+  "returncode": 0,
+  "results": {
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_buffered": "deselected",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_read_retry_buffered": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_read_retry_text": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_retry_buffered": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_retry_text": "skipped",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_text": "ok",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_unbuffered": "ok",
+   "test.test_io.test_signals.CSignalsTest.test_reentrant_write_buffered": "ok",
+   "test.test_io.test_signals.CSignalsTest.test_reentrant_write_text": "ok",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_read_retry_buffered": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_read_retry_text": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_buffered": "ok",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_retry_buffered": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_retry_text": "skipped",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_text": "ok",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_unbuffered": "ok"
+  },
+  "skipreasons": {
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_read_retry_buffered": "resource 'walltime' is not enabled",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_read_retry_text": "resource 'walltime' is not enabled",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_retry_buffered": "resource 'walltime' is not enabled",
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_retry_text": "resource 'walltime' is not enabled",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_read_retry_buffered": "resource 'walltime' is not enabled",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_read_retry_text": "resource 'walltime' is not enabled",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_retry_buffered": "resource 'walltime' is not enabled",
+   "test.test_io.test_signals.PySignalsTest.test_interrupted_write_retry_text": "resource 'walltime' is not enabled"
+  },
+  "summary": {
+   "test.test_io.test_signals": "run=15 failures=0 errors=0 skipped=8 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "timeout",
+  "wall": 1800.4,
+  "returncode": null,
+  "results": {
+   "test.test_io.test_signals.CSignalsTest.test_interrupted_write_buffered": "deselected"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 8.1
+   },
+   "jvm": {
+    "outcome": "timeout",
+    "wall": 1800.4
+   }
+  },
+  {
+   "kind": "verbose",
+   "deselect": 6,
+   "jvm": {
+    "outcome": "timeout",
+    "wall": 900.4,
+    "last_started": "test.test_io.test_signals.CSignalsTest.test_interrupted_write_buffered"
+   }
+  },
+  {
+   "kind": "after-deselect",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 7.1
+   },
+   "jvm": {
+    "outcome": "timeout",
+    "wall": 1800.4
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
+ ],
+ "hang": {
+  "stuck_test": "test.test_io.test_signals.CSignalsTest.test_interrupted_write_buffered",
+  "deselected": "test_signals:CSignalsTest.test_interrupted_write_buffered"
+ },
+ "finished": "2026-12-12T14:21:59-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

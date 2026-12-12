@@ -1,0 +1,83 @@
+{
+ "id": "test_ctypes.test_win32",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_win32.FunctionCallTestCase.test_SEH": "ok",
+   "test.test_ctypes.test_win32.FunctionCallTestCase.test_noargs": "ok",
+   "test.test_ctypes.test_win32.ReturnStructSizesTestCase.test_sizes": "ok",
+   "test.test_ctypes.test_win32.Structures.test_struct_by_value": "ok",
+   "test.test_ctypes.test_win32.TestWinError.test_winerror": "ok",
+   "test.test_ctypes.test_win32.TestWintypes.test_COMError": "ok",
+   "test.test_ctypes.test_win32.TestWintypes.test_HWND": "ok",
+   "test.test_ctypes.test_win32.TestWintypes.test_PARAM": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_win32": "run=8 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 31.6,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_win32.FunctionCallTestCase.test_SEH": "skipped",
+   "test.test_ctypes.test_win32.FunctionCallTestCase.test_noargs": "ok",
+   "test.test_ctypes.test_win32.ReturnStructSizesTestCase.test_sizes": "skipped",
+   "test.test_ctypes.test_win32.Structures.test_struct_by_value": "skipped",
+   "test.test_ctypes.test_win32.TestWinError.test_winerror": "FAIL",
+   "test.test_ctypes.test_win32.TestWintypes.test_COMError": "FAIL",
+   "test.test_ctypes.test_win32.TestWintypes.test_HWND": "ok",
+   "test.test_ctypes.test_win32.TestWintypes.test_PARAM": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_win32.FunctionCallTestCase.test_SEH": "SEH only supported by MSC",
+   "test.test_ctypes.test_win32.ReturnStructSizesTestCase.test_sizes": "No module named '_ctypes_test'",
+   "test.test_ctypes.test_win32.Structures.test_struct_by_value": "No module named '_ctypes_test'"
+  },
+  "summary": {
+   "test.test_ctypes.test_win32": "run=8 failures=2 errors=0 skipped=3 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\ns.ssFF..\n======================================================================\nFAIL: test_winerror (test.test_ctypes.test_win32.TestWinError.test_winerror)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ctypes\\test_win32.py\", line 103, in test_winerror\n    self.assertEqual(e.args, args)\nAssertionError: Tuples differ: (22, 'The operation completed successfully.', None, 0) != (22, 'The parameter is incorrect.', None, 87)\n\nFirst differing element 1:\n'The operation completed successfully.'\n'The parameter is incorrect.'\n\n- (22, 'The operation completed successfully.', None, 0)\n+ (22, 'The parameter is incorrect.', None, 87)\n\n======================================================================\nFAIL: test_COMError (test.test_ctypes.test_win32.TestWintypes.test_COMError)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ctypes\\test_win32.py\", line 81, in test_COMError\n    self.assertTrue(COMError.__flags__ & Py_TPFLAGS_IMMUTABLETYPE)\nAssertionError: 0 is not true\n\n----------------------------------------------------------------------\nRan 8 tests in 0.099s\n\nFAILED (failures=2, skipped=3)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 31.6
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:35:41-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

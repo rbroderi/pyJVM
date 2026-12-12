@@ -1,0 +1,109 @@
+{
+ "id": "test_ctypes.test_find",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.8,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_find.FindLibraryAndroid.test_find": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_with_wrong_ld_library_path": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_without_ld_library_path": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_so_extension": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_wasm_extension": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_ignore_non_wasm_file": "skipped",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_library_with_gcc": "ok",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_library_with_ld": "ok",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_on_libpath": "ok",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_gh114257": "ok",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_gl": "ok",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_gle": "skipped",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_glu": "skipped",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_shell_injection": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_find.FindLibraryAndroid.test_find": "Test only valid for Android",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_with_wrong_ld_library_path": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_without_ld_library_path": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_so_extension": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_wasm_extension": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_ignore_non_wasm_file": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_gle": "lib_gle not available",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_glu": "lib_glu not available"
+  },
+  "summary": {
+   "test.test_ctypes.test_find": "run=14 failures=0 errors=0 skipped=8 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 4.6,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_find.FindLibraryAndroid.test_find": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_with_wrong_ld_library_path": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_without_ld_library_path": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_so_extension": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_wasm_extension": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_ignore_non_wasm_file": "skipped",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_library_with_gcc": "ok",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_library_with_ld": "ok",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_on_libpath": "ok",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_gh114257": "ok",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_gl": "ok",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_gle": "skipped",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_glu": "skipped",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_shell_injection": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_find.FindLibraryAndroid.test_find": "Test only valid for Android",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_with_wrong_ld_library_path": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_without_ld_library_path": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_so_extension": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_wasm_extension": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_ignore_non_wasm_file": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_gle": "lib_gle not available",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_glu": "lib_glu not available"
+  },
+  "summary": {
+   "test.test_ctypes.test_find": "run=14 failures=0 errors=0 skipped=8 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.8
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 4.6
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:02:06-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "id": "test_winreg",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 4.1,
+  "returncode": 0,
+  "results": {
+   "test.test_winreg.BaseWinregTests.test_hkey_comparison": "ok",
+   "test.test_winreg.HeapTypeTests.test_have_gc": "ok",
+   "test.test_winreg.HeapTypeTests.test_immutable": "ok",
+   "test.test_winreg.LocalWinregTests.testExpandEnvironmentStrings": "ok",
+   "test.test_winreg.LocalWinregTests.test_changing_value": "ok",
+   "test.test_winreg.LocalWinregTests.test_connect_registry_to_local_machine_works": "ok",
+   "test.test_winreg.LocalWinregTests.test_context_manager": "ok",
+   "test.test_winreg.LocalWinregTests.test_dynamic_key": "ok",
+   "test.test_winreg.LocalWinregTests.test_hkey_comparison": "ok",
+   "test.test_winreg.LocalWinregTests.test_long_key": "ok",
+   "test.test_winreg.LocalWinregTests.test_named_arguments": "ok",
+   "test.test_winreg.LocalWinregTests.test_nonexistent_remote_registry": "ok",
+   "test.test_winreg.LocalWinregTests.test_queryvalueex_race_condition": "ok",
+   "test.test_winreg.LocalWinregTests.test_queryvalueex_return_value": "ok",
+   "test.test_winreg.LocalWinregTests.test_read_string_containing_null": "ok",
+   "test.test_winreg.LocalWinregTests.test_reflection_unsupported": "skipped",
+   "test.test_winreg.LocalWinregTests.test_registry_works": "ok",
+   "test.test_winreg.LocalWinregTests.test_registry_works_extended_functions": "ok",
+   "test.test_winreg.LocalWinregTests.test_setvalueex_crash_with_none_arg": "ok",
+   "test.test_winreg.LocalWinregTests.test_setvalueex_negative_one_check": "ok",
+   "test.test_winreg.LocalWinregTests.test_setvalueex_value_range": "ok",
+   "test.test_winreg.RemoteWinregTests.test_hkey_comparison": "skipped",
+   "test.test_winreg.RemoteWinregTests.test_remote_registry_works": "skipped",
+   "test.test_winreg.Win64WinregTests.test_delete_tree": "ok",
+   "test.test_winreg.Win64WinregTests.test_disable_reflection": "skipped",
+   "test.test_winreg.Win64WinregTests.test_exception_numbers": "ok",
+   "test.test_winreg.Win64WinregTests.test_hkey_comparison": "ok",
+   "test.test_winreg.Win64WinregTests.test_named_arguments": "ok",
+   "test.test_winreg.Win64WinregTests.test_reflection": "skipped",
+   "test.test_winreg.Win64WinregTests.test_reflection_functions": "ok"
+  },
+  "skipreasons": {
+   "test.test_winreg.LocalWinregTests.test_reflection_unsupported": "Requires Windows XP",
+   "test.test_winreg.RemoteWinregTests.test_hkey_comparison": "Skipping remote registry tests",
+   "test.test_winreg.RemoteWinregTests.test_remote_registry_works": "Skipping remote registry tests",
+   "test.test_winreg.Win64WinregTests.test_disable_reflection": "OS doesn't support reflection",
+   "test.test_winreg.Win64WinregTests.test_reflection": "OS doesn't support reflection"
+  },
+  "summary": {
+   "test.test_winreg": "run=30 failures=0 errors=0 skipped=5 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 29.9,
+  "returncode": 1,
+  "results": {
+   "test.test_winreg": "import-error TypeError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_winreg",
+   "exc_type": "TypeError",
+   "text": "object is not sliceable: SimpleNamespace",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_winreg failed: TypeError: object is not sliceable: SimpleNamespace\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 4.1
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 29.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:38:19-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}
