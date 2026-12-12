@@ -218,7 +218,9 @@ def test_a_dead_or_stuck_jvm_is_an_outcome_never_an_empty_pass():
     cpy = _side(results=_ids(5))
     for outcome in ("timeout", "crash", "test-import-error"):
         assert audit.id_status({"cpython": cpy, "jvm": _side(outcome=outcome)}) == outcome
-    assert audit.id_status({"cpython": _side(outcome="timeout"), "jvm": _side(results=_ids(5))}) == "no-data"
+    # a reference that itself timed out or crashed is a visible data fault (review round 1); other non-ran outcomes are no-data
+    assert audit.id_status({"cpython": _side(outcome="timeout"), "jvm": _side(results=_ids(5))}) == "cpython-error"
+    assert audit.id_status({"cpython": _side(outcome="test-import-error"), "jvm": _side(results=_ids(5))}) == "no-data"
     assert audit.id_status(None) == "not-run"
 
 
@@ -230,7 +232,10 @@ def test_module_status_is_the_worst_of_its_ids_with_imports_first():
     assert audit.module_status({}, {"a": "crash", "b": "timeout"}) == "crash"
     assert audit.module_status({}, {"a": "test-import-error", "b": "crash"}) == "test-import-error"
     assert audit.module_status({}, {"a": "meets-floor", "b": "not-run"}) == "not-run"
-    assert audit.module_status({}, {"a": "meets-floor", "b": "no-data"}) == "no-data"
+    # an id CPython itself passes nothing of has nothing to compare: it counts only when every id of the module is like it
+    assert audit.module_status({}, {"a": "meets-floor", "b": "no-data"}) == "meets-floor"
+    assert audit.module_status({}, {"a": "below-floor", "b": "no-data"}) == "below-floor"
+    assert audit.module_status({}, {"a": "no-data", "b": "no-data"}) == "no-data"
     assert audit.module_status({"x": "ok", "y": "import-fail"}, ok) == "import-fail"
     assert audit.module_status({"x": "absent-ok"}, ok) == "absent-ok"
     assert audit.module_status({"x": "absent-ok", "y": "ok"}, ok) == "absent-ok"      # posix on Windows, nt on Linux
@@ -269,14 +274,14 @@ def test_subtest_lines_fold_into_the_parent_test_on_both_sides():
     assert cpy == {"t.A.test_m (i=1)": "skipped", "t.A.test_n": "ok"}
     # such a CPython test folds to skipped and leaves D (it is neither a pass nor a fail on either side)
     assert audit.fold_subtests(cpy, {})[0] == {"t.A.test_m": "skipped", "t.A.test_n": "ok"}
-    assert audit.pass_rate(cpy, cpy, real["skipreasons"]) == {"D": 1, "N": 1, "impl_detail": 0, "rate": 1.0}
+    assert audit.pass_rate(cpy, cpy, real["skipreasons"]) == {"D": 1, "N": 1, "impl_detail": 0, "rate": 1.0, "Dc": 0, "Nc": 0}
     # CPython passes test_m (no subtest skipped there) and pyJVM skips a subtest as an implementation detail: the
     # parent folds to skipped on pyJVM, leaves D as impl-detail, and is not a fail
     cpy_ok = {"t.A.test_m": "ok", "t.A.test_n": "ok"}
     stats = audit.pass_rate(cpy_ok, cpy, real["skipreasons"])
     assert (stats["D"], stats["N"], stats["impl_detail"]) == (1, 1, 1)
     # the same skip with another reason: the parent stays in D and counts as not passed
-    assert audit.pass_rate(cpy_ok, cpy, {"t.A.test_m (i=1)": "no tty"}) == {"D": 2, "N": 1, "impl_detail": 0, "rate": 0.5}
+    assert audit.pass_rate(cpy_ok, cpy, {"t.A.test_m (i=1)": "no tty"}) == {"D": 2, "N": 1, "impl_detail": 0, "rate": 0.5, "Dc": 0, "Nc": 0}
     # a failing subtest fails the parent
     bad = {"t.A.test_m (i=0)": "FAIL", "t.A.test_m (i=1)": "skipped", "t.A.test_n": "ok"}
     assert audit.pass_rate(cpy_ok, bad, {})["N"] == 1
@@ -948,3 +953,442 @@ def test_the_budget_stops_starting_ids_lists_them_and_a_resume_runs_them(tmp_pat
     assert not (out / f"not-run-{host}-315.txt").exists()
     assert len(list(rdir.glob("*.json"))) == 4
     assert len((out / f"progress-{host}-315.log").read_text(encoding="utf-8").splitlines()) == 6     # appended, never rewritten
+
+
+# ------------------------------------------------------------------------------------------ A4: the report (canned and committed)
+
+AUDIT_DIR = ROOT / "work" / "q2" / "audit"
+HOSTS = ("windows", "linux")
+UNCAUGHT_TAIL = ('  File "x/case.py", line 718, in run\n    if stopTestRun is not None:\n'
+                 '  File "x/test_runners.py", line 19, in interrupt_self\n    _thread.interrupt_main()\nKeyboardInterrupt\n')
+
+
+def test_a_run_that_exits_on_an_uncaught_exception_is_not_a_crash():
+    cpy = _side(results=_ids(3))
+    died = {**_side(outcome="crash"), "returncode": 1, "stderr_tail": UNCAUGHT_TAIL}
+    assert audit.id_status({"cpython": cpy, "jvm": died}) == "uncaught-exception"
+    info = audit.uncaught_exception(died)
+    assert info == {"exception": "KeyboardInterrupt", "text": "", "frame": "_thread.interrupt_main()"}
+    # an hs_err file, kept crash logs, another exit status, or no traceback keep it a crash
+    for changed in ({"hs_err": "# fatal error"}, {"crash_logs": ["x.log"]}, {"returncode": 134}, {"returncode": None},
+                    {"stderr_tail": "regrtest_guard: use_resources=\n"}, {"stderr_tail": ""}):
+        assert audit.id_status({"cpython": cpy, "jvm": {**died, **changed}}) == "crash", changed
+    assert audit.id_status({"cpython": cpy, "jvm": _side(outcome="crash")}) == "crash"
+    assert audit.worst(["crash", "uncaught-exception", "timeout"], audit.TEST_ORDER) == "crash"
+
+
+def test_failures_are_clustered_by_exception_and_the_first_sixty_characters_of_the_message():
+    tail = ("ERROR: test_a (test.test_x.T.test_a)\n" + "-" * 70 + "\nTraceback (most recent call last):\n"
+            '  File "f.py", line 3, in test_a\n    f()\nTypeError: bad operand ' + "z" * 80 + "\n\n" + "=" * 70 + "\n"
+            "FAIL: test_b (test.test_x.T.test_b) (i=1)\n" + "-" * 70 + "\nTraceback (most recent call last):\n"
+            '  File "f.py", line 9, in test_b\n    g()\nAssertionError: 1 != 2\nsecond line\n' + "=" * 70 + "\n"
+            "ERROR: test_c (test.test_x.T.test_c)\n" + "-" * 70 + "\nTraceback (most recent call last):\n"
+            '  File "f.py", line 3, in test_c\n    f()\nTypeError: bad operand ' + "z" * 80 + "\n")
+    found = audit.tail_failures(tail)
+    assert found["test.test_x.T.test_a"][0] == "TypeError" and found["test.test_x.T.test_b"] == ("AssertionError", "1 != 2")
+    cpy = {f"test.test_x.T.test_{c}": "ok" for c in "abcdef"}
+    jvm = {**cpy, "test.test_x.T.test_a": "ERROR", "test.test_x.T.test_b (i=1)": "FAIL", "test.test_x.T.test_c": "ERROR",
+           "test.test_x.T.test_d": "ERROR"}
+    del jvm["test.test_x.T.test_e"]
+    jvm["test.test_x.T.test_f"] = "skipped"
+    result = {"cpython": _side(results=cpy), "jvm": {**_side(results=jvm, skipreasons={"test.test_x.T.test_f": "need X"}),
+                                                    "stderr_tail": tail, "import_error": None}}
+    clusters: dict = {}
+    audit.result_clusters("test_x", result, "below-floor", clusters)
+    got = audit.sorted_clusters(clusters)
+    assert got[0] == {"count": 2, "exception": "TypeError", "text": ("bad operand " + "z" * 80)[:60]}
+    assert {(c["exception"], c["text"]) for c in got[1:]} == {
+        ("AssertionError", "1 != 2"), ("skipped", "need X"), ("no-result", "pyJVM printed no result for the test"),
+        ("unknown", "not in the saved stderr tail (last 3000 characters)")}
+    assert sum(c["count"] for c in got) == 6        # every failing test is in exactly one cluster
+
+
+def _canned(results=None, rows=None, lanes=("313", "314", "315")):
+    """A one-OS-pair data set: the same results and import rows for both OSes."""
+    imports = {h: {lane: (rows if lane in lanes else None) for lane in audit.REPORT_LANES} for h in HOSTS}
+    return {h: dict(results or {}) for h in HOSTS}, imports
+
+
+def _row(module, name, status, jvm="OK", cpython="OK", detail=""):
+    return {"module": module, "tier": "x", "name": name, "cpython": cpython, "jvm": jvm, "status": status,
+            "attempts": "1/1", "detail": detail}
+
+
+def _result(cpy, jvm, jvm_outcome="ran", **jextra):
+    return {"cpython": _side(results=cpy), "jvm": {**_side(jvm_outcome, jvm), "wall": 2.5, "stderr_tail": "", **jextra},
+            "attempts": [{}], "id": "x"}
+
+
+def test_build_records_keeps_every_module_and_marks_what_was_not_run(tmp_path):
+    table = [
+        {"module": "mod_ok", "tier": "A", "os": "all", "imports": ["mod_ok"], "tests": ["test_ok"], "note": ""},
+        {"module": "mod_missing", "tier": "B", "os": "all", "imports": ["mod_missing"], "tests": ["test_missing"], "note": ""},
+        {"module": "mod_posix", "tier": "D", "os": "posix", "imports": ["mod_posix"], "tests": ["test_posix"], "note": ""},
+        {"module": "mod_tier_e", "tier": "E", "os": "all", "imports": ["mod_tier_e"], "tests": [], "note": ""},
+        {"module": "mod_e_ok", "tier": "E", "os": "all", "imports": ["mod_e_ok"], "tests": [], "note": ""},
+        {"module": "mod_prop", "tier": "C", "os": "all", "imports": ["mod_prop"], "tests": ["test_gone"], "note": "",
+         "proposed": True, "reason": "because"},
+    ]
+    rows = {("mod_ok", "mod_ok"): _row("mod_ok", "mod_ok", "ok"),
+            ("mod_tier_e", "mod_tier_e"): _row("mod_tier_e", "mod_tier_e", "tier-e-generic", jvm="ModuleNotFoundError",
+                                               detail="name='mod_tier_e' No module named 'mod_tier_e'"),
+            ("mod_e_ok", "mod_e_ok"): _row("mod_e_ok", "mod_e_ok", "tier-e-ok", jvm="ModuleNotFoundError"),
+            ("mod_prop", "mod_prop"): _row("mod_prop", "mod_prop", "ok")}
+    cpy = _ids(100, prefix="a")
+    results = {"test_ok": _result(cpy, cpy)}
+    res, imp = _canned(results, rows, lanes=("315",))
+    recs = {r["module"]: r for r in audit.build_records(table, "windows", res, imp, None)}
+    assert [r["module"] for r in audit.build_records(table, "windows", res, imp, None)] == [e["module"] for e in table]
+    assert recs["mod_ok"]["status"] == "meets-floor" and recs["mod_ok"]["rate"] == 1.0
+    assert recs["mod_missing"]["status"] == "not-run"                    # no import row and no result file: never left out
+    assert recs["mod_missing"]["tests"][0]["status"] == "not-run"
+    assert recs["mod_posix"]["status"] == "n/a"                          # listed, with its OS restriction
+    assert recs["mod_tier_e"]["status"] == "tier-e-generic" and recs["mod_e_ok"]["status"] == "tier-e-ok"
+    # no corpus: a proposed entry's plain id with no result file is not-run, never dropped and never no-test (review round 1)
+    assert recs["mod_prop"]["status"] == "not-run" and recs["mod_prop"]["tests"][0]["status"] == "not-run"
+    assert recs["mod_prop"]["dropped"] == []
+    assert recs["mod_ok"]["import_by_lane"] == {"313": "not-run", "314": "not-run", "315": "ok"}
+    gaps = audit.make_gaps(list(recs.values()))
+    by = {g["module"]: g for g in gaps}
+    assert set(by) == {"mod_missing", "mod_tier_e", "mod_prop"}
+    assert by["mod_missing"]["class"] == "not-run" and by["mod_tier_e"]["class"] == "tier-e"
+    assert by["mod_tier_e"]["clusters"] == [{"count": 1, "exception": "ModuleNotFoundError",
+                                             "text": "No module named 'mod_tier_e'"}]
+    assert all(set(g) == {"id", "module", "tier", "os", "proposed", "status", "lanes", "tests", "clusters", "class",
+                          "c_accel_tests", "c_accel_evidence_from", "c_accel_in",
+                          "below_floor_only_through_c_accel"} for g in gaps)
+    assert by["mod_missing"]["id"] == "GAP-B-mod_missing-windows"
+
+
+def test_a_generic_tier_e_text_is_a_gap_and_an_import_failure_settles_the_module():
+    table = [{"module": "t", "tier": "E", "os": "all", "imports": ["t"], "tests": [], "note": ""},
+             {"module": "m", "tier": "B", "os": "all", "imports": ["m"], "tests": ["test_m"], "note": ""}]
+    rows = {("t", "t"): _row("t", "t", "tier-e-generic", jvm="ModuleNotFoundError", detail="name='t' No module named 't'"),
+            ("m", "m"): _row("m", "m", "import-fail", jvm="ModuleNotFoundError", detail="name='m' No module named 'm'")}
+    cpy = _ids(10)
+    res, imp = _canned({"test_m": _result(cpy, cpy)}, rows)
+    recs = audit.build_records(table, "linux", res, imp, None)
+    assert [(r["module"], r["status"]) for r in recs] == [("t", "tier-e-generic"), ("m", "import-fail")]
+    gaps = audit.make_gaps(recs)
+    assert [g["class"] for g in gaps] == ["tier-e", "import"] and gaps[1]["lanes"] == ["313", "314", "315"]
+    assert audit.NOT_GAPS == ("meets-floor", "absent-ok", "no-test", "tier-e-ok", "n/a")
+
+
+def test_report_is_deterministic_and_every_gap_has_one_class():
+    out = AUDIT_DIR
+    assert (out / "GAPS.md").is_file() and (out / "gaps.json").is_file(), "run phase4_audit.py report --out work/q2/audit"
+    corpus = audit.default_corpus()
+    data1, data2 = audit.load_report_data(out, corpus), audit.load_report_data(out, corpus)
+    md1, md2 = audit.render_report(data1), audit.render_report(data2)
+    assert md1 == md2 and audit.gaps_json_text(data1["gaps"]) == audit.gaps_json_text(data2["gaps"])
+    # the committed files are what the tool writes now (a stale file means `report` was not rerun after new measurements)
+    assert (out / "GAPS.md").read_bytes() == (md1 + ("" if md1.endswith("\n") else "\n")).encode("utf-8")
+    assert (out / "gaps.json").read_bytes() == audit.gaps_json_text(data1["gaps"]).encode("utf-8")
+    gaps = json.loads((out / "gaps.json").read_text(encoding="utf-8"))
+    assert len({g["id"] for g in gaps}) == len(gaps)
+    assert all(g["class"] in audit.GAP_CLASSES and isinstance(g["class"], str) for g in gaps)
+    assert all(g["status"] not in audit.NOT_GAPS for g in gaps)
+    assert all(g["class"] == audit.GAP_CLASS_OF[g["status"]] for g in gaps)
+    assert all(set(t) == {"id", "cpython_ok", "jvm_ok", "impl_detail", "rate", "seconds"} for g in gaps for t in g["tests"])
+
+
+def _recount(out: Path) -> dict:
+    """GAPS.md's numbers recomputed from the JSON and TSV files, with the tool's low-level rules (id_status, module_status)
+    and its own bookkeeping: {(os, kind): {status: n}}."""
+    table = audit.load_table()
+    corpus = audit.default_corpus()
+    test_dir = corpus / "test" if corpus is not None and (corpus / "test").is_dir() else None
+    counts: dict = {}
+    for host in HOSTS:
+        rdir = out / f"tests-{host}-315"
+        files = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in rdir.glob("*.json")}
+        rows = {}
+        for lane in ("315",):
+            for raw in audit.read_tsv_rows(out / f"imports-{host}-{lane}.tsv"):
+                rows[(raw[0], raw[2])] = raw[5]
+        module_counts, gap_counts, expected, tiers, done = {}, {}, set(), {}, []
+        for entry in table:
+            if not audit.os_matches(entry["os"], host):
+                continue
+            ids = []
+            for raw in audit.ids_for_entry(entry, host):
+                if test_dir is not None:
+                    try:
+                        found = audit.expand_test_id(test_dir, raw)
+                    except audit.MissingTest:
+                        assert entry.get("proposed"), raw
+                        continue
+                elif raw.endswith(".*"):
+                    found = sorted(n for n in files if n.startswith(raw[:-1]) and "." not in n[len(raw) - 1:])
+                else:
+                    found = [raw]
+                ids += [i for i in found if i not in ids]
+            expected.update(ids)
+            names = entry["imports"] + entry.get("attrs", [])
+            imports = {n: rows.get((entry["module"], n), "not-run") for n in names}
+            if entry["tier"] == "E":
+                status = audit.tier_e_module_status(imports)
+            else:
+                status = audit.module_status(imports, {i: audit.id_status(files.get(i)) for i in ids})
+            done.append([entry, ids, status])
+        # C-accelerator rows without a test file of their own take the floor on the C-variant tests of the test files that
+        # name them (C_ACCEL_MODULES); an import problem keeps its status
+        charged: dict = {}
+        for entry, ids, _ in done:
+            for i in ids:
+                result = files.get(i)
+                if result is not None and result["cpython"]["outcome"] == "ran" and result["jvm"]["outcome"] == "ran":
+                    target = audit.C_ACCEL_MODULES.get(i.split(".")[0])
+                    stats = audit.pass_rate(result["cpython"]["results"], result["jvm"]["results"],
+                                            result["jvm"]["skipreasons"], i)
+                    if target and target != entry["module"] and stats["Dc"]:
+                        d_n = charged.setdefault(target, [0, 0])
+                        d_n[0] += stats["Dc"]
+                        d_n[1] += stats["Nc"]
+        for row in done:
+            if row[2] == "no-test" and not row[1] and row[0]["module"] in charged:
+                d, n = charged[row[0]["module"]]
+                row[2] = "meets-floor" if n * 100 >= 95 * d else "below-floor"
+        for entry, ids, status in done:
+            module_counts[status] = module_counts.get(status, 0) + 1
+            gap = status not in ("meets-floor", "absent-ok", "no-test", "tier-e-ok")
+            if gap:
+                cls = {"import-fail": "import", "test-import-error": "test-import", "tier-e-generic": "tier-e",
+                       "tier-e-wrong": "tier-e"}.get(status, status)
+                gap_counts[cls] = gap_counts.get(cls, 0) + 1
+            t = tiers.setdefault(entry["tier"], {"modules": 0, "meets": 0, "gaps": 0, "other": 0})
+            t["modules"] += 1
+            t["meets" if status in ("meets-floor", "tier-e-ok") else "gaps" if gap else "other"] += 1
+        test_counts = {}
+        for i in expected:
+            s = audit.id_status(files.get(i))
+            test_counts[s] = test_counts.get(s, 0) + 1
+        counts[(host, "module")], counts[(host, "gap")], counts[(host, "test id")] = module_counts, gap_counts, test_counts
+        for tier in "ABCDE":
+            counts[(host, f"tier {tier}")] = tiers[tier]
+    return counts
+
+
+def _parse_counts(md_text: str) -> dict:
+    import re
+    counts: dict = {}
+    for line in md_text.splitlines():
+        m = re.fullmatch(r"\| (windows|linux) \| (module|test id|gap) \| (\S+) \| (\d+) \|", line)
+        if m:
+            counts.setdefault((m.group(1), m.group(2)), {})[m.group(3)] = int(m.group(4))
+        m = re.fullmatch(r"\| (windows|linux) \| tier ([A-E]) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|", line)
+        if m:       # the "meeting it with C-accelerator tests left out" column (m.group(5)) is checked by its own test
+            counts[(m.group(1), f"tier {m.group(2)}")] = dict(zip(("modules", "meets", "gaps", "other"),
+                                                              map(int, m.group(3, 4, 6, 7))))
+    return counts
+
+
+def test_gaps_md_counts_equal_the_counts_recomputed_from_the_json_files():
+    md_text = (AUDIT_DIR / "GAPS.md").read_text(encoding="utf-8")
+    assert _parse_counts(md_text) == _recount(AUDIT_DIR)
+    # the test-id rows also equal a plain recount of the result files (A3's note: 45/105/39/5/2/1 on Windows)
+    for host in HOSTS:
+        files = [json.loads(p.read_text(encoding="utf-8")) for p in (AUDIT_DIR / f"tests-{host}-315").glob("*.json")]
+        plain: dict = {}
+        for result in files:
+            s = audit.id_status(result)
+            plain[s] = plain.get(s, 0) + 1
+        assert _parse_counts(md_text)[(host, "test id")] == plain
+
+
+def test_gaps_md_lists_every_module_every_proposed_tier_and_the_tier_e_results():
+    md_text = (AUDIT_DIR / "GAPS.md").read_text(encoding="utf-8")
+    table = audit.load_table()
+    gaps = json.loads((AUDIT_DIR / "gaps.json").read_text(encoding="utf-8"))
+    tiers_part = md_text.split("## Gap list in ticket order")[0]
+    for entry in table:
+        for host in HOSTS:
+            label = entry["module"] + (" (proposed)" if entry.get("proposed") else "")
+            if audit.os_matches(entry["os"], host):
+                line = [ln for ln in tiers_part.splitlines() if ln.startswith(f"| `{label}` | {host} | ")]
+                assert len(line) == 1 and "n/a" not in line[0].split("|")[3], (entry["module"], host)
+            else:
+                assert f"| `{label}` | {host} | n/a" in tiers_part
+    section = md_text.split("## Proposed tiers")[1].split("## Tier E results")[0]
+    for entry in table:
+        if entry.get("proposed"):
+            assert f"| `{entry['module']}` | {entry['tier']} | {entry['reason'].replace('|', chr(92) + '|')} |" in section
+    assert sum(1 for e in table if e.get("proposed")) == 30
+    # tier E: every name and OS with its measured exception, name attribute and text
+    e_section = md_text.split("## Tier E results")[1].split("## Proposed corrections")[0]
+    for host in HOSTS:
+        rows = {tuple(r[:3]): r for r in audit.read_tsv_rows(AUDIT_DIR / f"imports-{host}-315.tsv")}
+        for entry in table:
+            if entry["tier"] != "E":
+                continue
+            for name in entry["imports"] + entry.get("attrs", []):
+                row = rows[(entry["module"], entry["tier"], name)]
+                line = [ln for ln in e_section.splitlines() if f"| `{name}` | {host} |" in ln and ln.startswith(f"| `{entry['module']}")]
+                assert len(line) == 1 and line[0].rstrip().endswith(f"| {row[5]} |")
+    # a generic CPython text is a gap, never a pass
+    assert not any(g["status"] == "tier-e-ok" for g in gaps)
+    assert any(g["status"] == "tier-e-generic" and g["class"] == "tier-e" for g in gaps)
+    # the hang deselects and final timeouts of A3 are listed
+    hang = md_text.split("## Hang deselects and final timeouts")[1].split("## Proposed tiers")[0]
+    for name in ("test_itertools:TestBasicOps.test_tee_concurrent", "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+                 "test_textio:CTextIOWrapperTest.test_read_non_blocking", "test_signals:CSignalsTest.test_interrupted_write_buffered",
+                 "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving"):
+        assert name in hang
+    for host, test_id in (("windows", "test_io.test_general"), ("windows", "test_asyncio.test_sendfile"), ("linux", "test_io.test_signals")):
+        assert f"| {host} | `{test_id}` |" in hang
+
+
+def test_test_runners_is_reported_as_the_uncaught_exception_it_is():
+    md_text = (AUDIT_DIR / "GAPS.md").read_text(encoding="utf-8")
+    assert md_text.count("`test_asyncio.test_runners`") >= 2 and "not a JVM crash" in md_text
+    gaps = {g["id"]: g for g in json.loads((AUDIT_DIR / "gaps.json").read_text(encoding="utf-8"))}
+    for host in HOSTS:
+        clusters = gaps[f"GAP-C-_asyncio-{host}"]["clusters"]
+        mine = [c for c in clusters if c["exception"] == "KeyboardInterrupt"]
+        assert len(mine) == 1 and "interrupt_main" in mine[0]["text"] and "no hs_err" in mine[0]["text"]
+        result = json.loads((AUDIT_DIR / f"tests-{host}-315" / "test_asyncio.test_runners.json").read_text(encoding="utf-8"))
+        assert audit.id_status(result) == "uncaught-exception" and result["jvm"]["outcome"] == "crash"
+
+
+# ---- A4 review round 1 ---------------------------------------------------------------------------------------------
+
+def test_c_variant_rule_names_classes_and_skip_reasons_of_the_files_in_the_constant():
+    v = audit.is_c_variant
+    assert v("test_heapq", "test.test_heapq.TestHeapC.test_x") and not v("test_heapq", "test.test_heapq.TestHeapPython.test_x")
+    assert v("test_datetime", "test.test_datetime.TestDate_Fast.test_x") and not v("test_datetime", "test.test_datetime.TestDate_Pure.t")
+    assert v("test_pickle", "test.test_pickle.CPicklerTests.t") and v("test_pickle", "test.test_pickle.DumpPickle_CLoadPickle.t")
+    assert not v("test_pickle", "test.test_pickle.CommandLineTest.t") and not v("test_pickle", "test.test_pickle.CompatPickleTests.t")
+    assert v("test_functools", "test.test_functools.TestPartialCSubclass.t") and v("test_decimal", "test.test_decimal.CIBMTestCases.t")
+    assert v("test_stat", "test.test_stat.TestFilemodeCStat.t") and v("test_asyncio.test_tasks", "test.test_asyncio.test_tasks.CTask_Future_Tests.t")
+    # a skip reason that names the file's own C module (or "C version") counts, another module's does not
+    assert v("test_functools", "test.test_functools.TestX.t", "requires the C _functools module")
+    assert not v("test_functools", "test.test_functools.TestSingleDispatch.t", "requires _decimal")
+    assert v("test_decimal", "test.test_decimal.Whatever.t", "test requires C version")
+    # round 2: no trailing-C wildcard; the asyncio eager C task classes and test_warnings' _WarningsTests are C variants
+    assert not v("test_asyncio.test_unix_events", "test.test_asyncio.test_unix_events.ProactorLoopCtrlC.t")
+    assert v("test_asyncio.test_tasks", "test.test_asyncio.test_tasks.EagerCTaskTests.t")
+    assert v("test_asyncio.test_tasks", "test.test_asyncio.test_tasks.NonEagerCTaskTests.t")
+    assert v("test_warnings", "test.test_warnings._WarningsTests.t") and not v("test_warnings", "test.test_warnings.PyWarnTests.t")
+    # files outside the constant are never C variants (ctypes has a class CFunctions that tests C functions, not an accelerator)
+    assert not v("test_ctypes.test_cfuncs", "test.test_ctypes.test_cfuncs.CFunctions.t")
+
+
+def test_pass_rate_counts_the_c_variant_tests_separately_and_the_status_does_not_change():
+    cpy = {**_ids(100, prefix="test.test_heapq.TestHeapPython.t"), **_ids(30, prefix="test.test_heapq.TestHeapC.t")}
+    jvm = {**_ids(100, prefix="test.test_heapq.TestHeapPython.t"), **_ids(30, status="skipped", prefix="test.test_heapq.TestHeapC.t")}
+    stats = audit.pass_rate(cpy, jvm, {}, "test_heapq")
+    assert (stats["D"], stats["N"], stats["Dc"], stats["Nc"]) == (130, 100, 30, 0)
+    result = _result(cpy, jvm)
+    assert audit.id_status(result) == "below-floor"                    # the owner's floor rule is unchanged: 100/130
+    table = [{"module": "heapq", "tier": "A", "os": "all", "imports": ["heapq"], "tests": ["test_heapq"], "note": ""},
+             {"module": "_heapq", "tier": "A", "os": "all", "imports": ["_heapq"], "tests": [], "note": "",
+              "proposed": True, "reason": "r"},
+             {"module": "_bisect", "tier": "A", "os": "all", "imports": ["_bisect"], "tests": [], "note": "",
+              "proposed": True, "reason": "r"}]
+    rows = {(m, m): _row(m, m, "ok") for m in ("heapq", "_heapq", "_bisect")}
+    res, imp = _canned({"test_heapq": result}, rows, lanes=("315",))
+    recs = {r["module"]: r for r in audit.build_records(table, "windows", res, imp, None)}
+    heapq, c_row = recs["heapq"], recs["_heapq"]
+    assert heapq["status"] == "below-floor" and heapq["status_ex"] == "meets-floor"
+    assert (heapq["Dc"], heapq["Nc"], heapq["rate"], heapq["rate_ex"]) == (30, 0, round(100 / 130, 4), 1.0)
+    # the C module's row has the C-variant tests as its test evidence instead of being no-test
+    assert c_row["status"] == "below-floor" and (c_row["D"], c_row["N"]) == (30, 0) and c_row["c_from"] == ["heapq (test_heapq)"]
+    assert recs["_bisect"]["status"] == "no-test"                       # no test file names it
+    gaps = {g["module"]: g for g in audit.make_gaps(list(recs.values()))}
+    assert set(gaps) == {"heapq", "_heapq"}
+    assert gaps["heapq"]["c_accel_tests"] == {"cpython_ok": 30, "jvm_ok": 0, "rate_excluding": 1.0, "status_excluding": "meets-floor"}
+    assert gaps["_heapq"]["c_accel_evidence_from"] == ["heapq (test_heapq)"]
+    # one cause, one ticket: the pure-Python gap names the C gap in one line instead of repeating the C tests
+    assert gaps["heapq"]["c_accel_in"] == ["GAP-A-_heapq-windows"] and gaps["heapq"]["below_floor_only_through_c_accel"]
+    assert gaps["heapq"]["clusters"] == [{"count": 30, "exception": "C-accelerator tests",
+                                          "text": "counted in GAP-A-_heapq-windows"}]
+    assert not gaps["_heapq"]["below_floor_only_through_c_accel"]
+
+
+def test_a_c_row_whose_import_fails_keeps_its_import_status():
+    cpy = {**_ids(10, prefix="test.test_stat.TestPy.t"), **_ids(5, prefix="test.test_stat.TestFilemodeCStat.t")}
+    table = [{"module": "stat", "tier": "A", "os": "all", "imports": ["stat"], "tests": ["test_stat"], "note": ""},
+             {"module": "_stat", "tier": "A", "os": "all", "imports": ["_stat"], "tests": [], "note": "", "proposed": True,
+              "reason": "r"}]
+    rows = {("stat", "stat"): _row("stat", "stat", "ok"),
+            ("_stat", "_stat"): _row("_stat", "_stat", "import-fail", jvm="ModuleNotFoundError",
+                                     detail="name='_stat' No module named '_stat'")}
+    res, imp = _canned({"test_stat": _result(cpy, {**_ids(10, prefix="test.test_stat.TestPy.t")})}, rows, lanes=("315",))
+    recs = {r["module"]: r for r in audit.build_records(table, "linux", res, imp, None)}
+    assert recs["_stat"]["status"] == "import-fail" and recs["stat"]["status_ex"] == "meets-floor"
+
+
+def test_without_a_corpus_nothing_is_dropped_and_with_one_a_missing_proposed_id_is_listed(fake_test_dir):
+    entry = _entry("mod", ["test_a", "pkg.*"], proposed=True, reason="r")
+    ids, dropped = audit.report_ids(entry, "windows", None, {})
+    assert ids == ["test_a", "pkg.*"] and dropped == []                 # no result files: both stay, as not-run ids
+    ids, dropped = audit.report_ids(_entry("mod", ["test_cprofile"], proposed=True, reason="r"), "windows", fake_test_dir, {})
+    assert ids == [] and len(dropped) == 1 and dropped[0][0] == "test_cprofile" and "test_profiling" in dropped[0][1]
+
+
+def test_a_deleted_pkg_member_is_not_run_when_the_log_recorded_it(tmp_path):
+    out = tmp_path
+    (out / "progress-windows-315.log").write_text(
+        "s e pkg.test_a ok 1s\ns e pkg.test_b ok 1s\ns e pkg.test_c ok 1s\n", encoding="utf-8")
+    (out / "not-run-windows-315.txt").write_text("pkg.test_d\n", encoding="utf-8")
+    planned = audit.planned_ids(out, "windows")
+    assert planned == {"pkg.test_a", "pkg.test_b", "pkg.test_c", "pkg.test_d"} and audit.planned_ids(out, "linux") == set()
+    table = [{"module": "pk", "tier": "A", "os": "all", "imports": ["pk"], "tests": ["pkg.*"], "note": ""}]
+    cpy = _ids(10)
+    res, imp = _canned({"pkg.test_a": _result(cpy, cpy), "pkg.test_c": _result(cpy, cpy)}, {("pk", "pk"): _row("pk", "pk", "ok")},
+                       lanes=("315",))
+    rec, = audit.build_records(table, "windows", res, imp, None, {"windows": planned})
+    assert rec["ids"] == ["pkg.test_a", "pkg.test_b", "pkg.test_c", "pkg.test_d"]
+    assert [t["status"] for t in rec["tests"]] == ["meets-floor", "not-run", "meets-floor", "not-run"]
+    assert rec["status"] == "not-run"                                  # the deleted member is visible, not silently absent
+    rec, = audit.build_records(table, "windows", res, imp, None)       # nothing recorded: only the result files are known
+    assert rec["ids"] == ["pkg.test_a", "pkg.test_c"]
+
+
+def test_gaps_md_prints_the_corpus_the_dropped_ids_and_the_data_notes():
+    md_text = (AUDIT_DIR / "GAPS.md").read_text(encoding="utf-8")
+    corpus = audit.default_corpus()
+    assert "Corpus used to expand `pkg.*` test ids: " in md_text
+    if corpus is not None:
+        assert f"`{corpus.as_posix()}`" in md_text.split("## Owner decision")[0]
+    assert "`test_cprofile` was dropped when the table was loaded: moved to test_profiling in CPython 3.15" in md_text
+    assert "`test_asyncio.test_tools` (windows) fails to import with \"No module named '_remote_debugging'\", a tier E module" in md_text
+    assert "counted in GAP-A-_heapq-windows" in md_text and "below floor only through C-accelerator tests" in md_text
+    assert "last 3000 characters" in md_text and "failing, cause not in saved stderr" in md_text
+    assert "CPython ran 74 tests but the result file holds 37 distinct test ids" in md_text
+    assert "## Owner decision: C-accelerator tests" in md_text.split("## Counts")[0]
+    corrections = md_text.split("## Proposed corrections")[1]
+    assert "every one of the `test_json.*` test ids fails to import" in corrections and "needs `_json`" in md_text
+    assert "`_zoneinfo` (windows) fails with \"No module named '_sysconfig'\"" in corrections
+
+
+def test_a_cpython_reference_that_timed_out_is_cpython_error_never_no_data():
+    result = _result(_ids(5), _ids(5))
+    result["cpython"]["outcome"] = "timeout"
+    assert audit.id_status(result) == "cpython-error"
+    assert audit.module_status({"m": "ok"}, {"a": "meets-floor", "b": "cpython-error"}) == "cpython-error"
+    assert audit.module_status({"m": "ok"}, {"a": "meets-floor", "b": "no-data"}) == "meets-floor"
+    assert audit.GAP_CLASS_OF["cpython-error"] == "cpython-error" and "cpython-error" in audit.NOT_GAPS + audit.GAP_CLASSES
+    clusters: dict = {}
+    audit.result_clusters("x", result, "cpython-error", clusters)
+    assert list(clusters) == [("cpython-error", "the CPython reference run ended as timeout")]
+
+
+def test_the_counts_with_c_variants_left_out_are_recomputed_from_the_json_files():
+    md_text = (AUDIT_DIR / "GAPS.md").read_text(encoding="utf-8")
+    import re
+    rows = {(m.group(1), m.group(2)): int(m.group(3)) for m in re.finditer(
+        r"^\| (windows|linux) \| tier ([A-D]) \| \d+ \| \d+ \| (\d+) \|", md_text, re.M)}
+    data = audit.load_report_data(AUDIT_DIR, audit.default_corpus())
+    for host in HOSTS:
+        for tier in "ABCD":
+            ex = sum(1 for r in data["records"][host] if r["tier"] == tier and r["status_ex"] == "meets-floor")
+            assert rows[(host, tier)] == ex
+    # the reviewer's cases: heapq, bisect and stat reach the floor once the C classes are left out
+    for host in HOSTS:
+        by = {r["module"]: r for r in data["records"][host]}
+        for m in ("heapq", "bisect", "stat"):
+            assert by[m]["status"] == "below-floor" and by[m]["status_ex"] == "meets-floor", (host, m)
+        assert by["pickle"]["status_ex"] == "below-floor" and by["pickle"]["Dc"] > 400
+        for c in ("_heapq", "_bisect", "_pickle", "_datetime", "_functools", "_stat", "_decimal"):
+            assert by[c]["status"] not in ("no-test", "not-run") and by[c]["c_from"], (host, c)

@@ -4,6 +4,7 @@ own test files pass there.
 
 usage: phase4_audit.py imports --lane 315 --out DIR [--only m1,m2] [--timeout S] [--python EXE]
        phase4_audit.py tests   --lane 315 --out DIR [--only m1,m2] [--timeout S] [--corpus LIB] [--redo] [--python EXE]
+       phase4_audit.py report  --out DIR [--corpus LIB]       (A4: writes DIR/GAPS.md and DIR/gaps.json; no JVM)
 
 ``tools/phase4_modules.json`` is the table (module, tier, os, import names, test ids). Both subcommands measure the host
 OS only; the run is repeated on the other OS.
@@ -80,8 +81,33 @@ WANTED_RESOURCES = ("curses", "decimal", "subprocess", "tzdata")
 NEVER_RESOURCES = ("network", "urlfetch", "all")
 IMPORT_ERRORS = ("ModuleNotFoundError", "ImportError")
 # worst first; ``not-run`` (no result file yet) sorts between below-floor and no-data
-TEST_ORDER = ("test-import-error", "crash", "timeout", "below-floor", "not-run", "no-data", "meets-floor")
-TIER_E_ORDER = ("tier-e-wrong", "tier-e-generic", "tier-e-ok")
+TEST_ORDER = ("test-import-error", "crash", "uncaught-exception", "timeout", "cpython-error", "below-floor", "not-run",
+              "no-data", "meets-floor")
+# Tests of a C accelerator (A4 review round 1). CPython's test files run most tests twice, once on the pure-Python module and
+# once on the C one (``TestHeapPython`` / ``TestHeapC``); pyJVM has no C accelerator, so every C-variant test fails or is
+# skipped ("requires _heapq") whatever the pure-Python module does. The floor rule is the owner's and is not changed: a
+# module's status counts these tests. They are counted separately as well (``Dc``/``Nc``), the report shows the rate without
+# them, and they are charged to the C module's own row as its test evidence. ONE place defines them:
+#   C_ACCEL_MODULES: test file (the id up to its first dot) -> the C module that its C-variant classes test;
+#   C_ACCEL_CLASS:   class names of a C variant (checked on the class part of the test id, in the files above only);
+#   C_ACCEL_SKIP:    skip reasons pyJVM gives for a test of a C module it lacks ("requires _heapq", "requires the C _functools
+#                    module", "need _stat extension", "test requires C version").
+C_ACCEL_MODULES = {"test_heapq": "_heapq", "test_bisect": "_bisect", "test_pickle": "_pickle", "test_datetime": "_datetime",
+                   "test_functools": "_functools", "test_stat": "_stat", "test_decimal": "_decimal",
+                   "test_operator": "_operator", "test_warnings": "_warnings", "test_asyncio": "_asyncio"}
+# Every alternative is anchored on the whole class name; no bare trailing-C wildcard (asyncio's ProactorLoopCtrlC is not one).
+C_ACCEL_CLASS = re.compile(
+    r"C[A-Z]\w*"                    # CPicklerTests, CFutureTests, CIBMTestCases, CWarnTests
+    r"|PyC[A-Z]\w*"                 # PyCOperatorPickleTestCase
+    r"|\w*_C[A-Z]\w*"               # DumpPickle_CLoadPickle, PyTask_CFuture_Tests
+    r"|\w+_Fast"                    # TestDate_Fast
+    r"|Test(?:Eager)?C[A-Z]\w*"     # TestCGetEventLoop, TestEagerCFreeThreading
+    r"|(?:Non)?EagerC\w+"           # EagerCTaskTests, NonEagerCTaskTests
+    r"|Test[A-Z]\w*C"               # TestBisectC, TestHeapC, TestLRUC, TestCallStackC (a class name that starts with Test)
+    r"|Test\w*(?:CStat|CSubclass)"  # TestFilemodeCStat, TestPartialCSubclass
+    r"|_WarningsTests")             # test_warnings: the C `_warnings` module itself
+C_ACCEL_SKIP = re.compile(r"requires (?:the C )?_\w+(?: module)?|need _\w+ extension|requires C version")
+TIER_E_ORDER = ("not-run", "tier-e-wrong", "tier-e-generic", "tier-e-ok")
 IMPORT_TIMEOUT = 120
 TEST_TIMEOUT = 1800
 CORPUS_TAGS = {"313": "v3.13.18", "314": "v3.14.10"}
@@ -307,6 +333,8 @@ def module_import_status(statuses: dict[str, str]) -> str:
     values = list(statuses.values())
     if any(v == "import-fail" for v in values):
         return "import-fail"
+    if any(v == "not-run" for v in values):
+        return "not-run"                # a name with no measurement is never read as ok
     if any(v == "cpython-error" for v in values):
         return "cpython-error"          # the reference side failed or hung: no verdict, and never "ok"
     if any(v == "absent-ok" for v in values):
@@ -439,24 +467,71 @@ def classify_outcome(timed_out: bool, results: dict, summaries: dict) -> str:
     return "crash"
 
 
-def pass_rate(cpy_results: dict, jvm_results: dict, jvm_skipreasons: dict) -> dict:
+def is_c_variant(file_id: str, test_id: str, reason: str = "") -> bool:
+    """True when the test of ``file_id`` (a result id such as ``test_heapq`` or ``test_asyncio.test_futures``) is a C-accelerator
+    test (see C_ACCEL_MODULES): its class name matches C_ACCEL_CLASS, or pyJVM skipped it with a C_ACCEL_SKIP reason."""
+    if file_id.split(".")[0] not in C_ACCEL_MODULES:
+        return False
+    parts = test_id.split(".")
+    if len(parts) >= 3 and C_ACCEL_CLASS.fullmatch(parts[-2]):
+        return True
+    found = C_ACCEL_SKIP.search(reason) if reason else None
+    # the reason must name this file's own C module (or say "C version"): a skip "requires _decimal" in test_functools is not one
+    return found is not None and (C_ACCEL_MODULES[file_id.split(".")[0]] in found.group(0) or "C version" in found.group(0))
+
+
+def pass_rate(cpy_results: dict, jvm_results: dict, jvm_skipreasons: dict, file_id: str = "") -> dict:
     """D, N and the impl-detail count of one test id (owner answer 1). Subtest lines are folded into their parent test first
     (fold_subtests), on both sides, so a test counts once whatever its subtests did: a parent whose subtests pyJVM skips as
-    impl-detail leaves D instead of failing, and a CPython parent with a skipped subtest folds to skipped and leaves D."""
+    impl-detail leaves D instead of failing, and a CPython parent with a skipped subtest folds to skipped and leaves D.
+    With ``file_id`` the C-variant tests among D and N are counted too (``Dc``, ``Nc``; ``D`` and ``N`` still include them)."""
     cpy_results, _ = fold_subtests(cpy_results, {})
     jvm_results, jvm_skipreasons = fold_subtests(jvm_results, jvm_skipreasons)
-    d = n = impl = 0
+    d = n = impl = dc = nc = 0
     for test_id, status in cpy_results.items():
         if status != "ok":
             continue
         jvm_status = jvm_results.get(test_id)
-        if jvm_status == "skipped" and any(m in jvm_skipreasons.get(test_id, "") for m in IMPL_DETAIL_MARKERS):
+        reason = jvm_skipreasons.get(test_id, "")
+        if jvm_status == "skipped" and any(m in reason for m in IMPL_DETAIL_MARKERS):
             impl += 1
             continue
         d += 1
+        c = bool(file_id) and is_c_variant(file_id, test_id, reason if jvm_status == "skipped" else "")
+        dc += c
         if jvm_status == "ok":
             n += 1
-    return {"D": d, "N": n, "impl_detail": impl, "rate": (n / d) if d else None}
+            nc += c
+    return {"D": d, "N": n, "impl_detail": impl, "rate": (n / d) if d else None, "Dc": dc, "Nc": nc}
+
+
+_PY_EXC_LINE = re.compile(r"[A-Za-z_][\w.]*(?:Error|Exception|Interrupt|Exit|Warning)(?::.*)?")
+
+
+def uncaught_exception(jvm: dict) -> dict | None:
+    """``{"exception", "text", "frame"}`` when a JVM side that printed no SUMMARY line ended on an uncaught Python exception:
+    no JVM crash file, exit status 1 (a JVM that dies has no such status), and the saved stderr ends on a traceback (indented
+    ``File`` frames, then an exception line at column 0). ``frame`` is the code line of the last frame. None otherwise."""
+    if jvm.get("hs_err") or jvm.get("crash_logs") or jvm.get("returncode") != 1:
+        return None
+    lines = [ln.rstrip("\r") for ln in (jvm.get("stderr_tail") or "").split("\n")]
+    while lines and not lines[-1].strip():
+        lines.pop()
+    if not lines or not _PY_EXC_LINE.fullmatch(lines[-1]):
+        return None
+    frames = [i for i, ln in enumerate(lines[:-1]) if ln.lstrip().startswith("File ") and ln.startswith(" ")]
+    if not frames:
+        return None
+    exc, _, text = lines[-1].partition(":")
+    code = lines[frames[-1] + 1].strip() if frames[-1] + 1 < len(lines) - 1 else ""
+    return {"exception": exc, "text": text.strip(), "frame": code}
+
+
+def refine_crash(jvm: dict) -> str:
+    """``crash`` is a JVM that died (hs_err file, or no recognisable cause); a run that exits 1 on an uncaught Python exception
+    before the runner prints its SUMMARY (``test_asyncio.test_runners``: ``_thread.interrupt_main()`` raises KeyboardInterrupt
+    out of unittest) is a gap of the runtime, not a crash, and is ``uncaught-exception``."""
+    return "uncaught-exception" if uncaught_exception(jvm) else "crash"
 
 
 def id_status(result: dict | None) -> str:
@@ -464,8 +539,12 @@ def id_status(result: dict | None) -> str:
     if result is None:
         return "not-run"
     cpy, jvm = result["cpython"], result["jvm"]
+    if cpy["outcome"] in ("timeout", "crash"):
+        return "cpython-error"             # the reference itself did not finish: a data fault, never silently ignored
     if cpy["outcome"] != "ran":
         return "no-data"
+    if jvm["outcome"] == "crash":
+        return refine_crash(jvm)
     if jvm["outcome"] != "ran":
         return jvm["outcome"]
     stats = pass_rate(cpy["results"], jvm["results"], jvm["skipreasons"])
@@ -480,11 +559,14 @@ def module_status(import_statuses: dict[str, str], test_statuses: dict[str, str]
     table lists no test id on this OS; otherwise the worst test id."""
     if import_statuses:
         imported = module_import_status(import_statuses)
-        if imported in ("import-fail", "cpython-error", "absent-ok"):
+        if imported in ("import-fail", "not-run", "cpython-error", "absent-ok"):
             return imported
     if not test_statuses:
         return "no-test"
-    return worst(list(test_statuses.values()), TEST_ORDER)
+    # A test id with no data (CPython passes no test of it on this OS: skipped as Windows-only, a missing helper module, ...)
+    # has nothing to compare; it counts only when every id of the module is like that (A4 fix, see HANDOFF Q2 A4).
+    measured = [s for s in test_statuses.values() if s != "no-data"]
+    return worst(measured, TEST_ORDER) if measured else "no-data"
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1325,6 +1407,893 @@ def _cmd_tests(ns, host: str, clock: BudgetClock) -> int:
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# subcommand: report (Q2 A4). Pure data processing: reads <out>/tests-<os>-315/*.json, <out>/imports-<os>-<lane>.tsv and
+# <out>/deselect.txt, writes <out>/GAPS.md and <out>/gaps.json. No JVM, no network, no clock: the same inputs give the same bytes.
+
+REPORT_HOSTS = ("windows", "linux")
+REPORT_LANES = ("313", "314", "315")
+TEST_LANE = "315"
+TIER_ORDER = "BCDAE"                                   # ticket order of plan section 6 rule 3 (tier B, C, D, A, then E)
+CLUSTER_TEXT = 60
+GAP_CLASSES = ("import", "test-import", "crash", "uncaught-exception", "timeout", "below-floor", "tier-e", "not-run",
+               "no-data", "cpython-error")
+GAP_CLASS_OF = {"import-fail": "import", "test-import-error": "test-import", "crash": "crash",
+                "uncaught-exception": "uncaught-exception", "timeout": "timeout", "below-floor": "below-floor",
+                "tier-e-generic": "tier-e", "tier-e-wrong": "tier-e", "not-run": "not-run", "no-data": "no-data",
+                "cpython-error": "cpython-error"}
+NOT_GAPS = ("meets-floor", "absent-ok", "no-test", "tier-e-ok", "n/a")
+TIER_TITLES = {"A": "A: no work (CPython's Python fallback)", "B": "B: JDK-backed Java", "C": "C: written from scratch",
+               "D": "D: OS through Panama FFM", "E": "E: explicitly unsupported"}
+ROADMAP_DONE = {"_curses": "done, N6", "_sqlite3": "done, N6", "_ctypes": "done, N6"}      # ROADMAP.md, tier D row
+
+
+def import_rows(path: Path) -> dict | None:
+    """``{(module, name): row}`` of an imports TSV, or None when the file does not exist (every name is then ``not-run``)."""
+    if not path.is_file():
+        return None
+    rows = {}
+    for raw in read_tsv_rows(path):
+        raw = raw + [""] * (len(TSV_COLUMNS) - len(raw))
+        rows[(raw[0], raw[2])] = dict(zip(TSV_COLUMNS, raw))
+    return rows
+
+
+# test files that cannot be imported without a module pyJVM lacks (read from the corpus: test_json/__init__.py line 14 assigns
+# ``cjson.JSONDecodeError`` and ``cjson`` is None when ``import_fresh_module('json', fresh=['_json'])`` has no ``_json``)
+TEST_NEEDS = {"test_json": "`_json` (test_json/__init__.py:14)"}
+MOVED_TESTS = {"test_cprofile": "moved to test_profiling in CPython 3.15"}      # ids the corpus no longer has, with where they went
+
+
+def report_ids(entry: dict, host: str, test_dir: Path | None, have) -> tuple[list[str], list[tuple[str, str]]]:
+    """``(ids, dropped)``: the test ids of an entry on this OS and the ids dropped, each with its reason. With a corpus: exactly
+    the ids the run used (``.*`` expanded; a proposed entry's id that the corpus lacks is dropped and listed). Without one
+    nothing can be dropped: ``pkg.*`` is the result files named ``pkg.<stem>`` (the id itself, hence ``not-run``, when there are
+    none) and a plain id with no result file is ``not-run``."""
+    ids: list[str] = []
+    dropped: list[tuple[str, str]] = []
+    for raw in ids_for_entry(entry, host):
+        if test_dir is not None:
+            try:
+                got = expand_test_id(test_dir, raw)
+            except MissingTest as exc:
+                if entry.get("proposed"):
+                    dropped.append((raw, MOVED_TESTS.get(raw.split(".")[0], "not in the corpus") + f" ({exc})"))
+                    continue
+                raise AuditError(f"{entry['module']}: test id missing from the corpus ({exc})") from None
+        elif raw.endswith(".*"):
+            prefix = raw[:-1]
+            got = sorted(n for n in have if n.startswith(prefix) and "." not in n[len(prefix):]) or [raw]
+        else:
+            got = [raw]
+        ids.extend(i for i in got if i not in ids)
+    return ids, dropped
+
+
+def failing_tests(cpy_results: dict, jvm_results: dict, jvm_skipreasons: dict) -> list[tuple[str, str, str]]:
+    """The tests of D that pyJVM does not pass: ``(parent id, pyJVM status, skip reason)``, sorted by id (same folding and
+    impl-detail rule as pass_rate)."""
+    cpy, _ = fold_subtests(cpy_results, {})
+    jvm, reasons = fold_subtests(jvm_results, jvm_skipreasons)
+    out = []
+    for test_id in sorted(cpy):
+        if cpy[test_id] != "ok":
+            continue
+        status = jvm.get(test_id, "no-result")
+        reason = reasons.get(test_id, "")
+        if status == "ok" or (status == "skipped" and any(m in reason for m in IMPL_DETAIL_MARKERS)):
+            continue
+        out.append((test_id, status, reason))
+    return out
+
+
+def collapsed_ids(results: dict) -> list[tuple[str, int, int]]:
+    """``(id, tests CPython ran, distinct test ids it recorded)`` for result files whose ids collapsed: fewer than 97% as many
+    ids as tests run (``test_abc``: 74 run, 37 ids, because the classes of the file inherit one set of test methods)."""
+    out = []
+    for i, r in sorted(results.items()):
+        cpy = r["cpython"]
+        run = sum(int(m.group(1)) for s in cpy["summary"].values() for m in [re.search(r"run=(\d+)", s)] if m)
+        distinct = len(fold_subtests(cpy["results"], {})[0])
+        if cpy["outcome"] == "ran" and run and distinct < run * 0.97:
+            out.append((i, run, distinct))
+    return out
+
+
+_FAIL_HEADER =re.compile(r"^(?:ERROR|FAIL|UNEXPECTED SUCCESS): (\S+) \(([A-Za-z_][\w.]*)\)")
+
+
+def squash(text: str) -> str:
+    return " ".join(text.split())
+
+
+def exception_of(block: list[str]) -> tuple[str, str] | None:
+    """``(exception type, message)`` of a failure block of unittest's report: the first line at column 0 after the last
+    indented line (the final frame or its source line) of the block."""
+    last_indented = -1
+    for i, ln in enumerate(block):
+        if ln[:1] in (" ", "\t"):
+            last_indented = i
+    for ln in block[last_indented + 1:]:
+        if not ln.strip() or ln.startswith(("=", "-", "Traceback", "During handling", "The above exception")):
+            continue
+        exc, sep, text = ln.partition(": ")
+        if not re.fullmatch(r"[A-Za-z_][\w.]*", exc):
+            return "?", squash(ln)
+        return exc, squash(text if sep else "")
+    return None
+
+
+def tail_failures(stderr_tail: str) -> dict[str, tuple[str, str]]:
+    """``{dotted test id: (exception, message)}`` read from the saved stderr tail (the last 3000 characters of the run:
+    only the last failures are in it; a block cut off at its start has no header and is ignored)."""
+    found: dict[str, tuple[str, str]] = {}
+    current, block = None, []
+
+    def close():
+        if current is not None:
+            parsed = exception_of(block)
+            if parsed:
+                found[current] = parsed
+
+    for ln in (stderr_tail or "").replace("\r", "").split("\n"):
+        m = _FAIL_HEADER.match(ln)
+        if m:
+            close()
+            current, block = m.group(2), []
+        elif ln.startswith("=" * 20):
+            close()
+            current, block = None, []
+        elif current is not None:
+            block.append(ln)
+    close()
+    return found
+
+
+def add_cluster(clusters: dict, exc: str, text: str, count: int = 1, limit: int = CLUSTER_TEXT) -> None:
+    key = (exc, squash(text)[:limit])
+    clusters[key] = clusters.get(key, 0) + count
+
+
+def result_clusters(test_id: str, result: dict, status: str, clusters: dict, skip_c: str = "") -> None:
+    """Add the clusters of one test id (its status decides what is clustered) to ``clusters``. With ``skip_c`` (the test file id)
+    the C-accelerator tests are left out: they are planned in the C module's own gap and the caller adds one line for them."""
+    jvm = result["jvm"]
+    if status == "below-floor":
+        tail = tail_failures(jvm.get("stderr_tail", ""))
+        module_skip = next((s for s in jvm["results"].values() if s.startswith("skipped-module")), None)
+        for tid, jstatus, reason in failing_tests(result["cpython"]["results"], jvm["results"], jvm["skipreasons"]):
+            if skip_c and is_c_variant(skip_c, tid, reason if jstatus == "skipped" else ""):
+                continue
+            if tid in tail:
+                add_cluster(clusters, *tail[tid])
+            elif jstatus == "skipped":
+                add_cluster(clusters, "skipped", reason or "no reason")
+            elif jstatus == "no-result" and module_skip:
+                add_cluster(clusters, "skipped-module", module_skip[len("skipped-module"):].strip() or "no reason")
+            elif jstatus == "no-result":
+                add_cluster(clusters, "no-result", "pyJVM printed no result for the test")
+            else:
+                add_cluster(clusters, "unknown", "not in the saved stderr tail (last 3000 characters)")
+    elif status == "test-import-error":
+        cause = jvm.get("import_error")
+        if test_id.split(".")[0] in TEST_NEEDS and cause:
+            add_cluster(clusters, cause["exc_type"], f"needs {TEST_NEEDS[test_id.split('.')[0]]}: {cause['text']}", limit=200)
+        elif cause:
+            add_cluster(clusters, cause["exc_type"], cause["text"])
+        else:
+            add_cluster(clusters, "test-import-error", "no cause recorded")
+    elif status == "timeout":
+        hang = result.get("hang") or {}
+        what = hang.get("deselected") or hang.get("note") or "no stuck test named"
+        add_cluster(clusters, "timeout", f"final after {len(result.get('attempts', []))} attempts; first stuck test: {what}",
+                    limit=200)
+    elif status == "crash":
+        first = next((ln for ln in (jvm.get("hs_err") or "").splitlines() if ln.strip().strip("#").strip()), "")
+        add_cluster(clusters, "jvm-crash", first.strip("# ") or f"exit status {jvm.get('returncode')}, no recognised cause",
+                    limit=200)
+    elif status == "uncaught-exception":
+        info = uncaught_exception(jvm)
+        add_cluster(clusters, info["exception"],
+                    f"uncaught: exit status {jvm.get('returncode')}, no hs_err, no SUMMARY line; last frame: {info['frame']}",
+                    limit=200)
+    elif status == "cpython-error":
+        add_cluster(clusters, "cpython-error", f"the CPython reference run ended as {result['cpython']['outcome']}", limit=200)
+    elif status == "no-data":
+        skipped =[s for s in result["cpython"]["results"].values() if s.startswith("skipped-module")]
+        reason = skipped[0] if skipped else ("CPython did not run" if result["cpython"]["outcome"] != "ran"
+                                              else "no test CPython passes and pyJVM is measured on")
+        add_cluster(clusters, "no-data", reason, limit=200)
+    elif status == "not-run":
+        add_cluster(clusters, "not-run", "no result file")
+
+
+def sorted_clusters(clusters: dict) -> list[dict]:
+    items = sorted(clusters.items(), key=lambda kv: (-kv[1], kv[0]))
+    return [{"count": n, "exception": exc, "text": text} for (exc, text), n in items]
+
+
+def import_detail(row: dict) -> tuple[str, str]:
+    """``(name attribute, text)`` out of an imports TSV row's ``detail`` (``name='x' <text>``)."""
+    m = re.fullmatch(r"name=(\S+)(?: (.*))?", row.get("detail", ""))
+    return (m.group(1), m.group(2) or "") if m else ("", row.get("detail", ""))
+
+
+def entry_import(entry: dict, rows: dict | None) -> tuple[str, list[dict]]:
+    names = entry["imports"] + entry.get("attrs", [])
+    per_name, statuses = [], {}
+    for name in names:
+        row = rows.get((entry["module"], name)) if rows is not None else None
+        statuses[name] = row["status"] if row else "not-run"
+        per_name.append({"name": name, "cpython": row["cpython"] if row else "", "jvm": row["jvm"] if row else "",
+                         "status": statuses[name], "detail": row["detail"] if row else ""})
+    if entry["tier"] == "E":
+        return tier_e_module_status(statuses), per_name
+    return module_import_status(statuses), per_name
+
+
+def build_records(table: list[dict], host: str, results: dict, imports: dict, test_dir: Path | None,
+                  planned: dict | None = None) -> list[dict]:
+    """One record per (module, OS): its import results per lane, its test ids with their numbers, its status and clusters.
+    A module whose ``os`` excludes this host gets status ``n/a`` (it is listed, not counted). ``planned`` (``{os: ids}``) are
+    ids the run recorded as planned or run (progress log, not-run file); they complete a ``pkg.*`` set without a corpus."""
+    records = []
+    c_rows = {e["module"] for e in table if os_matches(e["os"], host) and not ids_for_entry(e, host)}   # rows that take C tests
+    for entry in table:
+        rec = {"module": entry["module"], "tier": entry["tier"], "os": host, "proposed": bool(entry.get("proposed")),
+               "reason": entry.get("reason", ""), "note": entry.get("note", ""), "table_os": entry["os"]}
+        if not os_matches(entry["os"], host):
+            rec.update(status="n/a", status_ex="n/a", import_by_lane={}, import_names=[], tests=[], D=0, N=0, Dc=0, Nc=0,
+                       impl_detail=0, rate=None, rate_ex=None, clusters=[], failing=0, ids=[], dropped=[], c_from=[], c_accel_in=[], only_c=False)
+            records.append(rec)
+            continue
+        by_lane, names = {}, []
+        for lane in REPORT_LANES:
+            status, per_name = entry_import(entry, imports[host].get(lane))
+            by_lane[lane] = status
+            if lane == TEST_LANE:
+                names = per_name
+        ids, dropped = report_ids(entry, host, test_dir, set(results[host]) | set((planned or {}).get(host, ())))
+        statuses = {i: id_status(results[host].get(i)) for i in ids}
+        statuses_ex = dict(statuses)
+        tests, clusters, d_sum, n_sum, impl_sum, failing, dc_sum, nc_sum = [], {}, 0, 0, 0, 0, 0, 0
+        charges: dict[str, dict] = {}                     # C module -> its C-variant tests found in this module's ids
+        for i in ids:
+            result = results[host].get(i)
+            rec_i = {"id": i, "status": statuses[i], "cpython_ok": None, "jvm_ok": None, "impl_detail": None,
+                     "rate": None, "seconds": None}
+            if result is not None:
+                rec_i["seconds"] = result["jvm"]["wall"]
+                if result["cpython"]["outcome"] == "ran" and result["jvm"]["outcome"] == "ran":
+                    stats = pass_rate(result["cpython"]["results"], result["jvm"]["results"], result["jvm"]["skipreasons"], i)
+                    rec_i.update(cpython_ok=stats["D"], jvm_ok=stats["N"], impl_detail=stats["impl_detail"],
+                                 rate=None if stats["rate"] is None else round(stats["rate"], 4))
+                    d_sum, n_sum, impl_sum = d_sum + stats["D"], n_sum + stats["N"], impl_sum + stats["impl_detail"]
+                    dc_sum, nc_sum = dc_sum + stats["Dc"], nc_sum + stats["Nc"]
+                    failing += stats["D"] - stats["N"]
+                    if stats["Dc"] and statuses[i] == "below-floor":
+                        d_x, n_x = stats["D"] - stats["Dc"], stats["N"] - stats["Nc"]
+                        statuses_ex[i] = ("no-data" if not d_x else
+                                          "meets-floor" if n_x * FLOOR_DEN >= FLOOR_NUM * d_x else "below-floor")
+                    if stats["Dc"]:
+                        target = C_ACCEL_MODULES[i.split(".")[0]]
+                        ch = charges.setdefault(target, {"D": 0, "N": 0, "from": [], "clusters": {}})
+                        ch["D"], ch["N"] = ch["D"] + stats["Dc"], ch["N"] + stats["Nc"]
+                        ch["from"].append(i)
+                        cpy_r, jvm_r, why_r = result["cpython"]["results"], result["jvm"]["results"], result["jvm"]["skipreasons"]
+                        for tid, jstatus, reason in failing_tests(cpy_r, jvm_r, why_r):
+                            if is_c_variant(i, tid, reason if jstatus == "skipped" else ""):
+                                if jstatus == "skipped":
+                                    add_cluster(ch["clusters"], "skipped", reason or "no reason")
+                                else:
+                                    add_cluster(ch["clusters"], "unknown", "not in the saved stderr tail (last 3000 characters)")
+                if statuses[i] not in NOT_GAPS and statuses[i] != "meets-floor":
+                    target = C_ACCEL_MODULES.get(i.split(".")[0])
+                    charged = bool(target) and target != entry["module"] and target in c_rows
+                    result_clusters(i, result, statuses[i], clusters, i if charged else "")
+            elif statuses[i] == "not-run":
+                add_cluster(clusters, "not-run", f"{i}: no result file", limit=200)
+            tests.append(rec_i)
+        if entry["tier"] == "E":
+            status = status_ex = by_lane[TEST_LANE]
+        else:
+            imp = {n["name"]: n["status"] for n in names}
+            status = module_status(imp, statuses)
+            status_ex = module_status(imp, statuses_ex)
+        if status == "import-fail":
+            for n in names:
+                if n["status"] == "import-fail":
+                    _, text = import_detail(n)
+                    add_cluster(clusters, n["jvm"] or "import-fail", text or n["detail"])
+        elif status in ("tier-e-generic", "tier-e-wrong"):
+            for n in names:
+                if n["status"] in ("tier-e-generic", "tier-e-wrong"):
+                    _, text = import_detail(n)
+                    add_cluster(clusters, n["jvm"] or "?", text or n["detail"], limit=200)
+        elif status == "not-run" and not any(t["status"] == "not-run" for t in tests):
+            for n in names:
+                if n["status"] == "not-run":
+                    add_cluster(clusters, "not-run", f"{n['name']}: no import measurement", limit=200)
+        rec.update(status=status, status_ex=status_ex, import_by_lane=by_lane, import_names=names, tests=tests, ids=ids,
+                   D=d_sum, N=n_sum, Dc=dc_sum, Nc=nc_sum, impl_detail=impl_sum,
+                   rate=None if not d_sum else round(n_sum / d_sum, 4),
+                   rate_ex=None if d_sum - dc_sum <= 0 or not dc_sum else round((n_sum - nc_sum) / (d_sum - dc_sum), 4),
+                   failing=failing, clusters=sorted_clusters(clusters), dropped=dropped, c_from=[], c_accel_in=[],
+                   only_c=status == "below-floor" and status_ex == "meets-floor", _charges=charges)
+        records.append(rec)
+    charge_c_modules(records)
+    for rec in records:
+        rec.pop("_charges", None)
+    return records
+
+
+def charge_c_modules(records: list[dict]) -> None:
+    """Charge the C-variant tests found in other modules' test files to the C module they test (C_ACCEL_MODULES) as that row's
+    test evidence, when the row has no test id of its own. A row whose import settles its status (import-fail, ...) keeps
+    it; otherwise the status is the floor applied to the charged tests. The row's ``c_from`` lists the test files."""
+    by_module = {r["module"]: r for r in records}
+    for owner in records:
+        for target, ch in sorted(owner.get("_charges", {}).items()):
+            rec = by_module.get(target)
+            if rec is None or rec is owner or rec["status"] == "n/a" or rec["ids"]:
+                continue
+            rec.setdefault("_agg", {"D": 0, "N": 0, "clusters": {}})
+            agg = rec["_agg"]
+            agg["D"], agg["N"] = agg["D"] + ch["D"], agg["N"] + ch["N"]
+            for (exc, text), n in ch["clusters"].items():
+                add_cluster(agg["clusters"], exc, text, n)
+            rec["c_from"].append(owner["module"] + " (" + ", ".join(ch["from"]) + ")")
+            gap_id = f"GAP-{rec['tier']}-{target}-{rec['os']}"
+            owner["c_accel_in"].append(gap_id)
+            if owner["status"] == "below-floor" and ch["D"] > ch["N"]:
+                owner["clusters"] = sorted_clusters({**{(c["exception"], c["text"]): c["count"] for c in owner["clusters"]},
+                                                     ("C-accelerator tests", f"counted in {gap_id}"):
+                                                     ch["D"] - ch["N"]})
+            rec["tests"].append({"id": f"{', '.join(ch['from'])} (C-variant tests)", "status": "", "cpython_ok": ch["D"],
+                                 "jvm_ok": ch["N"], "impl_detail": None,
+                                 "rate": round(ch["N"] / ch["D"], 4) if ch["D"] else None, "seconds": None})
+    for rec in records:
+        agg = rec.pop("_agg", None)
+        if agg is None:
+            continue
+        floor_ok = agg["N"] * FLOOR_DEN >= FLOOR_NUM * agg["D"]
+        for t in rec["tests"]:
+            t["status"] = "meets-floor" if t["cpython_ok"] and t["jvm_ok"] * FLOOR_DEN >= FLOOR_NUM * t["cpython_ok"] else "below-floor"
+        if rec["status"] == "no-test":
+            rec["status"] = rec["status_ex"] = "meets-floor" if floor_ok else "below-floor"
+        rec.update(D=agg["D"], N=agg["N"], rate=round(agg["N"] / agg["D"], 4) if agg["D"] else None,
+                   failing=agg["D"] - agg["N"], ids=[])
+        if rec["status"] == "below-floor":
+            rec["clusters"] = sorted_clusters(agg["clusters"])
+
+
+def make_gaps(records: list[dict]) -> list[dict]:
+    gaps = []
+    for rec in records:
+        if rec["status"] in NOT_GAPS:
+            continue
+        lanes = [TEST_LANE]
+        if rec["status"] == "import-fail":
+            lanes = [lane for lane in REPORT_LANES if rec["import_by_lane"].get(lane) == "import-fail"]
+        gaps.append({
+            "id": f"GAP-{rec['tier']}-{rec['module']}-{rec['os']}",
+            "module": rec["module"], "tier": rec["tier"], "os": rec["os"], "proposed": rec["proposed"],
+            "status": rec["status"], "lanes": lanes,
+            "tests": [{k: t[k] for k in ("id", "cpython_ok", "jvm_ok", "impl_detail", "rate", "seconds")} for t in rec["tests"]],
+            "clusters": rec["clusters"], "class": GAP_CLASS_OF[rec["status"]],
+            "c_accel_tests": {"cpython_ok": rec["Dc"], "jvm_ok": rec["Nc"], "rate_excluding": rec["rate_ex"],
+                              "status_excluding": rec["status_ex"]},
+            "c_accel_evidence_from": rec["c_from"],
+            "c_accel_in": rec["c_accel_in"],
+            "below_floor_only_through_c_accel": rec["only_c"],
+        })
+    return gaps
+
+
+def read_hang_lines(path: Path) -> list[tuple[str, str]]:
+    """``(name, reason)`` of every deselect line."""
+    out = []
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if stripped and not stripped.startswith("#"):
+                name, _, reason = stripped.partition("#")
+                out.append((name.strip(), reason.strip()))
+    return out
+
+
+def planned_ids(out: Path, host: str) -> set[str]:
+    """Test ids the run itself recorded for this OS: the ids in ``progress-<os>-315.log`` (one line per finished id, the third
+    field) and in ``not-run-<os>-315.txt`` (ids the budget cut off). Without a corpus they complete a ``pkg.*`` set whose result
+    file was deleted: the id is then ``not-run`` instead of silently missing."""
+    ids: set[str] = set()
+    log = out / f"progress-{host}-{TEST_LANE}.log"
+    if log.is_file():
+        for line in log.read_text(encoding="utf-8").splitlines():
+            fields = line.split()
+            if len(fields) >= 3:
+                ids.add(fields[2])
+    cut = out / f"not-run-{host}-{TEST_LANE}.txt"
+    if cut.is_file():
+        ids.update(cut.read_text(encoding="utf-8").split())
+    return ids
+
+
+def load_report_data(out: Path, corpus: Path | None) -> dict:
+    table = load_table()
+    results = {h: load_results(out / f"tests-{h}-{TEST_LANE}") for h in REPORT_HOSTS}
+    imports = {h: {lane: import_rows(out / f"imports-{h}-{lane}.tsv") for lane in REPORT_LANES} for h in REPORT_HOSTS}
+    test_dir = corpus / "test" if corpus is not None and (corpus / "test").is_dir() else None
+    planned = {h: planned_ids(out, h) for h in REPORT_HOSTS}
+    records = {h: build_records(table, h, results, imports, test_dir, planned) for h in REPORT_HOSTS}
+    gaps = [g for h in REPORT_HOSTS for g in make_gaps(records[h])]
+    order = {e["module"]: i for i, e in enumerate(table)}
+    gaps.sort(key=lambda g: (order[g["module"]], REPORT_HOSTS.index(g["os"])))
+    builtin = {}
+    for h in REPORT_HOSTS:
+        path = out.parent / f"builtin_names_{h}.txt"
+        builtin[h] = set(path.read_text(encoding="utf-8").split()) if path.is_file() else None
+    return {"table": table, "results": results, "imports": imports, "records": records, "gaps": gaps,
+            "deselect": read_hang_lines(out / "deselect.txt"), "builtin": builtin, "with_corpus": test_dir is not None,
+            "corpus": corpus.as_posix() if test_dir is not None else None}
+
+
+def report_counts(data: dict) -> dict:
+    """The numbers of GAPS.md's Counts section: ``{(os, kind): {status: n}}`` with kinds ``module``, ``test id``, ``gap``
+    and, per tier, ``tier A`` ... as ``{"modules", "meets-floor", "gaps", "other"}``."""
+    counts: dict = {}
+    for host in REPORT_HOSTS:
+        recs = [r for r in data["records"][host] if r["status"] != "n/a"]
+        mod: dict[str, int] = {}
+        for r in recs:
+            mod[r["status"]] = mod.get(r["status"], 0) + 1
+        counts[(host, "module")] = mod
+        ids = sorted({i for r in recs for i in r["ids"]})
+        tst: dict[str, int] = {}
+        for i in ids:
+            s = id_status(data["results"][host].get(i))
+            tst[s] = tst.get(s, 0) + 1
+        counts[(host, "test id")] = tst
+        gap: dict[str, int] = {}
+        for g in data["gaps"]:
+            if g["os"] == host:
+                gap[g["class"]] = gap.get(g["class"], 0) + 1
+        counts[(host, "gap")] = gap
+        for tier in "ABCDE":
+            sel = [r for r in recs if r["tier"] == tier]
+            meets = sum(1 for r in sel if r["status"] in ("meets-floor", "tier-e-ok"))
+            meets_ex = sum(1 for r in sel if r["status_ex"] in ("meets-floor", "tier-e-ok"))
+            gaps_n = sum(1 for r in sel if r["status"] not in NOT_GAPS)
+            counts[(host, f"tier {tier}")] = {"modules": len(sel), "meets": meets, "meets_ex": meets_ex, "gaps": gaps_n,
+                                              "other": len(sel) - meets - gaps_n,
+                                              "Dc": sum(r["Dc"] for r in sel), "Nc": sum(r["Nc"] for r in sel),
+                                              "D": sum(r["D"] for r in sel), "N": sum(r["N"] for r in sel)}
+    return counts
+
+
+def md(text) -> str:
+    return str(text).replace("|", "\\|").replace("\n", " ")
+
+
+def pct(rate) -> str:
+    return "-" if rate is None else f"{rate * 100:.1f}%"
+
+
+def nd(rec: dict) -> str:
+    return f"{rec['N']}/{rec['D']}" if rec["D"] else "-"
+
+
+def cluster_cell(clusters: list[dict], top: int = 3) -> str:
+    """The largest ``top`` clusters; the ``unknown`` ones (failures that are not in the saved stderr tail) are left to a
+    trailing count so that they do not push the named causes out of the cell."""
+    named = [c for c in clusters if c["exception"] != "unknown"]
+    parts = [md(f"{c['count']} x {c['exception']}: {c['text']}") for c in named[:top]]
+    return "; ".join(parts) or "-"
+
+
+def unknown_count(clusters: list[dict]) -> int:
+    """Failing tests whose cause is not in the saved stderr tail (the ``unknown`` cluster): shown beside the named clusters,
+    so that a 1-test top cluster is not mistaken for the main cause."""
+    return sum(c["count"] for c in clusters if c["exception"] == "unknown")
+
+
+def nd_ex(rec: dict) -> str:
+    """N/D and rate without the C-accelerator tests, ``-`` for a module that has none."""
+    if not rec["Dc"] or rec["D"] - rec["Dc"] <= 0:
+        return "-"
+    return f"{rec['N'] - rec['Nc']}/{rec['D'] - rec['Dc']} = {pct(rec['rate_ex'])}"
+
+
+def module_label(rec: dict) -> str:
+    return rec["module"] + (" (proposed)" if rec["proposed"] else "")
+
+
+def roadmap_corrections(data: dict) -> list[str]:
+    recs = {(r["module"], r["os"]): r for h in REPORT_HOSTS for r in data["records"][h]}
+    table = data["table"]
+    lines = []
+
+    def state(module):
+        parts = [f"{h} {recs[(module, h)]['status']}" for h in REPORT_HOSTS if recs[(module, h)]["status"] != "n/a"]
+        return ", ".join(parts)
+
+    proposed = [e for e in table if e.get("proposed")]
+    by_tier = {t: [e["module"] for e in proposed if e["tier"] == t] for t in "ABCDE"}
+    lines.append(f"The tier table puts {len(proposed)} C modules that CPython has in no tier (plan section 0.1); the audit "
+                 "measured them under a proposed tier: "
+                 + "; ".join(f"tier {t}: {', '.join(f'`{m}`' for m in ms)}" for t, ms in by_tier.items() if ms)
+                 + ". Add each to its tier once the owner confirms (section \"Proposed tiers\"); `pyexpat` in particular is "
+                 "needed by `xml.etree`, `plistlib` and `xmlrpc`.")
+    tier_a = [e["module"] for e in table if e["tier"] == "A" and not e.get("proposed")]
+    bad = [m for m in tier_a if any(recs[(m, h)]["status"] not in NOT_GAPS for h in REPORT_HOSTS)]
+    if bad:
+        fixed = [m for m in bad if all(recs[(m, h)]["status_ex"] in NOT_GAPS for h in REPORT_HOSTS)]
+        left = [m for m in bad if m not in fixed]
+        cvar = [m for m in bad if any(recs[(m, h)]["Dc"] for h in REPORT_HOSTS)]
+
+        def state_ex(m):
+            return ", ".join(f"{h} {recs[(m, h)]['status_ex']}" for h in REPORT_HOSTS if recs[(m, h)]["status"] != "n/a")
+
+        lines.append("Tier A is \"no work: use CPython's Python fallback\", but " + str(len(bad)) + " of its " + str(len(tier_a)) +
+                     " modules are not at the floor on some OS as measured: " + "; ".join(f"`{m}` ({state(m)})" for m in bad) +
+                     ". The measurement mixes two causes. (a) C-accelerator test classes (`TestHeapC`, `_Fast`, `CPickler...`: "
+                     f"{len(cvar)} of these modules have some, see \"Owner decision\") fail whatever the Python fallback does; leaving "
+                     f"them out, {len(fixed)} of the {len(bad)} are at the floor on every OS"
+                     + (": " + ", ".join(f"`{m}`" for m in fixed) if fixed else "")
+                     + ". Those tests are the evidence of the proposed C rows (`_heapq`, `_bisect`, `_pickle`, `_datetime`, "
+                     "`_functools`, `_stat`, `_decimal`), which is where their gaps are planned. (b) The rest is a gap of the "
+                     "fallback itself: " + ("; ".join(f"`{m}` ({state_ex(m)})" for m in left) if left else "none")
+                     + ". Tier A needs gap tickets for (b); the fallback being present is not the same as the module's test file "
+                     "passing, and for (a) tier A \"no work\" holds only if the owner decides the C classes count for the C "
+                     "module's row alone.")
+    io_note = next((e for e in table if e["module"] == "_pyio"), None)
+    builtin = data["builtin"]
+    if io_note and any(builtin.get(h) and "_io" in builtin[h] and "_pyio" not in builtin[h] for h in REPORT_HOSTS):
+        lines.append("Tier A names `_pyio` for `io`, but pyJVM's `io` runs on the Java module `_io` (it is in `sys.builtin_module_names`"
+                     " on both OSes; `_pyio` is the unfrozen Lib file). `test_io` exercises both: the C-flavoured classes of "
+                     "`test_io` measure `_io`, the Python ones `_pyio`. Rename the tier A entry to `io` (Java `_io`) with `_pyio` "
+                     "as its fallback check; the gap rows of `_pyio` in `gaps.json` are `test_io.*`.")
+    done = [m for m in ROADMAP_DONE if (m, "windows") in recs]
+    done_gaps = [m for m in done if any(recs[(m, h)]["status"] not in NOT_GAPS and recs[(m, h)]["status"] != "n/a" for h in REPORT_HOSTS)]
+    if done_gaps:
+        lines.append("The tier D row marks " + ", ".join(f"`{m}`" for m in done) + " as done (N6); the audit finds "
+                     + "; ".join(f"`{m}`: {state(m)}" for m in done_gaps) + ". \"Done\" there means the module imports and its "
+                     "own tests ran in N6; it does not mean the 95% floor, which is what this audit measures.")
+    later = [e["module"] for e in table if "later" in e["note"] and not e.get("proposed")
+             and any(recs[(e['module'], h)]["status"] not in NOT_GAPS for h in REPORT_HOSTS)]
+    for m in later:
+        note = next(e["note"] for e in table if e["module"] == m)
+        needs = [k for k in TEST_NEEDS if TEST_NEEDS[k].startswith(f"`{m}`")]
+        if needs:
+            lines.append(f"`{m}` is listed as \"{note}\", but it is not optional: every one of the `{needs[0]}.*` test ids fails to import "
+                         f"(the corpus's {TEST_NEEDS[needs[0]].split('(')[1].rstrip(')')} assigns `cjson.JSONDecodeError` "
+                         f"unconditionally and `cjson` is None without `{m}`), so tier A `{needs[0][5:]}` cannot reach the floor on any OS until `{m}` can be imported. State: `{m}` {state(m)}; `{needs[0][5:]}` {state(needs[0][5:])}. Move `{m}` out of \"later\".")
+            continue
+        lines.append(f"`{m}` is listed as \"{note}\" with no test file of its own; the audit counts its import ({state(m)}) as a gap. "
+                     "Either move it out of tier C until its speedups are wanted, or keep it as an import gap.")
+    names_in_table = {e["module"]: e for e in table}
+    seen = set()
+    for e in table:
+        for h in REPORT_HOSTS:
+            rec = recs[(e["module"], h)]
+            if rec["status"] != "import-fail":
+                continue
+            for c in rec["clusters"]:
+                m = re.search(r"No module named '([^']+)'", c["text"])
+                other = names_in_table.get(m.group(1)) if m else None
+                if (other and other["module"] != e["module"] and m.group(1) not in e["imports"]
+                        and m.group(1) not in other["imports"] and (e["module"], m.group(1)) not in seen):
+                    seen.add((e["module"], m.group(1)))
+                    probes = other["imports"]
+                    lines.append(f"`{e['module']}` ({h}) fails with \"No module named '{m.group(1)}'\": importing `{', '.join(e['imports'])}` "
+                                 f"pulls in the C module `{m.group(1)}`. The row of `{m.group(1)}` probes only `{', '.join(probes)}` "
+                                 f"(its Python fallback), so its own state is `{state(m.group(1))}` and hides this. Make that row probe "
+                                 f"`{m.group(1)}` itself, or make `{e['module']}` depend on it in the tier table.")
+    renamed, absent = [], []
+    for e in table:
+        if e["tier"] != "E":
+            continue
+        for h in REPORT_HOSTS:
+            for n in recs[(e["module"], h)]["import_names"]:
+                nm, _ = import_detail({"detail": n["detail"]})
+                if nm and nm.strip("'") != n["name"] and (n["name"], nm) not in renamed:
+                    renamed.append((n["name"], nm))
+                if n["cpython"] == "ModuleNotFoundError":
+                    absent.append((n["name"], h))
+    if renamed:
+        lines.append("Tier E names `tkinter`; the exception pyJVM raises for `import " + ", ".join(a for a, _ in renamed)
+                     + "` carries `name=" + ", ".join(b for _, b in renamed) + "` (the C module behind it), as CPython's does. The "
+                     "tier E status accepts `tkinter` raising for `_tkinter`; the roadmap should list `_tkinter` beside it.")
+    if absent:
+        lines.append("CPython itself lacks these tier E names on the OS shown (the audit counts them as tier E results all the "
+                     "same, since the reference run is a ModuleNotFoundError too): "
+                     + ", ".join(f"`{n}` ({h})" for n, h in sorted(set(absent))) + ".")
+    lines.append("The Phase 4 exit gate says tier E modules \"raise `ImportError` with a clear message\". Owner answer 4 settles "
+                 "the form: `ModuleNotFoundError` (CPython's type, `name` set) with the text `No module named 'x' (not supported on "
+                 "pyJVM: <reason>)`. Reword the gate to that.")
+    return lines
+
+
+def render_report(data: dict) -> str:
+    out: list[str] = []
+    w = out.append
+    counts = report_counts(data)
+    recs_all = {h: data["records"][h] for h in REPORT_HOSTS}
+    w("# Phase 4 audit: gap list")
+    w("")
+    w("Written by `tools/phase4_audit.py report` from the measurements in this directory (`tests-<os>-315/*.json`, "
+      "`imports-<os>-<lane>.tsv`, `deselect.txt`); do not edit it, fix the tool. `gaps.json` has the same gaps as data. "
+      "Rerunning one module: see `README.md`.")
+    w("")
+    w("Floor: a test file meets the floor when pyJVM passes at least 95% of the tests CPython passes in the same run; tests "
+      "pyJVM skips as CPython-only or implementation detail leave the count. Test results are lane 3.15; imports are measured "
+      "for lanes 3.13, 3.14 and 3.15. A module with no result is `not-run`; `n/a` marks a module the table limits to the other OS.")
+    w("")
+    w("Corpus used to expand `pkg.*` test ids: " + (f"`{data['corpus']}`" if data["corpus"] else
+      "none. Without one a `pkg.*` set is rebuilt from the result files plus the ids that the run itself recorded (the "
+      "progress log and the not-run file of each OS); a member with a recorded id and no result file is `not-run`. A member "
+      "that left no trace in either place cannot be detected, so completeness of these sets is checked only against the log: "
+      + ", ".join(f"`{t}`" for t in sorted({t for e in data["table"] for t in e["tests"]
+                                             if isinstance(t, str) and t.endswith(".*")})) + ". A plain id with no result file is `not-run`") + ".")
+    w("")
+    w("## Owner decision: C-accelerator tests")
+    w("")
+    ca = {h: {t: counts[(h, f"tier {t}")] for t in "ABCD"} for h in REPORT_HOSTS}
+    dc = {h: sum(ca[h][t]["Dc"] for t in "ABCD") for h in REPORT_HOSTS}
+    nc = {h: sum(ca[h][t]["Nc"] for t in "ABCD") for h in REPORT_HOSTS}
+    w("CPython's test files run many tests twice, on the pure-Python module and on its C accelerator (`TestHeapPython` and "
+      "`TestHeapC`, `TestDate_Pure` and `TestDate_Fast`, `CIBMTestCases`, ...). pyJVM has none of these C modules yet, so "
+      "the C variants fail or skip (\"requires _heapq\") whatever the pure-Python module does. The floor rule is unchanged and "
+      "the status of every module in this file is the measured one, C variants counted. **Question for the owner:** should the "
+      "C-accelerator test classes count against the pure-Python module's floor (`heapq`), or only against the C module's own row "
+      "(`_heapq`, whose test evidence they now are)? Counts both ways, tiers A to D, modules meeting the floor / modules:")
+    w("")
+    w("| OS | counted against the pure-Python module (as measured) | C variants charged to the C module only | "
+      "C-variant tests (pyJVM passes / CPython passes) |")
+    w("| --- | --- | --- | --- |")
+    for h in REPORT_HOSTS:
+        w(f"| {h} | " + ", ".join(f"{t} {ca[h][t]['meets']}/{ca[h][t]['modules']}" for t in "ABCD") + " | "
+          + ", ".join(f"{t} {ca[h][t]['meets_ex']}/{ca[h][t]['modules']}" for t in "ABCD") + f" | {nc[h]} / {dc[h]} |")
+    w("")
+    w("The tier tables show both rates for every module that has C-variant tests. The classes are found by a name rule and a "
+      "skip-reason rule kept in one place in the tool (`C_ACCEL_MODULES`, `C_ACCEL_CLASS`, `C_ACCEL_SKIP`); the C modules that "
+      "get the tests as evidence are the proposed rows `_heapq`, `_bisect`, `_pickle`, `_datetime`, `_functools`, `_stat`, "
+      "`_decimal` (a C module row with its own import failure keeps `import-fail`).")
+    w("")
+    w("## Counts")
+    w("")
+    w("`module` rows count the (module, OS) pairs by status; `test id` rows count the table's test ids by status (a test id "
+      "with no result file is `not-run`); `gap` rows count `gaps.json` by class (one class per gap).")
+    w("")
+    w("| OS | kind | status | n |")
+    w("| --- | --- | --- | --- |")
+    for host in REPORT_HOSTS:
+        for kind in ("module", "test id", "gap"):
+            for status, n in sorted(counts[(host, kind)].items(), key=lambda kv: (-kv[1], kv[0])):
+                w(f"| {host} | {kind} | {status} | {n} |")
+    w("")
+    w("Modules meeting the floor per tier (`tier-e-ok` counts as meeting it for tier E; `other` is `absent-ok` or `no-test`):")
+    w("")
+    w("| OS | tier | modules | meeting the floor | meeting it with C-accelerator tests left out | gaps | other |")
+    w("| --- | --- | --- | --- | --- | --- | --- |")
+    for host in REPORT_HOSTS:
+        for tier in "ABCDE":
+            c = counts[(host, f"tier {tier}")]
+            w(f"| {host} | tier {tier} | {c['modules']} | {c['meets']} | {c['meets_ex']} | {c['gaps']} | {c['other']} |")
+    w("")
+    ids_total = {h: len({i for r in recs_all[h] for i in r["ids"]}) for h in REPORT_HOSTS}
+    orphan = {h: sorted(set(data["results"][h]) - {i for r in recs_all[h] for i in r["ids"]}) for h in REPORT_HOSTS}
+    w("Inputs: " + "; ".join(f"{h}: {len(data['results'][h])} test result files for {ids_total[h]} test ids" for h in REPORT_HOSTS)
+      + "; imports files " + ", ".join(f"{h}-{lane}: " + ("missing" if data['imports'][h][lane] is None
+                                                       else f"{len(data['imports'][h][lane])} rows")
+                                       for h in REPORT_HOSTS for lane in REPORT_LANES) + "."
+      + (" Result files that belong to no module: " + ", ".join(f"{h} {', '.join(orphan[h])}" for h in REPORT_HOSTS if orphan[h]) + "."
+         if any(orphan.values()) else ""))
+    w("")
+    # classification notes
+    unc = [(h, i) for h in REPORT_HOSTS for i in sorted(data["results"][h]) if id_status(data["results"][h][i]) == "uncaught-exception"]
+    if unc:
+        w("## Classification notes")
+        w("")
+        for h, i in unc:
+            info = uncaught_exception(data["results"][h][i]["jvm"])
+            owner = next(r for r in recs_all[h] if i in r["ids"])
+            where = (f"It is counted in the gap `GAP-{owner['tier']}-{owner['module']}-{h}` (class `{GAP_CLASS_OF[owner['status']]}`"
+                     + ("" if owner["status"] == "uncaught-exception" else
+                        f": the module's status is `{owner['status']}`, which settles it before its test ids are read") +
+                     "), whose clusters carry it as the `" + info["exception"] + "` cluster.") if owner["status"] in GAP_CLASS_OF else ""
+            w(f"- `{i}` ({h}): the run recorded `crash` (no SUMMARY line). It is not a JVM crash: there is no `hs_err` file, the JVM "
+              f"exits {data['results'][h][i]['jvm']['returncode']} on an uncaught `{info['exception']}` (last frame `{info['frame']}`) "
+              "that escapes the unittest runner. The report reads the test id as `uncaught-exception` (the result JSON keeps A3's "
+              "`crash`): a runtime gap (the exception raised in the main thread by `_thread.interrupt_main()` is not delivered "
+              "the way CPython delivers it), to be planned like a `crash` cause ticket but diagnosed as an interrupt-delivery "
+              f"problem. {where}")
+        w("")
+    # tier tables
+    for tier in "ABCDE":
+        w(f"## Tier {TIER_TITLES[tier]}")
+        w("")
+        w("| module | OS | status | N/D | rate | rate excluding C-accelerator tests | failing, cause not in saved stderr | "
+          "top clusters |")
+        w("| --- | --- | --- | --- | --- | --- | --- | --- |")
+        for e in data["table"]:
+            if e["tier"] != tier:
+                continue
+            for host in REPORT_HOSTS:
+                rec = next(r for r in recs_all[host] if r["module"] == e["module"])
+                if rec["status"] == "n/a":
+                    w(f"| `{md(module_label(rec))}` | {host} | n/a ({rec['table_os']} only) | - | - | - | - | - |")
+                else:
+                    ev = (f" (tests of {', '.join(rec['c_from'])})" if rec["c_from"] else "")
+                    only = " (only through C-accelerator tests)" if rec["only_c"] else ""
+                    w(f"| `{md(module_label(rec))}` | {host} | {rec['status']}{only} | {nd(rec)}{md(ev)} | {pct(rec['rate'])} | "
+                      f"{nd_ex(rec)} | {unknown_count(rec['clusters']) or '-'} | {cluster_cell(rec['clusters'])} |")
+        w("")
+    # ranked gap list
+    w("## Gap list in ticket order")
+    w("")
+    w("Plan section 6 rule 3: `import`, `test-import` and `crash` gaps first (they hide the real rate), then the other classes; "
+      "inside a class by tier B, C, D, A, E and by the number of failing tests, largest first. Failing tests are the tests CPython "
+      "passes that pyJVM does not.")
+    w("")
+    by_id = {(r["module"], r["os"]): r for h in REPORT_HOSTS for r in recs_all[h]}
+    for cls in GAP_CLASSES:
+        sel = [g for g in data["gaps"] if g["class"] == cls]
+        if not sel:
+            continue
+        sel.sort(key=lambda g: (TIER_ORDER.index(g["tier"]), -by_id[(g["module"], g["os"])]["failing"], g["id"]))
+        w(f"### Class `{cls}`: {len(sel)} gaps")
+        w("")
+        w("| gap | status | N/D | failing tests | failing, cause not in saved stderr | top cluster |")
+        w("| --- | --- | --- | --- | --- | --- |")
+        for g in sel:
+            rec = by_id[(g["module"], g["os"])]
+            only = " (below floor only through C-accelerator tests)" if g["below_floor_only_through_c_accel"] else ""
+            w(f"| `{md(g['id'])}`{' (proposed)' if g['proposed'] else ''} | {g['status']}{only} | {nd(rec)} | {rec['failing']} | "
+              f"{unknown_count(g['clusters']) or '-'} | {cluster_cell(g['clusters'], 1)} |")
+        w("")
+    # data notes
+    w("## Data notes")
+    w("")
+    w("- Clusters come from the result JSON's `stderr_tail`, which keeps only the last 3000 characters of the run. Most failing "
+      "tests of a big file are not named there and fall in `unknown` (column \"failing, cause not in saved stderr\"); a cluster "
+      "shown as \"top\" can be a handful of tests. G2 planners need a verbose rerun of the module (`README.md`) to cluster its "
+      "failures before planning.")
+    for h in REPORT_HOSTS:
+        for i, run, distinct in collapsed_ids(data["results"][h]):
+            w(f"- `{i}` ({h}): CPython ran {run} tests but the result file holds {distinct} distinct test ids (test method ids "
+              "collide across the classes of a file that builds its classes by inheritance), so its rate is computed on "
+              "collapsed data: each id counts once, whatever the number of tests behind it.")
+    for h in REPORT_HOSTS:
+        for rec in recs_all[h]:
+            for raw, why in rec["dropped"]:
+                w(f"- `{rec['module']}` ({h}): test id `{raw}` was dropped when the table was loaded: {why}. The module has no test "
+                  "id, so its status comes from its import alone.")
+    tier_e_names = {e["module"]: e for e in data["table"] if e["tier"] == "E"}
+    for h in REPORT_HOSTS:
+        for i, r in sorted(data["results"][h].items()):
+            cause = r["jvm"].get("import_error") if id_status(r) == "test-import-error" else None
+            m = re.search(r"No module named '([^']+)'", cause["text"]) if cause else None
+            if m and m.group(1) in tier_e_names:
+                w(f"- `{i}` ({h}) fails to import with \"No module named '{m.group(1)}'\", a tier E module"
+                  f"{' (proposed)' if tier_e_names[m.group(1)].get('proposed') else ''}: pyJVM will not provide it, so the test file "
+                  "can never pass as it stands.")
+    cp = [(h, i) for h in REPORT_HOSTS for i in sorted(data["results"][h]) if id_status(data["results"][h][i]) == "cpython-error"]
+    for h, i in cp:
+        w(f"- `{i}` ({h}): the CPython reference run itself ended as `{data['results'][h][i]['cpython']['outcome']}`; the id is "
+          "`cpython-error` (a gap of the data) and is not read as `no-data`.")
+    w("")
+    # hangs and timeouts
+    w("## Hang deselects and final timeouts")
+    w("")
+    hang_at: dict[str, list[str]] = {}
+    for h in REPORT_HOSTS:
+        for i, r in sorted(data["results"][h].items()):
+            name = (r.get("hang") or {}).get("deselected")
+            if name:
+                hang_at.setdefault(name, []).append(f"{h} ({i})")
+    w("Deselections that came from a hang (added by the tool during the run, reason `hang on pyJVM, <date>`); the OS is the one "
+      "whose result file records the hang:")
+    w("")
+    w("| deselected test | reason | found on |")
+    w("| --- | --- | --- |")
+    for name, reason in data["deselect"]:
+        if reason.startswith("hang on pyJVM"):
+            w(f"| `{md(name)}` | {md(reason)} | {md(', '.join(hang_at.get(name, ['(no result file records it)'])))} |")
+    w("")
+    w("Standing deselections (safety rules, applied on both sides on every OS they exist on):")
+    w("")
+    w("| deselected test | reason |")
+    w("| --- | --- |")
+    for name, reason in data["deselect"]:
+        if not reason.startswith("hang on pyJVM"):
+            w(f"| `{md(name)}` | {md(reason)} |")
+    w("")
+    w("Test ids that ended as `timeout` after the hang rerun (a second timeout is final):")
+    w("")
+    w("| OS | test id | attempts | stuck test of the verbose rerun (now deselected) |")
+    w("| --- | --- | --- | --- |")
+    for h in REPORT_HOSTS:
+        for i, r in sorted(data["results"][h].items()):
+            if id_status(r) == "timeout":
+                hang = r.get("hang") or {}
+                w(f"| {h} | `{i}` | {len(r.get('attempts', []))} | `{md(hang.get('stuck_test') or hang.get('note') or 'none named')}` |")
+    w("")
+    # proposed tiers
+    w("## Proposed tiers")
+    w("")
+    w("For the owner to confirm (plan section 8, answer 3): C modules that CPython has and the roadmap puts in no tier. The audit "
+      "measures each under the tier shown. Import results are per OS and lane (module status; `not-run` when the lane's file lacks "
+      "a name); test results are lane 3.15.")
+    w("")
+    w("| module | proposed tier | reason | imports (windows 313 / 314 / 315; linux 313 / 314 / 315) | tests (windows; linux) |")
+    w("| --- | --- | --- | --- | --- |")
+    for e in data["table"]:
+        if not e.get("proposed"):
+            continue
+        imp, tst = [], []
+        for host in REPORT_HOSTS:
+            rec = next(r for r in recs_all[host] if r["module"] == e["module"])
+            if rec["status"] == "n/a":
+                imp.append("n/a")
+                tst.append("n/a")
+                continue
+            imp.append(" / ".join(rec["import_by_lane"][lane] for lane in REPORT_LANES))
+            tst.append((f"{rec['status']} {nd(rec)}" + (f" (C-variant tests of {', '.join(rec['c_from'])})" if rec["c_from"] else ""))
+                       if rec["tests"] else f"{rec['status']} (no test id)")
+        w(f"| `{e['module']}` | {e['tier']} | {md(e['reason'])} | {md('; '.join(imp))} | {md('; '.join(tst))} |")
+    w("")
+    # tier E
+    w("## Tier E results")
+    w("")
+    w("What pyJVM raised for each tier E name, as measured (lane 3.15). `tier-e-ok` needs `ModuleNotFoundError`, the right `name` "
+      "and the text `No module named 'x' (not supported on pyJVM: <reason>)`; a CPython-style text with no reason is "
+      "`tier-e-generic` (a gap); anything else is `tier-e-wrong`. The `os.fork` and `os.forkpty` attributes are `tier-e-ok` when absent.")
+    w("")
+    w("| module | name | OS | CPython | pyJVM exception (or attribute) | `name` attribute | text | status |")
+    w("| --- | --- | --- | --- | --- | --- | --- | --- |")
+    for e in data["table"]:
+        if e["tier"] != "E":
+            continue
+        for host in REPORT_HOSTS:
+            rec = next(r for r in recs_all[host] if r["module"] == e["module"])
+            for n in rec["import_names"]:
+                attr = n["jvm"] in ("True", "False")
+                nm, text = import_detail({"detail": n["detail"]})
+                jvm = ("present" if n["jvm"] == "True" else "absent") if attr else n["jvm"]
+                cpy = (("present" if n["cpython"] == "True" else "absent") if attr else n["cpython"])
+                w(f"| `{module_label(rec)}` | `{n['name']}` | {host} | {md(cpy)} | {md(jvm)} | {md(nm or '-')} | {md(text or '-')} | {n['status']} |")
+    w("")
+    # corrections
+    w("## Proposed corrections to the roadmap's tier table")
+    w("")
+    w("`ROADMAP.md` is not edited by the audit; these are the differences between its tier table and the measurements.")
+    w("")
+    for i, line in enumerate(roadmap_corrections(data), 1):
+        w(f"{i}. {line}")
+    w("")
+    return "\n".join(out)
+
+
+def gaps_json_text(gaps: list[dict]) -> str:
+    return json.dumps(gaps, indent=1, ensure_ascii=False) + "\n"
+
+
+def cmd_report(ns) -> int:
+    out = Path(ns.out)
+    if not out.is_dir():
+        raise AuditError(f"--out {out} is not a directory")
+    corpus = Path(ns.corpus) if ns.corpus else default_corpus()
+    data = load_report_data(out, corpus)
+    for name, text in (("GAPS.md", render_report(data)), ("gaps.json", gaps_json_text(data["gaps"]))):
+        tmp = out / (name + ".tmp")
+        tmp.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8", newline="\n")
+        os.replace(tmp, out / name)
+    counts = report_counts(data)
+    for host in REPORT_HOSTS:
+        print(f"{host}: modules {counts[(host, 'module')]}; gaps {counts[(host, 'gap')]}")
+    print(f"wrote {out / 'GAPS.md'} and {out / 'gaps.json'} ({len(data['gaps'])} gaps)")
+    return 0
+
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -1348,12 +2317,19 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--order", choices=("ticket", "table"), default="ticket",
                            help="run order: ticket (plan A3: tiers B C D A, proposed entries after the roadmap's own, "
                                 "asyncio/socket/subprocess/signal/os last; default) or table")
+    p = sub.add_parser("report", help="write GAPS.md and gaps.json from the measurements in --out (no JVM)")
+    p.add_argument("--out", required=True, help="the audit directory: tests-<os>-315/, imports-<os>-<lane>.tsv, deselect.txt; "
+                                                "GAPS.md and gaps.json are written here")
+    p.add_argument("--corpus", help="the Lib directory used to expand `pkg.*` test ids (default as for `tests`; without one the "
+                                    "result file names are used)")
     return ap
 
 
 def main(argv=None) -> int:
     ns = build_parser().parse_args(argv)
     try:
+        if ns.command == "report":
+            return cmd_report(ns)
         return cmd_imports(ns) if ns.command == "imports" else cmd_tests(ns)
     except AuditError as exc:
         print(f"phase4_audit: {exc}", file=sys.stderr)
