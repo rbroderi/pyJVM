@@ -440,7 +440,7 @@ public final class StructModule {
         Object u = NativeSubclass.unwrap(buffer);
         if (!BufferProtocol.exports(buffer)) {
             if (u instanceof PyByteArray a) return new Object[]{a, a.byteSize(), null};
-            if (u instanceof PyMemoryView mv && !mv.readonly()) return new Object[]{mv, mv.byteSize(), null};
+            if (u instanceof PyMemoryView mv && !mv.readonly() && mv.contiguous()) return new Object[]{mv, mv.byteSize(), null};   // Q1b T9: a strided view is no read-write buffer
             Object wb = ArrayModule.writableBuffer(u);
             if (wb != null) return new Object[]{wb, ((PyByteSequence) wb).byteSize(), null};
         }

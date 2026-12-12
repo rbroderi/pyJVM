@@ -50,6 +50,7 @@ final class HashArgs {
     /** The bytes of a data argument, with CPython's two messages. */
     static byte[] bytes(Object obj) {
         if (obj instanceof String) throw new PyException("TypeError", "Strings must be encoded before hashing");
+        PyMemoryView.requireContiguous(obj);   // Q1b T9: the BufferError, not the TypeError below
         try { return IoUtil.bytesLike(obj); }
         catch (PyException e) { throw new PyException("TypeError", "object supporting the buffer API required"); }
     }

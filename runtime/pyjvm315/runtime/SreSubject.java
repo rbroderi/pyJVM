@@ -42,7 +42,7 @@ final class SreSubject {
             if (b.data.length >= CACHE_MIN) lastBytes = r;
             return r;
         }
-        if (v instanceof PyByteSequence bs) return fromBytes(o, bs.toByteArray());
+        if (v instanceof PyByteSequence bs && !(bs instanceof PyMemoryView mv && !mv.contiguous())) return fromBytes(o, bs.toByteArray());   // Q1b T9: re asks for a simple buffer; a strided view is no subject
         throw new PyException("TypeError", "expected string or bytes-like object, got '" + PyRuntime.typeName(o) + "'");
     }
 

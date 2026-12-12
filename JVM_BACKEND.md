@@ -1794,7 +1794,7 @@ re-measured. The probe showed these earlier entries fixed: `delattr` hooks and m
 - **Hooks and special lookups.** `with` and `async with` find `__enter__`/`__aenter__` on the instance `__dict__`; `[0, 1][x]` with only
   `__index__` raises; reduce, `dir()` and `isinstance` do not read through a `__getattribute__` hook; `async with` error texts and `tb=None` (r).
 - **Buffers.** `memoryview` methods cannot be fetched as bound methods (`m.release`, `hasattr(m, 'hex')`); `memoryview.__doc__` is None;
-  `b'x' + memoryview(b'abcd')[::2]` concatenates (CPython refuses a non-contiguous view); `bytes.hex(sep)` is unsupported; `b''.join([array])` raises;
+  `bytes.hex(sep)` is unsupported; `b''.join([array])` raises;
   `class X(memoryview)` has another error text; `bytearray().__iadd__` is not callable; `SubBytes in bytes` and `float(b'1.5')` raise; plus the
   T9 list (r): `__release_buffer__` timing, `join`, `codecs.decode`, `bytearray +=` on its own buffer.
 - **Warnings.** On 3.14 and 3.15 `warnings.warn` is the pure-Python one, which sees `<native>` frames; the Java warn ignores `source` and

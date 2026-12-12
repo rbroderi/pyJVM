@@ -3984,3 +3984,33 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   undoes T4. No behaviour-preserving code fix; scripts and logs in E:\pyjvm-work\q1b\t13\ (series.ps1, abba.py,
   res\s1..s7). The MT tuple/str +8-10% rows of T4 stay under every GC setting (a real cost of T4, recorded here).
   Owner closed T13 on 2026-12-11 with this cause recorded; no follow-up ticket.
+## 2026-12-11 - Q1b T9 byte consumers refuse non-contiguous memoryviews (slot A, on 3d1556d, not committed)
+
+- One check: `PyMemoryView.requireContiguous(Object)` (BufferError, after `NativeSubclass.unwrap`); `IoUtil.bytesLike` uses it. Added at:
+  `PyRuntime.requireBytesLike` (find/index/count/startswith/endswith/replace/translate/split/strip/partition/join), `PyRuntime.contains`
+  (`m in bytes`), `Codecs.bytesOf`, `HashArgs.bytes` (BufferError instead of its TypeError), `ArrayMethods.frombytes` (before the item-size check).
+  TypeError consumers with the consumer's own text: `bytes + m` / `bytes.fromhex(..) + m` (`PyRuntime.add` falls to `BytesSupport.concatBuffer`),
+  `bytearray += m` (`PyRuntime.iadd`), `str(m, enc)` (`NativeSubclass`); `bytearray.extend` and `bytes.join` already mapped the error.
+  Writers (`IoUtil.fill`/`bufferSize` for readinto of BytesIO/BufferedReader/file/os/Windows socket, `StructModule.writable` for pack_into):
+  a strided view is "not read-write bytes-like", checked before any read or write. Posix `recv_into` already refused it.
+- Case: `memoryview_noncontiguous` gained 8 view shapes x 49 consumers (incl. socketpair send/recv_into, os.write, file, BytesIO). Writer rows print
+  the exception type only: their texts differ by lane (see below). `JVM_BACKEND.md`: the "bytes + strided view concatenates" gap removed.
+- Divergences from the ticket: (1) `int.from_bytes` refuses a strided view on 3.15 only; live 3.13.18 and 3.14.10 accept it (the g9 .out files'
+  3.14 column did not match the live interpreter), so the existing 3.15 gate in `IntMethods` stays. (2) Not done, left out of the case: the writers'
+  wording per lane (CPython 3.13/3.14: `readinto() argument must be ...`, pyJVM prints `readinto() argument 1 must be ...`; `struct.pack_into`
+  wording per lane is unverified for 3.14 (the 3.14 probe file appears to hold 3.15 output); Windows `recv_into` prints `readinto()` not `recv_into()`).
+  Also open (not contiguity): `bytearray.__setitem__` (T6), `int(m)`, `float(m)`, `compile(m)`.
+- Gates: 44 cases x 3 lanes on Windows 130 PASS + 2 skips; Linux 127 PASS, only `socket_posix_names` fails on all lanes (getaddrinfo scope id of
+  fe80::1; it fails identically on the unmodified 3d1556d clone, so not from T9). W-min clean (methodsize 7473, 0 over 8000; 15/15; 7 passed).
+  K-min clean (new 3/3 + reruns, core 171 PASS, old 12, lmin 26; methodsize 0 over 8000).
+
+## 2026-12-11 - Q1b T9 fix round 1 (slot A, on 3d1556d, not committed)
+
+- Released strided view: `PyMemoryView.requireContiguous` calls `checkReleased()` first, so every consumer gives CPython's ValueError.
+- `re`: `SreSubject` refuses a strided view as subject (`expected string or bytes-like object, got 'memoryview'`). CJK codecs: `_multibytecodec._buffer_arg`
+  raises the BufferError (the Python wrapper copied the logical bytes before `CjkModule`; `CjkModule.decode` checks too).
+- Read-only targets (pre-T9 data loss): `IoUtil.bufferSize` refuses `bytes` and read-only views before anything is read, with the consumer's own text:
+  BytesIO/BufferedReader `readinto() argument` / `readinto1() argument` (no number), FileIO `readinto() argument 1`, Windows `recv_into() argument 1`.
+  Rows check the data left in socket/BytesIO/BufferedReader, FileIO.tell() and the pipe (os.readinto row POSIX-gated, type only).
+- Case rows: released strided consumers (19), re and gbk over the 8 shapes, 5 read-only/strided targets x 6 writers. Queue item: `bytes.startswith((m,))` fails for memoryviews.
+- Gates: see the report of the round (cases, W-min, K-min).

@@ -231,7 +231,8 @@ final class NativeSubclass {
         Object raw = unwrap(obj);
         // PEP 688 (C1 ticket 9): a bytes subclass is read as bytes; any other exporter through __buffer__, any error from it replaced
         if (!(raw instanceof PyBytes)) { byte[] ex = BufferProtocol.copyOr(obj, "decoding to str: need a bytes-like object, ", " found"); if (ex != null) raw = new PyBytes(ex); }
-        if (!(raw instanceof PyByteSequence seq)) throw new PyException("TypeError", "decoding to str: need a bytes-like object, " + typeName(obj) + " found");
+        if (!(raw instanceof PyByteSequence seq) || raw instanceof PyMemoryView sv && !sv.contiguous())   // Q1b T9: a strided view too
+            throw new PyException("TypeError", "decoding to str: need a bytes-like object, " + typeName(obj) + " found");
         String enc = encoding == null ? "utf-8" : (String) unwrap(encoding);
         return Codecs.decode(seq.toByteArray(), enc, errors == null ? "strict" : (String) unwrap(errors));
     }

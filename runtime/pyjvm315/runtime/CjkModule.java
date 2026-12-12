@@ -70,6 +70,7 @@ final class CjkModule {
         int mode = modeObj instanceof Boolean b ? (b ? 1 : 0) : (int) state(modeObj);
         boolean fin = mode != 0;
         CjkCodec c = CjkCodec.forName(name);
+        PyMemoryView.requireContiguous(data);   // Q1b T9
         byte[] d = data instanceof PyByteSequence b ? b.toByteArray() : ((PyBytes) data).toByteArray();
         String errors = errorName(errorsObj);
         long[] st = {state(cell.get(0))};

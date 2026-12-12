@@ -232,6 +232,7 @@ final class ArrayMethods {
         ArrayData a = self(self);
         Object raw = NativeSubclass.unwrap(buffer);   // Q1 T3: CPython asks for a buffer of one-byte items
         ArrayData other = asArray(raw);
+        if (!BufferProtocol.exports(buffer)) PyMemoryView.requireContiguous(raw);   // Q1b T9: the contiguity before the item size
         if (raw instanceof PyMemoryView v && v.itemsize != 1 || other != null && other.isz != 1) throw new PyException("TypeError", "a bytes-like object is required");
         frombytes(a, IoUtil.bytesLike(buffer));
         return null;

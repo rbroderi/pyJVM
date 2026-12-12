@@ -103,6 +103,13 @@ final class PyMemoryView implements PyByteSequence {
     public int byteSize(){checkReleased();return length;}
     /** CPython's flag for one dimension: unit stride or exactly one item (an empty strided view is not contiguous). */
     boolean contiguous(){return step==1||length==itemsize;}
+    /** Q1b T9: the argument conversion of a C function asking for a simple buffer: a strided memoryview (also after {@link NativeSubclass#unwrap}) is a BufferError. */
+    static void requireContiguous(Object o){
+        o=NativeSubclass.unwrap(o);
+        if(!(o instanceof PyMemoryView v))return;
+        v.checkReleased();   // a released view is a ValueError for every consumer, whatever its stride
+        if(!v.contiguous())throw new PyException("BufferError","memoryview: underlying buffer is not C-contiguous");
+    }
     /** The offset in the source of byte {@code index} of the view: the items sit {@code step} items apart, the bytes of one item next to each other. */
     private int sourceAt(int index){return itemsize==1||step==1?start+index*step:start+(index/itemsize)*step*itemsize+index%itemsize;}
     public int unsignedAt(int index){return source.unsignedAt(sourceAt(index));}

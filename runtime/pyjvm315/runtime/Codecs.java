@@ -145,6 +145,7 @@ final class Codecs {
     static byte[] bytesOf(Object o, String who) {
         o = NativeSubclass.unwrap(o);
         if (o instanceof PyBytes b) return b.data;
+        PyMemoryView.requireContiguous(o);   // Q1b T9
         if (o instanceof PyByteSequence s) return s.toByteArray();
         throw new PyException("TypeError", who + " argument 1 must be a bytes-like object, not '" + PyRuntime.typeName(o) + "'");
     }

@@ -59,7 +59,7 @@ final class BytesSupport {
     static Object concatBuffer(Object a, Object b) {
         Object raw = NativeSubclass.unwrap(b);
         // PEP 688 first; a released memoryview is no buffer (C1 ticket 9)
-        PyByteSequence seq = BufferProtocol.exports(b) || raw instanceof PyMemoryView v && v.released() ? null : raw instanceof PyByteSequence s ? s : ArrayModule.asArray(raw);
+        PyByteSequence seq = BufferProtocol.exports(b) || raw instanceof PyMemoryView v && (v.released() || !v.contiguous()) ? null : raw instanceof PyByteSequence s ? s : ArrayModule.asArray(raw);
         byte[] y = seq != null ? seq.toByteArray() : exportedBytes(b);
         if (y == null)
             throw new PyException("TypeError", "can't concat " + typeName(b) + " to " + (a instanceof PyByteArray ? "bytearray" : "bytes"));

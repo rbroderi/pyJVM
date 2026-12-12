@@ -911,7 +911,7 @@ public final class PyRuntime {
             if((a==b || b instanceof PyMemoryView view && view.source==a) && ((PyByteSequence)b).byteSize()>0)
                 throw new PyException("BufferError","Existing exports of data: object cannot be re-sized");
             PyByteSequence seq=b instanceof PyByteSequence bs?bs:ArrayModule.asArray(b);
-            if(seq==null)throw new PyException("TypeError","can't concat "+typeName(b)+" to bytearray");   // Q1b T6: CPython's text for += and __iadd__
+            if(seq==null||seq instanceof PyMemoryView sm&&!sm.contiguous())throw new PyException("TypeError","can't concat "+typeName(b)+" to bytearray");   // Q1b T6: CPython's text for += and __iadd__ (T9: a strided view too)
             byte[] data=seq.toByteArray(); for(byte value:data)array.data.add(value); return array;
         }
         if(a instanceof List<?>){listExtend(a,a==b?new ArrayList<>((List<?>)b):b);return a;}
@@ -943,7 +943,7 @@ public final class PyRuntime {
         if(b instanceof PyComplex y)return new PyComplex(complexReal(a,false)+y.real,y.imag);
         if (a instanceof String sa && b instanceof String sb) return sa + sb;
         if (a instanceof PyTuple ta && b instanceof PyTuple tb) { PyTuple out=new PyTuple(); out.items.addAll(ta.items); out.items.addAll(tb.items); return out; }
-        if((a instanceof PyBytes || a instanceof PyByteArray) && b instanceof PyByteSequence bb && !(bb instanceof PyMemoryView v && v.released())) {   // released: concatBuffer's TypeError (C1 ticket 9)
+        if((a instanceof PyBytes || a instanceof PyByteArray) && b instanceof PyByteSequence bb && !(bb instanceof PyMemoryView v && (v.released() || !v.contiguous()))) {   // Q1b T9: strided too; released: concatBuffer's TypeError (C1 ticket 9)
             byte[] x=((PyByteSequence)a).toByteArray(),y=bb.toByteArray(),out=new byte[x.length+y.length];
             System.arraycopy(x,0,out,0,x.length);System.arraycopy(y,0,out,x.length,y.length);
             return a instanceof PyByteArray?new PyByteArray(out):new PyBytes(out);
@@ -1917,6 +1917,7 @@ public final class PyRuntime {
                 int v=byteValue(needle); for(int i=0;i<seq.byteSize();i++) if(seq.unsignedAt(i)==v)return true; return false;
             }
             if(needle instanceof PyByteSequence sub) {
+                PyMemoryView.requireContiguous(sub);   // Q1b T9
                 byte[] hay=seq.toByteArray(), nd=sub.toByteArray();
                 if(nd.length==0)return true;
                 outer: for(int i=0;i+nd.length<=hay.length;i++){for(int j=0;j<nd.length;j++)if(hay[i+j]!=nd[j])continue outer;return true;}return false;
@@ -2367,6 +2368,7 @@ public final class PyRuntime {
     }
     static byte[] requireBytesLike(Object value){
         { byte[] exported=BufferProtocol.copy(value,BufferProtocol.SIMPLE,true); if(exported!=null) return exported; }   // PEP 688, before any payload (C1 ticket 9)
+        PyMemoryView.requireContiguous(value);   // Q1b T9
         if(value instanceof PyInstance w && w.payload instanceof PyByteSequence seq) return seq.toByteArray();
         if(value instanceof PyByteSequence seq) return seq.toByteArray();
         throw new PyException("TypeError","a bytes-like object is required");
