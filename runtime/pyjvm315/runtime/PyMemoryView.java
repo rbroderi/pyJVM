@@ -91,10 +91,16 @@ final class PyMemoryView implements PyByteSequence {
      */
     void release(boolean callback){
         Managed m;
-        synchronized(this){if(released)return;released=true;m=managed;managed=null;}
-        if(m==null)return;
         boolean last;
-        synchronized(m){last=--m.views==0;if(last)m.closed=true;}
+        if(!SyncSupport.MT){   // one thread: no monitors (Q1b T12 round 1)
+            if(released)return;released=true;m=managed;managed=null;
+            if(m==null)return;
+            last=--m.views==0;if(last)m.closed=true;
+        }else{
+            synchronized(this){if(released)return;released=true;m=managed;managed=null;}
+            if(m==null)return;
+            synchronized(m){last=--m.views==0;if(last)m.closed=true;}
+        }
         Object exporter=m.exporter;
         if(last&&callback&&!releasing&&exporter!=null)BufferProtocol.release(exporter,m.exported);   // Q1 T4: an array export has no exporter to call
     }
@@ -130,6 +136,17 @@ final class PyMemoryView implements PyByteSequence {
             PyMemoryView view=arrayLayout(arr,exporter);
             view.managed=m;
             arr.register(m);
+            return view;
+        }
+    }
+    /** Q1b T12: {@code memoryview(ba)} and {@code ba.__buffer__()}: a new export of the bytearray, which refuses to resize until this view and every view derived from it are released (or collected). */
+    static PyMemoryView ofByteArray(PyByteArray ba){
+        Managed m=new Managed(null,null);
+        if(!SyncSupport.MT){PyMemoryView view=new PyMemoryView(ba);view.managed=m;ba.register(m);return view;}   // one thread: no monitor (T12 round 1)
+        synchronized(ba){   // the length snapshot and the registration are one step against a resize; no Python code runs here
+            PyMemoryView view=new PyMemoryView(ba);
+            view.managed=m;
+            ba.register(m);
             return view;
         }
     }

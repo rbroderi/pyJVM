@@ -907,12 +907,15 @@ public final class PyRuntime {
     public static Object iadd(Object a,Object b) {
         if(a instanceof PyInstance instance){PyMethod method=instance.cls.lookupMethod("__iadd__");if(method!=null){Object value=invoke(instance,method,new Object[]{b});if(value!=NOT_IMPLEMENTED)return value;}if(instance.payload!=null)return NativeSubclass.inplace(instance,"__iadd__",b);}
         if(a instanceof PyByteArray array) {
-            {byte[] ex=BufferProtocol.copyOr(b,"can't concat "," to bytearray");if(ex!=null){for(byte value:ex)array.data.add(value);return array;}}   // PEP 688 (C1 ticket 9)
+            {byte[] ex=BufferProtocol.copyOr(b,"can't concat "," to bytearray");if(ex!=null){array.appendAll(ex);return array;}}   // PEP 688 (C1 ticket 9); Q1b T12: the export check
             if((a==b || b instanceof PyMemoryView view && view.source==a) && ((PyByteSequence)b).byteSize()>0)
                 throw new PyException("BufferError","Existing exports of data: object cannot be re-sized");
             PyByteSequence seq=b instanceof PyByteSequence bs?bs:ArrayModule.asArray(b);
             if(seq==null||seq instanceof PyMemoryView sm&&!sm.contiguous())throw new PyException("TypeError","can't concat "+typeName(b)+" to bytearray");   // Q1b T6: CPython's text for += and __iadd__ (T9: a strided view too)
-            byte[] data=seq.toByteArray(); for(byte value:data)array.data.add(value); return array;
+            byte[] data=seq.toByteArray();
+            if(data.length==0)return array;   // Q1b T12: the export check (none for an empty growth)
+            if(SyncSupport.MT){array.appendAll(data);return array;}
+            array.checkResize(); for(byte value:data)array.data.add(value); return array;   // its own loop: sharing appendAll's with extend left the JIT's code for += slower in half the runs (T12 ABBA)
         }
         if(a instanceof List<?>){listExtend(a,a==b?new ArrayList<>((List<?>)b):b);return a;}
         return add(a,b);
@@ -921,7 +924,7 @@ public final class PyRuntime {
         if(a instanceof PyInstance instance){PyMethod method=instance.cls.lookupMethod("__imul__");if(method!=null){Object value=invoke(instance,method,new Object[]{b});if(value!=NOT_IMPLEMENTED)return value;}if(instance.payload!=null)return NativeSubclass.inplace(instance,"__imul__",b);}
         if(a instanceof PyByteArray array) {
             PyByteArray repeated=(PyByteArray)repeatBytes(array,bigInt(b),true);
-            array.data.clear();array.data.addAll(repeated.data);return array;
+            array.replaceAll(repeated.toByteArray());return array;   // Q1b T12: checked when the size changes
         }
         if(a instanceof List<?>) {
             @SuppressWarnings("unchecked") List<Object> list=(List<Object>)a;
@@ -1878,15 +1881,24 @@ public final class PyRuntime {
         if(value instanceof PyInstance instance){PyMethod m=instance.cls.lookupMethod("__delitem__");if(m!=null){invoke(instance,m,new Object[]{key});return;}if(instance.payload!=null)value=instance.payload;}
         if(key instanceof PySlice sl && (value instanceof List<?> || value instanceof PyByteArray)) {
             List<?> list=value instanceof PyByteArray array?array.data:(List<?>)value;
-            int size=list.size(),step=sl.step==null?1:asIndex(sl.step);
+            int step=sl.step==null?1:asIndex(sl.step);
             if(step==0)throw new PyException("ValueError","slice step cannot be zero");
-            int start=sl.start==null?(step>0?0:size-1):normalizeSliceIndex(asIndex(sl.start),size,step>0);
-            int stop=sl.stop==null?(step>0?size:-1):normalizeSliceStop(asIndex(sl.stop),size,step>0);
-            ArrayList<Integer> indexes=new ArrayList<>();
-            for(int i=start;step>0?i<stop:i>stop;i+=step)if(i>=0 && i<size)indexes.add(i);
-            indexes.sort(Collections.reverseOrder());for(int i:indexes)list.remove(i);return;
+            Integer rawStart=sl.start==null?null:asIndex(sl.start), rawStop=sl.stop==null?null:asIndex(sl.stop);   // Python code (__index__) before any monitor
+            if(value instanceof PyByteArray array){   // Q1b T12: CPython checks the exports for any deletion through an extended slice, even an empty one
+                array.prepareResize();
+                synchronized(array){   // the indexes from the size and the deletion are one step against another thread's resize
+                    ArrayList<Integer> indexes=sliceIndexes(array.data.size(),step,rawStart,rawStop);
+                    if(step!=1||!indexes.isEmpty())array.checkResize();
+                    indexes.sort(Collections.reverseOrder());
+                    for(int i:indexes)list.remove(i);
+                }
+                return;
+            }
+            ArrayList<Integer> indexes=sliceIndexes(list.size(),step,rawStart,rawStop);
+            indexes.sort(Collections.reverseOrder());
+            for(int i:indexes)list.remove(i);return;
         }
-        if(value instanceof PyByteArray array){int i=asIndex(key);synchronized(array){array.data.remove(normalizeIndex(i,array.data.size()));}return;}
+        if(value instanceof PyByteArray array){int i=asIndex(key);array.prepareResize();synchronized(array){int at=normalizeIndex(i,array.data.size());array.checkResize();array.data.remove(at);}return;}   // Q1b T12: the IndexError before the BufferError
         if (value instanceof Map<?,?> m) { if(!m.containsKey(key)) throw new NoSuchElementException("key not found"); ((Map<Object,Object>)m).remove(key); return; }
         if(value instanceof PyMemoryView dm){dm.checkReleased();throw new PyException("TypeError",dm.readonly()?"cannot modify read-only memory":"cannot delete memory");}   // Q1 T3: CPython's texts, the read-only mark first
         int i=asIndex(key);
@@ -2334,6 +2346,7 @@ public final class PyRuntime {
         Object exporter=value;
         value=NativeSubclass.unwrap(value);
         if(value instanceof PyMemoryView view) return new PyMemoryView(view.source,view.start,view.length,view.step).derivedFrom(view).layoutFrom(view);   // pyJVM: ticket 16, layoutFrom (format, shape, read-only mark)
+        if(value instanceof PyByteArray ba) return PyMemoryView.ofByteArray(ba);   // Q1b T12: an export the bytearray tracks
         if(value instanceof PyByteSequence seq) return new PyMemoryView(seq);
         { ArrayData arr=ArrayModule.asArray(value); if(arr!=null) return PyMemoryView.ofArray(arr,exporter); }   // Q1 T3: the array's format and item size, writable, obj is the array (Q1b T7: the instance itself for a subclass)
         throw new PyException("TypeError","memoryview: a bytes-like object is required");
@@ -2610,23 +2623,38 @@ public final class PyRuntime {
     /** {@code view[a:b:c] = data}: same-size assignment only, as memoryview cannot change length. */
     static void memoryViewSetSlice(PyMemoryView view,PySlice sl,Object replacementObj){view.setSlice(sl,replacementObj);}   // Q1 T3: items, the format and the item count must agree
 
-    static void byteArraySetSlice(PyByteArray array,PySlice sl,Object replacementObj){
-        byte[] replacement=bytesFromObject(replacementObj);
-        int size=array.byteSize();
-        int step=sl.step==null?1:asIndex(sl.step);
-        if(step==0)throw new PyException("ValueError","slice step cannot be zero");
-        int start=sl.start==null?(step>0?0:size-1):normalizeSliceIndex(asIndex(sl.start),size,step>0);
-        int stop=sl.stop==null?(step>0?size:-1):normalizeSliceStop(asIndex(sl.stop),size,step>0);
+    /** The positions a slice with these already-converted bounds selects in a sequence of {@code size} (Q1b T12: computed under the bytearray's monitor). */
+    static ArrayList<Integer> sliceIndexes(int size,int step,Integer rawStart,Integer rawStop){
+        int start=rawStart==null?(step>0?0:size-1):normalizeSliceIndex(rawStart,size,step>0);
+        int stop=rawStop==null?(step>0?size:-1):normalizeSliceStop(rawStop,size,step>0);
         ArrayList<Integer> indexes=new ArrayList<>();
         for(int i=start;step>0?i<stop:i>stop;i+=step)if(i>=0&&i<size)indexes.add(i);
+        return indexes;
+    }
+    static void byteArraySetSlice(PyByteArray array,PySlice sl,Object replacementObj){
+        byte[] replacement=bytesFromObject(replacementObj);
+        int step=sl.step==null?1:asIndex(sl.step);
+        if(step==0)throw new PyException("ValueError","slice step cannot be zero");
+        Integer rawStart=sl.start==null?null:asIndex(sl.start), rawStop=sl.stop==null?null:asIndex(sl.stop);   // Python code (__index__) before the monitor
         if(step!=1){
-            if(indexes.size()!=replacement.length)throw new PyException("ValueError","attempt to assign bytes of size "+replacement.length+" to extended slice of size "+indexes.size());
-            for(int i=0;i<indexes.size();i++)array.data.set(indexes.get(i),replacement[i]);
+            synchronized(array){   // Q1b T12: the indexes from the size and the writes are one step against another thread's resize
+                int size=array.data.size();
+                ArrayList<Integer> indexes=sliceIndexes(size,step,rawStart,rawStop);
+                if(indexes.size()!=replacement.length)throw new PyException("ValueError","attempt to assign bytes of size "+replacement.length+" to extended slice of size "+indexes.size());
+                for(int i=0;i<indexes.size();i++)array.data.set(indexes.get(i),replacement[i]);
+            }
             return;
         }
-        int a=Math.max(0,Math.min(size,start)), z=Math.max(a,Math.min(size,stop));
-        for(int i=z-1;i>=a;i--)array.data.remove(i);
-        for(int i=0;i<replacement.length;i++)array.data.add(a+i,replacement[i]);
+        array.prepareResize();   // Q1b T12: a change of length is checked against the exports (CPython's bytearray_setslice_linear)
+        synchronized(array){
+            int size=array.data.size();
+            int start=rawStart==null?0:normalizeSliceIndex(rawStart,size,true);
+            int stop=rawStop==null?size:normalizeSliceStop(rawStop,size,true);
+            int a=Math.max(0,Math.min(size,start)), z=Math.max(a,Math.min(size,stop));
+            if(replacement.length!=z-a)array.checkResize();
+            for(int i=z-1;i>=a;i--)array.data.remove(i);
+            for(int i=0;i<replacement.length;i++)array.data.add(a+i,replacement[i]);
+        }
     }
 
     static Object binarySlice(PyByteSequence seq,PySlice sl,boolean asView){

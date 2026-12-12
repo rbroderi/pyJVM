@@ -4014,3 +4014,57 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   Rows check the data left in socket/BytesIO/BufferedReader, FileIO.tell() and the pipe (os.readinto row POSIX-gated, type only).
 - Case rows: released strided consumers (19), re and gbk over the 8 shapes, 5 read-only/strided targets x 6 writers. Queue item: `bytes.startswith((m,))` fails for memoryviews.
 - Gates: see the report of the round (cases, W-min, K-min).
+
+## 2026-12-11 - Q1b T12 (slot A, on 26f29f0, not committed): bytearray BufferError on resize while exported
+
+- Design: Q1 T4's ArrayData export registry copied into `PyByteArray` (weak `Export` records, `register`/`purge`, `prepareResize` runs
+  `System.gc()` outside the monitor when an unreleased export remains, `checkResize` raises CPython's BufferError). `memoryview(ba)` /
+  `ba.__buffer__` go through `PyMemoryView.ofByteArray` (registered under the bytearray's monitor). Checks in every resize: append, extend,
+  clear, take_bytes (3.15: always, also take_bytes(0)), pop, remove, insert, `+=`, `*=`, `del a[i]`, `del a[slice]` (extended slice: always,
+  even empty), length-changing slice assignment, `bytearray.__init__` of a subclass (3.13/3.14: not empty->empty; 3.15: always).
+  Same-size resizes never check (empty growth, `*= 1`, `+= b''`, clear of empty). Argument conversion errors come first.
+- extend converts every item before the check (a bad item appends nothing): `extendInPlace` appends a list/tuple of plain ints straight in
+  and undoes them on error (no export); otherwise `extendBytes` builds the bytes first. bytes/bytearray arguments use `toByteArray`.
+- New case `bytearray_export_resize` (8 sections incl. a threads row). JVM_BACKEND.md paragraph after the array exports one.
+- Gates: Windows 93 related cases x 3 lanes 273 PASS + 6 version skips; Linux only the pre-existing socket_posix_names (all) and
+  zlib_streams (3.15). 20/20 repeats on 3.13 on each OS. K-min clean (new 3+2, core 172, old 12, lmin 26; methodsize 0 over 8000). W-min clean (javac, methodsize 7491/0 over 8000, 7 passed, 15/15).
+- Cost (Windows 3.13, ABBA 10+10 vs 26f29f0, bench in E:/pyjvm-work/q1b/t12/bench): each row alone (iso.ps1): append +1.3% best/+3.3% median,
+  extend(bytes) -9%, extend(list) -1%/-4%, += 0%/+0.6%, pop +1.5%/+0.6%. Mixed run (all rows in one JVM, r8): append +1.4/+1.0, extend -27/-20,
+  += +7.8/+10.4, pop +10/+12; the += row is bimodal across JVMs (36-60 ms) in the mixed run only, mostly gone with a fixed heap (-Xms2g),
+  so a GC/JIT-state interaction, not the check (AA control: +-3%). memoryview create+release +50-80% (the registry; T4's array has the same).
+- Open (not fixed): BytesIO.getbuffer exports are not tracked (write/truncate/close do not raise); `ba[::2] = b''` gives ValueError (CPython
+  deletes); bytearray index arguments ignore `__index__`; explicit `inst.__init__(...)` on a bytearray subclass is a no-op; a subclass's Python
+  `__release_buffer__` is not called and `m.obj` is the payload; a temporary view in a running frame keeps the bytearray locked (as T4/T8);
+  ctypes from_buffer_copy leaves an unreleased view (one GC on the next resize).
+
+## 2026-12-11 - Q1b T12 fix round 1 (slot A, on 26f29f0, not committed)
+
+- Threads mode: `PyByteArrayMethods.call` converts append/insert/extend arguments (`item`, `extendBytes`: `__index__`, iterators,
+  `__buffer__`) before taking the bytearray's monitor, then prepareResize, then check+mutate under it. A view such Python code drops no
+  longer gives a false BufferError. extend stays atomic; `ba.extend(ba)` and a generator appending to `ba` unchanged. Case sections 8a
+  (one thread) and 9 (after a thread ran) cover it. Not covered: `ba.__iadd__(exporter)` called as a method in threads mode still runs
+  `__buffer__` under the monitor.
+- memoryview(bytearray) cost: no monitors in ofByteArray/register/purge/release while `!SyncSupport.MT`, and the exports list stays
+  allocated (`exported()` = volatile read + isEmpty). Alone: +81% -> +39% vs base (best 9.2 -> 12.7 ms per 200k create+release).
+- Gates: Windows 93 cases x 3 lanes 273 PASS + 6 skips; Linux only the known socket_posix_names / zlib_streams(3.15); 20/20 repeats on
+  3.13 both OSes; W-min clean (methodsize 7495, 0 over 8000). ABBA r9: append +1.8/+1.5, += +4.4/+4.6, pop +8.8/+8.6; with -Xms2g (r9x):
+  append +1.9/+0.7, += -1.4/-6.2, pop +1.4/+1.6 (all within 3%).
+
+## 2026-12-11 - Q1b T12 fix round 2 (slot A, on 26f29f0, not committed)
+
+- Threads mode: `PyByteArrayMethods.call` sends `__iadd__`, `__imul__`, `__setitem__`, `__delitem__` (after unwrapBytesArgs and slotArity,
+  in call0's order) straight to PyRuntime iadd/imul/setitem/delitem without the outer monitor; those convert, prepare, then lock. Closes the
+  round-1 open item (a dropped view made by `__buffer__` / `__index__` gave a false BufferError). Section 9 rows for the dunder forms.
+- Gates: bytearray_* + inplace_method_attributes + the new case on 3 lanes: Windows 36/36, Linux 36/36; 20/20 repeats on 3.13 each OS;
+  W-min clean (methodsize 7495, 0 over 8000).
+
+## 2026-12-11 - Q1b T12 fix round 3 (slot A, on 26f29f0, not committed)
+
+- `PyRuntime.byteArraySetSlice` (both paths) and `delitem` with a slice on a bytearray: the slice bounds' `__index__` runs first, then
+  the indexes are computed from the size inside `synchronized(array)` together with the write/deletion (new helper `sliceIndexes`).
+  Before, the extended-slice write was unlocked and both used a size read outside the monitor. A list's `del l[slice]` now also takes its
+  size after the bounds' `__index__` (as CPython).
+- Case section 10: a thread resizes while the main thread does `a[::2] = ...`, `del a[5:9:2]`, `a.__setitem__(slice(1, None, 3), ...)`;
+  prints no errors. Found, not fixed (pre-T12, queue): reading `a[::2]` while another thread resizes can raise IndexError
+  (`binarySlice` reads the size once, then each byte); the row avoids slice reads.
+- Gates: bytearray_* + inplace_method_attributes + the new case on 3 lanes, Windows 36/36 and Linux 36/36; W-min clean.

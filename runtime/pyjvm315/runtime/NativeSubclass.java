@@ -286,7 +286,8 @@ final class NativeSubclass {
             case "bytearray": {
                 PyByteArray array = (PyByteArray) payload;
                 PyByteArray fresh = (PyByteArray) constructBytes("bytearray", new ArrayList<>(Arrays.asList(args)), kw);
-                array.data.clear(); array.data.addAll(fresh.data);
+                array.prepareResize();   // Q1b T12: CPython empties the array first, so any change from or to a non-empty content is checked against the exports (3.15: always, measured)
+                synchronized (array) { if (LangVersion.atLeast(3, 15) || !array.data.isEmpty() || !fresh.data.isEmpty()) array.checkResize(); array.data.clear(); array.data.addAll(fresh.data); }
                 return;
             }
             default: return;

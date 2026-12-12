@@ -1615,6 +1615,14 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   Releasing views (`release()`, `with memoryview(a) as m:`) avoids the cost. A view that is still reachable, also one a running frame
   keeps without a name, locks the array where CPython would not. A new export (with its length) and a resize are one step under the array's
   monitor, so with no GIL a view's length is the array's while it lives.
+  A `bytearray` does the same since Q1b T12 (case `bytearray_export_resize`): `memoryview(ba)` and `ba.__buffer__()` are exports
+  (`PyByteArray`'s weak registry, the same collect-first rule and cost), and `append`, `extend`, `insert`, `pop`, `remove`, `clear`,
+  `take_bytes` (3.15), `+=`, `*=`, `del`, a length-changing slice assignment, `__iadd__`/`__imul__`/`__setitem__`/`__delitem__` and
+  `bytearray.__init__` of a subclass raise `BufferError: Existing exports of data: object cannot be re-sized` where CPython does (also an
+  empty extended-slice deletion; not an empty growth, a same-length slice or an item write). `extend` converts every item before the check
+  (a bad item appends nothing). Not covered: `BytesIO.getbuffer()` exports (`write`/`truncate`/`close` while one lives succeed on pyJVM;
+  CPython raises `BufferError`); a temporary view inside an expression of a frame that is still running can stay reachable
+  (`x = (ba == memoryview(ba))` at module level keeps `ba` locked until the module code ends).
 - Names: on 3.13 an unbound global `COMError` in exec'd code resolves to a builtins-module class instead of raising `NameError`; `os` lacks `RTLD_LOCAL`/`RTLD_GLOBAL`.
 - `sys.version` on Windows has no `MSC v.` part, so `ctypes.util._get_build_version()` gives 6 and `find_msvcrt()` / `find_library("c")` return `msvcrt.dll`
   where CPython returns `None` (and CPython's `test_win32.test_SEH` is skipped); `sys.getwindowsversion` does not exist (CPython's `test.support.os_helper` needs it).
