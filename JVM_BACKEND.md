@@ -1626,8 +1626,6 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
 - Names: on 3.13 an unbound global `COMError` in exec'd code resolves to a builtins-module class instead of raising `NameError`; `os` lacks `RTLD_LOCAL`/`RTLD_GLOBAL`.
 - `sys.version` on Windows has no `MSC v.` part, so `ctypes.util._get_build_version()` gives 6 and `find_msvcrt()` / `find_library("c")` return `msvcrt.dll`
   where CPython returns `None` (and CPython's `test_win32.test_SEH` is skipped); `sys.getwindowsversion` does not exist (CPython's `test.support.os_helper` needs it).
-- Compiler: G5, a nested lambda that captures the outer lambda's parameter does not compile (`compiler.py`; the package does not hit it). Reproducer:
-  `g = (lambda x, y: (lambda p: y)(x)); print(g(1, 2))` prints `2` on CPython; pyJVM raises `CompileError: Name 'y' referenced before assignment`.
 - Minor texts (spike, ticket 20 lists them): `types.GenericAlias(list)` says `unsupported builtin constructor GenericAlias` (CPython: `GenericAlias expected 2 arguments, got 1`);
   `memoryview(object())` lacks CPython's `, not 'object'` suffix; `sys.winver` does not exist on Windows (ctypes does not use it).
 - Constants (ticket 14c, still open): empty results of slicing or `*0` are new objects where CPython uses the singletons; `co_consts` does not list constants;
@@ -1790,8 +1788,11 @@ re-measured. The probe showed these earlier entries fixed: `delattr` hooks and m
   subclass of a Unicode error without its own `__str__`, gives the args tuple; a self-referencing list in `repr`, in an exception argument or in
   `pickle` recurses (no `Py_ReprEnter` guard). C1-F1..F4 (assert-failure traceback, `del (a[await x], b)`, `__context__` inside generator handlers),
   C1-F8 and C1-F9 (r).
-- **Compiler.** A free variable of a nested lambda or nested genexpr is not found or resolves to a global
-  (`lambda o: (lambda s: (s, o))(1)` with a module-level `o` returns the global; a `:=` target read by a nested lambda raises `NameError`).
+- **Compiler.** Nested lambdas that read an outer lambda's parameter work since Q1b T5 (case `lambda_nested_closures`: a lambda holding a lambda,
+  genexpr or comprehension gets an environment, also at module level and in a class body). Still different from CPython: a comprehension whose nested
+  lambda or genexpr reads a comprehension target or an enclosing local runs as a generator expression, so a `:=` in it does not bind outward, a
+  `StopIteration` raised inside becomes `RuntimeError` and the traceback has an extra `<genexpr>` frame; a `:=` in a genexpr does not bind in the
+  enclosing scope; the `UnboundLocalError` wording differs.
 - **Functions, code and generators.** `co_freevars` omits pass-through variables; `del code.co_flags` and `del gen.__name__` raise `TypeError`;
   `code.replace` accepts `co_flags` only; a genexpr's `co_qualname` is `<genexpr>`; `dir(types.FunctionType)` and `dir(types.MethodType)` lack
   `__code__` and `__func__`; `types.CodeType.co_name` is not a member descriptor; `isinstance(bound_method, types.MethodType)`,
@@ -1803,8 +1804,23 @@ re-measured. The probe showed these earlier entries fixed: `delattr` hooks and m
   `__index__` raises; reduce, `dir()` and `isinstance` do not read through a `__getattribute__` hook; `async with` error texts and `tb=None` (r).
 - **Buffers.** `memoryview` methods cannot be fetched as bound methods (`m.release`, `hasattr(m, 'hex')`); `memoryview.__doc__` is None;
   `bytes.hex(sep)` is unsupported; `b''.join([array])` raises;
-  `class X(memoryview)` has another error text; `bytearray().__iadd__` is not callable; `SubBytes in bytes` and `float(b'1.5')` raise; plus the
-  T9 list (r): `__release_buffer__` timing, `join`, `codecs.decode`, `bytearray +=` on its own buffer.
+  `class X(memoryview)` has another error text; `SubBytes in bytes` raises; plus the
+  T9 list (r): `__release_buffer__` timing, `join`, `codecs.decode`, `bytearray +=` on its own buffer. Left open by Q1b (details in the
+  Q1b entries of `HANDOFF.md` and `work/queue.md`): `bytes.startswith((m,))` fails for every memoryview; `re` refuses `array.array` and gives
+  `ValueError` instead of `TypeError` for a released contiguous view; Windows has no `socket.recvfrom_into`; `readinto()` says "argument 1" where
+  CPython 3.13/3.14 does not; `int(m)`, `float(m)`, `compile(m)`; `float(str)` error texts (underscores, NUL, NBSP) and `float(None)`/`float([])`;
+  `functools.reduce.__self__`; deepcopy of an array subclass names `array`; a subclass that defines only `__release_buffer__` is never called;
+  bytearray index arguments and slice bounds ignore `__index__`, huge slice bounds give `IndexError` instead of clamping, `ba[::2] = b''` raises
+  `ValueError`, `inst.__init__(...)` on a bytearray subclass does nothing, and reading `a[::2]` while another thread resizes can raise `IndexError`;
+  in `SyncSupport.MT` mode Python code inside `ba.extend(gen)` holds the bytearray's monitor.
+- **Special methods and texts.** The attribute forms of `__iadd__`, `__imul__`, `__getitem__`, `__setitem__`, `__delitem__` work on `bytearray` and
+  `list` since Q1b T6; still missing or different: the dunders of `bytes`, `str`, `memoryview`, `range` and the set comparisons, `list.__repr__`/
+  `__str__`/`__init__` as attributes, the text of `(1,) + [2]`, of set `|=` and of dict `__getitem__` with the wrong arity, short type names in the
+  list-concat text, `countArg` with a `BigInteger`, `ba == array`, `l += R()`, and the shared `normalizeIndex` texts (`index out of range` where
+  CPython says `list index out of range`, `tuple index out of range`). `dir()` of the builtin types lists a few names (`dir(bytearray)` 6, CPython 90).
+- **Iterators.** Not done by Q1b T4: pickling of the builtin iterators, `OrderedDict` iterators, the `itertools` reprs, `abc` registration of map,
+  filter and enumerate, `map`'s sticky `StopIteration` done state; a ctypes callback on a thread C created runs Python code without `SyncSupport.MT`
+  (`CtypesCallback` never sets it), so the unlocked single-thread paths of the containers could race with the main thread (read, not reproduced).
 - **Warnings.** On 3.14 and 3.15 `warnings.warn` is the pure-Python one, which sees `<native>` frames; the Java warn ignores `source` and
   `skip_file_prefixes` (r, ticket 14).
 - **Not changed by C1 (plan section 7).** `os.chdir` and `getcwdb` go through `java.nio`; a `dir_fd` other than `None` is unsupported for the

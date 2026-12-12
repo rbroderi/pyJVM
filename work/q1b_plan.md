@@ -36,6 +36,26 @@ Order for one slot: T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11. "Parallel" nee
 generator: after each of them every build cache rebuilds (about one full build per lane and OS). Push after each ticket; one PR to
 main after T11.
 
+## Status (2026-12-11)
+
+All tickets are done and merged on `followups` (5dd67d8); the group PR to main is opened by the lead. Details: `HANDOFF.md`, Q1b entries.
+
+| id | done | result |
+|---|---|---|
+| T1 | 2026-12-10 | `math.sumprod` ported to CPython's accumulators; `math_sumprod`, `math_sumprod_sample` pass on all lanes, both OSes |
+| T2 | 2026-12-10 | one-step `iterStep` loops, per-thread claims; `threading_shared_iterators` 20/20 on 3.13; MT list loops back within 2.5% of pre-T5 |
+| T3 | 2026-12-10 | `WeakrefDelivery.deliver` reports Java failures of native callbacks as unraisable; `weakref_ref` gained 8 rows |
+| T4 | 2026-12-11 | named builtin iterators with claims; `iterator_types` passes; Windows ST comprehension +5% (T13), MT tuple/str +8-10% |
+| T5 | 2026-12-10 | closures of lambdas outside functions; `lambda_nested_closures` passes; comprehension-with-lambda leftovers queued |
+| T6 | 2026-12-10 | `__iadd__`/`__imul__`/item dunders as attributes on bytearray and list; `inplace_method_attributes` passes; other dunders queued |
+| T7 | 2026-12-11 | array subclass `__buffer__`, byte-equal pickles, slice-index texts, `float(bytes)`; `array_subclass_buffer` passes |
+| T8 | 2026-12-11 | ctypes `from_buffer(array)` shares the array block; `ctypes_from_buffer_array` passes; `test_frombuffer` not pinnable (P9) |
+| T9 | 2026-12-11 | byte consumers refuse non-contiguous memoryviews; `memoryview_noncontiguous` 8 shapes x 49 consumers |
+| T10 | 2026-12-10 | `sqlite3_types` closes its leaked connection; 20/20 on Windows 3.13 |
+| T12 | 2026-12-11 | bytearray BufferError on resize while exported; `bytearray_export_resize` passes, 20/20 repeats on each OS |
+| T13 | 2026-12-11 | closed, no code change: the cost is G1 heap timing, gone with GC pinned |
+| T11 | 2026-12-11 | docs, queue marks, full gates on both OSes (numbers in the `HANDOFF.md` T11 entry) |
+
 ## Rules for every brief (copy into each)
 
 - Work in the slot: Windows worktree `E:\pyjvm-work\wt-n5-A`, WSL clone `~/pyjvm-n5-A` (refresh with

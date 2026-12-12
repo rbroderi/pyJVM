@@ -4068,3 +4068,22 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   prints no errors. Found, not fixed (pre-T12, queue): reading `a[::2]` while another thread resizes can raise IndexError
   (`binarySlice` reads the size once, then each byte); the row avoids slice reads.
 - Gates: bytearray_* + inplace_method_attributes + the new case on 3 lanes, Windows 36/36 and Linux 36/36; W-min clean.
+
+## 2026-12-12 - Q1b T11 (slot A, on 5dd67d8, not committed): docs, queue marks, full gates
+
+- Docs: JVM_BACKEND.md (G5 nested-lambda gap and the `bytearray().__iadd__` / `float(b'1.5')` gap lines removed; Compiler line rewritten to the T5
+  leftovers; Buffers, special-methods and iterator leftovers added), work/queue.md (items 5-7 done; new items 8-16 from the T1-T13 leftovers, item 8
+  = ctypes callbacks on C-created threads run without `SyncSupport.MT`), work/q1b_plan.md (status table). No other file edited.
+- Windows full gates (E:\pyjvm-work\q1b\t11\logs\, fresh caches, exclusive lock): methodsize 7496 methods 0 over 8000; pytest
+  (PYJVM_REQUIRE_CTYPES_TEST=1) 381 passed, 198 skipped, 2 xfailed, 0 failed (25 min); conformance 315 507/0 fail/3 skip, 314 492/0/18, 313 483/0/27
+  (2026-12-10: 499/0/3, 484/0/18, 474/1/27); compare.py problems 0; `sqlite3_types` passes on 3.13.
+- Linux full gates (WSL ~/pyjvm-n5-A, logs ~/pyjvm-work/logs/pyjvm-n5-A-5dd67d8/, copies in E:\pyjvm-work\q1b\t11\linlogs\): methodsize 0 over 8000;
+  pytest 546 passed, 30 skipped, 2 xfailed; conformance 315 504/3 fail/3 skip, 314 490/2/18, 313 481/2/27; strict 807 PASS, 1 FAIL.
+- Failures: socket_posix_names (all lanes) and zlib_streams (3.15) are the baseline. Outside it:
+  (a) `time_struct_time_and_strftime` also fails on 3.14 and 3.13 (baseline: 3.15 only). Fails 2/2 on each lane at 5dd67d8 and also at main
+  3cd1879 (lane 314 and 313, 1 run each), so it is not from Q1b. The one differing row is `... 1970 GMT 0 9 1970 0` (CPython) against `... 1970 UTC ...`
+  (pyJVM): a timezone-name text on a box whose zone is America/New_York; environmental/pre-existing.
+  (b) strict q018 `test_dict.py::DictTest.test_dictitems_contains_use_after_free[objects]`: `(0, X()) in d.items()` raises `RuntimeError: dictionary changed
+  size during iteration` on pyJVM (CPython passes). 5/5 reruns at 5dd67d8 fail, so it is not a flake. Likely T4's dict items iterator (sticky
+  changed-size check) meeting `__eq__` that mutates the dict; main 3cd1879 PASSES it 3/3 (a worktree ~/pyjvm-main3cd, logs ~/pyjvm-work/q1b-t11/recheck/pyjvm-main3cd/), so this is a Q1b regression, not baseline. Not fixed here.
+- Scripts: E:\pyjvm-work\q1b\t11\ (wfull.ps1, lfull.sh, recheck.sh).
