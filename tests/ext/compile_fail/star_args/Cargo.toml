@@ -1,0 +1,14 @@
+[package]
+name = "cf_star_args"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Must not compile (tests/test_ext_macros.py): `*args` in a signature: a compile error naming it."
+publish = false
+
+[lib]
+name = "star_args"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyjvm = "0.1"

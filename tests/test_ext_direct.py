@@ -145,14 +145,22 @@ def probe_lines(proc: subprocess.CompletedProcess[str]) -> dict[str, str]:
 # ---- the five cases, through the conformance runner ----------------------------------------------------------------------
 
 def test_the_cases_are_the_five():
-    assert sorted(p.name for p in CASES.glob("*.py")) == CASE_NAMES
+    # the directory also holds the fastmath cases of tests/test_ext_macros.py (Q2 E5)
+    assert sorted(p.name for p in CASES.glob("ext_*.py")) == CASE_NAMES
 
 
 @pytest.mark.parametrize("route", ["tree", "jar"])
 def test_cases_pass_through_the_conformance_runner(kit, route):
     (kit.runtime / ".built").write_text("ok", encoding="ascii")   # the runner reuses the kit's runtime build
     ext = kit.tree if route == "tree" else kit.jar
-    target = CASES if route == "tree" else CASES / "ext_binding.py"
+    if route == "tree":
+        # the five cases as a directory of their own (tests/ext/cases also holds the fastmath cases)
+        target = kit.base / "cases-tree"
+        target.mkdir(exist_ok=True)
+        for name in CASE_NAMES:
+            shutil.copyfile(CASES / name, target / name)
+    else:
+        target = CASES / "ext_binding.py"
     cmd = [sys.executable, "-m", "pyjvm315.conformance", str(target), "--python", sys.executable, "--ext-path", str(ext),
            "--twin-path", str(support.TWINS), "--json"]
     env = kit.env({"PYJVM_CONFORMANCE_CACHE": str(kit.runtime), "PYTHONPATH": str(ROOT),

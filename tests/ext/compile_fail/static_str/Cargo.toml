@@ -1,0 +1,14 @@
+[package]
+name = "cf_static_str"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Must not compile (tests/test_ext_macros.py): A `&'static str` parameter would let the function keep the call's argument: a compile error."
+publish = false
+
+[lib]
+name = "static_str"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyjvm = "0.1"

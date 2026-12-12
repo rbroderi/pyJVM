@@ -1,5 +1,5 @@
 [workspace]
-members = ["pyjvm-testlib", "pyjvm-ffi", "pyjvm-sys", "pyjvm-abifix"]
+members = ["pyjvm-testlib", "pyjvm-ffi", "pyjvm-sys", "pyjvm-abifix", "pyjvm-macros", "pyjvm"]
 resolver = "2"
 
 [workspace.package]
