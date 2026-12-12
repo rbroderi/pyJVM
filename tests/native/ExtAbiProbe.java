@@ -13,11 +13,14 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Test-only probe for the Q2 E3 classes ({@code ExtAbi}, {@code ExtModule}). Compiled by tests/test_ext_abi.py against the
@@ -28,6 +31,7 @@ import java.util.List;
  *                 only at exit) "probe: frames N", "probe: globals N", "probe: upcalls N", "probe: find_calls n=c,..." (ExtFinder's
  *                 descriptor searches per name), "probe: libraries N" (extension
  *                 libraries opened) and, for each opened fixture library, "probe: init_calls N" (its own count)
+ * direct          as py, with a module "abiprobe" the program imports: upcalls() (ExtAbi.UPCALLS), frames() (Q2 E4)
  * sizes lib       "runtime <5 sizes>" from ExtAbi's layouts, "library <5 sizes>" from the fixture's pyjvm_abifix_sizes
  * outside         every API entry called with no extension call running: "<entry> <result> <error text>"
  * stale           every handle-taking entry called, inside a call, with a handle of a finished call, with 0 and with
@@ -44,11 +48,12 @@ public final class ExtAbiProbe {
         String mode = args.length == 0 ? "" : args[0];
         switch (mode) {
             case "py" -> py();
+            case "direct" -> direct();
             case "sizes" -> sizes(args[1]);
             case "outside" -> outside();
             case "stale" -> stale();
             default -> {
-                OUT.println("usage: py | sizes lib | outside | stale");
+                OUT.println("usage: py | direct | sizes lib | outside | stale");
                 System.exit(2);
             }
         }
@@ -76,6 +81,24 @@ public final class ExtAbiProbe {
             MethodHandle calls = LINKER.downcallHandle(fn, FunctionDescriptor.of(JAVA_LONG));
             err.println("probe: init_calls " + (long) calls.invokeExact());
         }
+    }
+
+    /**
+     * {@code py} with a module {@code abiprobe} the program can import: {@code upcalls()} is {@code ExtAbi.UPCALLS},
+     * {@code frames()} is {@code ExtAbi.framesOpen()}. The program (tests/test_ext_direct.py) calls every direct-path
+     * function 1,000 times and prints the counter before and after each run of calls.
+     */
+    @SuppressWarnings("unchecked")
+    private static void direct() throws Throwable {
+        Field f = ExtensionRegistry.class.getDeclaredField("BUILTIN");
+        f.setAccessible(true);
+        ((Map<String, Supplier<PyModule>>) f.get(null)).put("abiprobe", () -> {
+            PyModule m = new PyModule("abiprobe", "pyjvm315.runtime.ExtAbiProbe");
+            NativeTypes.fn(m, "upcalls", (a, k) -> ExtAbi.UPCALLS.get());
+            NativeTypes.fn(m, "frames", (a, k) -> ExtAbi.framesOpen());
+            return m;
+        });
+        py();
     }
 
     private static void sizes(String lib) throws Throwable {

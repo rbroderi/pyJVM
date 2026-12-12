@@ -2,7 +2,8 @@
 //! `pyjvm_abifix`: the test fixture of the pyJVM extension ABI v0.1 (ticket Q2 E3, `tests/test_ext_abi.py`), written
 //! against `pyjvm-sys` only, by hand (no macros). Never copied into a runtime build.
 //!
-//! Every function uses the handle path (`PjHandleFn`) and exercises one API entry or a small group of them; the twin
+//! The handle-path functions (`PjHandleFn`) each exercise one API entry or a small group of them; the direct-path
+//! functions (ticket Q2 E4, `tests/test_ext_direct.py`) take and return native values as design D6 expands them. The twin
 //! `tests/ext/twins/pyjvm_abifix.py` is the same module in plain Python, the oracle the tests compare with.
 //!
 //! Besides the init symbol the library exports two test hooks: `pyjvm_abifix_sizes` (the sizes of the ABI structs
@@ -21,7 +22,7 @@ use pyjvm_sys::{
     FLAG_HANDLE_PATH,
 };
 use std::alloc::{dealloc, Layout};
-use std::sync::atomic::{AtomicPtr, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicPtr, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::OnceLock;
 
 static API: AtomicPtr<PjApi> = AtomicPtr::new(null_mut());
@@ -484,11 +485,227 @@ handle_fn!(str_bad_utf8, 0, |a, _x, out| {
     put(out, (a.str_new)(bad.as_ptr(), bad.len()))
 });
 
+// ---- the direct path (design D6; ticket Q2 E4) -----------------------------------------------------------------------
+//
+// Each function is `extern "C" fn(<expanded parameters>, <out>) -> i32` exactly as D6 expands its signature string
+// (see `direct_functions`). Pointers from the runtime are never null and are aligned, also for length 0.
+
+/// Hands `v`'s memory to the runtime as a result buffer; the runtime frees it through `free_buf` (unless `cap` is 0).
+unsafe fn give<T>(out: *mut PjBuf, v: Vec<T>) -> i32 {
+    let mut v = core::mem::ManuallyDrop::new(v);
+    let (ptr, len, cap) = (v.as_mut_ptr(), v.len(), v.capacity());
+    *out = PjBuf { ptr: ptr as *mut u8, len, cap };
+    0
+}
+
+unsafe fn slice<'a, T>(ptr: *const T, len: usize) -> &'a [T] {
+    core::slice::from_raw_parts(ptr, len)
+}
+
+macro_rules! echo {
+    ($name:ident, $t:ty) => {
+        unsafe extern "C" fn $name(x: $t, out: *mut $t) -> i32 {
+            *out = x;
+            0
+        }
+    };
+}
+
+echo!(echo_i8, i8);
+echo!(echo_i16, i16);
+echo!(echo_i32, i32);
+echo!(echo_i64, i64);
+echo!(echo_isize, isize);
+echo!(echo_u8, u8);
+echo!(echo_u16, u16);
+echo!(echo_u32, u32);
+echo!(echo_u64, u64);
+echo!(echo_usize, usize);
+echo!(echo_f32, f32);
+echo!(echo_f64, f64);
+
+unsafe extern "C" fn echo_bool(x: u8, out: *mut u8) -> i32 {
+    *out = (x != 0) as u8;
+    0
+}
+
+unsafe extern "C" fn echo_str(ptr: *const u8, len: usize, out: *mut PjBuf) -> i32 {
+    give(out, slice(ptr, len).to_vec())
+}
+
+unsafe extern "C" fn echo_bytes(ptr: *const u8, len: usize, out: *mut PjBuf) -> i32 {
+    give(out, slice(ptr, len).to_vec())
+}
+
+unsafe extern "C" fn echo_vec_i64(ptr: *const i64, len: usize, out: *mut PjBuf) -> i32 {
+    give(out, slice(ptr, len).to_vec())
+}
+
+unsafe extern "C" fn echo_vec_f64(ptr: *const f64, len: usize, out: *mut PjBuf) -> i32 {
+    give(out, slice(ptr, len).to_vec())
+}
+
+unsafe extern "C" fn echo_opt_i64(present: u8, x: i64, out_present: *mut u8, out: *mut i64) -> i32 {
+    if present != 0 {
+        *out_present = 1;
+        *out = x;
+    } else {
+        *out_present = 0;
+    }
+    0
+}
+
+unsafe extern "C" fn echo_opt_str(present: u8, ptr: *const u8, len: usize, out_present: *mut u8, out: *mut PjBuf) -> i32 {
+    if present == 0 {
+        *out_present = 0;
+        return 0;
+    }
+    *out_present = 1;
+    give(out, slice(ptr, len).to_vec())
+}
+
+unsafe extern "C" fn sum_bytes(ptr: *const u8, len: usize, out: *mut u64) -> i32 {
+    *out = slice(ptr, len).iter().map(|&b| b as u64).sum();
+    0
+}
+
+unsafe extern "C" fn scale(ptr: *const f64, len: usize, k: f64, out: *mut PjBuf) -> i32 {
+    give(out, slice(ptr, len).iter().map(|x| x * k).collect::<Vec<f64>>())
+}
+
+/// A text the runtime passed as `str`, which D6 guarantees is UTF-8; None (with a SystemError set) if it is not.
+unsafe fn text<'a>(f: &str, ptr: *const u8, len: usize) -> Option<&'a str> {
+    match core::str::from_utf8(slice(ptr, len)) {
+        Ok(s) => Some(s),
+        Err(_) => {
+            if let Some(a) = api() {
+                err(a, kind::SYSTEM_ERROR, &format!("pyjvm_abifix.{f}: the runtime passed a str that is not UTF-8"));
+            }
+            None
+        }
+    }
+}
+
+unsafe extern "C" fn greet(ptr: *const u8, len: usize, loud: u8, out: *mut PjBuf) -> i32 {
+    let Some(name) = text("greet", ptr, len) else { return -1 };
+    let s = format!("Hello, {name}!");
+    give(out, if loud != 0 { s.to_uppercase() } else { s }.into_bytes())
+}
+
+unsafe extern "C" fn nothing() -> i32 {
+    0
+}
+
+/// Raises `ValueError(msg)`: one `err_set` upcall, status -1.
+unsafe extern "C" fn fail(ptr: *const u8, len: usize) -> i32 {
+    let Some(a) = api() else { return -1 };
+    (a.err_set)(kind::VALUE_ERROR, ptr, len);
+    -1
+}
+
+/// Every expansion kind of D6 in one call; returns `"a=<a> b=<b> c=<f32 bits> d=<d> e=<hex or None> f=<items>"`.
+#[allow(clippy::too_many_arguments)]
+unsafe extern "C" fn mixed(
+    a: i8,
+    b: u64,
+    c: f32,
+    d_ptr: *const u8,
+    d_len: usize,
+    e_present: u8,
+    e_ptr: *const u8,
+    e_len: usize,
+    f_ptr: *const u16,
+    f_len: usize,
+    out: *mut PjBuf,
+) -> i32 {
+    let Some(d) = text("mixed", d_ptr, d_len) else { return -1 };
+    let e = if e_present != 0 {
+        slice(e_ptr, e_len).iter().map(|x| format!("{x:02x}")).collect::<String>()
+    } else {
+        String::from("None")
+    };
+    let f = slice(f_ptr, f_len).iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",");
+    let s = format!("a={a} b={b} c={} d={d} e={e} f={f}", c.to_bits());
+    give(out, s.into_bytes())
+}
+
+/// `a | b << 8 | c << 24`: unsigned narrow arguments widened in the callee (they must arrive zero-extended).
+unsafe extern "C" fn widen_unsigned(a: u8, b: u16, c: u32, out: *mut u64) -> i32 {
+    *out = a as u64 | (b as u64) << 8 | (c as u64) << 24;
+    0
+}
+
+/// Read-only items that `bad_buf` points its bad buffers at. The runtime may read them, never free them: `free_buf`
+/// counts an attempt in `BAD_FREES` and returns.
+static BAD_ITEMS: [i64; 2] = [7, 8];
+static BAD_FREES: AtomicU64 = AtomicU64::new(0);
+
+fn is_bad_items(ptr: *const u8) -> bool {
+    let start = BAD_ITEMS.as_ptr() as usize;
+    let p = ptr as usize;
+    p >= start && p < start + core::mem::size_of_val(&BAD_ITEMS)
+}
+
+/// A `vec<i64>` result the runtime must refuse (Q2 E4 review), by `kind`:
+/// 0 `len` one more than `cap` (a real allocation of `cap` items, freed normally); 1 `len` 2^40 (cap 0);
+/// 2 null `ptr` with `len` 3 (cap 0); 3 `ptr` one byte past an i64 (cap 0); 4 `len` 1 with `cap` 2^62, whose byte size
+/// overflows (`free_buf` must not be reached); 5 `len` 2^62 + 1 above that `cap` (both errors); 6 `len` u64::MAX (cap 0).
+/// Any other kind: an empty buffer.
+unsafe extern "C" fn bad_buf(kind: u8, out: *mut PjBuf) -> i32 {
+    let items = BAD_ITEMS.as_ptr() as *mut u8;
+    *out = match kind {
+        0 => {
+            let mut v = core::mem::ManuallyDrop::new(Vec::<i64>::with_capacity(4));
+            PjBuf { ptr: v.as_mut_ptr() as *mut u8, len: v.capacity() + 1, cap: v.capacity() }
+        }
+        1 => PjBuf { ptr: items, len: 1 << 40, cap: 0 },
+        2 => PjBuf { ptr: null_mut(), len: 3, cap: 0 },
+        3 => PjBuf { ptr: items.add(1), len: 1, cap: 0 },
+        4 => PjBuf { ptr: items, len: 1, cap: 1 << 62 },
+        5 => PjBuf { ptr: items, len: (1 << 62) + 1, cap: 1 << 62 },
+        6 => PjBuf { ptr: items, len: usize::MAX, cap: 0 },
+        _ => PjBuf { ptr: null_mut(), len: 0, cap: 0 },
+    };
+    0
+}
+
+/// How many times `free_buf` was called with a pointer into `BAD_ITEMS` (must stay 0).
+unsafe extern "C" fn bad_buf_frees(out: *mut u64) -> i32 {
+    *out = BAD_FREES.load(Ordering::SeqCst);
+    0
+}
+
+/// The last buffer `absent_with_buf` handed out, and how many times `free_buf` freed one of them.
+static ABSENT_PTR: AtomicUsize = AtomicUsize::new(0);
+static ABSENT_FREES: AtomicU64 = AtomicU64::new(0);
+
+/// An absent `opt<str>` result that still leaves a real allocated buffer in the out cell: the runtime returns None and
+/// must free the buffer once (Q2 E4 review, round 2).
+unsafe extern "C" fn absent_with_buf(out_present: *mut u8, out: *mut PjBuf) -> i32 {
+    let v = b"left behind".to_vec();
+    ABSENT_PTR.store(v.as_ptr() as usize, Ordering::SeqCst);
+    *out_present = 0;
+    give(out, v)
+}
+
+/// How many buffers of `absent_with_buf` `free_buf` has freed.
+unsafe extern "C" fn absent_frees(out: *mut u64) -> i32 {
+    *out = ABSENT_FREES.load(Ordering::SeqCst);
+    0
+}
+
 // ---- the table -----------------------------------------------------------------------------------------------------
 
 unsafe extern "C" fn free_buf(ptr: *mut u8, cap_bytes: usize, align: usize) {
     if ptr.is_null() || cap_bytes == 0 {
         return;
+    }
+    if is_bad_items(ptr) {
+        BAD_FREES.fetch_add(1, Ordering::SeqCst);
+        return;
+    }
+    if ptr as usize == ABSENT_PTR.load(Ordering::SeqCst) {
+        ABSENT_FREES.fetch_add(1, Ordering::SeqCst);
     }
     if let Ok(layout) = Layout::from_size_align(cap_bytes, align) {
         dealloc(ptr, layout);
@@ -540,8 +757,44 @@ const FUNCTIONS2: &[Entry] = &[
     (c"type_of", c"(x:obj)->obj!", None, type_of as PjHandleFn),
 ];
 
-fn function_defs(list: &[Entry]) -> &'static [PjFunctionDef] {
-    let functions: Vec<PjFunctionDef> = list
+/// The direct-path functions (flags 0), after the handle-path ones in the table.
+fn direct_functions() -> Vec<(&'static CStr, &'static CStr, *const c_void)> {
+    vec![
+        (c"echo_i8", c"(x:i8)->i8", echo_i8 as *const c_void),
+        (c"echo_i16", c"(x:i16)->i16", echo_i16 as *const c_void),
+        (c"echo_i32", c"(x:i32)->i32", echo_i32 as *const c_void),
+        (c"echo_i64", c"(x:i64)->i64", echo_i64 as *const c_void),
+        (c"echo_isize", c"(x:isize)->isize", echo_isize as *const c_void),
+        (c"echo_u8", c"(x:u8)->u8", echo_u8 as *const c_void),
+        (c"echo_u16", c"(x:u16)->u16", echo_u16 as *const c_void),
+        (c"echo_u32", c"(x:u32)->u32", echo_u32 as *const c_void),
+        (c"echo_u64", c"(x:u64)->u64", echo_u64 as *const c_void),
+        (c"echo_usize", c"(x:usize)->usize", echo_usize as *const c_void),
+        (c"echo_f32", c"(x:f32)->f32", echo_f32 as *const c_void),
+        (c"echo_f64", c"(x:f64)->f64", echo_f64 as *const c_void),
+        (c"echo_bool", c"(x:bool)->bool", echo_bool as *const c_void),
+        (c"echo_str", c"(s:str)->str", echo_str as *const c_void),
+        (c"echo_bytes", c"(data:bytes)->bytes", echo_bytes as *const c_void),
+        (c"echo_vec_i64", c"(xs:vec<i64>)->vec<i64>", echo_vec_i64 as *const c_void),
+        (c"echo_vec_f64", c"(xs:vec<f64>)->vec<f64>", echo_vec_f64 as *const c_void),
+        (c"echo_opt_i64", c"(x:opt<i64>)->opt<i64>", echo_opt_i64 as *const c_void),
+        (c"echo_opt_str", c"(s:opt<str>)->opt<str>", echo_opt_str as *const c_void),
+        (c"sum_bytes", c"(data:bytes)->u64", sum_bytes as *const c_void),
+        (c"scale", c"(xs:vec<f64>,k:f64)->vec<f64>", scale as *const c_void),
+        (c"greet", c"(name:str,*,loud:bool=False)->str", greet as *const c_void),
+        (c"nothing", c"()->unit", nothing as *const c_void),
+        (c"fail", c"(msg:str)->unit!", fail as *const c_void),
+        (c"mixed", c"(a:i8,b:u64,c:f32,d:str,e:opt<bytes>,f:vec<u16>)->str", mixed as *const c_void),
+        (c"widen_unsigned", c"(a:u8,b:u16,c:u32)->u64", widen_unsigned as *const c_void),
+        (c"bad_buf", c"(kind:u8)->vec<i64>", bad_buf as *const c_void),
+        (c"bad_buf_frees", c"()->u64", bad_buf_frees as *const c_void),
+        (c"absent_with_buf", c"()->opt<str>", absent_with_buf as *const c_void),
+        (c"absent_frees", c"()->u64", absent_frees as *const c_void),
+    ]
+}
+
+fn function_defs(list: &[Entry], direct: &[(&'static CStr, &'static CStr, *const c_void)]) -> &'static [PjFunctionDef] {
+    let mut functions: Vec<PjFunctionDef> = list
         .iter()
         .map(|(name, sig, doc, f)| PjFunctionDef {
             name: name.as_ptr(),
@@ -551,11 +804,18 @@ fn function_defs(list: &[Entry]) -> &'static [PjFunctionDef] {
             ptr: *f as *const c_void,
         })
         .collect();
+    functions.extend(direct.iter().map(|(name, sig, f)| PjFunctionDef {
+        name: name.as_ptr(),
+        signature: sig.as_ptr(),
+        doc: null(),
+        flags: 0,
+        ptr: *f,
+    }));
     Box::leak(functions.into_boxed_slice())
 }
 
 fn build_def() -> *const PjModuleDef {
-    let functions = function_defs(FUNCTIONS);
+    let functions = function_defs(FUNCTIONS, &direct_functions());
     let exceptions: &'static [PjExceptionDef] = Box::leak(Box::new([PjExceptionDef {
         name: c"AbiFixError".as_ptr(),
         base: kind::VALUE_ERROR,
@@ -621,7 +881,7 @@ pub unsafe extern "C" fn pyjvm_ext_init_pyjvm_abifix2(api: *const PjApi) -> *con
         API.store(api as *mut PjApi, Ordering::Release);
     }
     *DEF2.get_or_init(|| {
-        let functions = function_defs(FUNCTIONS2);
+        let functions = function_defs(FUNCTIONS2, &[]);
         let def: &'static PjModuleDef = Box::leak(Box::new(PjModuleDef {
             abi_major: ABI_MAJOR,
             abi_minor: ABI_MINOR,

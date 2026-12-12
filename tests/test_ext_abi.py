@@ -64,10 +64,23 @@ EXPECTED_FUNCTIONS = [
     ("misaligned_out", "(x:obj)->obj!", None),
     ("str_bad_utf8", "()->obj!", None),
 ]
+# the direct-path functions (Q2 E4, tests/test_ext_direct.py), after the handle-path ones
+EXPECTED_DIRECT = [
+    *((f"echo_{t}", f"(x:{t})->{t}") for t in ("i8", "i16", "i32", "i64", "isize", "u8", "u16", "u32", "u64", "usize", "f32",
+                                              "f64", "bool")),
+    ("echo_str", "(s:str)->str"), ("echo_bytes", "(data:bytes)->bytes"), ("echo_vec_i64", "(xs:vec<i64>)->vec<i64>"),
+    ("echo_vec_f64", "(xs:vec<f64>)->vec<f64>"), ("echo_opt_i64", "(x:opt<i64>)->opt<i64>"),
+    ("echo_opt_str", "(s:opt<str>)->opt<str>"), ("sum_bytes", "(data:bytes)->u64"), ("scale", "(xs:vec<f64>,k:f64)->vec<f64>"),
+    ("greet", "(name:str,*,loud:bool=False)->str"), ("nothing", "()->unit"), ("fail", "(msg:str)->unit!"),
+    ("mixed", "(a:i8,b:u64,c:f32,d:str,e:opt<bytes>,f:vec<u16>)->str"), ("widen_unsigned", "(a:u8,b:u16,c:u32)->u64"),
+    ("bad_buf", "(kind:u8)->vec<i64>"), ("bad_buf_frees", "()->u64"), ("absent_with_buf", "()->opt<str>"),
+    ("absent_frees", "()->u64"),
+]
 MODULE2 = "pyjvm_abifix2"
 EXPECTED_TABLE = {
     "abi": "0.1", "version": "0.1.0", "doc": "Test fixture of the pyJVM extension ABI v0.1.",
-    "functions": [{"name": n, "signature": s, "doc": d, "path": "handle"} for n, s, d in EXPECTED_FUNCTIONS],
+    "functions": [{"name": n, "signature": s, "doc": d, "path": "handle"} for n, s, d in EXPECTED_FUNCTIONS]
+    + [{"name": n, "signature": s, "doc": None, "path": "direct"} for n, s in EXPECTED_DIRECT],
     "exceptions": [{"name": "AbiFixError", "base": "ValueError", "doc": "Raised by raise_own."}],
 }
 

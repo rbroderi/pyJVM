@@ -8,8 +8,10 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
+import java.lang.invoke.MethodHandle;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
@@ -366,12 +368,25 @@ final class ExtModule {
     // ---- the module ----------------------------------------------------------------------------------------------------
 
     private static PyModule build(String name, ExtDescriptor d, Table t, SymbolLookup lookup) {
-        for (ExtDescriptor.FunctionDef fd : d.functions()) {
-            if (!"handle".equals(fd.path())) {
-                throw importError(name, "extension module '" + name + "': function " + fd.name() + " uses the direct call path, which this build does not have");
+        PyModule m = new PyModule(name, "pyjvm315.runtime.ExtModule");
+        MethodHandle freeBuf = Linker.nativeLinker().downcallHandle(t.freeBuf, ExtDirect.FREE_BUF);
+        // the direct-path call handles first: a function the runtime cannot call fails the import before any class exists
+        List<NativeFunction.ArrayBody> bodies = new ArrayList<>();
+        for (int i = 0; i < t.functions.size(); i++) {
+            FnEntry f = t.functions.get(i);
+            ExtSignature sig = d.functions().get(i).parsed();
+            MemorySegment fn = f.ptr();
+            if ((f.flags() & 1) != 0) {
+                String qualname = name + "." + f.name();
+                bodies.add(slots -> ExtAbi.callHandle(qualname, sig, fn, slots));
+            } else {
+                try {
+                    bodies.add(ExtDirect.bind(name, f.name(), sig, fn, freeBuf));
+                } catch (PyException e) {
+                    throw importError(name, e.getMessage());
+                }
             }
         }
-        PyModule m = new PyModule(name, "pyjvm315.runtime.ExtModule");
         for (ExcEntry e : t.exceptions) {
             PyClass cls = (PyClass) PyRuntime.classCreate(e.name(), name);
             PyRuntime.classAddBase(cls, PyRuntime.builtinType(ExtDescriptor.BASES.get(e.base() - 1)));
@@ -382,10 +397,7 @@ final class ExtModule {
         }
         for (int i = 0; i < t.functions.size(); i++) {
             FnEntry f = t.functions.get(i);
-            ExtSignature sig = d.functions().get(i).parsed();
-            String qualname = name + "." + f.name();
-            MemorySegment fn = f.ptr();
-            m.attrs.put(f.name(), NativeFunction.ofArray(f.name(), sig, slots -> ExtAbi.callHandle(qualname, sig, fn, slots), m));
+            m.attrs.put(f.name(), NativeFunction.ofArray(f.name(), d.functions().get(i).parsed(), bodies.get(i), m));
         }
         return m;
     }

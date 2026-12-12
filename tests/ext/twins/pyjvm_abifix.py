@@ -6,6 +6,9 @@ runtime gives (design D5, D7). ``tests/test_ext_abi.py`` runs one driver program
 extension and on CPython against this file, and compares the output.
 """
 import operator as _operator
+import struct as _struct
+
+import _twinconv as _c
 
 __all__ = ["AbiFixError"]
 
@@ -245,3 +248,168 @@ def misaligned_out(x):
 
 def str_bad_utf8():
     return b"a\xffb".decode("utf-8")
+
+
+# ---- the direct path (design D6, D7; ticket Q2 E4): every conversion goes through _twinconv -------------------------
+
+def echo_i8(x):
+    return _c.arg("i8", x, "echo_i8", "x")
+
+
+def echo_i16(x):
+    return _c.arg("i16", x, "echo_i16", "x")
+
+
+def echo_i32(x):
+    return _c.arg("i32", x, "echo_i32", "x")
+
+
+def echo_i64(x):
+    return _c.arg("i64", x, "echo_i64", "x")
+
+
+def echo_isize(x):
+    return _c.arg("isize", x, "echo_isize", "x")
+
+
+def echo_u8(x):
+    return _c.arg("u8", x, "echo_u8", "x")
+
+
+def echo_u16(x):
+    return _c.arg("u16", x, "echo_u16", "x")
+
+
+def echo_u32(x):
+    return _c.arg("u32", x, "echo_u32", "x")
+
+
+def echo_u64(x):
+    return _c.arg("u64", x, "echo_u64", "x")
+
+
+def echo_usize(x):
+    return _c.arg("usize", x, "echo_usize", "x")
+
+
+def echo_f32(x):
+    return _c.arg("f32", x, "echo_f32", "x")
+
+
+def echo_f64(x):
+    return _c.arg("f64", x, "echo_f64", "x")
+
+
+def echo_bool(x):
+    return _c.arg("bool", x, "echo_bool", "x")
+
+
+def echo_str(s):
+    return _c.arg("str", s, "echo_str", "s")
+
+
+def echo_bytes(data):
+    return _c.arg("bytes", data, "echo_bytes", "data")
+
+
+def echo_vec_i64(xs):
+    return _c.arg("vec<i64>", xs, "echo_vec_i64", "xs")
+
+
+def echo_vec_f64(xs):
+    return _c.arg("vec<f64>", xs, "echo_vec_f64", "xs")
+
+
+def echo_opt_i64(x):
+    return _c.arg("opt<i64>", x, "echo_opt_i64", "x")
+
+
+def echo_opt_str(s):
+    return _c.arg("opt<str>", s, "echo_opt_str", "s")
+
+
+def sum_bytes(data):
+    return sum(_c.arg("bytes", data, "sum_bytes", "data"))
+
+
+def scale(xs, k):
+    xs = _c.arg("vec<f64>", xs, "scale", "xs")
+    k = _c.arg("f64", k, "scale", "k")
+    return [x * k for x in xs]
+
+
+def greet(name, *, loud=False):
+    name = _c.arg("str", name, "greet", "name")
+    loud = _c.arg("bool", loud, "greet", "loud")
+    s = "Hello, %s!" % name
+    return s.upper() if loud else s
+
+
+def nothing():
+    return None
+
+
+def fail(msg):
+    raise ValueError(_c.arg("str", msg, "fail", "msg"))
+
+
+def mixed(a, b, c, d, e, f):
+    a = _c.arg("i8", a, "mixed", "a")
+    b = _c.arg("u64", b, "mixed", "b")
+    c = _c.arg("f32", c, "mixed", "c")
+    d = _c.arg("str", d, "mixed", "d")
+    e = _c.arg("opt<bytes>", e, "mixed", "e")
+    f = _c.arg("vec<u16>", f, "mixed", "f")
+    bits = _struct.unpack("<I", _struct.pack("<f", c))[0]
+    return "a=%d b=%d c=%d d=%s e=%s f=%s" % (a, b, bits, d, "None" if e is None else e.hex(), ",".join(map(str, f)))
+
+
+_BAD_BUF = "extension function pyjvm_abifix.bad_buf returned a buffer"
+_BAD_FREE = "extension function pyjvm_abifix.bad_buf returned a buffer with a capacity of %d elements, which cannot be freed"
+
+
+def bad_buf(kind):
+    """What the runtime raises for each bad buffer of the fixture's ``bad_buf`` (tests/test_ext_direct.py)."""
+    kind = _c.arg("u8", kind, "bad_buf", "kind")
+    if kind == 0:
+        raise SystemError(_BAD_BUF + " of 5 elements with a capacity of 4")
+    if kind == 1:
+        raise SystemError(_BAD_BUF + " of %d elements, more than the runtime can hold" % (1 << 40))
+    if kind == 2:
+        raise SystemError(_BAD_BUF + " with a null pointer and 3 elements")
+    if kind == 3:
+        raise SystemError(_BAD_BUF + " that is not aligned for i64")
+    if kind == 4:
+        raise SystemError(_BAD_FREE % (1 << 62))
+    if kind == 5:
+        try:
+            raise SystemError(_BAD_FREE % (1 << 62))
+        except SystemError:
+            raise SystemError(_BAD_BUF + " of %d elements with a capacity of %d" % ((1 << 62) + 1, 1 << 62))
+    if kind == 6:
+        raise SystemError(_BAD_BUF + " of %d elements, more than the runtime can hold" % (2 ** 64 - 1))
+    return []
+
+
+def bad_buf_frees():
+    return 0
+
+
+_absent_calls = [0]
+
+
+def absent_with_buf():
+    """None; the fixture's buffer behind it is freed once per call."""
+    _absent_calls[0] += 1
+    return None
+
+
+def absent_frees():
+    return _absent_calls[0]
+
+
+def widen_unsigned(a, b, c):
+    a = _c.arg("u8", a, "widen_unsigned", "a")
+    b = _c.arg("u16", b, "widen_unsigned", "b")
+    c = _c.arg("u32", c, "widen_unsigned", "c")
+    return a | b << 8 | c << 24
