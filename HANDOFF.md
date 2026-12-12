@@ -4130,3 +4130,31 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
   are deferred to E5 (orphan entries break `--locked`). THIRD_PARTY_LICENSES 4.6-4.9 added, `tests/test_licenses.py` 8 passed on both OSes; `rust/.gitattributes` `vendor/** -text` already covers the new files.
   S2 passed on both OSes (cold build about 3.1 s). Open gaps for later tickets: `_imp._override_frozen_modules_for_tests` is missing (breaks every test file using `import_fresh_module`);
   `~/pyjvm-n5-A/.venv314` has no pytest; no lane venv has pytest-timeout.
+
+## 2026-12-12 - Q2 A1 (slot B, on 05c396e, not committed): audit tool, module table, skip reasons
+
+- New: `tools/phase4_audit.py` (`imports`, `tests`; `report` is left to A4), `tools/phase4_probe.py`, `tools/phase4_modules.json` (94 entries: the roadmap's tiers A-E plus 30 proposed-tier
+  entries with a `reason`; about 200 test ids per OS after `.*` expansion), `tests/test_phase4_audit.py` (33 tests, pure functions plus host-interpreter subprocesses, no JVM),
+  `work/q2/audit/deselect.txt`; one addition to `tools/pyjvm_regrtest.py` (`SKIPREASON <id> <reason>` after the RESULT lines).
+- Decisions beyond the ticket: the audit passes deselections in `C1_DESELECT` (the guard's file reader would keep a trailing `# reason` in the name); the guard has no whole-class form, so
+  `test_os:Win32KillTests` is the four methods `test_windows:Win32KillTests.<m>` (the class lives in `test_os/test_windows.py`). Proposed tier A entries import the public module
+  (`_datetime` -> `datetime`), as the ticket words it. TSV has extra columns `status attempts detail` after the five of the ticket; a timeout is repeated once and counted.
+  Tier E status is judged per import name; `tkinter` raising for `_tkinter` counts as its own name. Optional table keys: `attrs` (`os.fork`), `pty` (`_curses`). `--python` option added.
+  Run lock taken per JVM run in Python (same slot files as RunLock.ps1/run_lock.sh), per test id for `tests`.
+- A test file that fails to import is a `test-import-error` with its cause recorded (`imp-override-frozen-modules` for `_imp._override_frozen_modules_for_tests`): `test_bisect`, `test_operator`,
+  `test_strptime` all show it on Windows; nothing crashes. So `tests --only bisect` cannot show equal statuses on both sides until `_imp` has that function.
+- Proposed-tier test id dropped (not in the corpus): `test_cprofile` (for `_lsprof`). All others exist.
+- Checks (3.15 lane): `imports --only tkinter,_tracemalloc` -> `tier-e-generic` on both OSes; `--only bisect,cmath,fcntl` -> ok/import-fail/`absent-ok` (Windows fcntl) and ok/import-fail/ok on Linux;
+  `tests --lane 313` without `--corpus` refused (exit 2) naming the answer-6 directories; `test_phase4_audit.py` 33 passed on both; `test_ctypes_cpython.py` Windows 19 passed 3 skipped, Linux 21 passed 1 skipped.
+  SKIPREASON seen on both sides (`test_strptime` CPython; `test_context`, `test_string` on pyJVM, the latter exercising the impl-detail rule). Logs: `E:\pyjvm-work\q2\a1\`.
+- Review fixes (same day, still uncommitted; `test_phase4_audit.py` now 38 tests incl. a Windows-only junction test):
+  1. RESULT/SKIPREASON parsing: status is the last token of the fixed vocabulary, the id is everything before it, so `test.x.T.m (i=1) skipped` keeps its params. For the rate, subtest lines fold
+     into the parent on both sides (`fold_subtests`): FAIL/ERROR of any subtest fails it, else its own `ok` passes it, else skipped; skip reasons of the subtests are joined (`" | "`). A parent
+     whose subtests pyJVM skips all as impl-detail leaves D; a CPython parent that passed with a skipped subtest stays in D. The result JSON keeps the raw lines.
+  2. `cpython-error` no longer folds into `ok` (`module_import_status` / `module_status` return it). 5. `absent-ok` wins over `ok` for a module (posix on Windows, nt on Linux).
+  3. `--pty` runs in the per-id cwd (`pty_run_in`, a copy of the pty branch of `run_cpython_test._run` plus `cwd`), per-id directories live under `<out>/cwd-<os>-<lane>/`, so `hs_err_text` finds the logs.
+  4. Cold build: `warm_build` runs `cached_build` in a child of the lane python under a run-lock slot with a 3600 s timeout, tree-killed on expiry; docstring corrected. selfhost.py untouched.
+  6. `RunLock._try`: PermissionError is busy only if the slot file exists, else raised; the slot is recorded in `held` right after `os.open` and `release` also removes an empty file of its own.
+  7. `link_directory`: symlink, else on Windows `mklink /J` (timeout 30).
+  Recheck: on 3.15 a test with a skipped subtest prints no parent `ok` line, only `RESULT <id> (i=1) skipped`; such a CPython test folds to skipped and leaves D (docstrings and the canned
+  case now use that real output). `RunLock.release` leaves a slot whose `read_text` raises PermissionError (test added). `test_phase4_audit.py`: 39 passed Windows, 38 passed + 1 skipped WSL.

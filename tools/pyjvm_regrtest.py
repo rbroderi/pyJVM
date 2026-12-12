@@ -5,7 +5,9 @@ usage: pyjvm_regrtest.py [-v] [-k PATTERN]... test_name [test_name ...]
 
 Loads ``test.<name>`` for each name, runs its unittest suite and prints one ``RESULT <id> <status>`` line per test
 (ok, FAIL, ERROR, skipped, expected failure, unexpected success) followed by a summary line. tools/run_cpython_test.py
-drives it on both lanes and compares the per-test statuses.
+drives it on both lanes and compares the per-test statuses. After a module's RESULT lines it prints one
+``SKIPREASON <id> <reason>`` line per skipped test (reason on one line, 200 characters at most), which
+tools/phase4_audit.py reads; tools/run_cpython_test.py ignores line kinds it does not know.
 """
 import importlib
 import io
@@ -106,6 +108,8 @@ def main(argv):
         result = runner.run(suite)
         for test_id, status in sorted(result.statuses):
             print("RESULT %s %s" % (test_id, status))
+        for skipped_test, reason in sorted(result.skipped, key=lambda item: item[0].id()):
+            print("SKIPREASON %s %s" % (skipped_test.id(), " ".join(_safe_str(reason).split())[:200]))
         print("SUMMARY %s run=%d failures=%d errors=%d skipped=%d xfail=%d xpass=%d" % (
             modname, result.testsRun, len(result.failures), len(result.errors), len(result.skipped),
             len(result.expectedFailures), len(result.unexpectedSuccesses)))
