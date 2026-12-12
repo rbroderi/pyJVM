@@ -1,0 +1,15 @@
+[package]
+name = "pyjvm-abifix"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+description = "Test fixture for the pyJVM extension ABI v0.1 (tests/test_ext_abi.py); never shipped"
+publish = false
+
+[lib]
+name = "pyjvm_abifix"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyjvm-sys = { path = "../pyjvm-sys" }

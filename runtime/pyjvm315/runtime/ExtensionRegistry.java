@@ -110,14 +110,23 @@ final class ExtensionRegistry {
 
     static boolean isBuiltin(String name) { return BUILTIN.containsKey(name); }
 
-    /** Whether {@link #create} can make a module of this name. Built-in modules only, until extension modules (E3). */
+    /**
+     * Whether this is a built-in (Java) module ({@code _imp.is_builtin}). Extension modules are not: on the dynamic
+     * route {@link ExtFinder} on {@code sys.meta_path} serves them; {@link #create} still makes them for the static route.
+     */
     static boolean knows(String name) { return BUILTIN.containsKey(name); }
 
-    /** A new module object of this name; {@code ModuleNotFoundError} (with {@code name} set) for a name not registered. */
+    /**
+     * A new module object of this name: a built-in module, else an extension module ({@link ExtModule#load}, which
+     * opens its library and runs its init once per process); {@code ModuleNotFoundError} (with {@code name} set) for
+     * neither.
+     */
     static PyModule create(String name) {
         Supplier<PyModule> create = BUILTIN.get(name);
-        if (create == null) throw notFound(name);
-        return create.get();
+        if (create != null) return create.get();
+        java.net.URL descriptor = ExtDescriptor.find(name);
+        if (descriptor == null) throw notFound(name);
+        return ExtModule.load(name, descriptor);
     }
 
     static PyException notFound(String name) {

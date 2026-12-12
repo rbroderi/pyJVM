@@ -28,11 +28,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "pyjvm-abifix"
+version = "0.1.0"
+dependencies = [
+ "pyjvm-sys",
+]
+
+[[package]]
 name = "pyjvm-ffi"
 version = "0.1.0"
 dependencies = [
  "libffi-sys",
 ]
+
+[[package]]
+name = "pyjvm-sys"
+version = "0.1.0"
 
 [[package]]
 name = "pyjvm-testlib"

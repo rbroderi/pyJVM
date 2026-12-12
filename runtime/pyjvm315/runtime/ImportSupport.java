@@ -331,6 +331,7 @@ public final class ImportSupport {
             call(boot, "_install", sys, imp);
             call(boot, "_install_external_importers");
             JarImport.install(sys);
+            ExtFinder.install(sys);   // R2-02: extension modules on the dynamic route (D2)
             // CPython 3.15's importlib raises the event itself (sys.audit in _find_and_load); 3.13 raises it from C
             boolean bootstrapAudits;
             try { bootstrapAudits = Files.readString(Path.of(stdlib, "importlib", "_bootstrap.py"), StandardCharsets.UTF_8).contains("sys.audit("); }
