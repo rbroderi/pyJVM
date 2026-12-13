@@ -77,6 +77,7 @@ final class ExtensionRegistry {
         reg("_cjkcore", () -> CjkModule.create());
         for (String name : new String[]{"_multibytecodec", "_codecs_cn", "_codecs_hk", "_codecs_iso2022", "_codecs_jp", "_codecs_kr", "_codecs_tw"})
             reg(name, () -> CjkSource.module(name));
+        reg("_json", () -> JsonModule.create());
         reg("_sqlite3", () -> Sqlite3Module.create());
         reg("_pyjvm_rawffi", () -> CtypesRawModule.create());
         for (String name : new String[]{"_ctypes", "_ctypes._cfield", "_ctypes._compat", "_ctypes._lane", "_ctypes._layout313",

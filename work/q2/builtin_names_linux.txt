@@ -30,6 +30,7 @@ _curses
 _curses_panel
 _imp
 _io
+_json
 _locale
 _md5
 _multibytecodec

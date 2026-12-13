@@ -102,6 +102,22 @@ final class PyDict extends AbstractMap<Object,Object> {
         used++; live++; version++;
     }
 
+    /**
+     * CPython's {@code PyDict_Next}: the first live entry at or after entry position {@code pos}; stores its key and value
+     * in {@code kv[0]}, {@code kv[1]} and returns the position after it, or -1 when there is none. A caller that changes the
+     * dict between calls sees what CPython's walk sees (entries added at the end are visited, deleted ones are not).
+     */
+    int nextEntry(int pos, Object[] kv) {
+        if (SyncSupport.MT) synchronized (this) { return nextEntry0(pos, kv); }
+        return nextEntry0(pos, kv);
+    }
+    private int nextEntry0(int pos, Object[] kv) {
+        while (pos < used && keys[pos] == DELETED) pos++;
+        if (pos >= used) return -1;
+        kv[0] = keys[pos]; kv[1] = vals[pos];
+        return pos + 1;
+    }
+
     private void resize() {
         Object[] oldKeys = keys, oldVals = vals; int[] oldHashes = hashes; int oldUsed = used;
         alloc(Math.max(8, live * 3));
