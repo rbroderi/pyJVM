@@ -91,6 +91,21 @@ final class NativeTypes {
     static String qualName(PyClass cls) { return cls.moduleName + "." + cls.name; }
 
     /**
+     * CPython 3.15's {@code %T} / {@code _PyType_GetFullyQualifiedName}: {@code module.qualname}, where the module is the type's
+     * own {@code __module__} entry, omitted when that is not a str or is {@code builtins} or {@code __main__}. A class with no
+     * such entry (a native class) uses the module it was registered under.
+     */
+    static String fullTypeName(PyClass c) {
+        Object m = c.attrs.containsKey("__module__") ? c.attrs.get("__module__") : c.moduleName;
+        return !(m instanceof String s) || s.equals("builtins") || s.equals("__main__") ? c.qualname : s + "." + c.qualname;
+    }
+
+    /** {@link #fullTypeName} of a value's type: an instance's class, else the runtime's plain type name. */
+    static String fullTypeName(Object value) {
+        return value instanceof PyInstance p ? fullTypeName(p.cls) : PyRuntime.typeName(value);
+    }
+
+    /**
      * Makes instances unpicklable like CPython objects without a reduce support: {@code __reduce_ex__(protocol >= 2)} raises
      * {@code cannot pickle 'mod.Name' object} (so pickle and copy fail). With {@code shortLegacy} protocols 0/1 and
      * {@code __reduce__()} raise the short {@code cannot pickle 'Name' object} (objects whose type has no copyreg fallback).

@@ -88,7 +88,7 @@ final class BufferProtocol {
         if (mv instanceof PyMemoryView view) { view.checkReleased(); return view; }
         PyClass cls = ((PyInstance) obj).cls;
         throw new PyException("TypeError", LangVersion.atLeast(3, 15)
-            ? qualifiedName(cls) + ".__buffer__() must return a memoryview, not " + PyRuntime.typeName(mv)
+            ? NativeTypes.fullTypeName(cls) + ".__buffer__() must return a memoryview, not " + PyRuntime.typeName(mv)
             : "__buffer__ returned non-memoryview object");
     }
 
@@ -254,9 +254,4 @@ final class BufferProtocol {
             throw new PyException("TypeError", (LangVersion.atLeast(3, 14) ? name : "") + " expected 1 argument, got " + args.length);
     }
 
-    /** CPython's fully qualified type name ({@code %T}): the module is omitted for builtins and __main__. */
-    private static String qualifiedName(PyClass c) {
-        String m = c.displayModule();
-        return m == null || m.equals("builtins") || m.equals("__main__") ? c.qualname : m + "." + c.qualname;
-    }
 }

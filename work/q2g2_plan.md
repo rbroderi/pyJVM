@@ -834,7 +834,7 @@ Depends on: all. Parallel: none.
 | G2-2 | sonnet | done 2026-12-13 | test_time, test_strptime import on Windows; spawn of sys.executable raises CPython's errors; 1 review round |
 | G2-3 | opus | done 2026-12-13 | test_posix imports (56/143); 7 sched tests pass; SCHED_DEADLINE/NORMAL from 3.14 (measured); install in PosixFiles under IoFd.KERNEL; 1 review round |
 | G2-4 | sonnet | done 2026-12-12 (d2eb0f4) | _json meets the floor 88/90; per-lane fixed depth limits (CPython Windows values); 1 review round |
-| G2-5 | sonnet | not started | |
+| G2-5 | sonnet | done 2026-12-13 | cmath meets the floor on both OSes (32 of 33); cmath_testcases.txt clean; NativeTypes.fullTypeName (3.15 %T) shared with ExtConvert; 2 review rounds |
 | G2-6 | sonnet | not started | |
 | G2-7 | opus | not started | |
 | G2-8 | opus | done 2026-12-13 | test_mmap below-floor on runtime gaps only (Linux 45/48); test_os.test_windows imports; re accepts buffer exporters; Windows os.stat(fd); 2 review rounds |
@@ -868,6 +868,12 @@ Depends on: all. Parallel: none.
 - `memoryview.release` is callable but not visible as an attribute.
 - `array.array` is refused as an re subject.
 - `os.stat(path=...)` is rejected; float/None error texts differ.
+- `math.asinh` is inaccurate (about 8M ulp at 2**-28) and overflows for large negative inputs (MathModule).
+- `repr(complex(1, 5e-324))` prints `4.9e-324`.
+- `importlib.invalidate_caches()` fails on the 3.15 JVM lane.
+- 3.15 bytes/memoryview messages give the returned type a bare name (`not OrderedDict`; CPython `not collections.OrderedDict`); 3.13/3.14 "(type X)" texts print native types bare.
+- `bytes(FSub(1.0))` says "cannot convert 'float'" (CPython 'FSub').
+- A property `__module__` is stored as a str in the class dict.
 
 ## 6. Risks
 

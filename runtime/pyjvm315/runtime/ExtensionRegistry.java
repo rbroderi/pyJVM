@@ -52,6 +52,7 @@ final class ExtensionRegistry {
         reg("_collections", () -> CollectionsModule.create());
         reg("errno", () -> ErrnoModule.create());
         reg("math", () -> MathModule.create());
+        reg("cmath", () -> CmathModule.create());
         reg("time", () -> TimeModule.create());
         reg("_contextvars", () -> ContextvarsModule.create());
         reg("_queue", () -> QueueModule.create());

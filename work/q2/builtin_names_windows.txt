@@ -58,6 +58,7 @@ ast
 atexit
 binascii
 builtins
+cmath
 errno
 gc
 itertools
