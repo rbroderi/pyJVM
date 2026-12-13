@@ -108,7 +108,7 @@ final class PosixFiles {
         method(scandirClass, PosixFiles.class, "close", "sdClose", "self");
         finish(scandirClass);
         if (IoFd.KERNEL) {
-            PosixOsFds.install(m); PosixOsPaths.install(m); PosixOsSys.install(m);
+            PosixOsFds.install(m); PosixOsPaths.install(m); PosixOsSys.install(m); PosixSched.install(m);
             @SuppressWarnings("unchecked") List<Object> have = (List<Object>) m.attrs.get("_have_functions");
             have.add("HAVE_MKFIFOAT");     // os.mkfifo in os.supports_dir_fd
         }

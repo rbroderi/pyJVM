@@ -828,12 +828,12 @@ Depends on: all. Parallel: none.
 
 | Ticket | Tier | State | Result |
 | --- | --- | --- | --- |
-| P1-P4 | lead | not started | |
-| G2-0 | sonnet | not started | |
+| P1-P4 | lead | P1, P2, P4 done; P3 waits for the owner | CPython checkouts widened to Lib, Modules, Python, Objects, Include (5b28ebd109) |
+| G2-0 | sonnet | done 2026-12-12 (5dda21d) | 135 gaps; heapq, bisect, stat, _pydecimal meet the floor; _hmac new row 0/28 |
 | G2-1 | opus | not started | |
 | G2-2 | sonnet | not started | |
-| G2-3 | opus | not started | |
-| G2-4 | sonnet | not started | |
+| G2-3 | opus | done 2026-12-13 | test_posix imports (56/143); 7 sched tests pass; SCHED_DEADLINE/NORMAL from 3.14 (measured); install in PosixFiles under IoFd.KERNEL; 1 review round |
+| G2-4 | sonnet | done 2026-12-12 (d2eb0f4) | _json meets the floor 88/90; per-lane fixed depth limits (CPython Windows values); 1 review round |
 | G2-5 | sonnet | not started | |
 | G2-6 | sonnet | not started | |
 | G2-7 | opus | not started | |
@@ -843,6 +843,16 @@ Depends on: all. Parallel: none.
 | G2-11 | opus | not started (library approved, answer 1) | |
 | G2-12 | sonnet | not started | |
 | G2-R | sonnet | not started | |
+
+### Gaps found during G2 tickets (for G2-R to log in GAPS.md)
+
+- `bytes.startswith(tuple)` raises "a bytes-like object is required" (blocks test_json.test_unicode.test_bytes_decode).
+- `str.count` with a huge index: "cannot fit index into JVM list index" (TestPyScanstring.test_overflow).
+- No mappingproxy type: `types.MappingProxyType(d)` is a plain dict.
+- `str` indexing `text[pos]` in a loop is quadratic.
+- `tuple.__new__(structseq_type, ...)` is accepted; CPython raises "is not safe" (seen with posix.sched_param).
+- JSON depth limit: on a small-stack thread the JVM stack runs out before the counter.
+- posix_spawn has no `scheduler=` (3 test_posix tests).
 
 ## 6. Risks
 
