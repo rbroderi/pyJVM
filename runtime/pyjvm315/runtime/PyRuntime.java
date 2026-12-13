@@ -5370,7 +5370,9 @@ public final class PyRuntime {
         if(obj instanceof PyInstance instance) {
             String name=(String)nameObj;
             if(instance.cls.weakProxy){WeakrefProxy.delattr(instance,name);return;}
-            if(instance.cls.lookupProperty(name)!=null) throw new PyException("AttributeError","property '"+name+"' has no deleter");
+            PyProperty nativeProperty=instance.cls.lookupProperty(name);
+            // a native property whose setter is the "readonly" refusal stands for a CPython read-only member: del says so too
+            if(nativeProperty!=null) throw new PyException("AttributeError","readonly".equals(nativeProperty.setter)?"readonly attribute":"property '"+name+"' has no deleter");
             Object descriptor=instance.cls.lookupAttr(name);
             if(descriptor instanceof PyManagedProperty property){
                 if(property.deleter==null)throw new PyException("AttributeError","property has no deleter");

@@ -84,6 +84,7 @@ final class ExtensionRegistry {
         reg("_csv", () -> CsvModule.create());
         reg("_sqlite3", () -> Sqlite3Module.create());
         reg("mmap", () -> MmapModule.create());
+        reg("unicodedata", () -> UnicodedataModule.create());
         reg("_pyjvm_rawffi", () -> CtypesRawModule.create());
         for (String name : new String[]{"_ctypes", "_ctypes._cfield", "_ctypes._compat", "_ctypes._lane", "_ctypes._layout313",
                 "_ctypes._layout_pyjvm", "_ctypes.array", "_ctypes.basics", "_ctypes.builtin", "_ctypes.dll", "_ctypes.dummy",

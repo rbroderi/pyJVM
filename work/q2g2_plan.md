@@ -836,7 +836,7 @@ Depends on: all. Parallel: none.
 | G2-4 | sonnet | done 2026-12-12 (d2eb0f4) | _json meets the floor 88/90; per-lane fixed depth limits (CPython Windows values); 1 review round |
 | G2-5 | sonnet | done 2026-12-13 | cmath meets the floor on both OSes (32 of 33); cmath_testcases.txt clean; NativeTypes.fullTypeName (3.15 %T) shared with ExtConvert; 2 review rounds |
 | G2-6 | sonnet | done 2026-12-13 | _csv meets the floor on both OSes (test_csv 134/140 vs CPython 136); module state carried in a __new__ closure (no core field); 2 review rounds |
-| G2-7 | opus | not started | |
+| G2-7 | opus | done 2026-12-13 | below the floor on both OSes: test_unicodedata 61 of 65 (62 needed; cpython_only skip excluded); the 4 misses are outside the ticket (str methods on JDK data, sys.executable '', a function-local class instance never collected); lead decision to commit below floor with cause recorded. Tables 674 KB committed. Fixed the decode error-handler hang it exposed (exc.object re-read in 7 decoders; final=True consumed count). `_codecs` audit now completes (7 of 10 ids meet floor); 2 review rounds plus a final recheck |
 | G2-8 | opus | done 2026-12-13 | test_mmap below-floor on runtime gaps only (Linux 45/48); test_os.test_windows imports; re accepts buffer exporters; Windows os.stat(fd); 2 review rounds |
 | G2-9 | sonnet | done 2026-12-13 | hashlib meets the floor on both OSes (test_hashlib, test_hmac); HMAC is RFC 2104 over the shared digest engines (javax.crypto.Mac rejects empty keys); HASH/HASHXOF subclassable as in CPython; md5-sha1/ripemd160/sm3 unsupported; scrypt refuses more than 1 GiB; 1 review round |
 | G2-10 | opus | not started (library approved, answer 1) | |
@@ -885,6 +885,13 @@ Depends on: all. Parallel: none.
 - On lane 315, `importlib._bootstrap._find_and_load` is a builtin (`__module__` None) rather than a `_frozen_importlib` function (313/314 already were, via installImportAudit).
 - A user subclass of ModuleNotFoundError has no `.name`/`.msg`/`.path`; ImportError's repr omits `name=...` (CPython 3.15 includes it).
 - A `raise e` traceback lacks CPython's second `<module>` entry.
+- str predicates and case mappings use the JDK `Character` data, not the lane's Unicode version (test_unicodedata test_method_checksum; isalpha counts 141028 on every lane).
+- An instance of a function-local class is never collected (test_unicodedata test_reference_loops); module-level classes are.
+- `\N{}` escapes, unicode_escape and the namereplace handler use the JDK's names (CodecsMaps.java `Character.codePointOf`, CodecErrors.java `Character.getName`): Hangul syllables and aliases fail, `\ud800` gets a name, 3.13 accepts EGYPTIAN HIEROGLYPH-13460, SyntaxError texts lack the position. Route through UnicodeNames.
+- No native utf-7 codec (`codecs.utf_7_encode` missing; test_codeccallbacks test_mutating_decode_handler).
+- `_codecs` below the floor: test_codecs, test_charmapcodec, test_codeccallbacks (18 of 43 not passing).
+- A lone surrogate pair built from two `chr()` calls (`chr(0xD800)+chr(0xDC00)`) merges into U+10000.
+- `del` texts on int, function, partial and exception attributes differ ("property has no deleter" without the name, unset slot says "attribute not found", `del partial.func` succeeds).
 
 ## 6. Risks
 
