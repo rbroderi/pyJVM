@@ -71,6 +71,7 @@ final class ExtensionRegistry {
         reg("_sha2", () -> HashModule.create("_sha2", "sha224", "sha256", "sha384", "sha512"));
         reg("_sha3", () -> Hash3Module.createSha3());
         reg("_blake2", () -> Hash3Module.createBlake2());
+        reg("_hashlib", () -> HashlibModule.create());
         reg("_operator", () -> OperatorModule.create());
         reg("_sre", () -> SreModule.create());
         reg("_tokenize", () -> TokenizeModule.create());

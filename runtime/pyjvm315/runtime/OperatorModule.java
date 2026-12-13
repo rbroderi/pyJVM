@@ -274,7 +274,7 @@ final class OperatorModule {
 
     // ------------------------------------------------------------------------------------------------ _compare_digest
 
-    private static Object compareDigest(Object a, Object b) {
+    static Object compareDigest(Object a, Object b) {
         Object ua = NativeSubclass.unwrap(a), ub = NativeSubclass.unwrap(b);
         byte[] x, y;
         if (ua instanceof String sa && ub instanceof String sb) {

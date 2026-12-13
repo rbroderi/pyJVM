@@ -838,7 +838,7 @@ Depends on: all. Parallel: none.
 | G2-6 | sonnet | done 2026-12-13 | _csv meets the floor on both OSes (test_csv 134/140 vs CPython 136); module state carried in a __new__ closure (no core field); 2 review rounds |
 | G2-7 | opus | not started | |
 | G2-8 | opus | done 2026-12-13 | test_mmap below-floor on runtime gaps only (Linux 45/48); test_os.test_windows imports; re accepts buffer exporters; Windows os.stat(fd); 2 review rounds |
-| G2-9 | sonnet | not started | |
+| G2-9 | sonnet | done 2026-12-13 | hashlib meets the floor on both OSes (test_hashlib, test_hmac); HMAC is RFC 2104 over the shared digest engines (javax.crypto.Mac rejects empty keys); HASH/HASHXOF subclassable as in CPython; md5-sha1/ripemd160/sm3 unsupported; scrypt refuses more than 1 GiB; 1 review round |
 | G2-10 | opus | not started (library approved, answer 1) | |
 | G2-11 | opus | not started (library approved, answer 1) | |
 | G2-12 | sonnet | not started | |
@@ -878,6 +878,9 @@ Depends on: all. Parallel: none.
 - csv.DictWriter/DictReader are about 10x slower than CPython (time is in csv.py, not _csv).
 - Core error texts: missing `__dict__` says 'Dialect' not '_csv.Dialect'; unbound-descriptor TypeError texts differ; `type(r).dialect.__get__` fails; unhashable dict key says "unhashable type" where 3.14+ says "cannot use 'list' as a dict key" (outside _csv); pickling reports module `pickle` not `_pickle`.
 - `object.__new__(C)` for a subclass of a native type with its own `__new__` returns an instance; CPython raises TypeError "is not safe, use C.__new__()".
+- `_hashlib` lacks md5-sha1, ripemd160 and sm3; scrypt refuses a need above 1 GiB (CPython allows up to maxmem).
+- HMAC-SHA3 is about 4.7x slower than CPython (byte-wise Keccak absorb).
+- test_hashlib failures outside `_hashlib`: blake2s thread safety, the builtin constructors' string/data keyword error order, `sys.modules['_md5']=None` not forcing ImportError.
 
 ## 6. Risks
 

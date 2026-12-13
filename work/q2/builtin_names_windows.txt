@@ -27,6 +27,7 @@ _ctypes.pointer
 _ctypes.primitive
 _ctypes.structure
 _ctypes.union
+_hashlib
 _imp
 _io
 _json

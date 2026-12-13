@@ -29,6 +29,7 @@ _ctypes.structure
 _ctypes.union
 _curses
 _curses_panel
+_hashlib
 _imp
 _io
 _json
