@@ -79,6 +79,7 @@ final class ExtensionRegistry {
         for (String name : new String[]{"_multibytecodec", "_codecs_cn", "_codecs_hk", "_codecs_iso2022", "_codecs_jp", "_codecs_kr", "_codecs_tw"})
             reg(name, () -> CjkSource.module(name));
         reg("_json", () -> JsonModule.create());
+        reg("_csv", () -> CsvModule.create());
         reg("_sqlite3", () -> Sqlite3Module.create());
         reg("mmap", () -> MmapModule.create());
         reg("_pyjvm_rawffi", () -> CtypesRawModule.create());

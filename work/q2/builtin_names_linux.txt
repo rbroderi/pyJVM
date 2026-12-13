@@ -10,6 +10,7 @@ _codecs_kr
 _codecs_tw
 _collections
 _contextvars
+_csv
 _ctypes
 _ctypes._cfield
 _ctypes._compat

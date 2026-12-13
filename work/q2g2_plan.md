@@ -835,7 +835,7 @@ Depends on: all. Parallel: none.
 | G2-3 | opus | done 2026-12-13 | test_posix imports (56/143); 7 sched tests pass; SCHED_DEADLINE/NORMAL from 3.14 (measured); install in PosixFiles under IoFd.KERNEL; 1 review round |
 | G2-4 | sonnet | done 2026-12-12 (d2eb0f4) | _json meets the floor 88/90; per-lane fixed depth limits (CPython Windows values); 1 review round |
 | G2-5 | sonnet | done 2026-12-13 | cmath meets the floor on both OSes (32 of 33); cmath_testcases.txt clean; NativeTypes.fullTypeName (3.15 %T) shared with ExtConvert; 2 review rounds |
-| G2-6 | sonnet | not started | |
+| G2-6 | sonnet | done 2026-12-13 | _csv meets the floor on both OSes (test_csv 134/140 vs CPython 136); module state carried in a __new__ closure (no core field); 2 review rounds |
 | G2-7 | opus | not started | |
 | G2-8 | opus | done 2026-12-13 | test_mmap below-floor on runtime gaps only (Linux 45/48); test_os.test_windows imports; re accepts buffer exporters; Windows os.stat(fd); 2 review rounds |
 | G2-9 | sonnet | not started | |
@@ -874,6 +874,10 @@ Depends on: all. Parallel: none.
 - 3.15 bytes/memoryview messages give the returned type a bare name (`not OrderedDict`; CPython `not collections.OrderedDict`); 3.13/3.14 "(type X)" texts print native types bare.
 - `bytes(FSub(1.0))` says "cannot convert 'float'" (CPython 'FSub').
 - A property `__module__` is stored as a str in the class dict.
+- `float()` rejects astral and non-ASCII digits (`'\U0001d7ce'`, `'\u0661'`) and a trailing `\x85`; its text lacks the `: '...'` suffix (also hits csv QUOTE_NONNUMERIC).
+- csv.DictWriter/DictReader are about 10x slower than CPython (time is in csv.py, not _csv).
+- Core error texts: missing `__dict__` says 'Dialect' not '_csv.Dialect'; unbound-descriptor TypeError texts differ; `type(r).dialect.__get__` fails; unhashable dict key says "unhashable type" where 3.14+ says "cannot use 'list' as a dict key" (outside _csv); pickling reports module `pickle` not `_pickle`.
+- `object.__new__(C)` for a subclass of a native type with its own `__new__` returns an instance; CPython raises TypeError "is not safe, use C.__new__()".
 
 ## 6. Risks
 
