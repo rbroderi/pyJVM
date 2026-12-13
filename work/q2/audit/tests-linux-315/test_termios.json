@@ -1,0 +1,105 @@
+{
+ "id": "test_termios",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.5,
+  "returncode": 0,
+  "results": {
+   "test.test_termios.TestFunctions.test_tcdrain": "ok",
+   "test.test_termios.TestFunctions.test_tcdrain_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcflow": "ok",
+   "test.test_termios.TestFunctions.test_tcflow_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcflow_suspend_and_resume_output": "ok",
+   "test.test_termios.TestFunctions.test_tcflush": "ok",
+   "test.test_termios.TestFunctions.test_tcflush_clear_input_or_output": "ok",
+   "test.test_termios.TestFunctions.test_tcflush_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcgetattr": "ok",
+   "test.test_termios.TestFunctions.test_tcgetattr_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcgetwinsize": "ok",
+   "test.test_termios.TestFunctions.test_tcgetwinsize_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcsendbreak": "ok",
+   "test.test_termios.TestFunctions.test_tcsendbreak_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcsetattr": "ok",
+   "test.test_termios.TestFunctions.test_tcsetattr_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcsetwinsize": "ok",
+   "test.test_termios.TestFunctions.test_tcsetwinsize_errors": "ok",
+   "test.test_termios.TestModule.test_constants": "ok",
+   "test.test_termios.TestModule.test_exception": "ok",
+   "test.test_termios.TestModule.test_ioctl_constants": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_termios": "run=21 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 4.2,
+  "returncode": 0,
+  "results": {
+   "test.test_termios.TestFunctions.test_tcdrain": "ok",
+   "test.test_termios.TestFunctions.test_tcdrain_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcflow": "ok",
+   "test.test_termios.TestFunctions.test_tcflow_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcflow_suspend_and_resume_output": "ok",
+   "test.test_termios.TestFunctions.test_tcflush": "ok",
+   "test.test_termios.TestFunctions.test_tcflush_clear_input_or_output": "ok",
+   "test.test_termios.TestFunctions.test_tcflush_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcgetattr": "ok",
+   "test.test_termios.TestFunctions.test_tcgetattr_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcgetwinsize": "ok",
+   "test.test_termios.TestFunctions.test_tcgetwinsize_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcsendbreak": "ok",
+   "test.test_termios.TestFunctions.test_tcsendbreak_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcsetattr": "ok",
+   "test.test_termios.TestFunctions.test_tcsetattr_errors": "ok",
+   "test.test_termios.TestFunctions.test_tcsetwinsize": "ok",
+   "test.test_termios.TestFunctions.test_tcsetwinsize_errors": "ok",
+   "test.test_termios.TestModule.test_constants": "ok",
+   "test.test_termios.TestModule.test_exception": "ok",
+   "test.test_termios.TestModule.test_ioctl_constants": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_termios": "run=21 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.5
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 4.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T12:58:51-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

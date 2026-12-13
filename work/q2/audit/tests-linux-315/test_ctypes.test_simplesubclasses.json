@@ -1,0 +1,79 @@
+{
+ "id": "test_ctypes.test_simplesubclasses",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_simplesubclasses.Test.test_compare": "ok",
+   "test.test_ctypes.test_simplesubclasses.Test.test_ignore_retval": "ok",
+   "test.test_ctypes.test_simplesubclasses.Test.test_inheritance_hierarchy": "ok",
+   "test.test_ctypes.test_simplesubclasses.Test.test_int_callback": "ok",
+   "test.test_ctypes.test_simplesubclasses.Test.test_int_struct": "ok",
+   "test.test_ctypes.test_simplesubclasses.Test.test_metaclass_details": "ok",
+   "test.test_ctypes.test_simplesubclasses.Test.test_swapped_type_creation": "ok",
+   "test.test_ctypes.test_simplesubclasses.Test.test_type_flags": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_simplesubclasses": "run=8 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 2.6,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_simplesubclasses.Test.test_compare": "ok",
+   "test.test_ctypes.test_simplesubclasses.Test.test_ignore_retval": "ok",
+   "test.test_ctypes.test_simplesubclasses.Test.test_inheritance_hierarchy": "ok",
+   "test.test_ctypes.test_simplesubclasses.Test.test_int_callback": "ok",
+   "test.test_ctypes.test_simplesubclasses.Test.test_int_struct": "ok",
+   "test.test_ctypes.test_simplesubclasses.Test.test_metaclass_details": "ERROR",
+   "test.test_ctypes.test_simplesubclasses.Test.test_swapped_type_creation": "ok",
+   "test.test_ctypes.test_simplesubclasses.Test.test_type_flags": "FAIL"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_simplesubclasses": "run=8 failures=2 errors=1 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n.....E.FF\n======================================================================\nERROR: test_metaclass_details (test.test_ctypes.test_simplesubclasses.Test.test_metaclass_details)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_simplesubclasses.py\", line 32, in test_metaclass_details\n    NewT = PyCSimpleType.__new__(PyCSimpleType, 'NewT', (_SimpleCData,), {})\n  File \"<_ctypes.primitive>\", line 306, in __new__\n  File \"<_ctypes.primitive>\", line 284, in _simple_code\nAttributeError: class must define a '_type_' attribute\n\n======================================================================\nFAIL: test_type_flags (test.test_ctypes.test_simplesubclasses.Test.test_type_flags) (cls=<class '_ctypes._SimpleCData'>)\n----------------------------------------------------------------------\nAssertionError: 0 is not true\n\n======================================================================\nFAIL: test_type_flags (test.test_ctypes.test_simplesubclasses.Test.test_type_flags) (cls=<class '_ctypes.PyCSimpleType'>)\n----------------------------------------------------------------------\nAssertionError: 0 is not true\n\n----------------------------------------------------------------------\nRan 8 tests in 0.043s\n\nFAILED (failures=2, errors=1)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 2.6
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:03:35-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

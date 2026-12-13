@@ -83,12 +83,20 @@ final class NativeLoader {
     static Path locate(Class<?> anchor, String dir, String stem) {
         URL url = anchor.getResource(relative(dir, stem));
         if (url == null) return null;
+        return locateUrl(url, fileName(stem));
+    }
+
+    /**
+     * The library file for the resource {@code url} (R2-02: an extension's library, found beside its descriptor), by
+     * {@link #locate}'s rules; {@code fileName} names the copy in the extraction cache.
+     */
+    static Path locateUrl(URL url, String fileName) {
         String key = url.toString();
         synchronized (NativeLoader.class) {
             Path known = RESOLVED.get(key);
             if (known != null) return known;
             if (!"file".equals(url.getProtocol())) {
-                Path cached = NativeLibCache.extract(url, fileName(stem));
+                Path cached = NativeLibCache.extract(url, fileName);
                 RESOLVED.put(key, cached);
                 return cached;
             }

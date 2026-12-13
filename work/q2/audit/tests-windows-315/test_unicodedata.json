@@ -1,0 +1,147 @@
+{
+ "id": "test_unicodedata",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 1.2,
+  "returncode": 0,
+  "results": {
+   "test.test_unicodedata.GraphemeBreakTest.test_grapheme_break": "skipped",
+   "test.test_unicodedata.GraphemeBreakTest.test_reference_loops": "ok",
+   "test.test_unicodedata.NormalizationTest.test_bug_834676": "ok",
+   "test.test_unicodedata.NormalizationTest.test_edge_cases": "ok",
+   "test.test_unicodedata.NormalizationTest.test_normalization": "skipped",
+   "test.test_unicodedata.NormalizationTest.test_normalization_3_2_0": "skipped",
+   "test.test_unicodedata.NormalizationTest.test_normalize_return_type": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_all_names": "skipped",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_bidirectional": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_bidirectional_unassigned": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_block": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_block_invalid_input": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_category": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_combining": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_combining_mark_run_fast_paths": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_decimal": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_decomposition": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_digit": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_east_asian_width": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_east_asian_width_unassigned": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_extended_pictographic": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_function_checksum": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_grapheme_break": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_grapheme_cluster_break": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_indic_conjunct_break": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_issue10254": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_issue29456": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_isxidcontinue": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_isxidstart": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_long_combining_mark_run": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_lookup_nonexistant": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_mirrored": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_name": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_name_inverse_lookup": "skipped",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_no_names_in_pua": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_normalization": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_numeric": "ok",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_pr29": "ok",
+   "test.test_unicodedata.UnicodeMethodsTest.test_method_checksum": "ok",
+   "test.test_unicodedata.UnicodeMiscTest.test_bug_1704793": "ok",
+   "test.test_unicodedata.UnicodeMiscTest.test_bug_4971": "ok",
+   "test.test_unicodedata.UnicodeMiscTest.test_bug_5828": "skipped",
+   "test.test_unicodedata.UnicodeMiscTest.test_decimal_numeric_consistent": "ok",
+   "test.test_unicodedata.UnicodeMiscTest.test_digit_numeric_consistent": "ok",
+   "test.test_unicodedata.UnicodeMiscTest.test_disallow_instantiation": "ok",
+   "test.test_unicodedata.UnicodeMiscTest.test_failed_import_during_compiling": "ok",
+   "test.test_unicodedata.UnicodeMiscTest.test_linebreak_7643": "ok",
+   "test.test_unicodedata.UnicodeMiscTest.test_normalize_consistent": "ok",
+   "test.test_unicodedata.UnicodeMiscTest.test_segment_object": "ok",
+   "test.test_unicodedata.UnicodeMiscTest.test_ucd_510": "ok",
+   "test.test_unicodedata.UnicodeMiscTest.test_unicodedata_unload_reload": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_bidirectional": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_bidirectional_unassigned": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_category": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_combining": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_combining_mark_run_fast_paths": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_decimal": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_decomposition": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_digit": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_east_asian_width": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_east_asian_width_unassigned": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_function_checksum": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_issue10254": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_issue29456": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_long_combining_mark_run": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_lookup_nonexistant": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_mirrored": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_name": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_name_inverse_lookup": "skipped",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_no_names_in_pua": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_normalization": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_numeric": "ok",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_pr29": "ok"
+  },
+  "skipreasons": {
+   "test.test_unicodedata.GraphemeBreakTest.test_grapheme_break": "resource 'network' is not enabled",
+   "test.test_unicodedata.NormalizationTest.test_normalization": "resource 'network' is not enabled",
+   "test.test_unicodedata.NormalizationTest.test_normalization_3_2_0": "resource 'cpu' is not enabled",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_all_names": "resource 'network' is not enabled",
+   "test.test_unicodedata.UnicodeFunctionsTest.test_name_inverse_lookup": "resource 'cpu' is not enabled",
+   "test.test_unicodedata.UnicodeMiscTest.test_bug_5828": "resource 'cpu' is not enabled",
+   "test.test_unicodedata.Unicode_3_2_0_FunctionsTest.test_name_inverse_lookup": "resource 'cpu' is not enabled"
+  },
+  "summary": {
+   "test.test_unicodedata": "run=73 failures=0 errors=0 skipped=7 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 22.6,
+  "returncode": 1,
+  "results": {
+   "test.test_unicodedata": "import-error ModuleNotFoundError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_unicodedata",
+   "exc_type": "ModuleNotFoundError",
+   "text": "No module named 'unicodedata'",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_unicodedata failed: ModuleNotFoundError: No module named 'unicodedata'\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 5,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 1.2
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 22.6
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT"
+ ],
+ "finished": "2026-12-12T05:59:37-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

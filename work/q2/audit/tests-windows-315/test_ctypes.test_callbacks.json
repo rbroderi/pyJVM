@@ -1,0 +1,113 @@
+{
+ "id": "test_ctypes.test_callbacks",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_callbacks.Callbacks.test_byte": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_char": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_double": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_float": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_i38748_stackCorruption": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_int": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_issue12483": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_issue_7959": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_long": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_longdouble": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_longlong": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_pyobject": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_short": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_ubyte": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_uint": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_ulong": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_ulonglong": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_unsupported_restype_1": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_unsupported_restype_2": "ok",
+   "test.test_ctypes.test_callbacks.Callbacks.test_ushort": "ok",
+   "test.test_ctypes.test_callbacks.SampleCallbacksTestCase.test_callback_large_struct": "ok",
+   "test.test_ctypes.test_callbacks.SampleCallbacksTestCase.test_callback_register_double": "ok",
+   "test.test_ctypes.test_callbacks.SampleCallbacksTestCase.test_callback_register_int": "ok",
+   "test.test_ctypes.test_callbacks.SampleCallbacksTestCase.test_callback_too_many_args": "ok",
+   "test.test_ctypes.test_callbacks.SampleCallbacksTestCase.test_convert_result_error": "ok",
+   "test.test_ctypes.test_callbacks.SampleCallbacksTestCase.test_integrate": "ok",
+   "test.test_ctypes.test_callbacks.SampleCallbacksTestCase.test_issue_8959_a": "skipped",
+   "test.test_ctypes.test_callbacks.SampleCallbacksTestCase.test_issue_8959_b": "ok",
+   "test.test_ctypes.test_callbacks.SampleCallbacksTestCase.test_narrow_int_return_widened": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_byte": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_char": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_double": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_float": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_i38748_stackCorruption": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_int": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_issue12483": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_issue_7959": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_long": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_longdouble": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_longlong": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_pyobject": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_short": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_ubyte": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_uint": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_ulong": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_ulonglong": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_unsupported_restype_1": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_unsupported_restype_2": "ok",
+   "test.test_ctypes.test_callbacks.StdcallCallbacks.test_ushort": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_callbacks.SampleCallbacksTestCase.test_issue_8959_a": "could not find libc"
+  },
+  "summary": {
+   "test.test_ctypes.test_callbacks": "run=49 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 26.3,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_callbacks": "skipped-module No module named '_ctypes_test'"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 26.3
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:14:11-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

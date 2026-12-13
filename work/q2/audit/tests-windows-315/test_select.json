@@ -1,0 +1,88 @@
+{
+ "id": "test_select",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_select.SelectTestCase.test_disallow_instantiation": "skipped",
+   "test.test_select.SelectTestCase.test_errno": "skipped",
+   "test.test_select.SelectTestCase.test_error_conditions": "skipped",
+   "test.test_select.SelectTestCase.test_returned_list_identity": "skipped",
+   "test.test_select.SelectTestCase.test_select": "skipped",
+   "test.test_select.SelectTestCase.test_select_mutated": "skipped"
+  },
+  "skipreasons": {
+   "test.test_select.SelectTestCase.test_disallow_instantiation": "can't easily test on this system",
+   "test.test_select.SelectTestCase.test_errno": "can't easily test on this system",
+   "test.test_select.SelectTestCase.test_error_conditions": "can't easily test on this system",
+   "test.test_select.SelectTestCase.test_returned_list_identity": "can't easily test on this system",
+   "test.test_select.SelectTestCase.test_select": "can't easily test on this system",
+   "test.test_select.SelectTestCase.test_select_mutated": "can't easily test on this system"
+  },
+  "summary": {
+   "test.test_select": "run=6 failures=0 errors=0 skipped=6 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 15.7,
+  "returncode": 0,
+  "results": {
+   "test.test_select.SelectTestCase.test_disallow_instantiation": "skipped",
+   "test.test_select.SelectTestCase.test_errno": "skipped",
+   "test.test_select.SelectTestCase.test_error_conditions": "skipped",
+   "test.test_select.SelectTestCase.test_returned_list_identity": "skipped",
+   "test.test_select.SelectTestCase.test_select": "skipped",
+   "test.test_select.SelectTestCase.test_select_mutated": "skipped"
+  },
+  "skipreasons": {
+   "test.test_select.SelectTestCase.test_disallow_instantiation": "can't easily test on this system",
+   "test.test_select.SelectTestCase.test_errno": "can't easily test on this system",
+   "test.test_select.SelectTestCase.test_error_conditions": "can't easily test on this system",
+   "test.test_select.SelectTestCase.test_returned_list_identity": "can't easily test on this system",
+   "test.test_select.SelectTestCase.test_select": "can't easily test on this system",
+   "test.test_select.SelectTestCase.test_select_mutated": "can't easily test on this system"
+  },
+  "summary": {
+   "test.test_select": "run=6 failures=0 errors=0 skipped=6 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 5,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 15.7
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT"
+ ],
+ "finished": "2026-12-12T05:52:32-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

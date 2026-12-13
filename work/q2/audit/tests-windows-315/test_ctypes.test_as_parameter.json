@@ -1,0 +1,102 @@
+{
+ "id": "test_ctypes.test_as_parameter",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_as_parameter.AsParamNestedWrapperTestCase.test_byval": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamNestedWrapperTestCase.test_callbacks": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamNestedWrapperTestCase.test_callbacks_2": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamNestedWrapperTestCase.test_longlong_callbacks": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamNestedWrapperTestCase.test_pointers": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamNestedWrapperTestCase.test_recursive_as_param": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamNestedWrapperTestCase.test_shorts": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamNestedWrapperTestCase.test_struct_return_2H": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamNestedWrapperTestCase.test_struct_return_8H": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamNestedWrapperTestCase.test_wchar_parm": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamPropertyWrapperTestCase.test_byval": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamPropertyWrapperTestCase.test_callbacks": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamPropertyWrapperTestCase.test_callbacks_2": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamPropertyWrapperTestCase.test_longlong_callbacks": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamPropertyWrapperTestCase.test_pointers": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamPropertyWrapperTestCase.test_recursive_as_param": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamPropertyWrapperTestCase.test_shorts": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamPropertyWrapperTestCase.test_struct_return_2H": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamPropertyWrapperTestCase.test_struct_return_8H": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamPropertyWrapperTestCase.test_wchar_parm": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamWrapperTestCase.test_byval": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamWrapperTestCase.test_callbacks": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamWrapperTestCase.test_callbacks_2": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamWrapperTestCase.test_longlong_callbacks": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamWrapperTestCase.test_pointers": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamWrapperTestCase.test_recursive_as_param": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamWrapperTestCase.test_shorts": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamWrapperTestCase.test_struct_return_2H": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamWrapperTestCase.test_struct_return_8H": "ok",
+   "test.test_ctypes.test_as_parameter.AsParamWrapperTestCase.test_wchar_parm": "ok",
+   "test.test_ctypes.test_as_parameter.BasicWrapTestCase.test_byval": "ok",
+   "test.test_ctypes.test_as_parameter.BasicWrapTestCase.test_callbacks": "ok",
+   "test.test_ctypes.test_as_parameter.BasicWrapTestCase.test_callbacks_2": "ok",
+   "test.test_ctypes.test_as_parameter.BasicWrapTestCase.test_longlong_callbacks": "ok",
+   "test.test_ctypes.test_as_parameter.BasicWrapTestCase.test_pointers": "ok",
+   "test.test_ctypes.test_as_parameter.BasicWrapTestCase.test_recursive_as_param": "ok",
+   "test.test_ctypes.test_as_parameter.BasicWrapTestCase.test_shorts": "ok",
+   "test.test_ctypes.test_as_parameter.BasicWrapTestCase.test_struct_return_2H": "ok",
+   "test.test_ctypes.test_as_parameter.BasicWrapTestCase.test_struct_return_8H": "ok",
+   "test.test_ctypes.test_as_parameter.BasicWrapTestCase.test_wchar_parm": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_as_parameter": "run=40 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 25.9,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_as_parameter": "skipped-module No module named '_ctypes_test'"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 25.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:11:05-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

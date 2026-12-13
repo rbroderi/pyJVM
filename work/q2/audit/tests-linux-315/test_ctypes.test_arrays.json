@@ -1,0 +1,107 @@
+{
+ "id": "test_ctypes.test_arrays",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_bad_length": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_bad_subclass": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_bpo36504_signed_int_overflow": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_cache": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_classcache": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_empty_element_array": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_empty_element_struct": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_from_address": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_from_addressW": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_inheritance_hierarchy": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_large_array": "skipped",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_metaclass_details": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_numeric_arrays": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_simple": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_step_overflow": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_subclass": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_thread_safety": "skipped",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_type_flags": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_zero_length": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_large_array": "not enough memory: 2.0G minimum needed",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_thread_safety": "only meaningful if the GIL is disabled"
+  },
+  "summary": {
+   "test.test_ctypes.test_arrays": "run=19 failures=0 errors=0 skipped=2 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 4.3,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_bad_length": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_bad_subclass": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_bpo36504_signed_int_overflow": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_cache": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_classcache": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_empty_element_array": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_empty_element_struct": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_from_address": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_from_addressW": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_inheritance_hierarchy": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_large_array": "skipped",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_metaclass_details": "ERROR",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_numeric_arrays": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_simple": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_step_overflow": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_subclass": "ok",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_thread_safety": "skipped",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_type_flags": "FAIL",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_zero_length": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_large_array": "not enough memory: 2.0G minimum needed",
+   "test.test_ctypes.test_arrays.ArrayTestCase.test_thread_safety": "only meaningful if the GIL is disabled"
+  },
+  "summary": {
+   "test.test_ctypes.test_arrays": "run=19 failures=2 errors=1 skipped=2 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n..........sE....sFF.\n======================================================================\nERROR: test_metaclass_details (test.test_ctypes.test_arrays.ArrayTestCase.test_metaclass_details)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_arrays.py\", line 35, in test_metaclass_details\n    NewArray = PyCArrayType.__new__(PyCArrayType, 'NewArray', (Array,), {})\n  File \"<_ctypes.array>\", line 84, in __new__\nAttributeError: class must define a '_length_' attribute\n\n======================================================================\nFAIL: test_type_flags (test.test_ctypes.test_arrays.ArrayTestCase.test_type_flags) (cls=<class '_ctypes.Array'>)\n----------------------------------------------------------------------\nAssertionError: 0 is not true\n\n======================================================================\nFAIL: test_type_flags (test.test_ctypes.test_arrays.ArrayTestCase.test_type_flags) (cls=<class '_ctypes.PyCArrayType'>)\n----------------------------------------------------------------------\nAssertionError: 0 is not true\n\n----------------------------------------------------------------------\nRan 19 tests in 0.096s\n\nFAILED (failures=2, errors=1, skipped=2)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 4.3
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:01:14-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

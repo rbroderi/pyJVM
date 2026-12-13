@@ -1,0 +1,134 @@
+{
+ "id": "test_faulthandler",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 11.9,
+  "returncode": 0,
+  "results": {
+   "test.test_faulthandler.FaultHandlerTests.test_cancel_later_without_dump_traceback_later": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_disable": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_disable_windows_exc_handler": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_disabled_by_default": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_c_stack": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_c_stack_file": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_ext_modules": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_fd": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_file": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_later": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_later_cancel": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_later_fd": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_later_file": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_later_repeat": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_later_twice": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_max_threads": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_threads": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_threads_file": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_enable_fd": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_enable_file": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_enable_max_threads": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_enable_single_thread": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_enable_without_c_stack": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_env_var": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_fatal_error": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_fatal_error_c_thread": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_fatal_error_without_gil": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_free_threaded_dump_traceback": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_gc": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_gil_released": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_ignore_exception": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_is_enabled": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_raise_exception": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_raise_nonfatal_exception": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_register": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_register_chain": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_register_fd": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_register_file": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_register_max_threads": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_register_threads": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_sigabrt": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_sigbus": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_sigfpe": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_sigill": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_sigsegv": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_stack_overflow": "skipped",
+   "test.test_faulthandler.FaultHandlerTests.test_stderr_None": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_sys_xoptions": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_truncate": "ok",
+   "test.test_faulthandler.FaultHandlerTests.test_unregister": "skipped"
+  },
+  "skipreasons": {
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_fd": "subprocess doesn't support pass_fds on Windows",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_later_fd": "subprocess doesn't support pass_fds on Windows",
+   "test.test_faulthandler.FaultHandlerTests.test_dump_traceback_later_twice": "resource 'walltime' is not enabled",
+   "test.test_faulthandler.FaultHandlerTests.test_enable_fd": "subprocess doesn't support pass_fds on Windows",
+   "test.test_faulthandler.FaultHandlerTests.test_free_threaded_dump_traceback": "only meaningful if the GIL is disabled",
+   "test.test_faulthandler.FaultHandlerTests.test_register": "need faulthandler.register",
+   "test.test_faulthandler.FaultHandlerTests.test_register_chain": "need faulthandler.register",
+   "test.test_faulthandler.FaultHandlerTests.test_register_fd": "subprocess doesn't support pass_fds on Windows",
+   "test.test_faulthandler.FaultHandlerTests.test_register_file": "need faulthandler.register",
+   "test.test_faulthandler.FaultHandlerTests.test_register_max_threads": "need faulthandler.register",
+   "test.test_faulthandler.FaultHandlerTests.test_register_threads": "need faulthandler.register",
+   "test.test_faulthandler.FaultHandlerTests.test_sigbus": "need signal.SIGBUS",
+   "test.test_faulthandler.FaultHandlerTests.test_sigfpe": "SIGFPE cannot be caught on Windows",
+   "test.test_faulthandler.FaultHandlerTests.test_stack_overflow": "need faulthandler._stack_overflow()",
+   "test.test_faulthandler.FaultHandlerTests.test_unregister": "need faulthandler.register"
+  },
+  "summary": {
+   "test.test_faulthandler": "run=51 failures=0 errors=0 skipped=15 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 21.2,
+  "returncode": 1,
+  "results": {
+   "test.test_faulthandler": "import-error ModuleNotFoundError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_faulthandler",
+   "exc_type": "ModuleNotFoundError",
+   "text": "No module named 'faulthandler'",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_faulthandler failed: ModuleNotFoundError: No module named 'faulthandler'\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 11.9
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 21.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:02:02-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

@@ -1,0 +1,149 @@
+{
+ "id": "test_string.test_string",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_string.test_string.LazyImportTest.test_lazy_import": "ok",
+   "test.test_string.test_string.ModuleTest.test_attrs": "ok",
+   "test.test_string.test_string.ModuleTest.test_auto_numbering": "ok",
+   "test.test_string.test_string.ModuleTest.test_auto_numbering_lookup": "ok",
+   "test.test_string.test_string.ModuleTest.test_auto_numbering_reenterability": "ok",
+   "test.test_string.test_string.ModuleTest.test_basic_formatter": "ok",
+   "test.test_string.test_string.ModuleTest.test_capwords": "ok",
+   "test.test_string.test_string.ModuleTest.test_check_unused_args": "ok",
+   "test.test_string.test_string.ModuleTest.test_conversion_specifiers": "ok",
+   "test.test_string.test_string.ModuleTest.test_format_keyword_arguments": "ok",
+   "test.test_string.test_string.ModuleTest.test_index_lookup": "ok",
+   "test.test_string.test_string.ModuleTest.test_name_lookup": "ok",
+   "test.test_string.test_string.ModuleTest.test_override_convert_field": "ok",
+   "test.test_string.test_string.ModuleTest.test_override_format_field": "ok",
+   "test.test_string.test_string.ModuleTest.test_override_get_value": "ok",
+   "test.test_string.test_string.ModuleTest.test_override_parse": "ok",
+   "test.test_string.test_string.ModuleTest.test_vformat_recursion_limit": "ok",
+   "test.test_string.test_string.TestTemplate.test_SafeTemplate": "ok",
+   "test.test_string.test_string.TestTemplate.test_braced_override": "ok",
+   "test.test_string.test_string.TestTemplate.test_braced_override_safe": "ok",
+   "test.test_string.test_string.TestTemplate.test_delimiter_override": "ok",
+   "test.test_string.test_string.TestTemplate.test_escapes": "ok",
+   "test.test_string.test_string.TestTemplate.test_flags_override": "ok",
+   "test.test_string.test_string.TestTemplate.test_get_identifiers": "ok",
+   "test.test_string.test_string.TestTemplate.test_idpattern_override": "ok",
+   "test.test_string.test_string.TestTemplate.test_idpattern_override_inside_outside": "ok",
+   "test.test_string.test_string.TestTemplate.test_idpattern_override_inside_outside_invalid_unbraced": "ok",
+   "test.test_string.test_string.TestTemplate.test_invalid_placeholders": "ok",
+   "test.test_string.test_string.TestTemplate.test_invalid_with_no_lines": "ok",
+   "test.test_string.test_string.TestTemplate.test_is_valid": "ok",
+   "test.test_string.test_string.TestTemplate.test_keyword_arguments": "ok",
+   "test.test_string.test_string.TestTemplate.test_keyword_arguments_safe": "ok",
+   "test.test_string.test_string.TestTemplate.test_pattern_override": "ok",
+   "test.test_string.test_string.TestTemplate.test_percents": "ok",
+   "test.test_string.test_string.TestTemplate.test_precompiled_pattern": "ok",
+   "test.test_string.test_string.TestTemplate.test_regular_templates": "ok",
+   "test.test_string.test_string.TestTemplate.test_regular_templates_with_braces": "ok",
+   "test.test_string.test_string.TestTemplate.test_regular_templates_with_non_letters": "ok",
+   "test.test_string.test_string.TestTemplate.test_regular_templates_with_upper_case": "ok",
+   "test.test_string.test_string.TestTemplate.test_stringification": "ok",
+   "test.test_string.test_string.TestTemplate.test_tupleargs": "ok",
+   "test.test_string.test_string.TestTemplate.test_unicode_values": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_string.test_string": "run=42 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 30.4,
+  "returncode": 0,
+  "results": {
+   "test.test_string.test_string.LazyImportTest.test_lazy_import": "skipped",
+   "test.test_string.test_string.ModuleTest.test_attrs": "ok",
+   "test.test_string.test_string.ModuleTest.test_auto_numbering": "ok",
+   "test.test_string.test_string.ModuleTest.test_auto_numbering_lookup": "ok",
+   "test.test_string.test_string.ModuleTest.test_auto_numbering_reenterability": "ok",
+   "test.test_string.test_string.ModuleTest.test_basic_formatter": "ok",
+   "test.test_string.test_string.ModuleTest.test_capwords": "ok",
+   "test.test_string.test_string.ModuleTest.test_check_unused_args": "ok",
+   "test.test_string.test_string.ModuleTest.test_conversion_specifiers": "ok",
+   "test.test_string.test_string.ModuleTest.test_format_keyword_arguments": "ok",
+   "test.test_string.test_string.ModuleTest.test_index_lookup": "ok",
+   "test.test_string.test_string.ModuleTest.test_name_lookup": "ok",
+   "test.test_string.test_string.ModuleTest.test_override_convert_field": "ok",
+   "test.test_string.test_string.ModuleTest.test_override_format_field": "ok",
+   "test.test_string.test_string.ModuleTest.test_override_get_value": "ok",
+   "test.test_string.test_string.ModuleTest.test_override_parse": "ok",
+   "test.test_string.test_string.ModuleTest.test_vformat_recursion_limit": "ok",
+   "test.test_string.test_string.TestTemplate.test_SafeTemplate": "ok",
+   "test.test_string.test_string.TestTemplate.test_braced_override": "ok",
+   "test.test_string.test_string.TestTemplate.test_braced_override_safe": "ok",
+   "test.test_string.test_string.TestTemplate.test_delimiter_override": "ok",
+   "test.test_string.test_string.TestTemplate.test_escapes": "ok",
+   "test.test_string.test_string.TestTemplate.test_flags_override": "ok",
+   "test.test_string.test_string.TestTemplate.test_get_identifiers": "ok",
+   "test.test_string.test_string.TestTemplate.test_idpattern_override": "ok",
+   "test.test_string.test_string.TestTemplate.test_idpattern_override_inside_outside": "ok",
+   "test.test_string.test_string.TestTemplate.test_idpattern_override_inside_outside_invalid_unbraced": "ok",
+   "test.test_string.test_string.TestTemplate.test_invalid_placeholders": "ok",
+   "test.test_string.test_string.TestTemplate.test_invalid_with_no_lines": "ok",
+   "test.test_string.test_string.TestTemplate.test_is_valid": "ok",
+   "test.test_string.test_string.TestTemplate.test_keyword_arguments": "ok",
+   "test.test_string.test_string.TestTemplate.test_keyword_arguments_safe": "ok",
+   "test.test_string.test_string.TestTemplate.test_pattern_override": "ok",
+   "test.test_string.test_string.TestTemplate.test_percents": "ok",
+   "test.test_string.test_string.TestTemplate.test_precompiled_pattern": "ok",
+   "test.test_string.test_string.TestTemplate.test_regular_templates": "ok",
+   "test.test_string.test_string.TestTemplate.test_regular_templates_with_braces": "ok",
+   "test.test_string.test_string.TestTemplate.test_regular_templates_with_non_letters": "ok",
+   "test.test_string.test_string.TestTemplate.test_regular_templates_with_upper_case": "ok",
+   "test.test_string.test_string.TestTemplate.test_stringification": "ok",
+   "test.test_string.test_string.TestTemplate.test_tupleargs": "ok",
+   "test.test_string.test_string.TestTemplate.test_unicode_values": "ok"
+  },
+  "skipreasons": {
+   "test.test_string.test_string.LazyImportTest.test_lazy_import": "implementation detail specific to cpython"
+  },
+  "summary": {
+   "test.test_string.test_string": "run=42 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 30.4
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T06:58:30-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

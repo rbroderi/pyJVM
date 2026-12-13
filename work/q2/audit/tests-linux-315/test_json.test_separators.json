@@ -1,0 +1,72 @@
+{
+ "id": "test_json.test_separators",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.1,
+  "returncode": 0,
+  "results": {
+   "test.test_json.test_separators.TestCSeparators.test_illegal_separators": "ok",
+   "test.test_json.test_separators.TestCSeparators.test_separators": "ok",
+   "test.test_json.test_separators.TestPySeparators.test_illegal_separators": "ok",
+   "test.test_json.test_separators.TestPySeparators.test_separators": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_json.test_separators": "run=4 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 2.2,
+  "returncode": 1,
+  "results": {
+   "test.test_json.test_separators": "import-error TypeError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_json.test_separators",
+   "exc_type": "TypeError",
+   "text": "attribute assignment on unsupported object: NoneType",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_json.test_separators failed: TypeError: attribute assignment on unsupported object: NoneType\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.1
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 2.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
+ ],
+ "finished": "2026-12-12T14:29:06-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

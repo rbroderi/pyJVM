@@ -1,0 +1,138 @@
+{
+ "id": "test_io.test_file",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_io.test_file.CAutoFileTests.testAttributes": "ok",
+   "test.test_io.test_file.CAutoFileTests.testErrors": "ok",
+   "test.test_io.test_file.CAutoFileTests.testMethods": "ok",
+   "test.test_io.test_file.CAutoFileTests.testReadWhenWriting": "ok",
+   "test.test_io.test_file.CAutoFileTests.testReadinto": "ok",
+   "test.test_io.test_file.CAutoFileTests.testReadinto_text": "ok",
+   "test.test_io.test_file.CAutoFileTests.testWeakRefs": "ok",
+   "test.test_io.test_file.CAutoFileTests.testWritelinesIntegers": "ok",
+   "test.test_io.test_file.CAutoFileTests.testWritelinesIntegersUserList": "ok",
+   "test.test_io.test_file.CAutoFileTests.testWritelinesNonString": "ok",
+   "test.test_io.test_file.CAutoFileTests.testWritelinesUserList": "ok",
+   "test.test_io.test_file.COtherFileTests.testBadModeArgument": "ok",
+   "test.test_io.test_file.COtherFileTests.testDefaultBufferSize": "ok",
+   "test.test_io.test_file.COtherFileTests.testIteration": "ok",
+   "test.test_io.test_file.COtherFileTests.testModeStrings": "ok",
+   "test.test_io.test_file.COtherFileTests.testSetBufferSize": "ok",
+   "test.test_io.test_file.COtherFileTests.testStdin": "ok",
+   "test.test_io.test_file.COtherFileTests.testTruncateOnWindows": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testAttributes": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testErrors": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testMethods": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testReadWhenWriting": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testReadinto": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testReadinto_text": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testWeakRefs": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testWritelinesIntegers": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testWritelinesIntegersUserList": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testWritelinesNonString": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testWritelinesUserList": "ok",
+   "test.test_io.test_file.PyOtherFileTests.testBadModeArgument": "ok",
+   "test.test_io.test_file.PyOtherFileTests.testDefaultBufferSize": "ok",
+   "test.test_io.test_file.PyOtherFileTests.testIteration": "ok",
+   "test.test_io.test_file.PyOtherFileTests.testModeStrings": "ok",
+   "test.test_io.test_file.PyOtherFileTests.testSetBufferSize": "ok",
+   "test.test_io.test_file.PyOtherFileTests.testStdin": "ok",
+   "test.test_io.test_file.PyOtherFileTests.testTruncateOnWindows": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_io.test_file": "run=36 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 34.3,
+  "returncode": 1,
+  "results": {
+   "test.test_io.test_file.CAutoFileTests.testAttributes": "ok",
+   "test.test_io.test_file.CAutoFileTests.testErrors": "ok",
+   "test.test_io.test_file.CAutoFileTests.testMethods": "ok",
+   "test.test_io.test_file.CAutoFileTests.testReadWhenWriting": "ok",
+   "test.test_io.test_file.CAutoFileTests.testReadinto": "ok",
+   "test.test_io.test_file.CAutoFileTests.testReadinto_text": "ok",
+   "test.test_io.test_file.CAutoFileTests.testWeakRefs": "ok",
+   "test.test_io.test_file.CAutoFileTests.testWritelinesIntegers": "ok",
+   "test.test_io.test_file.CAutoFileTests.testWritelinesIntegersUserList": "ok",
+   "test.test_io.test_file.CAutoFileTests.testWritelinesNonString": "ok",
+   "test.test_io.test_file.CAutoFileTests.testWritelinesUserList": "ok",
+   "test.test_io.test_file.COtherFileTests.testBadModeArgument": "ok",
+   "test.test_io.test_file.COtherFileTests.testDefaultBufferSize": "ok",
+   "test.test_io.test_file.COtherFileTests.testIteration": "ok",
+   "test.test_io.test_file.COtherFileTests.testModeStrings": "ok",
+   "test.test_io.test_file.COtherFileTests.testSetBufferSize": "ok",
+   "test.test_io.test_file.COtherFileTests.testStdin": "skipped",
+   "test.test_io.test_file.COtherFileTests.testTruncateOnWindows": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testAttributes": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testErrors": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testMethods": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testReadWhenWriting": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testReadinto": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testReadinto_text": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testWeakRefs": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testWritelinesIntegers": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testWritelinesIntegersUserList": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testWritelinesNonString": "ok",
+   "test.test_io.test_file.PyAutoFileTests.testWritelinesUserList": "ERROR",
+   "test.test_io.test_file.PyOtherFileTests.testBadModeArgument": "ok",
+   "test.test_io.test_file.PyOtherFileTests.testDefaultBufferSize": "ok",
+   "test.test_io.test_file.PyOtherFileTests.testIteration": "ERROR",
+   "test.test_io.test_file.PyOtherFileTests.testModeStrings": "ok",
+   "test.test_io.test_file.PyOtherFileTests.testSetBufferSize": "ERROR",
+   "test.test_io.test_file.PyOtherFileTests.testStdin": "skipped",
+   "test.test_io.test_file.PyOtherFileTests.testTruncateOnWindows": "ok"
+  },
+  "skipreasons": {
+   "test.test_io.test_file.COtherFileTests.testStdin": "stdin must be a TTY in this test",
+   "test.test_io.test_file.PyOtherFileTests.testStdin": "stdin must be a TTY in this test"
+  },
+  "summary": {
+   "test.test_io.test_file": "run=36 failures=0 errors=3 skipped=2 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "-----\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_io\\test_file.py\", line 67, in testWritelinesUserList\n    buf = self.f.read()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1080, in read\n    return self._read_unlocked(size)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1092, in _read_unlocked\n    chunk = self.raw.readall()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1740, in readall\n    while n := os.readinto(self._fd, memoryview(result)[bytes_read:]):\nAttributeError: module 'os' has no attribute 'readinto'\n\n======================================================================\nERROR: testIteration (test.test_io.test_file.PyOtherFileTests.testIteration)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_io\\test_file.py\", line 286, in testIteration\n    meth(*args)  # This simply shouldn't fail\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1080, in read\n    return self._read_unlocked(size)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1092, in _read_unlocked\n    chunk = self.raw.readall()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1740, in readall\n    while n := os.readinto(self._fd, memoryview(result)[bytes_read:]):\nAttributeError: module 'os' has no attribute 'readinto'\n\n======================================================================\nERROR: testSetBufferSize (test.test_io.test_file.PyOtherFileTests.testSetBufferSize)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_io\\test_file.py\", line 212, in testSetBufferSize\n    self._checkBufferSize(s)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_io\\test_file.py\", line 198, in _checkBufferSize\n    d = int(f.read().decode(\"ascii\"))\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1080, in read\n    return self._read_unlocked(size)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1092, in _read_unlocked\n    chunk = self.raw.readall()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\_pyio.py\", line 1740, in readall\n    while n := os.readinto(self._fd, memoryview(result)[bytes_read:]):\nAttributeError: module 'os' has no attribute 'readinto'\n\n----------------------------------------------------------------------\nRan 36 tests in 3.158s\n\nFAILED (errors=3, skipped=2)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 34.3
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:42:01-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

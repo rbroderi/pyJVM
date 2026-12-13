@@ -1,0 +1,69 @@
+{
+ "id": "test_asyncio.test_buffered_proto",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_buffered_proto.BufferedProtocolProactorTests.test_buffered_proto_create_connection": "ok",
+   "test.test_asyncio.test_buffered_proto.BufferedProtocolSelectorTests.test_buffered_proto_create_connection": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_buffered_proto": "run=2 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 25.6,
+  "returncode": 1,
+  "results": {
+   "test.test_asyncio.test_buffered_proto.BufferedProtocolProactorTests.test_buffered_proto_create_connection": "ERROR",
+   "test.test_asyncio.test_buffered_proto.BufferedProtocolSelectorTests.test_buffered_proto_create_connection": "ERROR"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_buffered_proto": "run=2 failures=0 errors=2 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "\\asyncio\\tasks.py\", line 300, in __step_run_and_handle_result\n    result = coro.throw(exc)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\streams.py\", line 84, in start_server\n    return await loop.create_server(factory, host, port, **kwds)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\base_events.py\", line 1602, in create_server\n    infos = await tasks.gather(*fs)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\futures.py\", line 299, in __await__\n    yield self  # This tells Task to wait for completion.\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\tasks.py\", line 371, in __wakeup\n    future.result()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\futures.py\", line 212, in result\n    raise self._exception.with_traceback(self._exception_tb)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\tasks.py\", line 300, in __step_run_and_handle_result\n    result = coro.throw(exc)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\base_events.py\", line 1533, in _create_server_getaddrinfo\n    infos = await self._ensure_resolved((host, port), family=family,\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\base_events.py\", line 1529, in _ensure_resolved\n    return await loop.getaddrinfo(host, port, family=family, type=type,\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\base_events.py\", line 941, in getaddrinfo\n    return await self.run_in_executor(\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\futures.py\", line 299, in __await__\n    yield self  # This tells Task to wait for completion.\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\tasks.py\", line 371, in __wakeup\n    future.result()\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\futures.py\", line 212, in result\n    raise self._exception.with_traceback(self._exception_tb)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\concurrent\\futures\\thread.py\", line 86, in run\n    result = ctx.run(self.task)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\concurrent\\futures\\thread.py\", line 73, in run\n    return fn(*args, **kwargs)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\socket.py\", line 998, in getaddrinfo\n    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):\nAttributeError: module '_socket' has no attribute 'getaddrinfo'\n\n----------------------------------------------------------------------\nRan 2 tests in 0.121s\n\nFAILED (errors=2)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 8,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 25.6
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+ ],
+ "finished": "2026-12-12T10:04:15-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

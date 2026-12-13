@@ -1,0 +1,80 @@
+{
+ "id": "test_asyncio.test_transports",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_transports.TransportTests.test_ctor_extra_is_none": "ok",
+   "test.test_asyncio.test_transports.TransportTests.test_dgram_not_implemented": "ok",
+   "test.test_asyncio.test_transports.TransportTests.test_flowcontrol_mixin_set_write_limits": "ok",
+   "test.test_asyncio.test_transports.TransportTests.test_get_extra_info": "ok",
+   "test.test_asyncio.test_transports.TransportTests.test_not_implemented": "ok",
+   "test.test_asyncio.test_transports.TransportTests.test_subprocess_transport_not_implemented": "ok",
+   "test.test_asyncio.test_transports.TransportTests.test_writelines": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_transports": "run=7 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 31.3,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_transports.TransportTests.test_ctor_extra_is_none": "ok",
+   "test.test_asyncio.test_transports.TransportTests.test_dgram_not_implemented": "ok",
+   "test.test_asyncio.test_transports.TransportTests.test_flowcontrol_mixin_set_write_limits": "ok",
+   "test.test_asyncio.test_transports.TransportTests.test_get_extra_info": "ok",
+   "test.test_asyncio.test_transports.TransportTests.test_not_implemented": "ok",
+   "test.test_asyncio.test_transports.TransportTests.test_subprocess_transport_not_implemented": "ok",
+   "test.test_asyncio.test_transports.TransportTests.test_writelines": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_transports": "run=7 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 9,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 31.3
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving"
+ ],
+ "finished": "2026-12-12T11:45:00-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

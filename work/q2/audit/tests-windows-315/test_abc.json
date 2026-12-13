@@ -1,0 +1,139 @@
+{
+ "id": "test_abc",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_abc.test_factory.<locals>.TestABC.test_ABC_has___slots__": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_ABC_helper": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_abstractclassmethod_basics": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_abstractmethod_basics": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_abstractmethod_integration": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_abstractproperty_basics": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_abstractstaticmethod_basics": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_all_new_methods_are_called": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_customdescriptors_with_abstractmethod": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_descriptors_with_abstractmethod": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_instancecheck_no_class": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_isinstance_invalidation": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_issubclass_bad_arguments": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_metaclass_abc": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_object_new_with_many_abstractmethods": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_object_new_with_one_abstractmethod": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_register_as_class_deco": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_register_non_class": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_registration_basics": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_registration_builtins": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_registration_edge_cases": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_registration_transitiveness": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_subclasshook": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_tricky_new_works": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_as_decorator": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_del": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_del_implementation": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_implementation": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_layered_implementation": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_multi_inheritance": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_new_abstractmethods": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_non_abc": "ok",
+   "test.test_abc.test_factory.<locals>.TestABCWithInitSubclass.test_positional_only_and_kwonlyargs_with_init_subclass": "ok",
+   "test.test_abc.test_factory.<locals>.TestABCWithInitSubclass.test_works_with_init_subclass": "ok",
+   "test.test_abc.test_factory.<locals>.TestLegacyAPI.test_abstractclassmethod_basics": "ok",
+   "test.test_abc.test_factory.<locals>.TestLegacyAPI.test_abstractproperty_basics": "ok",
+   "test.test_abc.test_factory.<locals>.TestLegacyAPI.test_abstractstaticmethod_basics": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_abc": "run=74 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 20.5,
+  "returncode": 1,
+  "results": {
+   "test.test_abc.test_factory.<locals>.TestABC.test_ABC_has___slots__": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_ABC_helper": "FAIL",
+   "test.test_abc.test_factory.<locals>.TestABC.test_abstractclassmethod_basics": "ERROR",
+   "test.test_abc.test_factory.<locals>.TestABC.test_abstractmethod_basics": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_abstractmethod_integration": "FAIL",
+   "test.test_abc.test_factory.<locals>.TestABC.test_abstractproperty_basics": "ERROR",
+   "test.test_abc.test_factory.<locals>.TestABC.test_abstractstaticmethod_basics": "ERROR",
+   "test.test_abc.test_factory.<locals>.TestABC.test_all_new_methods_are_called": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_customdescriptors_with_abstractmethod": "FAIL",
+   "test.test_abc.test_factory.<locals>.TestABC.test_descriptors_with_abstractmethod": "FAIL",
+   "test.test_abc.test_factory.<locals>.TestABC.test_instancecheck_no_class": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_isinstance_invalidation": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_issubclass_bad_arguments": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_metaclass_abc": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_object_new_with_many_abstractmethods": "FAIL",
+   "test.test_abc.test_factory.<locals>.TestABC.test_object_new_with_one_abstractmethod": "FAIL",
+   "test.test_abc.test_factory.<locals>.TestABC.test_register_as_class_deco": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_register_non_class": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_registration_basics": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_registration_builtins": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_registration_edge_cases": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_registration_transitiveness": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_subclasshook": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_tricky_new_works": "FAIL",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_as_decorator": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_del": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_del_implementation": "FAIL",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_implementation": "FAIL",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_layered_implementation": "FAIL",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_multi_inheritance": "ok",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_new_abstractmethods": "FAIL",
+   "test.test_abc.test_factory.<locals>.TestABC.test_update_non_abc": "ok",
+   "test.test_abc.test_factory.<locals>.TestABCWithInitSubclass.test_positional_only_and_kwonlyargs_with_init_subclass": "ok",
+   "test.test_abc.test_factory.<locals>.TestABCWithInitSubclass.test_works_with_init_subclass": "ok",
+   "test.test_abc.test_factory.<locals>.TestLegacyAPI.test_abstractclassmethod_basics": "FAIL",
+   "test.test_abc.test_factory.<locals>.TestLegacyAPI.test_abstractproperty_basics": "FAIL",
+   "test.test_abc.test_factory.<locals>.TestLegacyAPI.test_abstractstaticmethod_basics": "FAIL"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_abc": "run=74 failures=28 errors=6 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "lassmethod_basics)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_abc.py\", line 46, in test_abstractclassmethod_basics\n    self.assertRaises(TypeError, C)\nAssertionError: TypeError not raised by C\n\n======================================================================\nFAIL: test_abstractproperty_basics (test.test_abc.test_factory.<locals>.TestLegacyAPI.test_abstractproperty_basics)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_abc.py\", line 28, in test_abstractproperty_basics\n    self.assertRaises(TypeError, C)\nAssertionError: TypeError not raised by C\n\n======================================================================\nFAIL: test_abstractstaticmethod_basics (test.test_abc.test_factory.<locals>.TestLegacyAPI.test_abstractstaticmethod_basics)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_abc.py\", line 64, in test_abstractstaticmethod_basics\n    self.assertRaises(TypeError, C)\nAssertionError: TypeError not raised by C\n\n======================================================================\nFAIL: test_abstractclassmethod_basics (test.test_abc.test_factory.<locals>.TestLegacyAPI.test_abstractclassmethod_basics)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_abc.py\", line 46, in test_abstractclassmethod_basics\n    self.assertRaises(TypeError, C)\nAssertionError: TypeError not raised by C\n\n======================================================================\nFAIL: test_abstractproperty_basics (test.test_abc.test_factory.<locals>.TestLegacyAPI.test_abstractproperty_basics)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_abc.py\", line 28, in test_abstractproperty_basics\n    self.assertRaises(TypeError, C)\nAssertionError: TypeError not raised by C\n\n======================================================================\nFAIL: test_abstractstaticmethod_basics (test.test_abc.test_factory.<locals>.TestLegacyAPI.test_abstractstaticmethod_basics)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_abc.py\", line 64, in test_abstractstaticmethod_basics\n    self.assertRaises(TypeError, C)\nAssertionError: TypeError not raised by C\n\n----------------------------------------------------------------------\nRan 74 tests in 0.166s\n\nFAILED (failures=28, errors=6)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 8,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 20.5
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+ ],
+ "finished": "2026-12-12T09:48:18-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

@@ -430,7 +430,10 @@ class Compiler:
                  import_exports: dict[str, list[str] | None] | None = None, *,
                  module_name: str = "__main__", package_name: str | None = None,
                  target: int = DEFAULT_TARGET, dynamic: bool = False, mode: str = "exec", trace: bool = False,
-                 optimize: int = 0, tree: ast.AST | None = None, feature_version_override: tuple[int, int] | None = None) -> None:
+                 optimize: int = 0, tree: ast.AST | None = None, feature_version_override: tuple[int, int] | None = None,
+                 ext_modules: frozenset[str] = frozenset()) -> None:
+        # ext_modules: extension modules named by --ext-path; imported through PyRuntime.importNative like NATIVE_MODULES
+        self.ext_modules = frozenset(ext_modules)
         # trace: instrumented mode (line/handler events for sys.settrace, setprofile and sys.monitoring).
         self.trace = trace
         self._line_emitted = None
@@ -3089,7 +3092,7 @@ class Compiler:
                 case ast.Import(names=names):
                     for alias in names:
                         module_name = alias.name
-                        if module_name in NATIVE_MODULES:
+                        if module_name in NATIVE_MODULES or module_name in self.ext_modules:
                             b.ldc_string(module_name); b.invokestatic(RUNTIME, "importNative", f"({OBJ}){OBJ}")
                             self._store_name(alias.asname or module_name, b, scope)
                             continue
@@ -3142,7 +3145,8 @@ class Compiler:
                             if module:
                                 base += module.split('.')
                             resolved = '.'.join(base)
-                    if not resolved or (resolved not in NATIVE_MODULES and self.import_map.get(resolved) is None):
+                    if not resolved or (resolved not in NATIVE_MODULES and resolved not in self.ext_modules
+                                        and self.import_map.get(resolved) is None):
                         # not known at compile time (or a relative import that only fails when it runs)
                         self._emit_run_time_import(module or '', ','.join(alias.name for alias in names), level, b, scope)
                         module_slot = scope.temp(); b.astore(module_slot)
@@ -3157,7 +3161,7 @@ class Compiler:
                             b.invokestatic(IMPORT_SUPPORT, "importFrom", f"({OBJ}{OBJ}){OBJ}")
                             self._store_name(alias.asname or alias.name, b, scope)
                         return True
-                    if resolved in NATIVE_MODULES and not level:
+                    if (resolved in NATIVE_MODULES or resolved in self.ext_modules) and not level:
                         has_star = any(alias.name == '*' for alias in names)
                         if has_star and not (self.dynamic and scope.module):
                             raise CompileError(f"star import from native module {resolved!r} is only supported in exec'd or imported-at-run-time code")
@@ -4209,12 +4213,14 @@ def compile_source(source: str, class_name: str = "Main", filename: str = "<stri
                    module_name: str = "__main__", package_name: str | None = None,
                    *, target: int = DEFAULT_TARGET, dynamic: bool = False, mode: str = "exec", trace: bool = False,
                    optimize: int = 0, tree: ast.AST | None = None,
-                   feature_version_override: tuple[int, int] | None = None) -> bytes:
+                   feature_version_override: tuple[int, int] | None = None,
+                   ext_modules: frozenset[str] = frozenset()) -> bytes:
     try:
         return Compiler(class_name, import_map=import_map, import_exports=import_exports,
                         module_name=module_name, package_name=package_name, target=target,
                         dynamic=dynamic, mode=mode, trace=trace, optimize=optimize, tree=tree,
-                        feature_version_override=feature_version_override).compile(source, filename)
+                        feature_version_override=feature_version_override,
+                        ext_modules=ext_modules).compile(source, filename)
     except CompileError as exc:
         if str(exc).startswith(GENUINE_SYNTAX_ERRORS):
             raise SyntaxError(str(exc)) from None

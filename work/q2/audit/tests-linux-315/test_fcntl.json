@@ -1,0 +1,99 @@
+{
+ "id": "test_fcntl",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.1,
+  "returncode": 0,
+  "results": {
+   "test.test_fcntl.TestFcntl.test_bad_fd": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_64_bit": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_bad_file": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_bad_file_overflow": "skipped",
+   "test.test_fcntl.TestFcntl.test_fcntl_f_getpath": "skipped",
+   "test.test_fcntl.TestFcntl.test_fcntl_f_pipesize": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_file_descriptor": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_fileno": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_large_buffer": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_small_buffer": "ok",
+   "test.test_fcntl.TestFcntl.test_flock": "ok",
+   "test.test_fcntl.TestFcntl.test_flock_overflow": "skipped",
+   "test.test_fcntl.TestFcntl.test_lockf_exclusive": "ok",
+   "test.test_fcntl.TestFcntl.test_lockf_share": "ok"
+  },
+  "skipreasons": {
+   "test.test_fcntl.TestFcntl.test_fcntl_bad_file_overflow": "No module named '_testcapi'",
+   "test.test_fcntl.TestFcntl.test_fcntl_f_getpath": "F_GETPATH is only available on macos",
+   "test.test_fcntl.TestFcntl.test_flock_overflow": "No module named '_testcapi'"
+  },
+  "summary": {
+   "test.test_fcntl": "run=14 failures=0 errors=0 skipped=3 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 4.7,
+  "returncode": 1,
+  "results": {
+   "test.test_fcntl.TestFcntl.test_bad_fd": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_64_bit": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_bad_file": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_bad_file_overflow": "skipped",
+   "test.test_fcntl.TestFcntl.test_fcntl_f_getpath": "skipped",
+   "test.test_fcntl.TestFcntl.test_fcntl_f_pipesize": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_file_descriptor": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_fileno": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_large_buffer": "ok",
+   "test.test_fcntl.TestFcntl.test_fcntl_small_buffer": "ok",
+   "test.test_fcntl.TestFcntl.test_flock": "ok",
+   "test.test_fcntl.TestFcntl.test_flock_overflow": "skipped",
+   "test.test_fcntl.TestFcntl.test_lockf_exclusive": "ERROR",
+   "test.test_fcntl.TestFcntl.test_lockf_share": "ERROR"
+  },
+  "skipreasons": {
+   "test.test_fcntl.TestFcntl.test_fcntl_bad_file_overflow": "implementation detail specific to cpython",
+   "test.test_fcntl.TestFcntl.test_fcntl_f_getpath": "F_GETPATH is only available on macos",
+   "test.test_fcntl.TestFcntl.test_flock_overflow": "implementation detail specific to cpython"
+  },
+  "summary": {
+   "test.test_fcntl": "run=14 failures=0 errors=2 skipped=3 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "_bootstrap>\", line 1252, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\", line 857, in _load_unlocked\n  File \"<frozen importlib._bootstrap_external>\", line 751, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 491, in _call_with_frames_removed\n  File \"<frozen importlib._bootstrap>\", line 1468, in __import__\n  File \"<frozen importlib._bootstrap>\", line 1389, in _gcd_import\n  File \"<frozen importlib._bootstrap>\", line 1356, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1242, in _find_and_load_unlocked\nModuleNotFoundError: Standard library module '_multiprocessing' was not found\n\n======================================================================\nERROR: test_lockf_share (test.test_fcntl.TestFcntl.test_lockf_share)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_fcntl.py\", line 194, in test_lockf_share\n    p.start()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/multiprocessing/process.py\", line 121, in start\n    self._popen = self._Popen(self)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/multiprocessing/context.py\", line 307, in _Popen\n    return Popen(process_obj)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/multiprocessing/popen_spawn_posix.py\", line 32, in __init__\n    super().__init__(process_obj)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/multiprocessing/popen_fork.py\", line 20, in __init__\n    self._launch(process_obj)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/multiprocessing/popen_spawn_posix.py\", line 39, in _launch\n    from . import resource_tracker\n  File \"<frozen importlib._bootstrap>\", line 1488, in __import__\n  File \"<frozen importlib._bootstrap>\", line 1417, in _handle_fromlist\n  File \"<frozen importlib._bootstrap>\", line 491, in _call_with_frames_removed\n  File \"<frozen importlib._bootstrap>\", line 1389, in _gcd_import\n  File \"<frozen importlib._bootstrap>\", line 1356, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1252, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\", line 857, in _load_unlocked\n  File \"<frozen importlib._bootstrap_external>\", line 751, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 491, in _call_with_frames_removed\n  File \"<frozen importlib._bootstrap>\", line 1468, in __import__\n  File \"<frozen importlib._bootstrap>\", line 1389, in _gcd_import\n  File \"<frozen importlib._bootstrap>\", line 1356, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1242, in _find_and_load_unlocked\nModuleNotFoundError: Standard library module '_multiprocessing' was not found\n\n----------------------------------------------------------------------\nRan 14 tests in 0.093s\n\nFAILED (errors=2, skipped=3)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.1
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 4.7
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T12:58:42-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

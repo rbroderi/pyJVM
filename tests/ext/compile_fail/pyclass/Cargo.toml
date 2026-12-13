@@ -1,0 +1,14 @@
+[package]
+name = "cf_pyclass"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Must not compile (tests/test_ext_macros.py): A class: pyjvm 0.1 has none, so `#[pyclass]` is a compile error."
+publish = false
+
+[lib]
+name = "with_class"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyjvm = "0.1"

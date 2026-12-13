@@ -1,0 +1,14 @@
+[package]
+name = "cf_unsupported_type"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Must not compile (tests/test_ext_macros.py): A parameter type pyjvm 0.1 has no conversion for (HashMap): a compile error at the type."
+publish = false
+
+[lib]
+name = "unsupported_type"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyjvm = "0.1"

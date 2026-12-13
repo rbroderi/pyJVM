@@ -1,0 +1,79 @@
+{
+ "id": "test_ctypes.test_frombuffer",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_frombuffer.Test.test_abstract": "ok",
+   "test.test_ctypes.test_frombuffer.Test.test_fortran_contiguous": "ok",
+   "test.test_ctypes.test_frombuffer.Test.test_from_buffer": "ok",
+   "test.test_ctypes.test_frombuffer.Test.test_from_buffer_copy": "ok",
+   "test.test_ctypes.test_frombuffer.Test.test_from_buffer_copy_with_offset": "ok",
+   "test.test_ctypes.test_frombuffer.Test.test_from_buffer_memoryview": "ok",
+   "test.test_ctypes.test_frombuffer.Test.test_from_buffer_with_offset": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_frombuffer": "run=7 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 33.3,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_frombuffer.Test.test_abstract": "ok",
+   "test.test_ctypes.test_frombuffer.Test.test_fortran_contiguous": "skipped",
+   "test.test_ctypes.test_frombuffer.Test.test_from_buffer": "ERROR",
+   "test.test_ctypes.test_frombuffer.Test.test_from_buffer_copy": "ok",
+   "test.test_ctypes.test_frombuffer.Test.test_from_buffer_copy_with_offset": "ok",
+   "test.test_ctypes.test_frombuffer.Test.test_from_buffer_memoryview": "ERROR",
+   "test.test_ctypes.test_frombuffer.Test.test_from_buffer_with_offset": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_frombuffer.Test.test_fortran_contiguous": "No module named '_testbuffer'"
+  },
+  "summary": {
+   "test.test_ctypes.test_frombuffer": "run=7 failures=0 errors=2 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n.sE..E.\n======================================================================\nERROR: test_from_buffer (test.test_ctypes.test_frombuffer.Test.test_from_buffer)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ctypes\\test_frombuffer.py\", line 34, in test_from_buffer\n    a.append(100)\n  File \"<native>\", line 0, in append\nBufferError: cannot resize an array that is exporting buffers\n\n======================================================================\nERROR: test_from_buffer_memoryview (test.test_ctypes.test_frombuffer.Test.test_from_buffer_memoryview)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ctypes\\test_frombuffer.py\", line 84, in test_from_buffer_memoryview\n    a = [c_char.from_buffer(memoryview(bytearray(b'a')))]\n  File \"<_ctypes.basics>\", line 184, in from_buffer\nTypeError: pyJVM cannot share the memory of 'bytearray' with ctypes; use from_buffer_copy()\n\n----------------------------------------------------------------------\nRan 7 tests in 3.014s\n\nFAILED (errors=2, skipped=1)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 33.3
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:18:13-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

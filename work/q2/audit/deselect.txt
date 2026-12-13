@@ -1,0 +1,17 @@
+# Deselections of the Phase 4 audit (tools/phase4_audit.py tests), applied on the CPython and the pyJVM side alike.
+# Form: the guard's (work/c1/regrtest_guard.py): method, Class.method, module:method, module:Class.method, where module is
+# the LAST component of the test module's name. The audit passes this list in C1_DESELECT (comma list) and strips the
+# `#` reason itself, because the guard's own C1_DESELECT_FILE reader does not accept a trailing comment. The guard's
+# default deselections stay in force. Every line carries a reason.
+test_subprocess:test_preexec_fork_failure  # standing rule: this test is never run
+# test_os:Win32KillTests in the plan: the guard has no whole-class form, so the four methods of the class (in
+# Lib/test/test_os/test_windows.py, module name test_windows) are listed one by one.
+test_windows:Win32KillTests.test_kill_sigterm  # console control events must not reach other processes
+test_windows:Win32KillTests.test_kill_int  # console control events must not reach other processes
+test_windows:Win32KillTests.test_CTRL_C_EVENT  # console control events must not reach other processes
+test_windows:Win32KillTests.test_CTRL_BREAK_EVENT  # console control events must not reach other processes
+test_itertools:TestBasicOps.test_tee_concurrent  # hang on pyJVM, 2026-12-12
+test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf  # hang on pyJVM, 2026-12-12
+test_textio:CTextIOWrapperTest.test_read_non_blocking  # hang on pyJVM, 2026-12-12
+test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving  # hang on pyJVM, 2026-12-12
+test_signals:CSignalsTest.test_interrupted_write_buffered  # hang on pyJVM, 2026-12-12

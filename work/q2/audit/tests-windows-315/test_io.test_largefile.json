@@ -1,0 +1,70 @@
+{
+ "id": "test_io.test_largefile",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "setUpModule (test.test_io.test_largefile)": "skipped"
+  },
+  "skipreasons": {
+   "setUpModule (test.test_io.test_largefile)": "test requires 2500000000 bytes and a long time to run"
+  },
+  "summary": {
+   "test.test_io.test_largefile": "run=0 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 24.1,
+  "returncode": 0,
+  "results": {
+   "setUpModule (test.test_io.test_largefile)": "skipped"
+  },
+  "skipreasons": {
+   "setUpModule (test.test_io.test_largefile)": "test requires 2500000000 bytes and a long time to run"
+  },
+  "summary": {
+   "test.test_io.test_largefile": "run=0 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 24.1
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf"
+ ],
+ "finished": "2026-12-12T08:58:15-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

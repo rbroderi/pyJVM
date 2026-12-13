@@ -1,0 +1,77 @@
+{
+ "id": "test_ctypes.test_random_things",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_FloatDivisionError": "ok",
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_IntegerDivisionError": "ok",
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_TypeErrorDivisionError": "ok",
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_ValueError": "ok",
+   "test.test_ctypes.test_random_things.call_function_TestCase.test": "skipped"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_random_things.call_function_TestCase.test": "Windows-specific test"
+  },
+  "summary": {
+   "test.test_ctypes.test_random_things": "run=5 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 2.5,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_FloatDivisionError": "ok",
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_IntegerDivisionError": "ok",
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_TypeErrorDivisionError": "FAIL",
+   "test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_ValueError": "ok",
+   "test.test_ctypes.test_random_things.call_function_TestCase.test": "skipped"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_random_things.call_function_TestCase.test": "Windows-specific test"
+  },
+  "summary": {
+   "test.test_ctypes.test_random_things": "run=5 failures=1 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n..F.s\n======================================================================\nFAIL: test_TypeErrorDivisionError (test.test_ctypes.test_random_things.CallbackTracbackTestCase.test_TypeErrorDivisionError)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_random_things.py\", line 77, in test_TypeErrorDivisionError\n    cb(b\"spam\")\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/contextlib.py\", line 210, in __exit__\n    next(self.gen)\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_random_things.py\", line 52, in expect_unraisable\n    self.assertEqual(str(cm.unraisable.exc_value), exc_msg)\nAssertionError: 'numeric operand required: bytes' != \"unsupported operand type(s) for /: 'int' and 'bytes'\"\n- numeric operand required: bytes\n+ unsupported operand type(s) for /: 'int' and 'bytes'\n\n\n----------------------------------------------------------------------\nRan 5 tests in 0.029s\n\nFAILED (failures=1, skipped=1)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 2.5
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:03:25-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

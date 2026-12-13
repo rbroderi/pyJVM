@@ -1,0 +1,70 @@
+{
+ "id": "test_ctypes.test_funcptr",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_funcptr.CFuncPtrTestCase.test_abstract": "ok",
+   "test.test_ctypes.test_funcptr.CFuncPtrTestCase.test_basic": "ok",
+   "test.test_ctypes.test_funcptr.CFuncPtrTestCase.test_dllfunctions": "ok",
+   "test.test_ctypes.test_funcptr.CFuncPtrTestCase.test_first": "ok",
+   "test.test_ctypes.test_funcptr.CFuncPtrTestCase.test_inheritance_hierarchy": "ok",
+   "test.test_ctypes.test_funcptr.CFuncPtrTestCase.test_metaclass_details": "ok",
+   "test.test_ctypes.test_funcptr.CFuncPtrTestCase.test_structures": "ok",
+   "test.test_ctypes.test_funcptr.CFuncPtrTestCase.test_type_flags": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_funcptr": "run=8 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 26.3,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_funcptr": "skipped-module No module named '_ctypes_test'"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 26.3
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:18:39-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

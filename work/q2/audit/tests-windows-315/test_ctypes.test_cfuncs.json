@@ -1,0 +1,123 @@
+{
+ "id": "test_ctypes.test_cfuncs",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_cfuncs.CFunctions.test_byte": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_byte_plus": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_callwithresult": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_double": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_double_plus": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_float": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_float_plus": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_int": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_int_plus": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_long": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_long_plus": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_longdouble": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_longdouble_plus": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_longlong": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_longlong_plus": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_short": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_short_plus": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_thread_safety": "skipped",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_ubyte": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_ubyte_plus": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_uint": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_uint_plus": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_ulong": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_ulong_plus": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_ulonglong": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_ulonglong_plus": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_ushort": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_ushort_plus": "ok",
+   "test.test_ctypes.test_cfuncs.CFunctions.test_void": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_byte": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_byte_plus": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_callwithresult": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_double": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_double_plus": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_float": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_float_plus": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_int": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_int_plus": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_long": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_long_plus": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_longdouble": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_longdouble_plus": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_longlong": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_longlong_plus": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_short": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_short_plus": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_thread_safety": "skipped",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_ubyte": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_ubyte_plus": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_uint": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_uint_plus": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_ulong": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_ulong_plus": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_ulonglong": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_ulonglong_plus": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_ushort": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_ushort_plus": "ok",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_void": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_cfuncs.CFunctions.test_thread_safety": "resource 'cpu' is not enabled",
+   "test.test_ctypes.test_cfuncs.stdcallCFunctions.test_thread_safety": "resource 'cpu' is not enabled"
+  },
+  "summary": {
+   "test.test_ctypes.test_cfuncs": "run=58 failures=0 errors=0 skipped=2 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 27.5,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_cfuncs": "skipped-module No module named '_ctypes_test'"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 27.5
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:15:06-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

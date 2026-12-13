@@ -1,0 +1,89 @@
+{
+ "id": "test_defaultdict",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_defaultdict.TestDefaultDict.test_basic": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_callable_arg": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_copy": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_deep_copy": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_factory_conflict_with_set_value": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_keyerror_without_factory": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_missing": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_pickling": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_recursive_repr": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_repr": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_repr_recursive_factory": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_shallow_copy": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_union": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_defaultdict": "run=13 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 3.2,
+  "returncode": 1,
+  "results": {
+   "test.test_defaultdict.TestDefaultDict.test_basic": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_callable_arg": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_copy": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_deep_copy": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_factory_conflict_with_set_value": "FAIL",
+   "test.test_defaultdict.TestDefaultDict.test_keyerror_without_factory": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_missing": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_pickling": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_recursive_repr": "ERROR",
+   "test.test_defaultdict.TestDefaultDict.test_repr": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_repr_recursive_factory": "ERROR",
+   "test.test_defaultdict.TestDefaultDict.test_shallow_copy": "ok",
+   "test.test_defaultdict.TestDefaultDict.test_union": "ERROR"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_defaultdict": "run=13 failures=1 errors=3 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "6, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 226, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 226, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 226, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 226, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 226, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 226, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 226, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 226, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 226, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 226, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 226, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 226, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 226, in __repr__\n    repr(dd)\n  File \"<native>\", line 0, in __repr__\nRecursionError: maximum recursion depth exceeded\n\n======================================================================\nERROR: test_union (test.test_defaultdict.TestDefaultDict.test_union)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 156, in test_union\n    self.assertIs(i_s.default_factory, int)\nAttributeError: 'dict' object has no attribute 'default_factory'\n\n======================================================================\nFAIL: test_factory_conflict_with_set_value (test.test_defaultdict.TestDefaultDict.test_factory_conflict_with_set_value)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_defaultdict.py\", line 216, in test_factory_conflict_with_set_value\n    self.assertEqual(test_dict[key], 2)\nAssertionError: 1 != 2\n\n----------------------------------------------------------------------\nRan 13 tests in 0.345s\n\nFAILED (failures=1, errors=3)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 3.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T12:54:37-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

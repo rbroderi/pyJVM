@@ -155,7 +155,7 @@ public final class PyRuntime {
     static final SyncMap<String,PyModule> MODULE_CACHE = new SyncMap<>();
     /** Modules whose body is running right now, so a second thread importing the same name waits for completion. */
     private static final java.util.concurrent.ConcurrentHashMap<String,Object[]> LOADING = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final Object NATIVE_LOCK = new Object();
+    static final Object NATIVE_LOCK = new Object();   // also ExtModule.load (R2-02)
     private static void awaitLoading(String name) {
         Object[] st = LOADING.get(name);
         if (st == null || st[0] == Thread.currentThread()) return;
@@ -170,15 +170,7 @@ public final class PyRuntime {
         if (CjkSource.handles(name)) return CjkSource.load(name);   // Python-source modules compile on another thread: not under NATIVE_LOCK
         synchronized (NATIVE_LOCK) {
         cached=ImportSupport.cachedModule(name); if(cached!=null) return cached;
-        PyModule module = switch(name){
-            case "ast" -> AstModule.module();
-            case "_ast" -> AstModule.privateModule();
-            case "sys" -> NativeModules.sys();
-            case "builtins" -> Namespaces.builtinsModule();
-            case "jvm_io" -> NativeModules.jvmIo();
-            case "_string" -> NativeModules.stringHelpers();
-            default -> ImportSupport.createNative(name);
-        };
+        PyModule module = ExtensionRegistry.create(name);
         MODULE_CACHE.put(name,module); ImportSupport.register(name,module);
         return module;
         }

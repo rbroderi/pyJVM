@@ -1,0 +1,73 @@
+{
+ "id": "test_ctypes.test_dlerror",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.1,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_dlerror.TestLocalization.test_localized_error_dlopen": "ok",
+   "test.test_ctypes.test_dlerror.TestLocalization.test_localized_error_dlsym": "ok",
+   "test.test_ctypes.test_dlerror.TestLocalization.test_localized_error_from_dll": "ok",
+   "test.test_ctypes.test_dlerror.TestLocalization.test_localized_error_in_dll": "ok",
+   "test.test_ctypes.test_dlerror.TestNullDlsym.test_null_dlsym": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_dlerror": "run=5 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 3.2,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_dlerror.TestLocalization.test_localized_error_dlopen": "ok",
+   "test.test_ctypes.test_dlerror.TestLocalization.test_localized_error_dlsym": "ok",
+   "test.test_ctypes.test_dlerror.TestLocalization.test_localized_error_from_dll": "ok",
+   "test.test_ctypes.test_dlerror.TestLocalization.test_localized_error_in_dll": "ok",
+   "test.test_ctypes.test_dlerror.TestNullDlsym.test_null_dlsym": "FAIL"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_dlerror": "run=5 failures=1 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n....F\n======================================================================\nFAIL: test_null_dlsym (test.test_ctypes.test_dlerror.TestNullDlsym.test_null_dlsym)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_ctypes/test_dlerror.py\", line 103, in test_null_dlsym\n    L.foo\nAssertionError: \"function 'foo' not found\" does not match \"\"\n\n----------------------------------------------------------------------\nRan 5 tests in 0.140s\n\nFAILED (failures=1)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.1
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 3.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:01:56-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

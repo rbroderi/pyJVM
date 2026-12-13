@@ -1,0 +1,82 @@
+{
+ "id": "test_poll",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 1.1,
+  "returncode": 0,
+  "results": {
+   "test.test_poll.PollTests.test_poll1": "ok",
+   "test.test_poll.PollTests.test_poll2": "skipped",
+   "test.test_poll.PollTests.test_poll3": "ok",
+   "test.test_poll.PollTests.test_poll_blocks_with_negative_ms": "ok",
+   "test.test_poll.PollTests.test_poll_c_limits": "skipped",
+   "test.test_poll.PollTests.test_poll_unit_tests": "ok",
+   "test.test_poll.PollTests.test_threaded_poll": "ok"
+  },
+  "skipreasons": {
+   "test.test_poll.PollTests.test_poll2": "resource 'walltime' is not enabled",
+   "test.test_poll.PollTests.test_poll_c_limits": "requires _testcapi"
+  },
+  "summary": {
+   "test.test_poll": "run=7 failures=0 errors=0 skipped=2 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 3.9,
+  "returncode": 0,
+  "results": {
+   "test.test_poll.PollTests.test_poll1": "ok",
+   "test.test_poll.PollTests.test_poll2": "skipped",
+   "test.test_poll.PollTests.test_poll3": "ok",
+   "test.test_poll.PollTests.test_poll_blocks_with_negative_ms": "ok",
+   "test.test_poll.PollTests.test_poll_c_limits": "skipped",
+   "test.test_poll.PollTests.test_poll_unit_tests": "ok",
+   "test.test_poll.PollTests.test_threaded_poll": "ok"
+  },
+  "skipreasons": {
+   "test.test_poll.PollTests.test_poll2": "resource 'walltime' is not enabled",
+   "test.test_poll.PollTests.test_poll_c_limits": "implementation detail specific to cpython"
+  },
+  "summary": {
+   "test.test_poll": "run=7 failures=0 errors=0 skipped=2 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 5,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 1.1
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 3.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT"
+ ],
+ "finished": "2026-12-12T12:02:15-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

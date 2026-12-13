@@ -1,0 +1,111 @@
+{
+ "id": "test_json.test_decode",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_json.test_decode.TestCDecode.test_array_hook": "ok",
+   "test.test_json.test_decode.TestCDecode.test_bytes": "ok",
+   "test.test_json.test_decode.TestCDecode.test_constant_invalid_case": "ok",
+   "test.test_json.test_decode.TestCDecode.test_decimal": "ok",
+   "test.test_json.test_decode.TestCDecode.test_decoder_optimizations": "ok",
+   "test.test_json.test_decode.TestCDecode.test_empty_objects": "ok",
+   "test.test_json.test_decode.TestCDecode.test_explicit_cls_skips_json_decoder_default": "ok",
+   "test.test_json.test_decode.TestCDecode.test_extra_data": "ok",
+   "test.test_json.test_decode.TestCDecode.test_float": "ok",
+   "test.test_json.test_decode.TestCDecode.test_invalid_escape": "ok",
+   "test.test_json.test_decode.TestCDecode.test_invalid_input_type": "ok",
+   "test.test_json.test_decode.TestCDecode.test_keys_reuse": "ok",
+   "test.test_json.test_decode.TestCDecode.test_limit_int": "ok",
+   "test.test_json.test_decode.TestCDecode.test_load_array_hook": "ok",
+   "test.test_json.test_decode.TestCDecode.test_negative_index": "ok",
+   "test.test_json.test_decode.TestCDecode.test_nonascii_digits_rejected": "ok",
+   "test.test_json.test_decode.TestCDecode.test_object_hook": "ok",
+   "test.test_json.test_decode.TestCDecode.test_object_pairs_hook": "ok",
+   "test.test_json.test_decode.TestCDecode.test_parse_constant": "ok",
+   "test.test_json.test_decode.TestCDecode.test_string_with_utf8_bom": "ok",
+   "test.test_json.test_decode.TestCDecode.test_unterminated_string": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_array_hook": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_bytes": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_constant_invalid_case": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_decimal": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_decoder_optimizations": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_empty_objects": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_explicit_cls_skips_json_decoder_default": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_extra_data": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_float": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_invalid_escape": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_invalid_input_type": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_keys_reuse": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_limit_int": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_load_array_hook": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_negative_index": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_nonascii_digits_rejected": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_object_hook": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_object_pairs_hook": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_parse_constant": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_string_with_utf8_bom": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_unterminated_string": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_json.test_decode": "run=42 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 23.6,
+  "returncode": 1,
+  "results": {
+   "test.test_json.test_decode": "import-error TypeError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_json.test_decode",
+   "exc_type": "TypeError",
+   "text": "attribute assignment on unsupported object: NoneType",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_json.test_decode failed: TypeError: attribute assignment on unsupported object: NoneType\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 8,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 23.6
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+ ],
+ "finished": "2026-12-12T09:50:44-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

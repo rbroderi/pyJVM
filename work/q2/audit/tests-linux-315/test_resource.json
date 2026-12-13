@@ -1,0 +1,91 @@
+{
+ "id": "test_resource",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.1,
+  "returncode": 0,
+  "results": {
+   "test.test_resource.ResourceTest.test_args": "ok",
+   "test.test_resource.ResourceTest.test_contants": "ok",
+   "test.test_resource.ResourceTest.test_freebsd_contants": "ok",
+   "test.test_resource.ResourceTest.test_fsize_enforced": "ok",
+   "test.test_resource.ResourceTest.test_fsize_ismax": "ok",
+   "test.test_resource.ResourceTest.test_fsize_negative": "ok",
+   "test.test_resource.ResourceTest.test_fsize_not_too_big": "ok",
+   "test.test_resource.ResourceTest.test_fsize_too_big": "ok",
+   "test.test_resource.ResourceTest.test_getrusage": "ok",
+   "test.test_resource.ResourceTest.test_linux_constants": "ok",
+   "test.test_resource.ResourceTest.test_pagesize": "ok",
+   "test.test_resource.ResourceTest.test_prlimit": "ok",
+   "test.test_resource.ResourceTest.test_prlimit_refcount": "ok",
+   "test.test_resource.ResourceTest.test_setrusage_refcount": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_resource": "run=14 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 3.8,
+  "returncode": 0,
+  "results": {
+   "test.test_resource.ResourceTest.test_args": "ok",
+   "test.test_resource.ResourceTest.test_contants": "ok",
+   "test.test_resource.ResourceTest.test_freebsd_contants": "ok",
+   "test.test_resource.ResourceTest.test_fsize_enforced": "ok",
+   "test.test_resource.ResourceTest.test_fsize_ismax": "ok",
+   "test.test_resource.ResourceTest.test_fsize_negative": "ok",
+   "test.test_resource.ResourceTest.test_fsize_not_too_big": "ok",
+   "test.test_resource.ResourceTest.test_fsize_too_big": "ok",
+   "test.test_resource.ResourceTest.test_getrusage": "ok",
+   "test.test_resource.ResourceTest.test_linux_constants": "ok",
+   "test.test_resource.ResourceTest.test_pagesize": "ok",
+   "test.test_resource.ResourceTest.test_prlimit": "ok",
+   "test.test_resource.ResourceTest.test_prlimit_refcount": "ok",
+   "test.test_resource.ResourceTest.test_setrusage_refcount": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_resource": "run=14 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.1
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 3.8
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T12:59:00-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

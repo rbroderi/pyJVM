@@ -1,0 +1,152 @@
+{
+ "id": "test_pyexpat",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.4,
+  "returncode": 0,
+  "results": {
+   "test.test_pyexpat.BufferTextTest.test1": "ok",
+   "test.test_pyexpat.BufferTextTest.test2": "ok",
+   "test.test_pyexpat.BufferTextTest.test3": "ok",
+   "test.test_pyexpat.BufferTextTest.test4": "ok",
+   "test.test_pyexpat.BufferTextTest.test5": "ok",
+   "test.test_pyexpat.BufferTextTest.test6": "ok",
+   "test.test_pyexpat.BufferTextTest.test7": "ok",
+   "test.test_pyexpat.BufferTextTest.test_buffering_enabled": "ok",
+   "test.test_pyexpat.BufferTextTest.test_change_character_data_handler_in_callback": "ok",
+   "test.test_pyexpat.BufferTextTest.test_default_to_disabled": "ok",
+   "test.test_pyexpat.ChardataBufferTest.test_1000_bytes": "ok",
+   "test.test_pyexpat.ChardataBufferTest.test_1025_bytes": "ok",
+   "test.test_pyexpat.ChardataBufferTest.test_change_size_1": "ok",
+   "test.test_pyexpat.ChardataBufferTest.test_change_size_2": "ok",
+   "test.test_pyexpat.ChardataBufferTest.test_disabling_buffer": "ok",
+   "test.test_pyexpat.ChardataBufferTest.test_large_character_data_does_not_crash": "skipped",
+   "test.test_pyexpat.ChardataBufferTest.test_unchanged_size": "ok",
+   "test.test_pyexpat.ChardataBufferTest.test_wrong_size": "ok",
+   "test.test_pyexpat.ElementDeclHandlerTest.test_deeply_nested_content_model": "ok",
+   "test.test_pyexpat.ElementDeclHandlerTest.test_trigger_leak": "ok",
+   "test.test_pyexpat.ErrorMessageTest.test_codes": "ok",
+   "test.test_pyexpat.ErrorMessageTest.test_expaterror": "ok",
+   "test.test_pyexpat.ExpansionProtectionTest.test_payload_generation": "ok",
+   "test.test_pyexpat.ExpansionProtectionTest.test_set_activation_threshold__fail_for_subparser": "ok",
+   "test.test_pyexpat.ExpansionProtectionTest.test_set_activation_threshold__invalid_threshold_range": "ok",
+   "test.test_pyexpat.ExpansionProtectionTest.test_set_activation_threshold__invalid_threshold_type": "ok",
+   "test.test_pyexpat.ExpansionProtectionTest.test_set_activation_threshold__threshold_not_reached": "ok",
+   "test.test_pyexpat.ExpansionProtectionTest.test_set_activation_threshold__threshold_reached": "ok",
+   "test.test_pyexpat.ExpansionProtectionTest.test_set_maximum_amplification__amplification_exceeded": "ok",
+   "test.test_pyexpat.ExpansionProtectionTest.test_set_maximum_amplification__amplification_not_exceeded": "ok",
+   "test.test_pyexpat.ExpansionProtectionTest.test_set_maximum_amplification__fail_for_subparser": "ok",
+   "test.test_pyexpat.ExpansionProtectionTest.test_set_maximum_amplification__infinity": "ok",
+   "test.test_pyexpat.ExpansionProtectionTest.test_set_maximum_amplification__invalid_max_factor_range": "ok",
+   "test.test_pyexpat.ExpansionProtectionTest.test_set_maximum_amplification__invalid_max_factor_type": "ok",
+   "test.test_pyexpat.ExternalEntityParserCreateErrorTest.test_error_path_no_crash": "ok",
+   "test.test_pyexpat.ForeignDTDTests.test_ignore_use_foreign_dtd": "ok",
+   "test.test_pyexpat.ForeignDTDTests.test_use_foreign_dtd": "ok",
+   "test.test_pyexpat.HandlerExceptionTest.test_exception": "ok",
+   "test.test_pyexpat.HandlerExceptionTest.test_invalid_ExternalEntityRefHandler": "ok",
+   "test.test_pyexpat.HandlerExceptionTest.test_invalid_NotStandalone": "ok",
+   "test.test_pyexpat.InterningTest.test": "ok",
+   "test.test_pyexpat.InterningTest.test_issue9402": "ok",
+   "test.test_pyexpat.MalformedInputTest.test1": "ok",
+   "test.test_pyexpat.MalformedInputTest.test2": "ok",
+   "test.test_pyexpat.MemoryProtectionTest.test_payload_generation": "ok",
+   "test.test_pyexpat.MemoryProtectionTest.test_set_activation_threshold__fail_for_subparser": "ok",
+   "test.test_pyexpat.MemoryProtectionTest.test_set_activation_threshold__invalid_threshold_range": "ok",
+   "test.test_pyexpat.MemoryProtectionTest.test_set_activation_threshold__invalid_threshold_type": "ok",
+   "test.test_pyexpat.MemoryProtectionTest.test_set_activation_threshold__threshold_not_reached": "ok",
+   "test.test_pyexpat.MemoryProtectionTest.test_set_activation_threshold__threshold_reached": "ok",
+   "test.test_pyexpat.MemoryProtectionTest.test_set_maximum_amplification__amplification_exceeded": "ok",
+   "test.test_pyexpat.MemoryProtectionTest.test_set_maximum_amplification__amplification_not_exceeded": "ok",
+   "test.test_pyexpat.MemoryProtectionTest.test_set_maximum_amplification__fail_for_subparser": "ok",
+   "test.test_pyexpat.MemoryProtectionTest.test_set_maximum_amplification__infinity": "ok",
+   "test.test_pyexpat.MemoryProtectionTest.test_set_maximum_amplification__invalid_max_factor_range": "ok",
+   "test.test_pyexpat.MemoryProtectionTest.test_set_maximum_amplification__invalid_max_factor_type": "ok",
+   "test.test_pyexpat.NamespaceSeparatorTest.test_illegal": "ok",
+   "test.test_pyexpat.NamespaceSeparatorTest.test_legal": "ok",
+   "test.test_pyexpat.NamespaceSeparatorTest.test_zero_length": "ok",
+   "test.test_pyexpat.ParentParserLifetimeTest.test_parent_parser_outlives_its_subparsers__chain": "ok",
+   "test.test_pyexpat.ParentParserLifetimeTest.test_parent_parser_outlives_its_subparsers__multiple": "ok",
+   "test.test_pyexpat.ParentParserLifetimeTest.test_parent_parser_outlives_its_subparsers__single": "ok",
+   "test.test_pyexpat.ParentParserLifetimeTest.test_subparser_inherits_reparse_deferral": "ok",
+   "test.test_pyexpat.ParseTest.test_incompatible_encodings": "ok",
+   "test.test_pyexpat.ParseTest.test_non_text_encodings": "ok",
+   "test.test_pyexpat.ParseTest.test_parse_again": "ok",
+   "test.test_pyexpat.ParseTest.test_parse_bytes": "ok",
+   "test.test_pyexpat.ParseTest.test_parse_file": "ok",
+   "test.test_pyexpat.ParseTest.test_parse_str": "ok",
+   "test.test_pyexpat.ParseTest.test_supported_encodings": "ok",
+   "test.test_pyexpat.ParseTest.test_supported_encodings2": "ok",
+   "test.test_pyexpat.ParseTest.test_undefined_encoding": "ok",
+   "test.test_pyexpat.ParseTest.test_unknown_encoding": "ok",
+   "test.test_pyexpat.ParseTest.test_unsupported_encodings": "ok",
+   "test.test_pyexpat.PositionTest.test": "ok",
+   "test.test_pyexpat.ReparseDeferralTest.test_getter_setter_round_trip": "ok",
+   "test.test_pyexpat.ReparseDeferralTest.test_reparse_deferral_disabled": "ok",
+   "test.test_pyexpat.ReparseDeferralTest.test_reparse_deferral_enabled": "ok",
+   "test.test_pyexpat.SetAttributeTest.test_buffer_text": "ok",
+   "test.test_pyexpat.SetAttributeTest.test_invalid_attributes": "ok",
+   "test.test_pyexpat.SetAttributeTest.test_namespace_prefixes": "ok",
+   "test.test_pyexpat.SetAttributeTest.test_ordered_attributes": "ok",
+   "test.test_pyexpat.SetAttributeTest.test_specified_attributes": "ok",
+   "test.test_pyexpat.sf1296433Test.test_parse_only_xml_data": "ok"
+  },
+  "skipreasons": {
+   "test.test_pyexpat.ChardataBufferTest.test_large_character_data_does_not_crash": "resource 'cpu' is not enabled"
+  },
+  "summary": {
+   "test.test_pyexpat": "run=84 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 32.0,
+  "returncode": 1,
+  "results": {
+   "test.test_pyexpat": "import-error ModuleNotFoundError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_pyexpat",
+   "exc_type": "ModuleNotFoundError",
+   "text": "No module named 'pyexpat'",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_pyexpat failed: ModuleNotFoundError: No module named 'pyexpat'\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 5,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.4
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 32.0
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT"
+ ],
+ "finished": "2026-12-12T06:01:00-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

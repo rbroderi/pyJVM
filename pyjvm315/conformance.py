@@ -15,6 +15,7 @@ import shutil
 
 from .compiler import CompileError
 from .driver import compile_file
+from .ext.paths import module_names
 from .cli import build_runtime
 from .classfile import DEFAULT_TARGET, JAVA_TARGETS
 from .hostver import python_below, reference_stdlib, reference_version, required_python
@@ -71,7 +72,11 @@ def _jvm_exception(stderr: str) -> str | None:
 
 
 def compare_file(source: Path, python_exe: str, java_exe: str = "java", runtime_cache: Path | None = None, *,
-                 target: int = DEFAULT_TARGET, selfhosted: Path | None = None) -> Result:
+                 target: int = DEFAULT_TARGET, selfhosted: Path | None = None, ext_path: list[str] = (),
+                 twin_path: list[str] = ()) -> Result:
+    """``ext_path``: jars or layout directories of extension modules, given to the compiler (``--ext-path``) and put on
+    the JVM's class path; ``twin_path``: directories put in front of CPython's ``PYTHONPATH`` (the twin modules, design
+    D8). Neither reaches the other side."""
     source = source.resolve()
     needed = required_python(source.read_text(encoding="utf-8"))
     if needed is not None and reference_version(python_exe) < needed:
@@ -79,12 +84,16 @@ def compare_file(source: Path, python_exe: str, java_exe: str = "java", runtime_
     below = python_below(source.read_text(encoding="utf-8"))
     if below is not None and reference_version(python_exe) >= below:
         return Result(source.name, "SKIP", "requires python < %d.%d" % below)
-    py = _run([python_exe, str(source)], cwd=source.parent)
+    py_env = None
+    if twin_path:
+        py_env = {"PYTHONPATH": os.pathsep.join([*twin_path, *([os.environ["PYTHONPATH"]] if os.environ.get("PYTHONPATH") else [])])}
+    py = _run([python_exe, str(source)], cwd=source.parent, extra_env=py_env)
 
     with tempfile.TemporaryDirectory(prefix="pyjvm315-") as td:
         out = Path(td)
         try:
-            compile_file(source, out, "ConformanceMain", target=target)
+            compile_file(source, out, "ConformanceMain", target=target,
+                         ext_modules=module_names(list(ext_path)) if ext_path else None)
             if runtime_cache is None:
                 build_runtime(out)
             else:
@@ -99,7 +108,7 @@ def compare_file(source: Path, python_exe: str, java_exe: str = "java", runtime_
         backend_env = {"PYJVM_LANG_VERSION": "%d.%d" % reference_version(python_exe)}
         # run-time imports read importlib and the stdlib from the reference interpreter's own library (PYJVM_STDLIB overrides)
         backend_env["PYJVM_STDLIB"] = os.environ.get("PYJVM_STDLIB") or reference_stdlib(python_exe)
-        classpath = str(out)
+        classpath = os.pathsep.join([str(out), *ext_path])
         if selfhosted is not None:
             # the compiler runs in-process from its own class files: the JVM is given no host Python at all
             classpath += os.pathsep + str(selfhosted)
@@ -129,7 +138,9 @@ def compare_file(source: Path, python_exe: str, java_exe: str = "java", runtime_
 
 
 def run_suite(path: Path, python_exe: str, java_exe: str = "java", *,
-              target: int = DEFAULT_TARGET, selfhosted: bool = False) -> list[Result]:
+              target: int = DEFAULT_TARGET, selfhosted: bool = False, ext_path: list[str] = (),
+              twin_path: list[str] = ()) -> list[Result]:
+    """``ext_path`` and ``twin_path``: as for ``compare_file`` (design D8), for every case."""
     if path.is_file():
         files = [path]
     else:
@@ -158,13 +169,15 @@ def run_suite(path: Path, python_exe: str, java_exe: str = "java", *,
             (runtime_cache / ".built").write_text("ok")
         if selfhosted:
             classes = runtime_cache / "selfhosted" / "stage1"
-        return [compare_file(f, python_exe, java_exe, runtime_cache, target=target, selfhosted=classes) for f in files]
+        return [compare_file(f, python_exe, java_exe, runtime_cache, target=target, selfhosted=classes, ext_path=ext_path,
+                             twin_path=twin_path) for f in files]
     keyed = os.environ.get("PYJVM_BUILD_CACHE")
     if keyed:
         # Persistent builds keyed by a hash of the compiler and runtime sources (rebuilt automatically when they change)
         from .selfhost import cached_build
         runtime_cache, classes = cached_build(Path(keyed), selfhosted)
-        return [compare_file(f, python_exe, java_exe, runtime_cache, target=target, selfhosted=classes) for f in files]
+        return [compare_file(f, python_exe, java_exe, runtime_cache, target=target, selfhosted=classes, ext_path=ext_path,
+                             twin_path=twin_path) for f in files]
     with tempfile.TemporaryDirectory(prefix="pyjvm315-runtime-") as td:
         runtime_cache = Path(td)
         build_runtime(runtime_cache)
@@ -172,7 +185,8 @@ def run_suite(path: Path, python_exe: str, java_exe: str = "java", *,
         if selfhosted:
             from .selfhost import build_selfhosted
             classes = build_selfhosted(Path(td) / "selfhosted")
-        return [compare_file(f, python_exe, java_exe, runtime_cache, target=target, selfhosted=classes) for f in files]
+        return [compare_file(f, python_exe, java_exe, runtime_cache, target=target, selfhosted=classes, ext_path=ext_path,
+                             twin_path=twin_path) for f in files]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -185,14 +199,30 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--target", type=int, choices=JAVA_TARGETS, default=DEFAULT_TARGET)
     ap.add_argument("--selfhosted", action="store_true",
                     help="run exec/eval/compile through the self-hosted compiler on the JVM (no host Python)")
+    ap.add_argument("--ext-path", action="append", default=[], metavar="PATHS",
+                    help=f"Jars or layout directories of extension modules, separated by {os.pathsep!r}; may be repeated. "
+                         "Given to the compiler as extension modules and put on the JVM class path (not seen by CPython)")
+    ap.add_argument("--twin-path", action="append", default=[], metavar="PATHS",
+                    help=f"Directories of twin modules, separated by {os.pathsep!r}; may be repeated. Put in front of "
+                         "CPython's PYTHONPATH only (not seen by the JVM)")
     ns = ap.parse_args(argv)
+    ext_path = [str(Path(p).resolve()) for value in ns.ext_path for p in value.split(os.pathsep) if p]
+    twin_path = [str(Path(p).resolve()) for value in ns.twin_path for p in value.split(os.pathsep) if p]
+    try:
+        module_names(ext_path)
+    except ValueError as exc:
+        ap.error(f"--ext-path: {exc}")
+    for p in twin_path:
+        if not Path(p).is_dir():
+            ap.error(f"--twin-path: {p} is not a directory")
     # The program is compiled on this interpreter (its ast.parse grammar, its annotation semantics), so a lane is
     # only tested faithfully when the reference is the same version: run each lane under its own CPython.
     host, ref = tuple(sys.version_info[:2]), tuple(reference_version(ns.python))
     if host != ref:
         ap.error("--python is CPython %d.%d but this runner is %d.%d; run the conformance runner under the lane's "
                  "own interpreter (e.g. python3.13 -m pyjvm315.conformance ... --python python3.13)" % (ref + host))
-    results = run_suite(ns.path, ns.python, ns.java, target=ns.target, selfhosted=ns.selfhosted)
+    results = run_suite(ns.path, ns.python, ns.java, target=ns.target, selfhosted=ns.selfhosted, ext_path=ext_path,
+                        twin_path=twin_path)
 
     passed = sum(r.status == "PASS" for r in results)
     unsupported = sum(r.status == "UNSUPPORTED" for r in results)

@@ -1,0 +1,93 @@
+{
+ "id": "test_sqlite3.test_backup",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_sqlite3.test_backup.BackupTests.test_bad_source_closed_connection": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_bad_target": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_bad_target_closed_connection": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_bad_target_filename": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_bad_target_in_transaction": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_bad_target_same_connection": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_database_source_name": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_failing_progress": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_keyword_only_args": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_modifying_progress": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_non_callable_progress": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_progress": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_progress_all_pages_at_once_1": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_progress_all_pages_at_once_2": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_simple": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_sqlite3.test_backup": "run=15 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 3.5,
+  "returncode": 0,
+  "results": {
+   "test.test_sqlite3.test_backup.BackupTests.test_bad_source_closed_connection": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_bad_target": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_bad_target_closed_connection": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_bad_target_filename": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_bad_target_in_transaction": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_bad_target_same_connection": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_database_source_name": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_failing_progress": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_keyword_only_args": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_modifying_progress": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_non_callable_progress": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_progress": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_progress_all_pages_at_once_1": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_progress_all_pages_at_once_2": "ok",
+   "test.test_sqlite3.test_backup.BackupTests.test_simple": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_sqlite3.test_backup": "run=15 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 3.5
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T12:59:46-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

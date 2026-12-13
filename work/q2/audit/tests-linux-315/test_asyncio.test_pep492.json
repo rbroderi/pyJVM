@@ -1,0 +1,86 @@
+{
+ "id": "test_asyncio.test_pep492",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_pep492.CoroutineTests.test_async_def_coroutines": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_debug_mode_manages_coroutine_origin_tracking": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_double_await": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_iscoroutine": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_iscoroutine_generator": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_iscoroutinefunction": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_task_print_stack": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_types_coroutine": "ok",
+   "test.test_asyncio.test_pep492.LockTests.test_context_manager_async_with": "ok",
+   "test.test_asyncio.test_pep492.LockTests.test_context_manager_with_await": "ok",
+   "test.test_asyncio.test_pep492.StreamReaderTests.test_readline": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_pep492": "run=11 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 3.8,
+  "returncode": 1,
+  "results": {
+   "test.test_asyncio.test_pep492.CoroutineTests.test_async_def_coroutines": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_debug_mode_manages_coroutine_origin_tracking": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_double_await": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_iscoroutine": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_iscoroutine_generator": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_iscoroutinefunction": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_task_print_stack": "ok",
+   "test.test_asyncio.test_pep492.CoroutineTests.test_types_coroutine": "ok",
+   "test.test_asyncio.test_pep492.LockTests.test_context_manager_async_with": "ok",
+   "test.test_asyncio.test_pep492.LockTests.test_context_manager_with_await": "FAIL",
+   "test.test_asyncio.test_pep492.StreamReaderTests.test_readline": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_pep492": "run=11 failures=1 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n.........F.\n======================================================================\nFAIL: test_context_manager_with_await (test.test_asyncio.test_pep492.LockTests.test_context_manager_with_await)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_asyncio/test_pep492.py\", line 86, in test_context_manager_with_await\n    self.loop.run_until_complete(test(primitive))\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/base_events.py\", line 724, in run_until_complete\n    return future.result()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/futures.py\", line 212, in result\n    raise self._exception.with_traceback(self._exception_tb)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/tasks.py\", line 298, in __step_run_and_handle_result\n    result = coro.send(None)\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_asyncio/test_pep492.py\", line 82, in test\n    with await lock:\nAssertionError: \"can't be awaited\" does not match \"object can't be used in 'await' expression\"\n\n----------------------------------------------------------------------\nRan 11 tests in 0.197s\n\nFAILED (failures=1)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 3.8
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
+ ],
+ "finished": "2026-12-12T14:39:18-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

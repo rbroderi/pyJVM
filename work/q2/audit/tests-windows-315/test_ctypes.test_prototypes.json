@@ -1,0 +1,75 @@
+{
+ "id": "test_ctypes.test_prototypes",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_prototypes.ArrayTest.test": "ok",
+   "test.test_ctypes.test_prototypes.CharPointersTestCase.test_POINTER_c_char_arg": "ok",
+   "test.test_ctypes.test_prototypes.CharPointersTestCase.test_c_char_p_arg": "ok",
+   "test.test_ctypes.test_prototypes.CharPointersTestCase.test_c_void_p_arg": "ok",
+   "test.test_ctypes.test_prototypes.CharPointersTestCase.test_c_void_p_arg_with_c_wchar_p": "ok",
+   "test.test_ctypes.test_prototypes.CharPointersTestCase.test_instance": "ok",
+   "test.test_ctypes.test_prototypes.CharPointersTestCase.test_int_pointer_arg": "ok",
+   "test.test_ctypes.test_prototypes.CharPointersTestCase.test_invalid_paramflags": "ok",
+   "test.test_ctypes.test_prototypes.CharPointersTestCase.test_invalid_setattr_argtypes": "ok",
+   "test.test_ctypes.test_prototypes.CharPointersTestCase.test_paramflags": "ok",
+   "test.test_ctypes.test_prototypes.CharPointersTestCase.test_paramflags_outarg": "ok",
+   "test.test_ctypes.test_prototypes.WCharPointersTestCase.test_POINTER_c_wchar_arg": "ok",
+   "test.test_ctypes.test_prototypes.WCharPointersTestCase.test_c_wchar_p_arg": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_prototypes": "run=13 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 26.8,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_prototypes": "skipped-module No module named '_ctypes_test'"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 26.8
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:27:18-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

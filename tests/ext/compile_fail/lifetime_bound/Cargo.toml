@@ -1,0 +1,14 @@
+[package]
+name = "cf_lifetime_bound"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Must not compile (tests/test_ext_macros.py): A lifetime parameter bounded by `'static` would let the function keep the call's argument: a compile error."
+publish = false
+
+[lib]
+name = "lifetime_bound"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyjvm = "0.1"

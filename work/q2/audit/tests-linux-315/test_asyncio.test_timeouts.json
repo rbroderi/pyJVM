@@ -1,0 +1,132 @@
+{
+ "id": "test_asyncio.test_timeouts",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.4,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_cancel_in_timeout_after_cancellation": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_foreign_cancel_doesnt_timeout_if_not_expired": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_foreign_exception_on_timeout": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_foreign_exception_on_timeout_2": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_foreign_exception_passed": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_nested_timeout_in_finally": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_nested_timeouts": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_nested_timeouts_concurrent": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_nested_timeouts_loop_busy": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_outer_task_is_not_cancelled": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_repr_active": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_repr_disabled": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_repr_expired": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_repr_finished": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_reschedule": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_after_cancellation": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_already_entered": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_at_basic": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_at_disabled": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_basic": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_disabled": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_double_enter": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_exception_context": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_expired": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_expiring": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_finished": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_in_the_past_sleep_zero": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_not_called": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_not_entered": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_taskgroup": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_without_task": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_zero": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_zero_sleep_zero": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_waiter_cancelled": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_timeouts": "run=34 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 14.1,
+  "returncode": 1,
+  "results": {
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_cancel_in_timeout_after_cancellation": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_foreign_cancel_doesnt_timeout_if_not_expired": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_foreign_exception_on_timeout": "FAIL",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_foreign_exception_on_timeout_2": "FAIL",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_foreign_exception_passed": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_nested_timeout_in_finally": "FAIL",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_nested_timeouts": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_nested_timeouts_concurrent": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_nested_timeouts_loop_busy": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_outer_task_is_not_cancelled": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_repr_active": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_repr_disabled": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_repr_expired": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_repr_finished": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_reschedule": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_after_cancellation": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_already_entered": "FAIL",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_at_basic": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_at_disabled": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_basic": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_disabled": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_double_enter": "FAIL",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_exception_context": "FAIL",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_expired": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_expiring": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_finished": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_in_the_past_sleep_zero": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_not_called": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_not_entered": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_taskgroup": "FAIL",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_without_task": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_zero": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_zero_sleep_zero": "ok",
+   "test.test_asyncio.test_timeouts.TimeoutTests.test_waiter_cancelled": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_timeouts": "run=34 failures=7 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "in run\n    return self._loop.run_until_complete(task)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/base_events.py\", line 724, in run_until_complete\n    return future.result()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/futures.py\", line 212, in result\n    raise self._exception.with_traceback(self._exception_tb)\nAssertionError\n\n======================================================================\nFAIL: test_timeout_exception_context (test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_exception_context)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/runners.py\", line 128, in run\n    return self._loop.run_until_complete(task)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/base_events.py\", line 724, in run_until_complete\n    return future.result()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/futures.py\", line 212, in result\n    raise self._exception.with_traceback(self._exception_tb)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/tasks.py\", line 300, in __step_run_and_handle_result\n    result = coro.throw(exc)\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_asyncio/test_timeouts.py\", line 131, in test_timeout_exception_context\n    self.assertIs(e.__context__, e2)\nAssertionError: None is not CancelledError()\n\n======================================================================\nFAIL: test_timeout_taskgroup (test.test_asyncio.test_timeouts.TimeoutTests.test_timeout_taskgroup)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/runners.py\", line 128, in run\n    return self._loop.run_until_complete(task)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/base_events.py\", line 724, in run_until_complete\n    return future.result()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/futures.py\", line 212, in result\n    raise self._exception.with_traceback(self._exception_tb)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/asyncio/tasks.py\", line 298, in __step_run_and_handle_result\n    result = coro.send(None)\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_asyncio/test_timeouts.py\", line 388, in test_timeout_taskgroup\n    self.assertIsInstance(e_1, TimeoutError)\nAssertionError: None is not an instance of <class 'TimeoutError'>\n\n----------------------------------------------------------------------\nRan 34 tests in 0.758s\n\nFAILED (failures=7)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 7,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.4
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 14.1
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
+ ],
+ "finished": "2026-12-12T14:47:50-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

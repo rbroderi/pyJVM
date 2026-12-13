@@ -1,0 +1,110 @@
+{
+ "id": "test_codeccallbacks",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.1,
+  "returncode": 0,
+  "results": {
+   "test.test_codeccallbacks.CodecCallbackTest.test_backslashescape": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodbackslashreplaceexceptions": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodignoreexceptions": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodnamereplaceexceptions": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodreplaceexceptions": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodstrictexceptions": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodsurrogateescapeexceptions": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodsurrogatepassexceptions": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodxmlcharrefreplaceexceptions": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badhandlerresults": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badlookupcall": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badregistercall": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_bug828737": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_callbacks": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_charmapencode": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_crashing_decode_handler": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_decodehelper": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_decodehelper_bug36819": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_decoding_callbacks": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_encode_bytes_replacement": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_encode_nonascii_replacement": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_encode_odd_bytes_replacement": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_encode_unencodable_replacement": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_encodehelper": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_encodehelper_bug36819": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_fake_error_class": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_longstrings": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_lookup": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_mutating_decode_handler": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_mutating_decode_handler_unicode_escape": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_nameescape": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_reject_unregister_builtin_error_handler": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_translatehelper": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_unicodedecodeerror": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_unicodeencodeerror": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_unicodetranslateerror": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_uninamereplace": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_unknownhandler": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_unregister_custom_error_handler": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_unregister_custom_unknown_error_handler": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_xmlcharnamereplace": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_xmlcharrefreplace": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_xmlcharrefvalues": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_codeccallbacks": "run=43 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 7.2,
+  "returncode": 1,
+  "results": {
+   "test.test_codeccallbacks": "import-error ModuleNotFoundError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_codeccallbacks",
+   "exc_type": "ModuleNotFoundError",
+   "text": "No module named 'unicodedata'",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_codeccallbacks failed: ModuleNotFoundError: No module named 'unicodedata'\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.1
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 7.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T12:56:43-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

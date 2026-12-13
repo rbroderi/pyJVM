@@ -1,0 +1,77 @@
+{
+ "id": "test_wmi",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 1.0,
+  "returncode": 0,
+  "results": {
+   "test.test_wmi.WmiTests.test_wmi_query_error": "ok",
+   "test.test_wmi.WmiTests.test_wmi_query_multiple_rows": "ok",
+   "test.test_wmi.WmiTests.test_wmi_query_not_select": "ok",
+   "test.test_wmi.WmiTests.test_wmi_query_os_version": "ok",
+   "test.test_wmi.WmiTests.test_wmi_query_overflow": "skipped",
+   "test.test_wmi.WmiTests.test_wmi_query_repeated": "ok",
+   "test.test_wmi.WmiTests.test_wmi_query_repeated_error": "ok",
+   "test.test_wmi.WmiTests.test_wmi_query_threads": "ok"
+  },
+  "skipreasons": {
+   "test.test_wmi.WmiTests.test_wmi_query_overflow": "resource 'cpu' is not enabled"
+  },
+  "summary": {
+   "test.test_wmi": "run=8 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 25.2,
+  "returncode": 1,
+  "results": {
+   "test.test_wmi": "import-error ModuleNotFoundError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_wmi",
+   "exc_type": "ModuleNotFoundError",
+   "text": "No module named '_wmi'",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_wmi failed: ModuleNotFoundError: No module named '_wmi'\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 1.0
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 25.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:39:45-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

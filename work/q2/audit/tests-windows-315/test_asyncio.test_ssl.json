@@ -1,0 +1,139 @@
+{
+ "id": "test_asyncio.test_ssl",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 7.1,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_ssl.TestSSL.test_connect_accepted_socket": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_connect_timeout_warning": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_connection_memory_leak": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_connection_ssl_1": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_connection_ssl_failed_certificate": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_connection_ssl_slow_handshake": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_server_ssl_1": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_server_ssl_over_ssl": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_flush_before_shutdown": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_handshake_timeout_handler_leak": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_remote_shutdown_receives_trailing_data": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_remote_shutdown_receives_trailing_data_on_slow_socket": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_shutdown_cleanly": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_shutdown_timeout_handler_leak": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_shutdown_timeout_handler_not_set": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_ssl_connect_accepted_socket": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_ssl_handshake_connection_lost": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_ssl_handshake_timeout": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_client_buf_proto_1": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_client_corrupted_ssl": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_client_reg_proto_1": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_server_1": "ok",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_slow_client_cancel": "ok"
+  },
+  "skipreasons": {
+   "test.test_asyncio.test_ssl.TestSSL.test_create_server_ssl_1": "not enough memory: 2.2G minimum needed",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_server_ssl_over_ssl": "not enough memory: 2.2G minimum needed"
+  },
+  "summary": {
+   "test.test_asyncio.test_ssl": "run=23 failures=0 errors=0 skipped=2 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 40.2,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_ssl.TestSSL.test_connect_accepted_socket": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_connect_timeout_warning": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_connection_memory_leak": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_connection_ssl_1": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_connection_ssl_failed_certificate": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_connection_ssl_slow_handshake": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_server_ssl_1": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_server_ssl_over_ssl": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_flush_before_shutdown": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_handshake_timeout_handler_leak": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_remote_shutdown_receives_trailing_data": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_remote_shutdown_receives_trailing_data_on_slow_socket": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_shutdown_cleanly": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_shutdown_timeout_handler_leak": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_shutdown_timeout_handler_not_set": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_ssl_connect_accepted_socket": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_ssl_handshake_connection_lost": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_ssl_handshake_timeout": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_client_buf_proto_1": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_client_corrupted_ssl": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_client_reg_proto_1": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_server_1": "skipped",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_slow_client_cancel": "skipped"
+  },
+  "skipreasons": {
+   "test.test_asyncio.test_ssl.TestSSL.test_connect_accepted_socket": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_connect_timeout_warning": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_connection_memory_leak": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_connection_ssl_1": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_connection_ssl_failed_certificate": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_connection_ssl_slow_handshake": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_server_ssl_1": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_create_server_ssl_over_ssl": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_flush_before_shutdown": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_handshake_timeout_handler_leak": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_remote_shutdown_receives_trailing_data": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_remote_shutdown_receives_trailing_data_on_slow_socket": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_shutdown_cleanly": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_shutdown_timeout_handler_leak": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_shutdown_timeout_handler_not_set": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_ssl_connect_accepted_socket": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_ssl_handshake_connection_lost": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_ssl_handshake_timeout": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_client_buf_proto_1": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_client_corrupted_ssl": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_client_reg_proto_1": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_server_1": "No ssl module",
+   "test.test_asyncio.test_ssl.TestSSL.test_start_tls_slow_client_cancel": "No ssl module"
+  },
+  "summary": {
+   "test.test_asyncio.test_ssl": "run=23 failures=0 errors=0 skipped=23 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 9,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 7.1
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 40.2
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving"
+ ],
+ "finished": "2026-12-12T11:35:04-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

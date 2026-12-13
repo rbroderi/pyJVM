@@ -1,0 +1,14 @@
+[package]
+name = "fastmath"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "The fastmath sample of NATIVE_EXTENSIONS_PLAN.md, built with the pyjvm crate (test fixture)"
+publish = false
+
+[lib]
+name = "fastmath"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyjvm = "0.1"

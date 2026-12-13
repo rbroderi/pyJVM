@@ -1,0 +1,76 @@
+{
+ "id": "test_asyncio.test_futures2",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "test-import-error",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.5,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_futures2.CFutureTests.test_future_traceback": "ok",
+   "test.test_asyncio.test_futures2.CFutureTests.test_handle_exc_handler_correct_context": "ok",
+   "test.test_asyncio.test_futures2.CFutureTests.test_task_exc_handler_correct_context": "ok",
+   "test.test_asyncio.test_futures2.FutureReprTests.test_recursive_repr_for_pending_tasks": "ok",
+   "test.test_asyncio.test_futures2.PyFutureTests.test_future_traceback": "ok",
+   "test.test_asyncio.test_futures2.PyFutureTests.test_handle_exc_handler_correct_context": "ok",
+   "test.test_asyncio.test_futures2.PyFutureTests.test_task_exc_handler_correct_context": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_futures2": "run=7 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "test-import-error",
+  "wall": 20.5,
+  "returncode": 1,
+  "results": {
+   "test.test_asyncio.test_futures2": "import-error AttributeError"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": {
+   "module": "test.test_asyncio.test_futures2",
+   "exc_type": "AttributeError",
+   "text": "module 'asyncio.tasks' has no attribute '_CTask'",
+   "cause": "other"
+  },
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_asyncio.test_futures2 failed: AttributeError: module 'asyncio.tasks' has no attribute '_CTask'\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 8,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.5
+   },
+   "jvm": {
+    "outcome": "test-import-error",
+    "wall": 20.5
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+ ],
+ "finished": "2026-12-12T10:11:39-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

@@ -1,0 +1,76 @@
+{
+ "id": "test_select",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 1.6,
+  "returncode": 0,
+  "results": {
+   "test.test_select.SelectTestCase.test_disallow_instantiation": "ok",
+   "test.test_select.SelectTestCase.test_errno": "ok",
+   "test.test_select.SelectTestCase.test_error_conditions": "ok",
+   "test.test_select.SelectTestCase.test_returned_list_identity": "ok",
+   "test.test_select.SelectTestCase.test_select": "ok",
+   "test.test_select.SelectTestCase.test_select_mutated": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_select": "run=6 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 3.7,
+  "returncode": 0,
+  "results": {
+   "test.test_select.SelectTestCase.test_disallow_instantiation": "ok",
+   "test.test_select.SelectTestCase.test_errno": "ok",
+   "test.test_select.SelectTestCase.test_error_conditions": "ok",
+   "test.test_select.SelectTestCase.test_returned_list_identity": "ok",
+   "test.test_select.SelectTestCase.test_select": "skipped",
+   "test.test_select.SelectTestCase.test_select_mutated": "ok"
+  },
+  "skipreasons": {
+   "test.test_select.SelectTestCase.test_select": "requires working os.fork()"
+  },
+  "summary": {
+   "test.test_select": "run=6 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 5,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 1.6
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 3.7
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT"
+ ],
+ "finished": "2026-12-12T12:01:34-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

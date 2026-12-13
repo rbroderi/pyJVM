@@ -1,0 +1,107 @@
+{
+ "id": "test_sqlite3.test_cli",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.1,
+  "returncode": 0,
+  "results": {
+   "setUpClass (test.test_sqlite3.test_cli.Completion)": "skipped",
+   "test.test_sqlite3.test_cli.CommandLineInterface.test_cli_execute_incomplete_sql": "ok",
+   "test.test_sqlite3.test_cli.CommandLineInterface.test_cli_execute_sql": "ok",
+   "test.test_sqlite3.test_cli.CommandLineInterface.test_cli_execute_too_much_sql": "ok",
+   "test.test_sqlite3.test_cli.CommandLineInterface.test_cli_help": "ok",
+   "test.test_sqlite3.test_cli.CommandLineInterface.test_cli_on_disk_db": "ok",
+   "test.test_sqlite3.test_cli.CommandLineInterface.test_cli_version": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_color": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_dot_commands_empty": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_dot_commands_unknown": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_dot_commands_with_whitespaces": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_empty_source": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_incomplete_multiline_sql": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_invalid_sql": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_on_disk_file": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_quit": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_valid_multiline_sql": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_valid_sql": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_version": "ok"
+  },
+  "skipreasons": {
+   "setUpClass (test.test_sqlite3.test_cli.Completion)": "libedit readline is not supported"
+  },
+  "summary": {
+   "test.test_sqlite3.test_cli": "run=19 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 5.1,
+  "returncode": 0,
+  "results": {
+   "setUpClass (test.test_sqlite3.test_cli.Completion)": "skipped",
+   "test.test_sqlite3.test_cli.CommandLineInterface.test_cli_execute_incomplete_sql": "ok",
+   "test.test_sqlite3.test_cli.CommandLineInterface.test_cli_execute_sql": "ok",
+   "test.test_sqlite3.test_cli.CommandLineInterface.test_cli_execute_too_much_sql": "ok",
+   "test.test_sqlite3.test_cli.CommandLineInterface.test_cli_help": "ok",
+   "test.test_sqlite3.test_cli.CommandLineInterface.test_cli_on_disk_db": "ok",
+   "test.test_sqlite3.test_cli.CommandLineInterface.test_cli_version": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_color": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_dot_commands_empty": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_dot_commands_unknown": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_dot_commands_with_whitespaces": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_empty_source": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_incomplete_multiline_sql": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_invalid_sql": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_on_disk_file": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_quit": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_valid_multiline_sql": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_valid_sql": "ok",
+   "test.test_sqlite3.test_cli.InteractiveSession.test_interact_version": "ok"
+  },
+  "skipreasons": {
+   "setUpClass (test.test_sqlite3.test_cli.Completion)": "No module named 'readline'"
+  },
+  "summary": {
+   "test.test_sqlite3.test_cli": "run=19 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.1
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 5.1
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T12:59:51-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

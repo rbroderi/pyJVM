@@ -1,0 +1,73 @@
+{
+ "id": "test_ctypes.test_buffers",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_buffers.StringBufferTestCase.test_buffer": "ok",
+   "test.test_ctypes.test_buffers.StringBufferTestCase.test_buffer_interface": "ok",
+   "test.test_ctypes.test_buffers.StringBufferTestCase.test_create_unicode_buffer_non_bmp": "ok",
+   "test.test_ctypes.test_buffers.StringBufferTestCase.test_unicode_buffer": "ok",
+   "test.test_ctypes.test_buffers.StringBufferTestCase.test_unicode_conversion": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_buffers": "run=5 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 31.6,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_buffers.StringBufferTestCase.test_buffer": "ok",
+   "test.test_ctypes.test_buffers.StringBufferTestCase.test_buffer_interface": "ok",
+   "test.test_ctypes.test_buffers.StringBufferTestCase.test_create_unicode_buffer_non_bmp": "ERROR",
+   "test.test_ctypes.test_buffers.StringBufferTestCase.test_unicode_buffer": "ok",
+   "test.test_ctypes.test_buffers.StringBufferTestCase.test_unicode_conversion": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_ctypes.test_buffers": "run=5 failures=0 errors=1 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n..E..\n======================================================================\nERROR: test_create_unicode_buffer_non_bmp (test.test_ctypes.test_buffers.StringBufferTestCase.test_create_unicode_buffer_non_bmp)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ctypes\\test_buffers.py\", line 64, in test_create_unicode_buffer_non_bmp\n    b = create_unicode_buffer(s)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\ctypes\\__init__.py\", line 370, in create_unicode_buffer\n    buf.value = init\n  File \"<_ctypes.basics>\", line 52, in __set__\n  File \"<_ctypes.array>\", line 146, in setvalue\n  File \"<native>\", line 0, in __setitem__\nTypeError: the string '\\U00010000' cannot be converted to a single wchar_t character\n\n----------------------------------------------------------------------\nRan 5 tests in 0.046s\n\nFAILED (errors=1)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 31.6
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:12:11-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

@@ -186,7 +186,7 @@ def _publish(tmp: Path, final: Path) -> None:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def cached_build(cache_root: Path, selfhosted: bool = False) -> tuple[Path, Path | None]:
+def cached_build(cache_root: Path, selfhosted: bool = False, timeout: float | None = None) -> tuple[Path, Path | None]:
     """A persistent build shared by many runs: returns (runtime class directory, stage-1 class directory or None).
 
     The build lives in ``cache_root/<build_key()>`` and is reused as long as the sources are unchanged; other keys are
@@ -200,7 +200,11 @@ def cached_build(cache_root: Path, selfhosted: bool = False) -> tuple[Path, Path
         tmp = cache_root / f".{home.name}.{os.getpid()}.tmp"
         shutil.rmtree(tmp, ignore_errors=True)
         tmp.mkdir()
-        build_runtime(tmp)
+        try:
+            build_runtime(tmp, timeout)
+        except BaseException:
+            shutil.rmtree(tmp, ignore_errors=True)
+            raise
         _publish(tmp, home)
     stage = home / "selfhosted" / "stage1"
     if not selfhosted:

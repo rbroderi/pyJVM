@@ -1,0 +1,85 @@
+{
+ "id": "test_winapi",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 2.4,
+  "returncode": 0,
+  "results": {
+   "test.test_winapi.WinAPIBatchedWaitForMultipleObjectsTests.test_few_events_waitall": "ok",
+   "test.test_winapi.WinAPIBatchedWaitForMultipleObjectsTests.test_few_events_waitany": "ok",
+   "test.test_winapi.WinAPIBatchedWaitForMultipleObjectsTests.test_many_events_waitall": "ok",
+   "test.test_winapi.WinAPIBatchedWaitForMultipleObjectsTests.test_many_events_waitany": "ok",
+   "test.test_winapi.WinAPIBatchedWaitForMultipleObjectsTests.test_max_events_waitall": "ok",
+   "test.test_winapi.WinAPIBatchedWaitForMultipleObjectsTests.test_max_events_waitany": "ok",
+   "test.test_winapi.WinAPITests.test_event_source_registration": "ok",
+   "test.test_winapi.WinAPITests.test_getlongpathname": "ok",
+   "test.test_winapi.WinAPITests.test_getshortpathname": "ok",
+   "test.test_winapi.WinAPITests.test_namedpipe": "ok",
+   "test.test_winapi.WinAPITests.test_report_event": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_winapi": "run=11 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 29.9,
+  "returncode": 1,
+  "results": {
+   "test.test_winapi.WinAPIBatchedWaitForMultipleObjectsTests.test_few_events_waitall": "ERROR",
+   "test.test_winapi.WinAPIBatchedWaitForMultipleObjectsTests.test_few_events_waitany": "ERROR",
+   "test.test_winapi.WinAPIBatchedWaitForMultipleObjectsTests.test_many_events_waitall": "ERROR",
+   "test.test_winapi.WinAPIBatchedWaitForMultipleObjectsTests.test_many_events_waitany": "ERROR",
+   "test.test_winapi.WinAPIBatchedWaitForMultipleObjectsTests.test_max_events_waitall": "ERROR",
+   "test.test_winapi.WinAPIBatchedWaitForMultipleObjectsTests.test_max_events_waitany": "ERROR",
+   "test.test_winapi.WinAPITests.test_event_source_registration": "ERROR",
+   "test.test_winapi.WinAPITests.test_getlongpathname": "ERROR",
+   "test.test_winapi.WinAPITests.test_getshortpathname": "ERROR",
+   "test.test_winapi.WinAPITests.test_namedpipe": "ERROR",
+   "test.test_winapi.WinAPITests.test_report_event": "ERROR"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_winapi": "run=11 failures=0 errors=11 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "est\\test_winapi.py\", line 103, in test_max_events_waitany\n    self._events_waitany_test(MAXIMUM_BATCHED_WAIT_OBJECTS)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_winapi.py\", line 55, in _events_waitany_test\n    _winapi.BatchedWaitForMultipleObjects(evts, False, 100)\nAttributeError: module '_winapi' has no attribute 'BatchedWaitForMultipleObjects'\n\n======================================================================\nERROR: test_event_source_registration (test.test_winapi.WinAPITests.test_event_source_registration)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_winapi.py\", line 172, in test_event_source_registration\n    handle = _winapi.RegisterEventSource(None, source_name)\nAttributeError: module '_winapi' has no attribute 'RegisterEventSource'\n\n======================================================================\nERROR: test_getlongpathname (test.test_winapi.WinAPITests.test_getlongpathname)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_winapi.py\", line 114, in test_getlongpathname\n    _winapi.GetLongPathName(testfn)\nAttributeError: module '_winapi' has no attribute 'GetLongPathName'\n\n======================================================================\nERROR: test_getshortpathname (test.test_winapi.WinAPITests.test_getshortpathname)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_winapi.py\", line 130, in test_getshortpathname\n    _winapi.GetShortPathName(testfn)\nAttributeError: module '_winapi' has no attribute 'GetShortPathName'\n\n======================================================================\nERROR: test_namedpipe (test.test_winapi.WinAPITests.test_namedpipe)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_winapi.py\", line 142, in test_namedpipe\n    _winapi.WaitNamedPipe(pipe_name, 0)\nAttributeError: module '_winapi' has no attribute 'WaitNamedPipe'\n\n======================================================================\nERROR: test_report_event (test.test_winapi.WinAPITests.test_report_event)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_winapi.py\", line 187, in test_report_event\n    handle = _winapi.RegisterEventSource(None, source_name)\nAttributeError: module '_winapi' has no attribute 'RegisterEventSource'\n\n----------------------------------------------------------------------\nRan 11 tests in 0.099s\n\nFAILED (errors=11)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 2.4
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 29.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:38:51-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

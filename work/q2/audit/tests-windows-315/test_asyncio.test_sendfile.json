@@ -1,0 +1,140 @@
+{
+ "id": "test_asyncio.test_sendfile",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "timeout",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.9,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving": "deselected",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_close_peer_after_receiving": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_close_peer_in_the_middle_of_receiving": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_for_closing_transp": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_force_fallback": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_force_unsupported_native": "skipped",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_no_fallback_for_fallback_transport": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_not_supported": "skipped",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_offset": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_partial": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_pre_and_post_data": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_prevents_bare_write": "skipped",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_ssl": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_ssl_close_peer_after_receiving": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_ssl_partial": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_ssl_pre_and_post_data": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sock_sendfile_mix_with_regular_send": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sock_sendfile_offset": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sock_sendfile_success": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sock_sendfile_with_offset_and_count": "ok",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sock_sendfile_zero_size": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_close_peer_after_receiving": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_close_peer_in_the_middle_of_receiving": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_for_closing_transp": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_force_fallback": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_force_unsupported_native": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_no_fallback_for_fallback_transport": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_not_supported": "skipped",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_offset": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_partial": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_pre_and_post_data": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_prevents_bare_write": "skipped",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_ssl": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_ssl_close_peer_after_receiving": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_ssl_partial": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_ssl_pre_and_post_data": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sock_sendfile_mix_with_regular_send": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sock_sendfile_offset": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sock_sendfile_success": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sock_sendfile_with_offset_and_count": "ok",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sock_sendfile_zero_size": "ok"
+  },
+  "skipreasons": {
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_force_unsupported_native": "Fails on proactor event loop",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_not_supported": "UDP sockets are not supported",
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_prevents_bare_write": "Don't have native sendfile support",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_not_supported": "UDP sockets are not supported",
+   "test.test_asyncio.test_sendfile.SelectEventLoopTests.test_sendfile_prevents_bare_write": "Don't have native sendfile support"
+  },
+  "summary": {
+   "test.test_asyncio.test_sendfile": "run=43 failures=0 errors=0 skipped=5 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "timeout",
+  "wall": 1800.6,
+  "returncode": null,
+  "results": {
+   "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving": "deselected"
+  },
+  "skipreasons": {},
+  "summary": {},
+  "import_error": null,
+  "stderr_tail": "richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\proactor_events.py:869\nhandle: <Handle BaseProactorEventLoop._start_serving.<locals>.loop() at C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\proactor_events.py:869>\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\events.py\", line 94, in _run\n    self._context.run(self._callback, *self._args)\n  File \"<native>\", line 0, in run\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\proactor_events.py\", line 889, in loop\n    f = self._proactor.accept(sock)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\windows_events.py\", line 546, in accept\n    ov.AcceptEx(listener.fileno(), conn.fileno())\nAttributeError: 'Overlapped' object has no attribute 'AcceptEx'\nException in callback BaseProactorEventLoop._start_serving.<locals>.loop() at C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\proactor_events.py:869\nhandle: <Handle BaseProactorEventLoop._start_serving.<locals>.loop() at C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\proactor_events.py:869>\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\events.py\", line 94, in _run\n    self._context.run(self._callback, *self._args)\n  File \"<native>\", line 0, in run\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\proactor_events.py\", line 889, in loop\n    f = self._proactor.accept(sock)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\windows_events.py\", line 546, in accept\n    ov.AcceptEx(listener.fileno(), conn.fileno())\nAttributeError: 'Overlapped' object has no attribute 'AcceptEx'\nException in callback BaseProactorEventLoop._start_serving.<locals>.loop() at C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\proactor_events.py:869\nhandle: <Handle BaseProactorEventLoop._start_serving.<locals>.loop() at C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\proactor_events.py:869>\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\events.py\", line 94, in _run\n    self._context.run(self._callback, *self._args)\n  File \"<native>\", line 0, in run\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\proactor_events.py\", line 889, in loop\n    f = self._proactor.accept(sock)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\asyncio\\windows_events.py\", line 546, in accept\n    ov.AcceptEx(listener.fileno(), conn.fileno())\nAttributeError: 'Overlapped' object has no attribute 'AcceptEx'\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 8,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.8
+   },
+   "jvm": {
+    "outcome": "timeout",
+    "wall": 1800.4
+   }
+  },
+  {
+   "kind": "verbose",
+   "deselect": 8,
+   "jvm": {
+    "outcome": "timeout",
+    "wall": 900.5,
+    "last_started": "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving"
+   }
+  },
+  {
+   "kind": "after-deselect",
+   "deselect": 9,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.9
+   },
+   "jvm": {
+    "outcome": "timeout",
+    "wall": 1800.6
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving"
+ ],
+ "hang": {
+  "stuck_test": "test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "deselected": "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving"
+ },
+ "finished": "2026-12-12T11:31:32-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

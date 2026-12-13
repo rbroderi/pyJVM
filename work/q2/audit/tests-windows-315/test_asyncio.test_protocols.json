@@ -1,0 +1,75 @@
+{
+ "id": "test_asyncio.test_protocols",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_protocols.ProtocolsAbsTests.test_base_protocol": "ok",
+   "test.test_asyncio.test_protocols.ProtocolsAbsTests.test_buffered_protocol": "ok",
+   "test.test_asyncio.test_protocols.ProtocolsAbsTests.test_datagram_protocol": "ok",
+   "test.test_asyncio.test_protocols.ProtocolsAbsTests.test_protocol": "ok",
+   "test.test_asyncio.test_protocols.ProtocolsAbsTests.test_subprocess_protocol": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_protocols": "run=5 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 23.4,
+  "returncode": 0,
+  "results": {
+   "test.test_asyncio.test_protocols.ProtocolsAbsTests.test_base_protocol": "ok",
+   "test.test_asyncio.test_protocols.ProtocolsAbsTests.test_buffered_protocol": "ok",
+   "test.test_asyncio.test_protocols.ProtocolsAbsTests.test_datagram_protocol": "ok",
+   "test.test_asyncio.test_protocols.ProtocolsAbsTests.test_protocol": "ok",
+   "test.test_asyncio.test_protocols.ProtocolsAbsTests.test_subprocess_protocol": "ok"
+  },
+  "skipreasons": {},
+  "summary": {
+   "test.test_asyncio.test_protocols": "run=5 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 8,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 23.4
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+ ],
+ "finished": "2026-12-12T10:14:31-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

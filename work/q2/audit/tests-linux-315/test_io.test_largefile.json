@@ -1,0 +1,109 @@
+{
+ "id": "test_io.test_largefile",
+ "host_os": "linux",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.0,
+  "returncode": 0,
+  "results": {
+   "test.test_io.test_largefile.CLargeFileTest.test_large_read": "skipped",
+   "test.test_io.test_largefile.CLargeFileTest.test_lseek": "ok",
+   "test.test_io.test_largefile.CLargeFileTest.test_osstat": "ok",
+   "test.test_io.test_largefile.CLargeFileTest.test_seek_read": "ok",
+   "test.test_io.test_largefile.CLargeFileTest.test_seek_readall": "skipped",
+   "test.test_io.test_largefile.CLargeFileTest.test_seekable": "ok",
+   "test.test_io.test_largefile.CLargeFileTest.test_truncate": "ok",
+   "test.test_io.test_largefile.PyLargeFileTest.test_large_read": "skipped",
+   "test.test_io.test_largefile.PyLargeFileTest.test_lseek": "ok",
+   "test.test_io.test_largefile.PyLargeFileTest.test_osstat": "ok",
+   "test.test_io.test_largefile.PyLargeFileTest.test_seek_read": "ok",
+   "test.test_io.test_largefile.PyLargeFileTest.test_seek_readall": "skipped",
+   "test.test_io.test_largefile.PyLargeFileTest.test_seekable": "ok",
+   "test.test_io.test_largefile.PyLargeFileTest.test_truncate": "ok",
+   "test.test_io.test_largefile.TestCopyfile.test_it": "skipped",
+   "test.test_io.test_largefile.TestSocketSendfile.test_it": "skipped"
+  },
+  "skipreasons": {
+   "test.test_io.test_largefile.CLargeFileTest.test_large_read": "not enough memory: 2.3G minimum needed",
+   "test.test_io.test_largefile.CLargeFileTest.test_seek_readall": "not enough memory: 2.3G minimum needed",
+   "test.test_io.test_largefile.PyLargeFileTest.test_large_read": "not enough memory: 2.3G minimum needed",
+   "test.test_io.test_largefile.PyLargeFileTest.test_seek_readall": "not enough memory: 2.3G minimum needed",
+   "test.test_io.test_largefile.TestCopyfile.test_it": "resource 'cpu' is not enabled",
+   "test.test_io.test_largefile.TestSocketSendfile.test_it": "resource 'cpu' is not enabled"
+  },
+  "summary": {
+   "test.test_io.test_largefile": "run=16 failures=0 errors=0 skipped=6 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 4.0,
+  "returncode": 1,
+  "results": {
+   "test.test_io.test_largefile.CLargeFileTest.test_large_read": "skipped",
+   "test.test_io.test_largefile.CLargeFileTest.test_lseek": "ok",
+   "test.test_io.test_largefile.CLargeFileTest.test_osstat": "ok",
+   "test.test_io.test_largefile.CLargeFileTest.test_seek_read": "ok",
+   "test.test_io.test_largefile.CLargeFileTest.test_seek_readall": "skipped",
+   "test.test_io.test_largefile.CLargeFileTest.test_seekable": "ok",
+   "test.test_io.test_largefile.CLargeFileTest.test_truncate": "ok",
+   "test.test_io.test_largefile.PyLargeFileTest.test_large_read": "skipped",
+   "test.test_io.test_largefile.PyLargeFileTest.test_lseek": "ok",
+   "test.test_io.test_largefile.PyLargeFileTest.test_osstat": "ok",
+   "test.test_io.test_largefile.PyLargeFileTest.test_seek_read": "ok",
+   "test.test_io.test_largefile.PyLargeFileTest.test_seek_readall": "skipped",
+   "test.test_io.test_largefile.PyLargeFileTest.test_seekable": "ok",
+   "test.test_io.test_largefile.PyLargeFileTest.test_truncate": "ERROR",
+   "test.test_io.test_largefile.TestCopyfile.test_it": "skipped",
+   "test.test_io.test_largefile.TestSocketSendfile.test_it": "skipped"
+  },
+  "skipreasons": {
+   "test.test_io.test_largefile.CLargeFileTest.test_large_read": "not enough memory: 2.3G minimum needed",
+   "test.test_io.test_largefile.CLargeFileTest.test_seek_readall": "not enough memory: 2.3G minimum needed",
+   "test.test_io.test_largefile.PyLargeFileTest.test_large_read": "not enough memory: 2.3G minimum needed",
+   "test.test_io.test_largefile.PyLargeFileTest.test_seek_readall": "not enough memory: 2.3G minimum needed",
+   "test.test_io.test_largefile.TestCopyfile.test_it": "requires shutil.disk_usage",
+   "test.test_io.test_largefile.TestSocketSendfile.test_it": "requires shutil.disk_usage"
+  },
+  "summary": {
+   "test.test_io.test_largefile": "run=16 failures=0 errors=1 skipped=6 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\ns...s..s...s.Ess\n======================================================================\nERROR: test_truncate (test.test_io.test_largefile.PyLargeFileTest.test_truncate)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_io/test_largefile.py\", line 145, in test_truncate\n    self.assertEqual(len(f.read()), 1)  # else wasn't truncated\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 1463, in read\n    return BufferedReader.read(self, size)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 1080, in read\n    return self._read_unlocked(size)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 1092, in _read_unlocked\n    chunk = self.raw.readall()\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/_pyio.py\", line 1750, in readall\n    result.resize(bytes_read)\nAttributeError: 'bytearray' object has no attribute 'resize'\n\n----------------------------------------------------------------------\nRan 16 tests in 0.061s\n\nFAILED (errors=1, skipped=6)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.0
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 4.0
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T13:06:31-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

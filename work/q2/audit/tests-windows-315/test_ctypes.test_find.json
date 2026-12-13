@@ -1,0 +1,115 @@
+{
+ "id": "test_ctypes.test_find",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.3,
+  "returncode": 0,
+  "results": {
+   "test.test_ctypes.test_find.FindLibraryAndroid.test_find": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_with_wrong_ld_library_path": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_without_ld_library_path": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_so_extension": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_wasm_extension": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_ignore_non_wasm_file": "skipped",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_library_with_gcc": "skipped",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_library_with_ld": "skipped",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_on_libpath": "skipped",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_gh114257": "skipped",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_gl": "ok",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_gle": "skipped",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_glu": "ok",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_shell_injection": "ok"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_find.FindLibraryAndroid.test_find": "Test only valid for Android",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_with_wrong_ld_library_path": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_without_ld_library_path": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_so_extension": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_wasm_extension": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_ignore_non_wasm_file": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_library_with_gcc": "Test only valid for Linux",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_library_with_ld": "Test only valid for Linux",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_on_libpath": "Test only valid for Linux",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_gh114257": "Test only valid for Linux",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_gle": "lib_gle not available"
+  },
+  "summary": {
+   "test.test_ctypes.test_find": "run=14 failures=0 errors=0 skipped=11 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 24.4,
+  "returncode": 1,
+  "results": {
+   "test.test_ctypes.test_find.FindLibraryAndroid.test_find": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_with_wrong_ld_library_path": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_without_ld_library_path": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_so_extension": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_wasm_extension": "skipped",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_ignore_non_wasm_file": "skipped",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_library_with_gcc": "skipped",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_library_with_ld": "skipped",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_on_libpath": "skipped",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_gh114257": "skipped",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_gl": "ok",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_gle": "skipped",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_glu": "ok",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_shell_injection": "ERROR"
+  },
+  "skipreasons": {
+   "test.test_ctypes.test_find.FindLibraryAndroid.test_find": "Test only valid for Android",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_with_wrong_ld_library_path": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_nothing_without_ld_library_path": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_so_extension": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_find_wasm_file_with_wasm_extension": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryEmscripten.test_ignore_non_wasm_file": "Test only valid for Emscripten",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_library_with_gcc": "Test only valid for Linux",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_library_with_ld": "Test only valid for Linux",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_find_on_libpath": "Test only valid for Linux",
+   "test.test_ctypes.test_find.FindLibraryLinux.test_gh114257": "Test only valid for Linux",
+   "test.test_ctypes.test_find.Test_OpenGL_libs.test_gle": "lib_gle not available"
+  },
+  "summary": {
+   "test.test_ctypes.test_find": "run=14 failures=0 errors=1 skipped=11 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nssssssssss.s.E\n======================================================================\nERROR: test_shell_injection (test.test_ctypes.test_find.Test_OpenGL_libs.test_shell_injection)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ctypes\\test_find.py\", line 74, in test_shell_injection\n    result = find_library('; echo Hello shell > ' + os_helper.TESTFN)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\ctypes\\util.py\", line 62, in find_library\n    if os.path.isfile(fname):\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\genericpath.py\", line 40, in isfile\n    st = os.stat(path)\nTypeError: Illegal char <>> at index 78: C:\\Program Files\\Eclipse Adoptium\\jdk-25.0.5.8-hotspot\\bin\\; echo Hello shell > @test_22344_tmp\u00e6\n\n----------------------------------------------------------------------\nRan 14 tests in 0.023s\n\nFAILED (errors=1, skipped=11)\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 6,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.3
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 24.4
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent"
+ ],
+ "finished": "2026-12-12T07:17:39-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

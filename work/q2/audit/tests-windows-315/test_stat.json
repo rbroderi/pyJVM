@@ -1,0 +1,134 @@
+{
+ "id": "test_stat",
+ "host_os": "windows",
+ "lane": "315",
+ "timeout": 1800,
+ "pty": false,
+ "outcome": "ran",
+ "cpython": {
+  "outcome": "ran",
+  "wall": 0.2,
+  "returncode": 0,
+  "results": {
+   "test.test_stat.TestFilemodeCStat.test_devices": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_directory": "ok",
+   "test.test_stat.TestFilemodeCStat.test_fifo": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_file_attribute_constants": "ok",
+   "test.test_stat.TestFilemodeCStat.test_filemode_does_not_misclassify_random_bits": "ok",
+   "test.test_stat.TestFilemodeCStat.test_flags_consistent": "ok",
+   "test.test_stat.TestFilemodeCStat.test_link": "ok",
+   "test.test_stat.TestFilemodeCStat.test_macosx_attribute_values": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_mode": "ok",
+   "test.test_stat.TestFilemodeCStat.test_module_attributes": "ok",
+   "test.test_stat.TestFilemodeCStat.test_socket": "skipped",
+   "test.test_stat.TestFilemodePyStat.test_devices": "skipped",
+   "test.test_stat.TestFilemodePyStat.test_directory": "ok",
+   "test.test_stat.TestFilemodePyStat.test_fifo": "skipped",
+   "test.test_stat.TestFilemodePyStat.test_file_attribute_constants": "ok",
+   "test.test_stat.TestFilemodePyStat.test_filemode_does_not_misclassify_random_bits": "ok",
+   "test.test_stat.TestFilemodePyStat.test_flags_consistent": "ok",
+   "test.test_stat.TestFilemodePyStat.test_link": "ok",
+   "test.test_stat.TestFilemodePyStat.test_macosx_attribute_values": "skipped",
+   "test.test_stat.TestFilemodePyStat.test_mode": "ok",
+   "test.test_stat.TestFilemodePyStat.test_module_attributes": "ok",
+   "test.test_stat.TestFilemodePyStat.test_socket": "skipped"
+  },
+  "skipreasons": {
+   "test.test_stat.TestFilemodeCStat.test_devices": "requires Posix",
+   "test.test_stat.TestFilemodeCStat.test_fifo": "os.mkfifo not available",
+   "test.test_stat.TestFilemodeCStat.test_macosx_attribute_values": "macOS system check",
+   "test.test_stat.TestFilemodeCStat.test_socket": "No UNIX Sockets",
+   "test.test_stat.TestFilemodePyStat.test_devices": "requires Posix",
+   "test.test_stat.TestFilemodePyStat.test_fifo": "os.mkfifo not available",
+   "test.test_stat.TestFilemodePyStat.test_macosx_attribute_values": "macOS system check",
+   "test.test_stat.TestFilemodePyStat.test_socket": "No UNIX Sockets"
+  },
+  "summary": {
+   "test.test_stat": "run=22 failures=0 errors=0 skipped=8 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "jvm": {
+  "outcome": "ran",
+  "wall": 25.9,
+  "returncode": 0,
+  "results": {
+   "test.test_stat.TestFilemodeCStat.test_devices": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_directory": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_fifo": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_file_attribute_constants": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_filemode_does_not_misclassify_random_bits": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_flags_consistent": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_link": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_macosx_attribute_values": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_mode": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_module_attributes": "skipped",
+   "test.test_stat.TestFilemodeCStat.test_socket": "skipped",
+   "test.test_stat.TestFilemodePyStat.test_devices": "skipped",
+   "test.test_stat.TestFilemodePyStat.test_directory": "ok",
+   "test.test_stat.TestFilemodePyStat.test_fifo": "skipped",
+   "test.test_stat.TestFilemodePyStat.test_file_attribute_constants": "ok",
+   "test.test_stat.TestFilemodePyStat.test_filemode_does_not_misclassify_random_bits": "ok",
+   "test.test_stat.TestFilemodePyStat.test_flags_consistent": "ok",
+   "test.test_stat.TestFilemodePyStat.test_link": "ok",
+   "test.test_stat.TestFilemodePyStat.test_macosx_attribute_values": "skipped",
+   "test.test_stat.TestFilemodePyStat.test_mode": "ok",
+   "test.test_stat.TestFilemodePyStat.test_module_attributes": "ok",
+   "test.test_stat.TestFilemodePyStat.test_socket": "skipped"
+  },
+  "skipreasons": {
+   "test.test_stat.TestFilemodeCStat.test_devices": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_directory": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_fifo": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_file_attribute_constants": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_filemode_does_not_misclassify_random_bits": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_flags_consistent": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_link": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_macosx_attribute_values": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_mode": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_module_attributes": "need _stat extension",
+   "test.test_stat.TestFilemodeCStat.test_socket": "need _stat extension",
+   "test.test_stat.TestFilemodePyStat.test_devices": "requires Posix",
+   "test.test_stat.TestFilemodePyStat.test_fifo": "os.mkfifo not available",
+   "test.test_stat.TestFilemodePyStat.test_macosx_attribute_values": "macOS system check",
+   "test.test_stat.TestFilemodePyStat.test_socket": "No UNIX Sockets"
+  },
+  "summary": {
+   "test.test_stat": "run=22 failures=0 errors=0 skipped=15 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+ },
+ "attempts": [
+  {
+   "kind": "initial",
+   "deselect": 8,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 0.2
+   },
+   "jvm": {
+    "outcome": "ran",
+    "wall": 25.9
+   }
+  }
+ ],
+ "deselect": [
+  "test_subprocess:test_preexec_fork_failure",
+  "test_windows:Win32KillTests.test_kill_sigterm",
+  "test_windows:Win32KillTests.test_kill_int",
+  "test_windows:Win32KillTests.test_CTRL_C_EVENT",
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+ ],
+ "finished": "2026-12-12T10:00:42-05:00",
+ "resources": [
+  "curses",
+  "decimal",
+  "subprocess",
+  "tzdata"
+ ]
+}

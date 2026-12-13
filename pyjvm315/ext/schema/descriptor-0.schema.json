@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pyjvm.invalid/ext/schema/descriptor-0.schema.json",
+  "title": "pyJVM extension module descriptor, schema 0",
+  "description": "META-INF/pyjvm/extensions/<module>.json (design D3). The rules a schema cannot say are enforced by pyjvm315/ext/descriptor.py validate() and by the runtime: names unique across functions and exceptions, the signature grammar beyond its outline, and no 'obj' in a 'direct' function.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "module", "kind", "abi", "version", "doc", "libraries", "functions", "exceptions"],
+  "properties": {
+    "schema": {"const": 0},
+    "module": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+    "kind": {"const": "pyjvm"},
+    "abi": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"},
+    "version": {"type": "string", "minLength": 1},
+    "doc": {"type": ["string", "null"]},
+    "libraries": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"enum": ["linux-x86_64", "linux-aarch64", "macos-aarch64", "windows-x86_64"]},
+      "properties": {
+        "linux-x86_64": {"type": "string", "pattern": "^META-INF/pyjvm/native/linux-x86_64/[A-Za-z0-9_+-][A-Za-z0-9._+-]*$"},
+        "linux-aarch64": {"type": "string", "pattern": "^META-INF/pyjvm/native/linux-aarch64/[A-Za-z0-9_+-][A-Za-z0-9._+-]*$"},
+        "macos-aarch64": {"type": "string", "pattern": "^META-INF/pyjvm/native/macos-aarch64/[A-Za-z0-9_+-][A-Za-z0-9._+-]*$"},
+        "windows-x86_64": {"type": "string", "pattern": "^META-INF/pyjvm/native/windows-x86_64/[A-Za-z0-9_+-][A-Za-z0-9._+-]*$"}
+      },
+      "additionalProperties": false
+    },
+    "functions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "signature", "doc", "path"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+          "signature": {"type": "string", "pattern": "^\\(.*\\)->.+$"},
+          "doc": {"type": ["string", "null"]},
+          "path": {"enum": ["direct", "handle"]}
+        }
+      }
+    },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "base", "doc"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+          "base": {"enum": ["BaseException", "Exception", "TypeError", "ValueError", "OverflowError", "ZeroDivisionError", "ArithmeticError", "RuntimeError", "NotImplementedError", "KeyError", "IndexError", "LookupError", "AttributeError", "NameError", "AssertionError", "BufferError", "EOFError", "ImportError", "MemoryError", "StopIteration", "OSError", "FileNotFoundError", "FileExistsError", "PermissionError", "TimeoutError", "InterruptedError", "IsADirectoryError", "NotADirectoryError", "BrokenPipeError", "ConnectionError", "SystemError"]},
+          "doc": {"type": ["string", "null"]}
+        }
+      }
+    }
+  }
+}
