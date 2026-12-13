@@ -841,7 +841,7 @@ Depends on: all. Parallel: none.
 | G2-9 | sonnet | done 2026-12-13 | hashlib meets the floor on both OSes (test_hashlib, test_hmac); HMAC is RFC 2104 over the shared digest engines (javax.crypto.Mac rejects empty keys); HASH/HASHXOF subclassable as in CPython; md5-sha1/ripemd160/sm3 unsupported; scrypt refuses more than 1 GiB; 1 review round |
 | G2-10 | opus | not started (library approved, answer 1) | |
 | G2-11 | opus | not started (library approved, answer 1) | |
-| G2-12 | sonnet | not started | |
+| G2-12 | sonnet | done 2026-12-13 | tier-e-ok for the 4 confirmed names on both OSes, 3 lanes; hook on _find_and_load rewrites the message in place (same exception object); 3.15 also gets a native _missing_stdlib_info so traceback keeps the reason (lead decision); no measurable import cost; full 315 suites: Windows 527/0/3, Linux 524/3/3 (R13 baseline); 1 review round |
 | G2-R | sonnet | not started | |
 
 ### Gaps found during G2 tickets (for G2-R to log in GAPS.md)
@@ -881,6 +881,10 @@ Depends on: all. Parallel: none.
 - `_hashlib` lacks md5-sha1, ripemd160 and sm3; scrypt refuses a need above 1 GiB (CPython allows up to maxmem).
 - HMAC-SHA3 is about 4.7x slower than CPython (byte-wise Keccak absorb).
 - test_hashlib failures outside `_hashlib`: blake2s thread safety, the builtin constructors' string/data keyword error order, `sys.modules['_md5']=None` not forcing ImportError.
+- The tier E hook matches the message text, not the error's origin: a user-raised `ModuleNotFoundError("No module named 'readline'", name='readline')` is rewritten too.
+- On lane 315, `importlib._bootstrap._find_and_load` is a builtin (`__module__` None) rather than a `_frozen_importlib` function (313/314 already were, via installImportAudit).
+- A user subclass of ModuleNotFoundError has no `.name`/`.msg`/`.path`; ImportError's repr omits `name=...` (CPython 3.15 includes it).
+- A `raise e` traceback lacks CPython's second `<module>` entry.
 
 ## 6. Risks
 

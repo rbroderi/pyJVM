@@ -1795,6 +1795,30 @@ AddressSanitizer for the Rust side (needs a nightly toolchain); closures with st
 runtime from a checkout with `javac`, a C compiler for SQLite and cargo for the helper, or copies `prebuilt/` made by `dist`); `test_ctypes` on 3.13 and 3.14; a Windows machine whose ANSI code page is UTF-8 and 8.3 short names (see "Windows code-page limit" in the native
 library loader section above).
 
+## Modules pyJVM will not provide (tier E messages, Q2 G2-12)
+
+`UnsupportedModules.install(boot)` (called by `ImportSupport` right after `ExtFinder.install`) replaces the module global
+`_find_and_load` of importlib's `_bootstrap` with a wrapper that calls the original. When the original raises an exception of
+exactly the type `ModuleNotFoundError`, whose `name` is in the table and whose message is exactly `No module named '<name>'`, the
+message is rewritten in place (the same exception object, `args == (text,)`, `msg`, `str()` and `name` as in CPython) to
+`No module named '<name>' (not supported on pyJVM: <reason>)`. Every other exception passes through untouched. It is not a
+meta-path finder: `importlib.util.find_spec(name)` still returns `None`, and a module of that name on `sys.path` still imports.
+
+| Module | Reason in the message |
+| --- | --- |
+| `_testinternalcapi` | it exposes internals of the C interpreter that pyJVM does not have |
+| `_tkinter` | pyJVM has no Tcl/Tk binding (`import tkinter` raises for `_tkinter`) |
+| `readline` | no line-editing library is bound yet; planned over JLine |
+| `_testcapi` | the C API test module; C extensions are track C of the native-extensions plan |
+
+No reason holds the audit's implementation-detail marker words, so a skip text built from the message keeps its place in the
+denominator (owner answer 10). `os.fork` and `os.forkpty` stay absent. The five proposed tier E names (`_tracemalloc`,
+`_interpreters`, `_remote_debugging`, `_dbm`, `_gdbm`) are not in the table until the owner confirms their tier: adding one is one
+table line. On 3.15 `traceback` swaps the message of any missing standard library module for its own text, so the native
+`_missing_stdlib_info` module (`MissingStdlibInfoModule`, registered for 3.15 only) holds
+`_MISSING_STDLIB_MODULE_MESSAGES`, built from the same table: `traceback` then prints the same line as `str(e)`.
+Tests: `tests/test_tier_e_messages.py`.
+
 ## unittest and CPython's test modules
 
 `import unittest` works under pyJVM and a `TestCase` suite runs end to end: `unittest.main()`, `python -m unittest`,

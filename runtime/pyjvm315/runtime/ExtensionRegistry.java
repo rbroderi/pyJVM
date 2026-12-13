@@ -53,6 +53,7 @@ final class ExtensionRegistry {
         reg("errno", () -> ErrnoModule.create());
         reg("math", () -> MathModule.create());
         reg("cmath", () -> CmathModule.create());
+        if (LangVersion.atLeast(3, 15)) reg("_missing_stdlib_info", () -> MissingStdlibInfoModule.create());   // G2-12: traceback's texts for missing modules
         reg("time", () -> TimeModule.create());
         reg("_contextvars", () -> ContextvarsModule.create());
         reg("_queue", () -> QueueModule.create());
