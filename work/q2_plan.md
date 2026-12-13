@@ -872,7 +872,7 @@ any vendored pure-Java codec or parser that a G2 ticket proposes (`_bz2`, `_lzma
 
 ## 9. Status (F1, 2026-12-12)
 
-One row per ticket, in commit order. Everything is on branch `q2`; the pull request is PR #<PR>. Results are from the HANDOFF notes; the full gates will be in the "Q2 F1 gates" note of `HANDOFF.md`.
+One row per ticket, in commit order. Everything is on branch `q2`; the pull request is PR #51. Results are from the HANDOFF notes; the full gates will be in the "Q2 F1 gates" note of `HANDOFF.md`.
 
 | Ticket | Date | Commit | Result or divergence |
 | --- | --- | --- | --- |
@@ -890,7 +890,7 @@ One row per ticket, in commit order. Everything is on branch `q2`; the pull requ
 | E6 | 2026-12-12 | b4f539f | R3-01: `pyjvm-ext new`, `develop`, `build`, `test`; M1 end to end (`tests/test_ext_cli.py::test_m1_end_to_end_fastmath`, Windows and Linux, 3.13-3.15). Not in CI. Queue item 29 found |
 | A3 | 2026-12-12 | 5b1177b | Test-file measurements, 3.15 lane: Windows 197 of 197 ids (6 h 10 min), Linux 203 of 203 (3 h 15 min); five hang deselects; nothing not run |
 | A4 | 2026-12-12 | 425e9de | `phase4_audit.py report`: `GAPS.md` and `gaps.json`, 141 gaps (Windows 71, Linux 70). Open owner decision below |
-| F1 | 2026-12-12 | this commit | Documents (this table, `JVM_BACKEND.md`, `NATIVE_EXTENSIONS_PLAN.md`, `ROADMAP.md`, `work/queue.md`) written; full gates passed on both OSes (HANDOFF "Q2 F1 gates"), two test_phase4_audit.py test bugs fixed; PR #<PR> |
+| F1 | 2026-12-12 | this commit | Documents (this table, `JVM_BACKEND.md`, `NATIVE_EXTENSIONS_PLAN.md`, `ROADMAP.md`, `work/queue.md`) written; full gates passed on both OSes (HANDOFF "Q2 F1 gates"), two test_phase4_audit.py test bugs fixed; PR #51 |
 
 **M1 exit criterion** (`NATIVE_EXTENSIONS_PLAN.md`): "The `fastmath` functions, built outside the pyJVM tree with `pyjvm-ext build`, are imported by a compiled Python program and pass their twin cases on Linux." Proved by `tests/test_ext_cli.py::test_m1_end_to_end_fastmath`, run on Linux and on Windows. Not run: `linux-aarch64`, `macos-aarch64` and CI.
 

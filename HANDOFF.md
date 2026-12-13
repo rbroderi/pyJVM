@@ -4360,3 +4360,4 @@ Scripts and logs: `E:\pyjvm-work\q2\f1\gates\` (chain.ps1 and the steps it runs,
 - Startup (`print('hi')`, 10 runs): main 127.8 ms median, 425e9de 138.3 ms, +10.5 ms (E1 measured +7 ms from the registry's lambdas; the rest was not bisected).
 - M1 exit criterion (NATIVE_EXTENSIONS_PLAN.md): "The `fastmath` functions, built outside the pyJVM tree with `pyjvm-ext build`, are imported by a compiled Python program and pass their twin cases on Linux." Proved by `tests/test_ext_cli.py::test_m1_end_to_end_fastmath`, which passed in W-ext and K-ext on every lane above.
 - Not run: linux-aarch64, macos-aarch64, CI (no workflow scope on the token; the workflows live on r2-with-workflows).
+- F1: the pull request is #51 (q2 -> main); "PR #<PR>" in the documents above now reads "PR #51".

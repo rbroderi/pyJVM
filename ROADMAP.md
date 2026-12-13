@@ -145,7 +145,7 @@ Build-versus-vendor rule: small, contained pieces are written in-house; large or
 | Milestone | Exit criterion | Waits on |
 | --- | --- | --- |
 | M0: Java 25 | Every gate green on JDK 25 | none |
-| M1: first Rust module | `fastmath`, built with `pyjvm-ext build`, passes its twin cases | R1-01, R1-02, R2-01..R2-04, R3-01. Status 2026-12-12 (Q2, PR #<PR>): the exit criterion holds on `windows-x86_64` and `linux-x86_64`, locally, proved by `tests/test_ext_cli.py::test_m1_end_to_end_fastmath`; R2-01 is done without CI; not run: `linux-aarch64`, `macos-aarch64`, CI; deferred: `#[pyclass]`, containers, handle-path macros, `PanicException`, cross targets, `importlib` integration. Details: `NATIVE_EXTENSIONS_PLAN.md`, `JVM_BACKEND.md` ("Extension modules (M1)") |
+| M1: first Rust module | `fastmath`, built with `pyjvm-ext build`, passes its twin cases | R1-01, R1-02, R2-01..R2-04, R3-01. Status 2026-12-12 (Q2, PR #51): the exit criterion holds on `windows-x86_64` and `linux-x86_64`, locally, proved by `tests/test_ext_cli.py::test_m1_end_to_end_fastmath`; R2-01 is done without CI; not run: `linux-aarch64`, `macos-aarch64`, CI; deferred: `#[pyclass]`, containers, handle-path macros, `PanicException`, cross targets, `importlib` integration. Details: `NATIVE_EXTENSIONS_PLAN.md`, `JVM_BACKEND.md` ("Extension modules (M1)") |
 | M2: PyO3 parity | A published PyO3 crate ports with only dependency, `use` and attribute-name changes | M1 |
 | M3: first C extension | The plan's C sample passes against pyJVM's headers | R2-02, R2-07 |
 | M4: unmodified `abi3` wheels | One PyO3 and one C `abi3` wheel pass their own tests after `pyjvm-ext repack` | M3, P2-03, P2-04, P2-06, P2-09, P2-10 |
