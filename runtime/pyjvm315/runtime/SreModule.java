@@ -406,7 +406,8 @@ public final class SreModule {
         void slice(SreSubject s, int a, int b) {
             if (a >= b) return;
             count++;
-            if (bytes) bo.write(s.raw, a, b - a);
+            if (bytes && s.exporter()) { byte[] r = ((PyBytes) s.slice(a, b)).data; bo.write(r, 0, r.length); }   // Q2 G2-8: the live buffer, as getslice
+            else if (bytes) bo.write(s.raw, a, b - a);
             else if (s.bmp) sb.append(s.str, a, b);
             else sb.append(s.slice(a, b));
         }

@@ -4954,7 +4954,7 @@ public final class PyRuntime {
             if(getattrMethod!=null) return invoke(instance,getattrMethod,new Object[]{name});
         }
         if(name.equals("__doc__")) return null;
-        throw new PyException("AttributeError", "'" + instance.cls.name + "' object has no attribute '" + name + "'");
+        throw new PyException("AttributeError", "'" + instance.cls.tpName() + "' object has no attribute '" + name + "'");
     }
     static Object getattrRaw(Object obj, Object nameObj) {
         if(obj instanceof PyBuiltinType bt && bt.name.equals("int") && "from_bytes".equals(nameObj))
@@ -5214,7 +5214,7 @@ public final class PyRuntime {
             if(name.equals("__subclasses__"))return new NativeFunction("__subclasses__",(a,k)->PyClass.directSubclasses(cls));
             if(name.equals("mro"))return new NativeFunction("mro",(a,k)->new ArrayList<Object>(((PyTuple)getattr(cls,"__mro__")).items));
             if(name.equals("__doc__"))return null;
-            throw new PyException("AttributeError", "type object '"+cls.name+"' has no attribute '"+name+"'");
+            throw new PyException("AttributeError", "type object '"+cls.tpName()+"' has no attribute '"+name+"'");
         }
         if (obj instanceof PyInstance instance) return instanceGetattr(instance,name,true);
         {Object nativeValue=NativeSubclassMethods.plainAttribute(obj,name);if(nativeValue!=MISSING)return nativeValue;}
@@ -5324,6 +5324,8 @@ public final class PyRuntime {
             }
             if(!instance.cls.instanceDictAllowed && instance.cls.sealed)
                 throw new PyException("AttributeError","'"+instance.cls.displayModule()+"."+instance.cls.name+"' object has no attribute '"+name+"' and no __dict__ for setting new attributes");
+            if(!instance.cls.instanceDictAllowed && instance.cls.tpName!=null)   // Q2 G2-8: CPython's text for a static type with tp_name
+                throw new PyException("AttributeError","'"+instance.cls.tpName+"' object has no attribute '"+name+"' and no __dict__ for setting new attributes");
             if(!instance.cls.instanceDictAllowed)
                 throw new PyException("AttributeError","'"+instance.cls.name+"' object has no attribute '"+name+"'");
             instance.fields.put(name, value); return;
@@ -5382,6 +5384,8 @@ public final class PyRuntime {
             if(descriptor instanceof PyInstance d && d.cls.lookupMethod("__delete__") != null) {
                 callMethod(descriptor,"__delete__",new Object[]{instance}); return;
             }
+            if(!instance.cls.instanceDictAllowed && instance.cls.tpName!=null)   // Q2 G2-8: CPython's text for a static type with tp_name, as setattr
+                throw new PyException("AttributeError","'"+instance.cls.tpName+"' object has no attribute '"+name+"' and no __dict__ for setting new attributes");
             if(!instance.cls.instanceDictAllowed || !instance.fields.containsKey(name))
                 throw new PyException("AttributeError","'"+typeName(instance)+"' object has no attribute '"+name+"'");
             instance.fields.remove(name); return;

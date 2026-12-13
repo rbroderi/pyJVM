@@ -837,7 +837,7 @@ Depends on: all. Parallel: none.
 | G2-5 | sonnet | not started | |
 | G2-6 | sonnet | not started | |
 | G2-7 | opus | not started | |
-| G2-8 | opus | not started | |
+| G2-8 | opus | done 2026-12-13 | test_mmap below-floor on runtime gaps only (Linux 45/48); test_os.test_windows imports; re accepts buffer exporters; Windows os.stat(fd); 2 review rounds |
 | G2-9 | sonnet | not started | |
 | G2-10 | opus | not started (library approved, answer 1) | |
 | G2-11 | opus | not started (library approved, answer 1) | |
@@ -860,6 +860,14 @@ Depends on: all. Parallel: none.
 - test_socket (Windows 3.15) times out even with BasicTCPTest2.testDetach deselected.
 - No `_sysconfig` module (sysconfig on Windows 3.13+; tests/test_sys_executable.py has an allowance that fails once it exists).
 - Non-host lanes (313, 314) compile imported stdlib modules at run time: `import platform, sysconfig` costs about 130 s per JVM run.
+- `bytes`/`list` slicing with a `sys.maxsize` bound raises "cannot fit index into JVM list index" (test_mmap extended slice tests).
+- A deleted local stays alive in a compiled frame (test_mmap.test_weakref; plain objects too).
+- Without refcounting, a rebound but unclosed mmap stays mapped until GC (test_mmap.test_access_parameter on Windows).
+- Windows: files are opened sharing delete, so os.rename of an open file succeeds (CPython: PermissionError WinError 32; test_trackfd_parameter). Fix would be NOSHARE_DELETE in IoFd.
+- A traceback in a `finally` block reports the `finally` line instead of the failing line.
+- `memoryview.release` is callable but not visible as an attribute.
+- `array.array` is refused as an re subject.
+- `os.stat(path=...)` is rejected; float/None error texts differ.
 
 ## 6. Risks
 

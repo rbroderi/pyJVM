@@ -125,6 +125,16 @@ final class WindowsNative {
         return new PyException(type, new PyExcArgs(args, null, attrs));
     }
 
+    /** Q2 G2-8: as {@link #winError(int, String)} for a descriptor given as the path ({@code os.stat(fd)}): the filename is the int. */
+    static PyException winErrorFd(int code, long fd) {
+        int errno = errnoOf(code);
+        String msg = message(code);
+        LinkedHashMap<String,Object> attrs = new LinkedHashMap<>();
+        attrs.put("errno", (long) errno); attrs.put("strerror", msg); attrs.put("filename", fd); attrs.put("winerror", (long) code);
+        attrs.put("filename2", null);
+        return new PyException(errorType(errno), new PyExcArgs(NativeTypes.tuple((long) errno, msg), null, attrs));
+    }
+
     static RuntimeException rethrow(Throwable t) {
         if (t instanceof RuntimeException r) return r;
         if (t instanceof Error e) throw e;

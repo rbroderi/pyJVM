@@ -146,7 +146,7 @@ final class PosixFiles {
         return (long) IoFd.write(fd, b, 0, b.length);
     }
 
-    private static Object fstat(long fd) {
+    static Object fstat(long fd) {
         IoFd.Fd f = IoFd.get(fd);
         if (f.std >= 0) return WindowsNtModule.fstatStd(f.std);
         if (f.nativeIo) return WindowsNtModule.fstatHandle(f.handle);

@@ -64,6 +64,7 @@ itertools
 jvm_io
 marshal
 math
+mmap
 msvcrt
 nt
 select

@@ -67,6 +67,7 @@ itertools
 jvm_io
 marshal
 math
+mmap
 posix
 pwd
 resource
