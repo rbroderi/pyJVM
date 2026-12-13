@@ -830,7 +830,7 @@ Depends on: all. Parallel: none.
 | --- | --- | --- | --- |
 | P1-P4 | lead | P1, P2, P4 done; P3 waits for the owner | CPython checkouts widened to Lib, Modules, Python, Objects, Include (5b28ebd109) |
 | G2-0 | sonnet | done 2026-12-12 (5dda21d) | 135 gaps; heapq, bisect, stat, _pydecimal meet the floor; _hmac new row 0/28 |
-| G2-1 | opus | not started | |
+| G2-1 | opus | done 2026-12-13 | five test files import (test_socket times out; test_os.test_windows waits for mmap); SHIM removed; sys structseq values made read-only and CPython-like (shared SysExtras.seq); 2 review rounds |
 | G2-2 | sonnet | not started | |
 | G2-3 | opus | done 2026-12-13 | test_posix imports (56/143); 7 sched tests pass; SCHED_DEADLINE/NORMAL from 3.14 (measured); install in PosixFiles under IoFd.KERNEL; 1 review round |
 | G2-4 | sonnet | done 2026-12-12 (d2eb0f4) | _json meets the floor 88/90; per-lane fixed depth limits (CPython Windows values); 1 review round |
@@ -853,6 +853,11 @@ Depends on: all. Parallel: none.
 - `tuple.__new__(structseq_type, ...)` is accepted; CPython raises "is not safe" (seen with posix.sched_param).
 - JSON depth limit: on a small-stack thread the JVM stack runs out before the counter.
 - posix_spawn has no `scheduler=` (3 test_posix tests).
+- sys structseq values: `sys.flags` lacks `lazy_imports` on 3.15; `version_info.micro` is 0; `sys.flags.hash_randomization` is 1 (CPython 0); Windows `thread_info` shows Linux values.
+- Index text: `seq[2**70]` says "cannot fit index into JVM list index" (CPython: "cannot fit 'int' into an index-sized integer"); shared getitem code.
+- `dir(tuple)` misses many dunders (PyRuntime.defaultDir).
+- NativeTypes subclass-refusal text says `builtins.asyncgen_hooks` (CPython: `asyncgen_hooks`).
+- test_socket (Windows 3.15) times out even with BasicTCPTest2.testDetach deselected.
 
 ## 6. Risks
 

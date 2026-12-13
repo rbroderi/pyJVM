@@ -716,7 +716,7 @@ def test_deselect_entries_for_submodules_and_nested_classes(tmp_path):
         "        def test_j(self): pass\n"
         "Alias = Outer.Inner\n", encoding="utf-8")       # the loader only finds top-level names; the id keeps the qualname
     runner = tmp_path / "guard.py"
-    runner.write_text(audit.SHIM + audit.GUARD.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+    runner.write_text(audit.GUARD.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
     env = dict(os.environ, PYTHONPATH=str(tmp_path / "pk"), C1_TOOLS=str(TOOLS), C1_DESELECT="test_nest:Outer.Inner.test_k",
                PYJVM_CPYTHON_LIB=str(tmp_path))
     proc = subprocess.run([sys.executable, str(runner), "test_nest"], env=env, cwd=str(tmp_path), capture_output=True,

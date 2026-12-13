@@ -1747,7 +1747,7 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   (`x = (ba == memoryview(ba))` at module level keeps `ba` locked until the module code ends).
 - Names: on 3.13 an unbound global `COMError` in exec'd code resolves to a builtins-module class instead of raising `NameError`; `os` lacks `RTLD_LOCAL`/`RTLD_GLOBAL`.
 - `sys.version` on Windows has no `MSC v.` part, so `ctypes.util._get_build_version()` gives 6 and `find_msvcrt()` / `find_library("c")` return `msvcrt.dll`
-  where CPython returns `None` (and CPython's `test_win32.test_SEH` is skipped); `sys.getwindowsversion` does not exist (CPython's `test.support.os_helper` needs it).
+  where CPython returns `None` (and CPython's `test_win32.test_SEH` is skipped). `sys.getwindowsversion` exists on Windows since Q2 G2-1 (CPython's `test.support.os_helper` needs it).
 - Minor texts (spike, ticket 20 lists them): `types.GenericAlias(list)` says `unsupported builtin constructor GenericAlias` (CPython: `GenericAlias expected 2 arguments, got 1`);
   `memoryview(object())` lacks CPython's `, not 'object'` suffix; `sys.winver` does not exist on Windows (ctypes does not use it).
 - Constants (ticket 14c, still open): empty results of slicing or `*0` are new objects where CPython uses the singletons; `co_consts` does not list constants;

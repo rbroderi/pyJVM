@@ -120,14 +120,6 @@ KNOWN_IMPORT_CAUSES = (
     # (text found in the exception message, cause key): a pyJVM gap the audit names instead of lumping into "other"
     ("_override_frozen_modules_for_tests", "imp-override-frozen-modules"),
 )
-SHIM = (
-    "import sys\n"
-    "if sys.platform == 'win32' and not hasattr(sys, 'getwindowsversion'):\n"
-    "    import types\n"
-    "    sys.getwindowsversion = lambda: types.SimpleNamespace(platform=2)\n"
-)
-
-
 class AuditError(Exception):
     """A refusal or a setup problem; the message is printed and the exit status is 2."""
 
@@ -1383,7 +1375,7 @@ def _cmd_tests(ns, host: str, clock: BudgetClock) -> int:
         link_directory(path_dir / "test", test_dir)
         warm_build(python, ns.lane)
         runner = work / "regrtest_guard.py"
-        runner.write_text(SHIM + GUARD.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+        runner.write_text(GUARD.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
         rct.RUNNER = runner
         base_env = clean_env(PYTHONPATH=str(path_dir), PYJVM_CPYTHON_LIB=str(corpus), C1_TOOLS=str(TOOLS),
                              C1_RESOURCES=",".join(resources), C1_DESELECT=",".join(deselect))
