@@ -451,7 +451,7 @@ public final class ImportSupport {
         sys.attrs.put("pycache_prefix", null);
         sys.attrs.put("warnoptions", new ArrayList<Object>());
         sys.attrs.put("_xoptions", new PyDict());
-        sys.attrs.put("executable", System.getProperty("pyjvm.executable", "pyjvm"));
+        sys.attrs.put("executable", System.getProperty("pyjvm.executable", ""));
         if (stdlib != null) sys.attrs.put("_stdlib_dir", stdlib);
         String os = System.getProperty("os.name", "").toLowerCase();
         sys.attrs.put("platform", WINDOWS ? "win32" : os.contains("mac") ? "darwin" : "linux");

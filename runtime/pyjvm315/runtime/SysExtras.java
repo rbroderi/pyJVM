@@ -442,7 +442,7 @@ final class SysExtras {
         PyInstance vi = versionInfo();
         m.attrs.put("version_info", vi);
         Object base = m.attrs.get("executable");
-        m.attrs.put("_base_executable", base == null ? "pyjvm" : base);
+        m.attrs.put("_base_executable", base == null ? "" : base);
         m.attrs.put("_framework", "");
         m.attrs.put("_home", null);
         m.attrs.put("_git", tuple("pyJVM", "", ""));

@@ -486,8 +486,13 @@ handler runs only for signals hooked through `sun.misc.Signal`, otherwise HotSpo
 scripts must signal only children they created (by pid, or their own `process_group=0`/`setpgroup=0` group) and their
 own pid (`work/n1_plan.md` 2.3; a measurement script's `os.killpg(1, 15)` once ended a whole WSL session).
 
-**`sys.executable`.** It is the string `"pyjvm"`, not a runnable program, so `subprocess.run([sys.executable, ...])` and
-every CPython test that starts `sys.executable` fail with `FileNotFoundError`; N1 builds no launcher (owner decision).
+**`sys.executable`.** Since Q2 G2-2 it (and `sys._base_executable`) is the value of the `pyjvm.executable` system property
+when that is set, else the empty string, which is what CPython documents for "unable to retrieve the real path to its
+executable"; `platform.libc_ver` returns at once and `sysconfig` uses the current directory. Before, it was the string
+`"pyjvm"`, a name that is no file, so every reader failed later and less clearly. `sys.orig_argv[0]` is unchanged. No
+launcher exists, so `subprocess.run([sys.executable, ...])` and every CPython test that starts `sys.executable` still
+fail: spawning `sys.executable` now raises `OSError` errno 22 / `WinError 87` on Windows (the same as CPython with `''`) and
+`PermissionError` (EACCES, by the `posix_spawn` errno rule) on Linux; N1 builds no launcher (owner decision).
 In `work/n1/cpython_tests.md` this blocks 175 tests across the selected CPython test classes (in `test_subprocess`,
 `test_posix`, `test_os`, `test_popen` and `test_signal`; `test_subprocess`'s five classes have 220 tests, of which pyJVM
 passes 53; `test_posix` imports only through a triage shim, because a class-level `skipIf` calls the

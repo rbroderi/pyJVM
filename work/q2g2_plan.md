@@ -831,7 +831,7 @@ Depends on: all. Parallel: none.
 | P1-P4 | lead | P1, P2, P4 done; P3 waits for the owner | CPython checkouts widened to Lib, Modules, Python, Objects, Include (5b28ebd109) |
 | G2-0 | sonnet | done 2026-12-12 (5dda21d) | 135 gaps; heapq, bisect, stat, _pydecimal meet the floor; _hmac new row 0/28 |
 | G2-1 | opus | done 2026-12-13 | five test files import (test_socket times out; test_os.test_windows waits for mmap); SHIM removed; sys structseq values made read-only and CPython-like (shared SysExtras.seq); 2 review rounds |
-| G2-2 | sonnet | not started | |
+| G2-2 | sonnet | done 2026-12-13 | test_time, test_strptime import on Windows; spawn of sys.executable raises CPython's errors; 1 review round |
 | G2-3 | opus | done 2026-12-13 | test_posix imports (56/143); 7 sched tests pass; SCHED_DEADLINE/NORMAL from 3.14 (measured); install in PosixFiles under IoFd.KERNEL; 1 review round |
 | G2-4 | sonnet | done 2026-12-12 (d2eb0f4) | _json meets the floor 88/90; per-lane fixed depth limits (CPython Windows values); 1 review round |
 | G2-5 | sonnet | not started | |
@@ -858,6 +858,8 @@ Depends on: all. Parallel: none.
 - `dir(tuple)` misses many dunders (PyRuntime.defaultDir).
 - NativeTypes subclass-refusal text says `builtins.asyncgen_hooks` (CPython: `asyncgen_hooks`).
 - test_socket (Windows 3.15) times out even with BasicTCPTest2.testDetach deselected.
+- No `_sysconfig` module (sysconfig on Windows 3.13+; tests/test_sys_executable.py has an allowance that fails once it exists).
+- Non-host lanes (313, 314) compile imported stdlib modules at run time: `import platform, sysconfig` costs about 130 s per JVM run.
 
 ## 6. Risks
 
