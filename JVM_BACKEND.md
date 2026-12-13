@@ -1099,6 +1099,128 @@ renamed into place; nothing is written in the repository; the timeout is 900 s. 
 - Windows machine with a UTF-8 ANSI code page, 8.3 short names, network file systems for the cache, and an `ATOMIC_MOVE`-less file system: not
   tried.
 
+## Extension modules (M1)
+
+Milestone M1 of `NATIVE_EXTENSIONS_PLAN.md`: a Rust extension module, written with the `pyjvm` crate, built with `pyjvm-ext`, imported by a
+compiled Python program. Functions only; the limits are at the end of this section. M1 works from a repository checkout (the crates and the
+tools are not shipped yet) on `windows-x86_64` and `linux-x86_64`. Design: `work/q2_plan.md` (D1-D10); how it was built and where it departs from
+the plan: the "Q2 E1" to "Q2 E6" notes of `HANDOFF.md`.
+
+**Module names and how a module is found (D2).**
+- A module is described by `META-INF/pyjvm/extensions/<module>.json` in a jar or a directory. The runtime looks first on the class path, then
+  at each entry of `PYJVM_EXT_PATH` (a `File.pathSeparator` list of jars or directories with the same layout). The first hit wins; a second
+  hit for the same name elsewhere is ignored (`PYJVM_NATIVE_TRACE=1` prints one line saying so).
+- A module name matches `^[A-Za-z_][A-Za-z0-9_]*$`: no dotted names. It may not equal a built-in module's name (`ImportError: extension module
+  '<m>' at <url> has the name of a built-in module`).
+- Static route: compile with `--ext-path <jar-or-dir>` (repeatable; `os.pathsep` lists allowed). `import fastmath` then compiles to the same
+  call as for a built-in module. A name that is both a source module and an extension module is a compile error. Dynamic route (no
+  `--ext-path`, or `importlib.import_module`): a finder (`ExtFinder`) on `sys.meta_path`, after `BuiltinImporter` and `FrozenImporter` and before
+  `PathFinder`; its spec's `origin` is the descriptor URL. Both routes give one module object per library file. `sys.builtin_module_names`
+  lists the built-in Java modules only; `importlib.reload` of an extension is not supported.
+- The library is opened on the first import only, through the native library loader above (in place from a directory, through the extraction
+  cache from a jar). A failed import is an `ImportError` with `name` set and is not remembered, except that an init that failed is not run
+  again in the same process.
+
+**Descriptor and signature strings (D3, D4).**
+- The descriptor is one JSON object, schema 0, written by `pyjvm-ext build` from the library's own table: `schema`, `module`, `kind`
+  (`"pyjvm"`), `abi` (`"0.1"`), `version`, `doc`, `libraries` (platform tag to `META-INF/pyjvm/native/<tag>/<file>`, never empty), `functions`
+  (`name`, `signature`, `doc`, `path`: `direct` or `handle`) and `exceptions` (`name`, `base`, `doc`). An unknown key is an error, and at
+  import the runtime compares the descriptor with the library's table and refuses a mismatch. The schema is
+  `pyjvm315/ext/schema/descriptor-0.schema.json`; the Python side is `pyjvm315/ext/descriptor.py`.
+- A signature is ASCII with no spaces: `(` items `)` `->` result, with a trailing `!` when the function can raise. An item is `/`
+  (positional-only before it), `*` (keyword-only after it) or `name:type` with an optional `=default`. Types: `i8 i16 i32 i64 u8 u16 u32 u64
+  isize usize f32 f64 bool str bytes`, `vec<T>` for a scalar `T` other than `u8`, `opt<T>`, and `obj` (handle path only); the result is a type
+  or `unit`. Defaults: `None`, `True`, `False`, a decimal integer, a float in `repr` form or a JSON string. No `*args` or `**kwargs`.
+  Examples: `(a:i64,b:i64)->i64`, `(xs:vec<f64>,*,strict:bool=False)->f64!`, `(data:bytes)->u32`. A bad string is rejected with the offset of the
+  first bad character (code points; a character outside the BMP is named `U+1F600`), by `ExtSignature.parse` and by `descriptor.parse_signature`.
+- Binding errors (a missing, extra, unknown or repeated argument) use CPython's wording for a Python function with the same parameters
+  (`gcd() missing 1 required positional argument: 'b'`). Binding comes first, then conversion left to right.
+
+**ABI 0.1 and its error kinds (D5).** `rust/pyjvm-sys` is the only definition. A module exports one symbol, `pyjvm_ext_init_<module>`; the runtime
+loads ABI major 0 with minor up to 1 and refuses another one with `ImportError: extension module '<m>' was built for pyJVM extension ABI <a>.<b>;
+this runtime provides 0.1`. An extension raises an error by kind number: 1 BaseException, 2 Exception, 3 TypeError, 4 ValueError, 5 OverflowError,
+6 ZeroDivisionError, 7 ArithmeticError, 8 RuntimeError, 9 NotImplementedError, 10 KeyError, 11 IndexError, 12 LookupError, 13 AttributeError,
+14 NameError, 15 AssertionError, 16 BufferError, 17 EOFError, 18 ImportError, 19 MemoryError, 20 StopIteration, 21 OSError, 22 FileNotFoundError,
+23 FileExistsError, 24 PermissionError, 25 TimeoutError, 26 InterruptedError, 27 IsADirectoryError, 28 NotADirectoryError, 29 BrokenPipeError,
+30 ConnectionError, 31 SystemError. `UnicodeDecodeError` and `UnicodeEncodeError` have no kind in 0.1. An unknown kind raises `SystemError:
+extension raised unknown exception kind <n>`. A module's own exception classes (`create_exception!`) get ids from 4096 up at import; the class is
+created with `__module__` set to the extension's name. `err_set_os` takes kinds 21-30 only. The pending error is per call and thread; the result
+rules are: status 0 and nothing pending is success; non-zero with an exception pending raises it; non-zero with none raises `SystemError:
+extension function <m>.<f> returned an error without setting an exception`; zero with one pending raises `SystemError: extension function
+<m>.<f> returned a result with an exception set`, chained. Handles are valid inside one call only: a stale or foreign handle is `SystemError: stale or foreign pyJVM handle`. An API call on a thread with no extension call bound
+records `SystemError: pyJVM extension API called outside an extension call` in a per-thread slot that only the test probe reads, and returns
+the error value; it is not raised to the program (`ExtAbi.java`). The runtime catches every
+Java exception in an upcall (a Python error stays that error, other ones become a `SystemError` naming the Java class), because an exception
+that escapes an upcall ends the JVM.
+
+**Conversions and their errors (D6, D7).** The runtime converts arguments before the call and results after it. `<T>` is the Python type name
+of the argument, `<p>` the parameter, `<f>` the function.
+
+| Type | Accepts | Error |
+| --- | --- | --- |
+| `i8`..`i64`, `isize`, `u8`..`u64`, `usize` | `int` (and `bool`), or an object with `__index__` | `TypeError: '<T>' object cannot be interpreted as an integer`; out of range: `OverflowError: Python int too large to convert to <type>`; negative for an unsigned type: `OverflowError: can't convert negative int to unsigned` |
+| `f64`, `f32` | `float`, `int`, `__float__`, then `__index__` (as `PyFloat_AsDouble`) | `TypeError: must be real number, not <T>`; an `int` beyond binary64: `OverflowError: int too large to convert to float`. `f32` narrows as Java `(float)` does, with no error |
+| `bool` | `bool` only | `TypeError: <f>() argument '<p>' must be bool, not <T>` |
+| `str` | `str` and subclasses | `TypeError: <f>() argument '<p>' must be str, not <T>`; a lone surrogate gives the `UnicodeEncodeError` of `s.encode('utf-8')` |
+| `bytes` | any bytes-like object | `TypeError: a bytes-like object is required, not '<T>'` |
+| `vec<T>` | any iterable except `str`, `bytes`, `bytearray` | not iterable: `TypeError: '<T>' object is not iterable`; one of the three: `TypeError: <f>() argument '<p>' must be a sequence of numbers, not <T>`; a bad item: the scalar's error type (a TypeError, ValueError or OverflowError, also from a subclass) with the text prefixed `item <i>: ` and the original as `__cause__` |
+| `opt<T>` | `None`, or what `T` accepts | as `T` |
+
+Results: integers become `int` (`u64` above `Long.MAX_VALUE` as a big integer), floats `float`, `bool`, `str`, `bytes` (always `bytes`), `vec<T>` a
+`list`; `unit` and an absent `opt` become `None`. A `str` result that is not valid UTF-8 raises `SystemError: extension function <m>.<f> returned
+invalid UTF-8`; a result buffer with a bad length, capacity, pointer or alignment is a `SystemError` naming the fault. A result of status 0 with no
+value is `None` for `obj` and `opt<...>`, and `SystemError: ... returned no value for a result of type <t>` for any other type. The arguments are
+copied into a confined arena that lives for the one call. Narrow unsigned parameters (`u8`, `u16`) are passed zero-extended.
+
+**Writing a module (the `pyjvm` crate).** `#[pymodule]`, `#[pyfunction]` with `#[pyjvm(signature = (xs, *, strict = false))]`, `PyResult`,
+`PyErr`, `create_exception!(module, Name, Base[, "doc"])` and `m.add` for the module's own exception types; the sample is `tests/ext/fastmath`
+and `NATIVE_EXTENSIONS_PLAN.md`. The context token is named `Python<'ctx>` (PyO3's name); the plan's table called it `Py<'ctx>`, which would collide
+with the global handle `Py<T>`. A reference parameter cannot carry a named lifetime: `&'static str` and `&'a [u8]` are compile errors, and so is
+any lifetime parameter on a `#[pyfunction]`; write `&str` or `&[u8]`. The glue hands the function slices that borrow a per-call local, so no
+lifetime can be inferred as `'static`. An `io::Error` becomes an OSError kind (22-30, else 21), through `err_set_os` when it has an OS code and
+through `err_set` when it has none; a `ParseIntError` or `ParseFloatError` becomes a ValueError with Rust's text.
+
+**Panics.** The generated glue of a function and of the module init catch a panic and raise `SystemError: extension function <f> panicked`
+(`initialization of <m> panicked` for init). That works only when the crate unwinds. With `panic = "abort"` in the extension's Cargo profile the
+panic aborts the whole process and nothing is raised. Outside the generated glue, by Rust's own rules (not tested here), a panic in a
+thread the extension started unwinds only that thread (`join()` returns `Err`); the process aborts only when a panic reaches an `extern "C"`
+frame without being caught, or when a destructor panics while unwinding. ABI 0.1 itself has no panic support; `PanicException` is R2-07 (M2).
+
+**Building and testing with `pyjvm-ext`** (`python -m pyjvm315.ext`, entry point `pyjvm-ext`; run it with the repository on `PYTHONPATH`, and create
+projects outside the repository). `new <name>` writes a project; `develop` builds the debug library and lays it out in `.pyjvm-ext/dev`;
+`build [--release] [--online]` writes `dist/<name>-<version>.jar` for the host platform only; `build --target <t>` says "cross targets arrive
+with R3-02"; `test [--timeout N]` runs each `tests/*.py` of the project and prints `PASS|FAIL <file>`, exit 1 when one fails, 2 on an error.
+A cargo failure leaves no jar. Offline (default) builds use the vendored crates under `rust/vendor`; `--online` drops that for crates that have
+dependencies of their own. Run the jar with `java --enable-native-access=ALL-UNNAMED -cp <compiled classes><sep><jar> <Main>`; without the flag
+the JDK prints a warning when the library is opened.
+
+**Environment variables.**
+- `PYJVM_EXT_PATH`: extra places for descriptors and libraries (above).
+- `PYJVM_NATIVE_CACHE`: where a jar's library is extracted (see "Native library loader (R2-01)"); also the build-cache root of the repository's own build tools (`pyjvm-ext` uses `PYJVM_BUILD_CACHE`, below).
+- `PYJVM_NATIVE_TRACE=1`: one stderr line per first resolution (`extracted`, `cached` or in place), and the duplicate-module line.
+- `PYJVM_BUILD_CACHE`: where `pyjvm-ext test` caches the runtime it builds; else `<XDG_CACHE_HOME or ~/.cache>/pyjvm-ext/build/<build key>`.
+- `CARGO_TARGET_DIR` is honoured by `pyjvm-ext` and the cargo wrapper `cargo_build`.
+- `PYJVM_HOME` and `PYJVM_PYTHON`: the host compiler for Python sources imported at run time (the dynamic route's tests use it).
+- Test switches only: `PYJVM_REQUIRE_RUST=1` (a missing cargo fails a test instead of skipping it), `PYJVM_REQUIRE_JSONSCHEMA=1` (the
+  descriptor test needs `jsonschema`), `PYJVM_ABIFIX_FAIL_INIT` (makes the test fixture's init fail).
+
+**Not in M1 (D10; each is an honest error, never accepted and ignored).** Handle-path macros, `#[pyclass]` and `#[pymethods]`, containers,
+`m.add` of anything but the module's own exception types, `__doc__` and `__text_signature__` attributes (R1-04), `*args` and `**kwargs`,
+`Utf8Error` conversion, a `PanicException` type (R2-07), `#[pyjvm(critical)]` (R2-08), cross targets (R3-02), `.pyi` stubs, extension discovery
+through `importlib` on `sys.path` and reload (R1-05), shipping the crates to an end user (R3-02, R3-03). A macro use that needs one of them is
+a compile error naming the missing piece.
+
+**Known limits and divergences (the HANDOFF notes have the details).** An init that failed is remembered per library file and is not run again in
+the process; the module object is reused per library file; the local-handle frame serial is 31 bits and wraps after about 2^31 calls
+(`work/queue.md` item 24); `handle_drop` of a global is a `SystemError`; the struct sizes are checked through the test fixture's
+`pyjvm_abifix_sizes`, not by the loader; `importlib.invalidate_caches()` fails on pyJVM (item 25); `ExtensionRegistry`'s static init adds about
+7 ms to every JVM start (item 20).
+
+**What was exercised.** `windows-x86_64` and `linux-x86_64` on three Python lanes (3.13, 3.14, 3.15), locally. Counts after the E6 review round:
+W-ext 89 passed, 1 skipped per lane; K-ext 90 passed, 1 skipped per lane (Linux has the extra SIGHUP case; the skip is the `jsonschema` check of
+`tests/test_ext_descriptor.py`). Final evidence: the F1 full gates (see HANDOFF "Q2 F1 gates"). Not run: `linux-aarch64`,
+`macos-aarch64` and CI (no workflow runs the M1 tests).
+
 ## sqlite3 (N6: `_sqlite3` over FFM)
 
 `_sqlite3` is a Java module (`runtime/pyjvm315/runtime/Sqlite3*.java`, no `Posix*` or `Windows*` file, the same classes on both OSes) that binds a

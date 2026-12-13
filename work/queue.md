@@ -87,8 +87,10 @@ Q1b (plan `work/q1b_plan.md`, tickets T1-T13) closed items 5-7. What its tickets
 
 See `ROADMAP.md` (Phase 4) and `NATIVE_EXTENSIONS_PLAN.md`.
 
-1. **Module audit.** Check every Tier A-D module in the roadmap table against the Phase 4 exit gate (imports, own `Lib/test` file meets the pass-rate floor; Tier E raises a clear `ImportError`). List the gaps as tickets.
-2. **Native extensions, M1 (first Rust module):** R1-01 (lead-run), R1-02, R2-02, R2-03, R2-04, R3-01. R2-01 is done.
+1. **Audit done 2026-12-12 (PR #<PR>; Q2 T0, A1-A4); gap tickets: next group (G2).** **Module audit.** (Measured and listed: 141 gaps in `work/q2/audit/GAPS.md`. The gap tickets are not written yet; each gap group gets its own planner run, `work/q2_plan.md` section 6.) Check every Tier A-D module in the roadmap table against the Phase 4 exit gate (imports, own `Lib/test` file meets the pass-rate floor; Tier E raises a clear `ImportError`). List the gaps as tickets.
+2. **DONE 2026-12-12 (PR #<PR>; Q2 E1-E6), functions only, host platform, not in CI.** **Native extensions, M1 (first Rust module):** R1-01 (lead-run), R1-02, R2-02, R2-03, R2-04, R3-01. R2-01 is done.
+   Item 2 deviations and what was not run (`linux-aarch64`, `macos-aarch64`, CI; no `#[pyclass]`, no cross targets): `NATIVE_EXTENSIONS_PLAN.md` "M1 status".
+   Audit result for item 1: `work/q2/audit/GAPS.md` (gap list; `gaps.json` has the same data; `README.md` there says how to rerun one module). Open owner decision in it: whether the C-accelerator test classes count against the pure-Python module's floor or only against the C module's row.
 3. **M2 (PyO3 parity):** R1-03, R1-04, R2-05, R2-06, R2-07, R3-02, R3-03.
 4. **M3 (first C extension):** C-01 onward, after R2-02 and R2-07.
 5. **M4-M6** as the plan orders them (abi3 wheels, C and Cython from source, integration).

@@ -29,6 +29,13 @@ def _load(name: str, path: Path):
 audit = _load("phase4_audit", TOOLS / "phase4_audit.py")
 
 
+@pytest.fixture(autouse=True)
+def _no_inherited_exclusive_lock(monkeypatch):
+    # The gates run pytest with PYJVM_LOCK_EXCLUSIVE=1; RunLock reads it when `exclusive` is not given, and the slot tests
+    # below expect the default (one slot), so a gate run would wait forever on a slot the test itself holds.
+    monkeypatch.delenv("PYJVM_LOCK_EXCLUSIVE", raising=False)
+
+
 def _modules(table, tier, proposed=False):
     return {e["module"] for e in table if e["tier"] == tier and bool(e.get("proposed")) == proposed}
 
@@ -1074,10 +1081,20 @@ def test_a_generic_tier_e_text_is_a_gap_and_an_import_failure_settles_the_module
     assert audit.NOT_GAPS == ("meets-floor", "absent-ok", "no-test", "tier-e-ok", "n/a")
 
 
+def _report_corpus(md_text: str) -> Path | None:
+    """The corpus GAPS.md says it was built with (the report is rebuilt with that one, not with this host's default)."""
+    marker = "Corpus used to expand `pkg.*` test ids: `"
+    if marker not in md_text:
+        return None
+    return Path(md_text.split(marker, 1)[1].split("`", 1)[0])
+
+
 def test_report_is_deterministic_and_every_gap_has_one_class():
     out = AUDIT_DIR
     assert (out / "GAPS.md").is_file() and (out / "gaps.json").is_file(), "run phase4_audit.py report --out work/q2/audit"
-    corpus = audit.default_corpus()
+    corpus = _report_corpus((out / "GAPS.md").read_text(encoding="utf-8"))
+    if corpus is not None and not corpus.is_dir():
+        pytest.skip(f"the committed report was built with the corpus {corpus.as_posix()}, which this host does not have")
     data1, data2 = audit.load_report_data(out, corpus), audit.load_report_data(out, corpus)
     md1, md2 = audit.render_report(data1), audit.render_report(data2)
     assert md1 == md2 and audit.gaps_json_text(data1["gaps"]) == audit.gaps_json_text(data2["gaps"])
@@ -1347,10 +1364,11 @@ def test_a_deleted_pkg_member_is_not_run_when_the_log_recorded_it(tmp_path):
 
 def test_gaps_md_prints_the_corpus_the_dropped_ids_and_the_data_notes():
     md_text = (AUDIT_DIR / "GAPS.md").read_text(encoding="utf-8")
+    assert "Corpus used to expand `pkg.*` test ids: " in md_text.split("## Owner decision")[0]
+    recorded = _report_corpus(md_text)
     corpus = audit.default_corpus()
-    assert "Corpus used to expand `pkg.*` test ids: " in md_text
-    if corpus is not None:
-        assert f"`{corpus.as_posix()}`" in md_text.split("## Owner decision")[0]
+    if recorded is not None and corpus is not None and corpus.is_dir() and recorded.is_dir():
+        assert recorded == corpus
     assert "`test_cprofile` was dropped when the table was loaded: moved to test_profiling in CPython 3.15" in md_text
     assert "`test_asyncio.test_tools` (windows) fails to import with \"No module named '_remote_debugging'\", a tier E module" in md_text
     assert "counted in GAP-A-_heapq-windows" in md_text and "below floor only through C-accelerator tests" in md_text

@@ -868,3 +868,30 @@ which the owner has not confirmed and may still change. The tickets above alread
 
 Still open for the owner, none of them blocking G1: confirmation of the proposed tiers (answer 3), and, per library, approval of
 any vendored pure-Java codec or parser that a G2 ticket proposes (`_bz2`, `_lzma`, `_zstd`, `pyexpat`, `_ssl`).
+
+
+## 9. Status (F1, 2026-12-12)
+
+One row per ticket, in commit order. Everything is on branch `q2`; the pull request is PR #<PR>. Results are from the HANDOFF notes; the full gates will be in the "Q2 F1 gates" note of `HANDOFF.md`.
+
+| Ticket | Date | Commit | Result or divergence |
+| --- | --- | --- | --- |
+| plan | 2026-12-12 | 212cdb4 | Group split, G1 tickets, owner answers |
+| T0 | 2026-12-12 | 05c396e | Slots and baselines (W-min, K-min), spikes S1-S6, `proc-macro2`, `quote`, `syn`, `unicode-ident` vendored. Found: `_imp._override_frozen_modules_for_tests` missing; no lane venv has `pytest-timeout` |
+| A1 | 2026-12-12 | 26afecd | `tools/phase4_audit.py` (`imports`, `tests`), module table (94 entries, 30 with a proposed tier), `tests/test_phase4_audit.py`; one addition to `tools/pyjvm_regrtest.py` |
+| E1 | 2026-12-12 | bed3ef3 | R1-01 in D1's cut: `ExtensionRegistry`, `--ext-path`. Benchmarks within 1.015; startup +7 ms (queue item 20). Windows pytest 391 passed, 1 failed (`test_ctypes_pyjvm.py::test_package_files_and_native_names_agree`); fixed, the post-fix total is not recorded |
+| G1-X1 | 2026-12-12 | 171c950 | Not in the plan: `_imp` test-support functions (`_override_frozen_modules_for_tests`, `_frozen_module_names`, `_override_multi_interp_extensions_check`). `bisect` moved from `test-import-error` to `below-floor` |
+| A2 | 2026-12-12 | 54849c6 | Import measurements, 3 lanes x 2 OSes (`work/q2/audit/imports-<os>-<lane>.tsv`) |
+| E2 | 2026-12-12 | 5404dbb | R1-02: descriptor, schema, signature strings, converters, array calls. Conversion cases land in E4; the jsonschema test skips without `jsonschema` |
+| A1b | 2026-12-12 | 4090249 | Run controls for the whole-file audit (`--budget-hours`, `--order`, hang rule, crash logs); `tools/pyjvm_regrtest.py -v` now streams. 50 tests |
+| E3 | 2026-12-12 | 7cc602e | R2-02: ABI v0.1, handles, errors, module loading. Divergence: D2's dynamic route is a meta-path finder (`ExtFinder`), owner answer 7 amended; queue items 24-28 found |
+| E4 | 2026-12-12 | 8d64496 | R2-03: direct call path (`ExtDirect`), conversion cases through the twin oracle, `--ext-path` and `--twin-path` in the conformance runner. Extra fixture `widen_unsigned` |
+| E5 | 2026-12-12 | 8f78361 | R2-04: `pyjvm` and `pyjvm-macros`, `fastmath`. Divergences: `Python<'ctx>`; panics caught as `SystemError` in the glue (aborts under `panic = "abort"`); no named lifetimes on reference parameters; an `io::Error` without an OS code uses `err_set` |
+| E6 | 2026-12-12 | b4f539f | R3-01: `pyjvm-ext new`, `develop`, `build`, `test`; M1 end to end (`tests/test_ext_cli.py::test_m1_end_to_end_fastmath`, Windows and Linux, 3.13-3.15). Not in CI. Queue item 29 found |
+| A3 | 2026-12-12 | 5b1177b | Test-file measurements, 3.15 lane: Windows 197 of 197 ids (6 h 10 min), Linux 203 of 203 (3 h 15 min); five hang deselects; nothing not run |
+| A4 | 2026-12-12 | 425e9de | `phase4_audit.py report`: `GAPS.md` and `gaps.json`, 141 gaps (Windows 71, Linux 70). Open owner decision below |
+| F1 | 2026-12-12 | this commit | Documents (this table, `JVM_BACKEND.md`, `NATIVE_EXTENSIONS_PLAN.md`, `ROADMAP.md`, `work/queue.md`) written; full gates passed on both OSes (HANDOFF "Q2 F1 gates"), two test_phase4_audit.py test bugs fixed; PR #<PR> |
+
+**M1 exit criterion** (`NATIVE_EXTENSIONS_PLAN.md`): "The `fastmath` functions, built outside the pyJVM tree with `pyjvm-ext build`, are imported by a compiled Python program and pass their twin cases on Linux." Proved by `tests/test_ext_cli.py::test_m1_end_to_end_fastmath`, run on Linux and on Windows. Not run: `linux-aarch64`, `macos-aarch64` and CI.
+
+**Open owner decision** (`work/q2/audit/GAPS.md`, "Owner decision: C-accelerator tests"). CPython's test files run many tests on both the pure-Python module and its C accelerator (`TestHeapPython` and `TestHeapC`). pyJVM has none of those C modules yet, so the C variants fail whatever the pure-Python module does. The floor rule is unchanged and every status in GAPS.md is the measured one. Question: do the C-accelerator test classes count against the pure-Python module's floor (`heapq`), or only against the C module's own row (`_heapq`)? Tier A to D modules at the floor, as measured and with C variants charged to the C module only: Windows A 0/30 -> 4/30 (B, C, D unchanged), Linux A 0/30 -> 4/30 (B, C, D unchanged). Until the owner answers, gap tickets for the affected modules (`heapq`, `bisect`, `stat`, `_pydecimal`) stay as measured.

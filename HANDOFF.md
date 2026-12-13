@@ -4327,3 +4327,36 @@ Committed on `ctypes` after one Opus review, one doc-fix round and a recheck; a 
 - One cause, one ticket: a pure-Python gap whose C tests are carried by a C-module gap shows one cluster line "C-accelerator tests, counted in GAP-<tier>-<_mod>-<os>", is marked "below floor only through C-accelerator tests" when the excluding rate meets the floor (heapq, bisect, stat, `_pydecimal`), and has `c_accel_in` and `below_floor_only_through_c_accel` in gaps.json. Status stays the measured one.
 - Without a corpus, `pkg.*` sets are completed from `progress-<os>-315.log` and `not-run-<os>-315.txt`; a recorded member with no result file is `not-run`. A member with no trace anywhere cannot be detected; GAPS.md says so and lists the sets.
 - Data note: `test_asyncio.test_tools` imports `_remote_debugging` (tier E) on both OSes. README.md describes the new columns. Gap total still 141 (Windows 71, Linux 70); tests 70 passed.
+
+## 2026-12-12: Q2 F1 docs (slot A, on 425e9de, not committed)
+
+- Documents only; no gate was run and nothing was built. Written: `JVM_BACKEND.md` section "Extension modules (M1)" (module names, descriptor and signature strings, error kinds, conversion table, environment variables, panic rule, lifetime rule, what M1 leaves out); `NATIVE_EXTENSIONS_PLAN.md` "M1 status" (R1-01, R1-02, R2-02, R2-03, R2-04, R3-01, M1); `ROADMAP.md` M1 row; `work/queue.md` Q2 items 1 and 2 marked done 2026-12-12 with "PR #<PR>" plus a line pointing to `work/q2/audit/GAPS.md`; `work/q2_plan.md` section 9 (status table, M1 exit criterion, the open owner decision on C-accelerator tests). `STDLIB_STATUS.md` is not regenerated (no module changed status).
+- The lead fills in "PR #<PR>" (five files) and adds the gate totals to the entry that follows this one. M1's exit criterion is proved by `tests/test_ext_cli.py::test_m1_end_to_end_fastmath` (Linux and Windows); not run: `linux-aarch64`, `macos-aarch64`, CI.
+- Not supported by a HANDOFF note or a test, so worded cautiously: the A2 ticket has no HANDOFF entry (its row says only what its commit message says); the claim that a panic outside the generated glue aborts is Rust's rule, not a tested case; the "no CI" reason repeats `work/queue.md`'s Q3 note.
+- F1 docs round 1 correction (append-only; replaces the panic claim in the line above): by Rust's rules, not tested here, a panic in a thread the extension started unwinds only that thread (`join()` returns Err); the process aborts only when a panic reaches an `extern "C"` frame uncaught, or a destructor panics while unwinding. Also corrected: the M1 test accepts `extracted` or `cached` once; test counts are after the E6 review round (W-ext 89 + 1 skipped, K-ext 90 + 1 skipped per lane); queue item 1 is marked audit done, gap tickets next group (G2); final gate evidence is HANDOFF "Q2 F1 gates".
+
+## 2026-12-12: Q2 F1 gates (lead; tree slot B at 425e9de plus the test_phase4_audit.py fix below; exclusive run lock)
+
+Scripts and logs: `E:\pyjvm-work\q2\f1\gates\` (chain.ps1 and the steps it runs, logs\, wext\, linux\), Linux `~/pyjvm-work/logs/*-pyjvm-n5-B-425e9de/`.
+
+- Two test bugs found by the gates, fixed in `tests/test_phase4_audit.py` (part of the F1 commit):
+  - The RunLock slot tests read `PYJVM_LOCK_EXCLUSIVE` from the environment; the gates set it to 1, so `test_run_lock_waits_for_a_free_slot_and_leaves_a_slot_that_someone_else_took` waited forever on a slot it held, and pytest-timeout ended the first Windows pytest run after 23 tests. An autouse fixture now removes the variable.
+  - `test_report_is_deterministic_and_every_gap_has_one_class` and `test_gaps_md_prints_the_corpus_the_dropped_ids_and_the_data_notes` rebuilt GAPS.md with this host's default corpus; on Linux that is not `E:/cpython/Lib`, the corpus the committed report was built with, so both failed there. They now use the corpus GAPS.md records, and the first skips (with that reason) on a host without it.
+  - After the fixes: the file alone 70 passed on Windows, 68 passed + 2 skipped on Linux (junction fallback is Windows only; the report's corpus is not on this host). The full Linux pytest was not rerun after this test-only fix.
+- Windows:
+  - methodsize 7928 methods, 0 over 8000 bytes.
+  - pytest (3.13 venv, PYJVM_REQUIRE_CTYPES_TEST=1, PYJVM_REQUIRE_RUST=1, --timeout 600), rerun after the fix: 541 passed, 200 skipped, 2 xfailed, 0 failed in 28 min. The skips are the Linux-only tests (curses, POSIX sockets, libc modules, posix_spawn and the like).
+  - Conformance 315 / 314 / 313: 509 / 494 / 485 passed, 0 failed (3 / 18 / 27 version-gated skips); compare.py 0 problems.
+  - 3000-case probe: 2920 compile (minimum 2918), 80 unsupported, exit 0.
+  - W-min: javac clean, methodsize 0 over, test_import_runtime 7 passed, cases 14 PASS of 14.
+  - W-ext: 89 passed, 1 skipped on each of 315, 314, 313; tests/test_ext_descriptor.py with jsonschema: 14 passed (the skip above is its jsonschema case).
+- Linux:
+  - pytest (gate run, before the fix): 704 passed, 33 skipped, 2 xfailed, 2 failed (the two report tests above), 41 min.
+  - methodsize 0 over. Conformance 315 / 314 / 313: only the known Linux baseline failures (socket_posix_names and time_struct_time_and_strftime on every lane, zlib_streams on 315). Strict lane 808 PASS, 0 FAIL.
+  - K-min: javac clean (631 classes), methodsize 0 over, lmin 26 PASS 0 FAIL 1 version-gated skip, test_selfhost + test_exec_backend 11 passed.
+  - K-ext: 90 passed, 1 skipped on each of 315, 314, 313 (one more than Windows: the POSIX-only hangup case).
+  - The Linux and Windows run locks are separate: K-min ran while the Windows pytest rerun ran (no timing measured in either). K-ext was stopped and rerun after the benchmark bisect so the two never overlapped.
+- Benchmarks (Windows, benchmarks/run.py, ABBA base = main 7242da0, 3 runs per side): every kernel within 1.016 of T0 except calls/runtime, 1.047 of the base and 1.085 of T0 in that session. A bisect over main, E1 (bed3ef3), E2 (5404dbb), E3 (7cc602e), E4 (8d64496) and 425e9de, 3 rounds in rotated order, did not reproduce it: calls/runtime medians 246117, 256585, 244763, 241592, 246453, 245436 ns (425e9de 0.997 of main, 1.037 of T0; main itself 1.040 of T0 that day); single runs vary by about 4%. Logs `E:\pyjvm-work\q2\f1\bench\`, `...\bisect\`.
+- Startup (`print('hi')`, 10 runs): main 127.8 ms median, 425e9de 138.3 ms, +10.5 ms (E1 measured +7 ms from the registry's lambdas; the rest was not bisected).
+- M1 exit criterion (NATIVE_EXTENSIONS_PLAN.md): "The `fastmath` functions, built outside the pyJVM tree with `pyjvm-ext build`, are imported by a compiled Python program and pass their twin cases on Linux." Proved by `tests/test_ext_cli.py::test_m1_end_to_end_fastmath`, which passed in W-ext and K-ext on every lane above.
+- Not run: linux-aarch64, macos-aarch64, CI (no workflow scope on the token; the workflows live on r2-with-workflows).
