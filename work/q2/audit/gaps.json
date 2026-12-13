@@ -189,12 +189,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "timeout"
+   "rate_including": 0.8185,
+   "status_including": "timeout"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_pyio-linux",
@@ -391,12 +390,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "timeout"
+   "rate_including": 0.813,
+   "status_including": "timeout"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_pydatetime-windows",
@@ -411,19 +409,14 @@
   "tests": [
    {
     "id": "test_datetime",
-    "cpython_ok": 1053,
+    "cpython_ok": 514,
     "jvm_ok": 487,
     "impl_detail": 0,
-    "rate": 0.4625,
+    "rate": 0.9475,
     "seconds": 68.8
    }
   ],
   "clusters": [
-   {
-    "count": 539,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_datetime-windows"
-   },
    {
     "count": 26,
     "exception": "unknown",
@@ -439,14 +432,13 @@
   "c_accel_tests": {
    "cpython_ok": 539,
    "jvm_ok": 0,
-   "rate_excluding": 0.9475,
-   "status_excluding": "below-floor"
+   "rate_including": 0.4625,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": [
    "GAP-A-_datetime-windows"
-  ],
-  "below_floor_only_through_c_accel": false
+  ]
  },
  {
   "id": "GAP-A-_pydatetime-linux",
@@ -461,10 +453,10 @@
   "tests": [
    {
     "id": "test_datetime",
-    "cpython_ok": 3614,
+    "cpython_ok": 3059,
     "jvm_ok": 1406,
     "impl_detail": 0,
-    "rate": 0.389,
+    "rate": 0.4596,
     "seconds": 198.7
    }
   ],
@@ -473,11 +465,6 @@
     "count": 1254,
     "exception": "no-result",
     "text": "pyJVM printed no result for the test"
-   },
-   {
-    "count": 555,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_datetime-linux"
    },
    {
     "count": 399,
@@ -489,144 +476,13 @@
   "c_accel_tests": {
    "cpython_ok": 555,
    "jvm_ok": 0,
-   "rate_excluding": 0.4596,
-   "status_excluding": "below-floor"
+   "rate_including": 0.389,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": [
    "GAP-A-_datetime-linux"
-  ],
-  "below_floor_only_through_c_accel": false
- },
- {
-  "id": "GAP-A-_pydecimal-windows",
-  "module": "_pydecimal",
-  "tier": "A",
-  "os": "windows",
-  "proposed": false,
-  "status": "below-floor",
-  "lanes": [
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_decimal",
-    "cpython_ok": 719,
-    "jvm_ok": 374,
-    "impl_detail": 1,
-    "rate": 0.5202,
-    "seconds": 73.8
-   }
-  ],
-  "clusters": [
-   {
-    "count": 335,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_decimal-windows"
-   },
-   {
-    "count": 6,
-    "exception": "no-result",
-    "text": "pyJVM printed no result for the test"
-   },
-   {
-    "count": 1,
-    "exception": "AssertionError",
-    "text": "1.0 != -1.0"
-   },
-   {
-    "count": 1,
-    "exception": "AssertionError",
-    "text": "True != 'gt 10'"
-   },
-   {
-    "count": 1,
-    "exception": "AttributeError",
-    "text": "'int' object has no attribute '__hash__'"
-   },
-   {
-    "count": 1,
-    "exception": "TypeError",
-    "text": "pow() with modulus requires integer arguments"
-   }
-  ],
-  "class": "below-floor",
-  "c_accel_tests": {
-   "cpython_ok": 335,
-   "jvm_ok": 0,
-   "rate_excluding": 0.974,
-   "status_excluding": "meets-floor"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": [
-   "GAP-A-_decimal-windows"
-  ],
-  "below_floor_only_through_c_accel": true
- },
- {
-  "id": "GAP-A-_pydecimal-linux",
-  "module": "_pydecimal",
-  "tier": "A",
-  "os": "linux",
-  "proposed": false,
-  "status": "below-floor",
-  "lanes": [
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_decimal",
-    "cpython_ok": 719,
-    "jvm_ok": 374,
-    "impl_detail": 1,
-    "rate": 0.5202,
-    "seconds": 47.8
-   }
-  ],
-  "clusters": [
-   {
-    "count": 335,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_decimal-linux"
-   },
-   {
-    "count": 6,
-    "exception": "no-result",
-    "text": "pyJVM printed no result for the test"
-   },
-   {
-    "count": 1,
-    "exception": "AssertionError",
-    "text": "1.0 != -1.0"
-   },
-   {
-    "count": 1,
-    "exception": "AssertionError",
-    "text": "True != 'gt 10'"
-   },
-   {
-    "count": 1,
-    "exception": "AttributeError",
-    "text": "'int' object has no attribute '__hash__'"
-   },
-   {
-    "count": 1,
-    "exception": "TypeError",
-    "text": "pow() with modulus requires integer arguments"
-   }
-  ],
-  "class": "below-floor",
-  "c_accel_tests": {
-   "cpython_ok": 335,
-   "jvm_ok": 0,
-   "rate_excluding": 0.974,
-   "status_excluding": "meets-floor"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": [
-   "GAP-A-_decimal-linux"
-  ],
-  "below_floor_only_through_c_accel": true
+  ]
  },
  {
   "id": "GAP-A-_py_abc-windows",
@@ -659,12 +515,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.5405,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_py_abc-linux",
@@ -697,12 +552,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.5405,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-pickle-windows",
@@ -717,19 +571,14 @@
   "tests": [
    {
     "id": "test_pickle",
-    "cpython_ok": 1024,
+    "cpython_ok": 470,
     "jvm_ok": 378,
     "impl_detail": 8,
-    "rate": 0.3691,
+    "rate": 0.8043,
     "seconds": 119.2
    }
   ],
   "clusters": [
-   {
-    "count": 554,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_pickle-windows"
-   },
    {
     "count": 84,
     "exception": "unknown",
@@ -760,14 +609,13 @@
   "c_accel_tests": {
    "cpython_ok": 554,
    "jvm_ok": 0,
-   "rate_excluding": 0.8043,
-   "status_excluding": "below-floor"
+   "rate_including": 0.3691,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": [
    "GAP-A-_pickle-windows"
-  ],
-  "below_floor_only_through_c_accel": false
+  ]
  },
  {
   "id": "GAP-A-pickle-linux",
@@ -782,19 +630,14 @@
   "tests": [
    {
     "id": "test_pickle",
-    "cpython_ok": 1019,
+    "cpython_ok": 468,
     "jvm_ok": 378,
     "impl_detail": 8,
-    "rate": 0.371,
+    "rate": 0.8077,
     "seconds": 91.2
    }
   ],
   "clusters": [
-   {
-    "count": 551,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_pickle-linux"
-   },
    {
     "count": 84,
     "exception": "unknown",
@@ -820,14 +663,13 @@
   "c_accel_tests": {
    "cpython_ok": 551,
    "jvm_ok": 0,
-   "rate_excluding": 0.8077,
-   "status_excluding": "below-floor"
+   "rate_including": 0.371,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": [
    "GAP-A-_pickle-linux"
-  ],
-  "below_floor_only_through_c_accel": false
+  ]
  },
  {
   "id": "GAP-A-json-windows",
@@ -996,12 +838,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": null,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-json-linux",
@@ -1170,182 +1011,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": null,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
- },
- {
-  "id": "GAP-A-heapq-windows",
-  "module": "heapq",
-  "tier": "A",
-  "os": "windows",
-  "proposed": false,
-  "status": "below-floor",
-  "lanes": [
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_heapq",
-    "cpython_ok": 69,
-    "jvm_ok": 35,
-    "impl_detail": 0,
-    "rate": 0.5072,
-    "seconds": 31.0
-   }
-  ],
-  "clusters": [
-   {
-    "count": 34,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_heapq-windows"
-   }
-  ],
-  "class": "below-floor",
-  "c_accel_tests": {
-   "cpython_ok": 34,
-   "jvm_ok": 0,
-   "rate_excluding": 1.0,
-   "status_excluding": "meets-floor"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": [
-   "GAP-A-_heapq-windows"
-  ],
-  "below_floor_only_through_c_accel": true
- },
- {
-  "id": "GAP-A-heapq-linux",
-  "module": "heapq",
-  "tier": "A",
-  "os": "linux",
-  "proposed": false,
-  "status": "below-floor",
-  "lanes": [
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_heapq",
-    "cpython_ok": 69,
-    "jvm_ok": 35,
-    "impl_detail": 0,
-    "rate": 0.5072,
-    "seconds": 10.0
-   }
-  ],
-  "clusters": [
-   {
-    "count": 34,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_heapq-linux"
-   }
-  ],
-  "class": "below-floor",
-  "c_accel_tests": {
-   "cpython_ok": 34,
-   "jvm_ok": 0,
-   "rate_excluding": 1.0,
-   "status_excluding": "meets-floor"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": [
-   "GAP-A-_heapq-linux"
-  ],
-  "below_floor_only_through_c_accel": true
- },
- {
-  "id": "GAP-A-bisect-windows",
-  "module": "bisect",
-  "tier": "A",
-  "os": "windows",
-  "proposed": false,
-  "status": "below-floor",
-  "lanes": [
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_bisect",
-    "cpython_ok": 46,
-    "jvm_ok": 22,
-    "impl_detail": 0,
-    "rate": 0.4783,
-    "seconds": 26.1
-   }
-  ],
-  "clusters": [
-   {
-    "count": 23,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_bisect-windows"
-   },
-   {
-    "count": 1,
-    "exception": "unknown",
-    "text": "not in the saved stderr tail (last 3000 characters)"
-   }
-  ],
-  "class": "below-floor",
-  "c_accel_tests": {
-   "cpython_ok": 23,
-   "jvm_ok": 0,
-   "rate_excluding": 0.9565,
-   "status_excluding": "meets-floor"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": [
-   "GAP-A-_bisect-windows"
-  ],
-  "below_floor_only_through_c_accel": true
- },
- {
-  "id": "GAP-A-bisect-linux",
-  "module": "bisect",
-  "tier": "A",
-  "os": "linux",
-  "proposed": false,
-  "status": "below-floor",
-  "lanes": [
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_bisect",
-    "cpython_ok": 46,
-    "jvm_ok": 22,
-    "impl_detail": 0,
-    "rate": 0.4783,
-    "seconds": 5.5
-   }
-  ],
-  "clusters": [
-   {
-    "count": 23,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_bisect-linux"
-   },
-   {
-    "count": 1,
-    "exception": "unknown",
-    "text": "not in the saved stderr tail (last 3000 characters)"
-   }
-  ],
-  "class": "below-floor",
-  "c_accel_tests": {
-   "cpython_ok": 23,
-   "jvm_ok": 0,
-   "rate_excluding": 0.9565,
-   "status_excluding": "meets-floor"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": [
-   "GAP-A-_bisect-linux"
-  ],
-  "below_floor_only_through_c_accel": true
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-operator-windows",
@@ -1403,12 +1073,11 @@
   "c_accel_tests": {
    "cpython_ok": 59,
    "jvm_ok": 51,
-   "rate_excluding": 0.8491,
-   "status_excluding": "below-floor"
+   "rate_including": 0.8571,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-operator-linux",
@@ -1466,12 +1135,11 @@
   "c_accel_tests": {
    "cpython_ok": 59,
    "jvm_ok": 51,
-   "rate_excluding": 0.8491,
-   "status_excluding": "below-floor"
+   "rate_including": 0.8571,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-functools-windows",
@@ -1486,19 +1154,14 @@
   "tests": [
    {
     "id": "test_functools",
-    "cpython_ok": 337,
+    "cpython_ok": 213,
     "jvm_ok": 148,
     "impl_detail": 1,
-    "rate": 0.4392,
+    "rate": 0.6948,
     "seconds": 64.3
    }
   ],
   "clusters": [
-   {
-    "count": 124,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_functools-windows"
-   },
    {
     "count": 60,
     "exception": "unknown",
@@ -1529,14 +1192,13 @@
   "c_accel_tests": {
    "cpython_ok": 124,
    "jvm_ok": 0,
-   "rate_excluding": 0.6948,
-   "status_excluding": "below-floor"
+   "rate_including": 0.4392,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": [
    "GAP-A-_functools-windows"
-  ],
-  "below_floor_only_through_c_accel": false
+  ]
  },
  {
   "id": "GAP-A-functools-linux",
@@ -1551,19 +1213,14 @@
   "tests": [
    {
     "id": "test_functools",
-    "cpython_ok": 337,
+    "cpython_ok": 213,
     "jvm_ok": 148,
     "impl_detail": 1,
-    "rate": 0.4392,
+    "rate": 0.6948,
     "seconds": 39.2
    }
   ],
   "clusters": [
-   {
-    "count": 124,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_functools-linux"
-   },
    {
     "count": 60,
     "exception": "unknown",
@@ -1594,94 +1251,13 @@
   "c_accel_tests": {
    "cpython_ok": 124,
    "jvm_ok": 0,
-   "rate_excluding": 0.6948,
-   "status_excluding": "below-floor"
+   "rate_including": 0.4392,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": [
    "GAP-A-_functools-linux"
-  ],
-  "below_floor_only_through_c_accel": false
- },
- {
-  "id": "GAP-A-stat-windows",
-  "module": "stat",
-  "tier": "A",
-  "os": "windows",
-  "proposed": false,
-  "status": "below-floor",
-  "lanes": [
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_stat",
-    "cpython_ok": 14,
-    "jvm_ok": 7,
-    "impl_detail": 0,
-    "rate": 0.5,
-    "seconds": 25.9
-   }
-  ],
-  "clusters": [
-   {
-    "count": 7,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_stat-windows"
-   }
-  ],
-  "class": "below-floor",
-  "c_accel_tests": {
-   "cpython_ok": 7,
-   "jvm_ok": 0,
-   "rate_excluding": 1.0,
-   "status_excluding": "meets-floor"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": [
-   "GAP-A-_stat-windows"
-  ],
-  "below_floor_only_through_c_accel": true
- },
- {
-  "id": "GAP-A-stat-linux",
-  "module": "stat",
-  "tier": "A",
-  "os": "linux",
-  "proposed": false,
-  "status": "below-floor",
-  "lanes": [
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_stat",
-    "cpython_ok": 18,
-    "jvm_ok": 9,
-    "impl_detail": 0,
-    "rate": 0.5,
-    "seconds": 3.7
-   }
-  ],
-  "clusters": [
-   {
-    "count": 9,
-    "exception": "C-accelerator tests",
-    "text": "counted in GAP-A-_stat-linux"
-   }
-  ],
-  "class": "below-floor",
-  "c_accel_tests": {
-   "cpython_ok": 9,
-   "jvm_ok": 0,
-   "rate_excluding": 1.0,
-   "status_excluding": "meets-floor"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": [
-   "GAP-A-_stat-linux"
-  ],
-  "below_floor_only_through_c_accel": true
+  ]
  },
  {
   "id": "GAP-A-warnings-windows",
@@ -1729,12 +1305,11 @@
   "c_accel_tests": {
    "cpython_ok": 80,
    "jvm_ok": 61,
-   "rate_excluding": 0.7129,
-   "status_excluding": "below-floor"
+   "rate_including": 0.7348,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-warnings-linux",
@@ -1782,12 +1357,11 @@
   "c_accel_tests": {
    "cpython_ok": 80,
    "jvm_ok": 61,
-   "rate_excluding": 0.7129,
-   "status_excluding": "below-floor"
+   "rate_including": 0.7348,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_strptime-windows",
@@ -1820,12 +1394,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": null,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_strptime-linux",
@@ -1863,12 +1436,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.94,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-xml.etree-windows",
@@ -1901,12 +1473,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": null,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-xml.etree-linux",
@@ -1939,12 +1510,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": null,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-math-windows",
@@ -1977,12 +1547,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": null,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-math-linux",
@@ -2015,12 +1584,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.5581,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-cmath-windows",
@@ -2060,12 +1628,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-cmath-linux",
@@ -2100,12 +1667,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-time-windows",
@@ -2138,12 +1704,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": null,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-time-linux",
@@ -2221,12 +1786,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.6531,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-zlib-windows",
@@ -2279,12 +1843,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.9012,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-zlib-linux",
@@ -2342,12 +1905,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.9012,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-binascii-windows",
@@ -2400,12 +1962,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.3455,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-binascii-linux",
@@ -2458,12 +2019,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.3455,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-hashlib-windows",
@@ -2488,10 +2048,10 @@
    },
    {
     "id": "test_hmac",
-    "cpython_ok": 143,
+    "cpython_ok": 115,
     "jvm_ok": 62,
     "impl_detail": 0,
-    "rate": 0.4336,
+    "rate": 0.5391,
     "seconds": 44.3
    }
   ],
@@ -2500,11 +2060,6 @@
     "count": 28,
     "exception": "skipped",
     "text": "requires _hashlib"
-   },
-   {
-    "count": 28,
-    "exception": "skipped",
-    "text": "requires _hmac"
    },
    {
     "count": 5,
@@ -2594,14 +2149,15 @@
   ],
   "class": "import",
   "c_accel_tests": {
-   "cpython_ok": 0,
+   "cpython_ok": 28,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": 0.588,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": [
+   "GAP-A-_hmac-windows"
+  ]
  },
  {
   "id": "GAP-B-hashlib-linux",
@@ -2626,10 +2182,10 @@
    },
    {
     "id": "test_hmac",
-    "cpython_ok": 143,
+    "cpython_ok": 115,
     "jvm_ok": 62,
     "impl_detail": 0,
-    "rate": 0.4336,
+    "rate": 0.5391,
     "seconds": 21.3
    }
   ],
@@ -2638,11 +2194,6 @@
     "count": 28,
     "exception": "skipped",
     "text": "requires _hashlib"
-   },
-   {
-    "count": 28,
-    "exception": "skipped",
-    "text": "requires _hmac"
    },
    {
     "count": 5,
@@ -2732,14 +2283,15 @@
   ],
   "class": "import",
   "c_accel_tests": {
-   "cpython_ok": 0,
+   "cpython_ok": 28,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": 0.588,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": [
+   "GAP-A-_hmac-linux"
+  ]
  },
  {
   "id": "GAP-B-_socket-windows",
@@ -2772,12 +2324,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": null,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-select-linux",
@@ -2839,12 +2390,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.9796,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_ssl-windows",
@@ -2884,12 +2434,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": 0.0,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_ssl-linux",
@@ -2929,12 +2478,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": 0.0,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_bz2-windows",
@@ -2974,12 +2522,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": 0.0,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_bz2-linux",
@@ -3019,12 +2566,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": 0.0,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_lzma-windows",
@@ -3064,12 +2610,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": 0.0,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_lzma-linux",
@@ -3109,12 +2654,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": 0.0,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_csv-windows",
@@ -3149,12 +2693,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_csv-linux",
@@ -3189,12 +2732,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-array-windows",
@@ -3242,12 +2784,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.882,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-array-linux",
@@ -3295,12 +2836,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.8821,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_struct-windows",
@@ -3368,12 +2908,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.3953,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_struct-linux",
@@ -3436,12 +2975,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.4048,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-unicodedata-windows",
@@ -3476,12 +3014,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-unicodedata-linux",
@@ -3516,12 +3053,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_locale-windows",
@@ -3597,12 +3133,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": 0.5469,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_locale-linux",
@@ -3668,12 +3203,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.875,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-itertools-windows",
@@ -3741,12 +3275,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.6667,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-itertools-linux",
@@ -3814,12 +3347,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.6667,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_collections-windows",
@@ -3936,12 +3468,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.6627,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_collections-linux",
@@ -4063,12 +3594,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.6527,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_random-windows",
@@ -4126,12 +3656,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.9459,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_random-linux",
@@ -4194,12 +3723,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.9375,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_codecs-windows",
@@ -4349,12 +3877,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": 0.8734,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_codecs-linux",
@@ -4504,12 +4031,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": 0.8868,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_string-windows",
@@ -4570,12 +4096,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.9074,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_string-linux",
@@ -4636,12 +4161,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.9074,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_contextvars-windows",
@@ -4704,12 +4228,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.3214,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_contextvars-linux",
@@ -4772,12 +4295,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.3214,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_tokenize-windows",
@@ -4825,12 +4347,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.9318,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_tokenize-linux",
@@ -4878,12 +4399,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.9394,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_opcode-windows",
@@ -4924,12 +4444,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": 1.0,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_opcode-linux",
@@ -4970,12 +4489,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": 1.0,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_json-windows",
@@ -5001,12 +4519,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_json-linux",
@@ -5032,12 +4549,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_asyncio-windows",
@@ -5529,12 +5045,11 @@
   "c_accel_tests": {
    "cpython_ok": 913,
    "jvm_ok": 0,
-   "rate_excluding": 0.7615,
-   "status_excluding": "import-fail"
+   "rate_including": 0.4674,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_asyncio-linux",
@@ -6006,12 +5521,11 @@
   "c_accel_tests": {
    "cpython_ok": 914,
    "jvm_ok": 0,
-   "rate_excluding": 0.8425,
-   "status_excluding": "import-fail"
+   "rate_including": 0.5551,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-posix-linux",
@@ -6277,12 +5791,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": 0.5772,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-fcntl-linux",
@@ -6328,12 +5841,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.8667,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-_posixsubprocess-linux",
@@ -6391,12 +5903,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.2419,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-mmap-windows",
@@ -6436,12 +5947,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": 0.0,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-mmap-linux",
@@ -6481,12 +5991,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": 0.0,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-signal-windows",
@@ -6534,12 +6043,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.7333,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-signal-linux",
@@ -6592,12 +6100,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.5581,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-_sqlite3-windows",
@@ -6712,12 +6219,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.9684,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-_sqlite3-linux",
@@ -6822,12 +6328,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.9743,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-_ctypes-windows",
@@ -7461,12 +6966,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.3625,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-_ctypes-linux",
@@ -8085,12 +7589,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.8502,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-nt-windows",
@@ -8169,12 +7672,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": 0.6893,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-winreg-windows",
@@ -8207,12 +7709,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "test-import-error"
+   "rate_including": null,
+   "status_including": "test-import-error"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-_winapi-windows",
@@ -8265,12 +7766,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-msvcrt-windows",
@@ -8328,12 +7828,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.3,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_testinternalcapi-windows",
@@ -8357,12 +7856,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_testinternalcapi-linux",
@@ -8386,12 +7884,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-tkinter-windows",
@@ -8415,12 +7912,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-tkinter-linux",
@@ -8444,12 +7940,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-readline-windows",
@@ -8473,12 +7968,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-readline-linux",
@@ -8502,12 +7996,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_testcapi-windows",
@@ -8531,12 +8024,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_testcapi-linux",
@@ -8560,12 +8052,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_datetime-windows",
@@ -8598,14 +8089,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "_pydatetime (test_datetime)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_datetime-linux",
@@ -8638,14 +8128,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "_pydatetime (test_datetime)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_decimal-windows",
@@ -8683,14 +8172,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "_pydecimal (test_decimal)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_decimal-linux",
@@ -8728,14 +8216,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "_pydecimal (test_decimal)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_pickle-windows",
@@ -8768,14 +8255,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "pickle (test_pickle)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_pickle-linux",
@@ -8808,14 +8294,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "pickle (test_pickle)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_bisect-windows",
@@ -8848,14 +8333,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "bisect (test_bisect)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_bisect-linux",
@@ -8888,14 +8372,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "bisect (test_bisect)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_heapq-windows",
@@ -8928,14 +8411,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "heapq (test_heapq)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_heapq-linux",
@@ -8968,14 +8450,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "heapq (test_heapq)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_functools-windows",
@@ -9008,14 +8489,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "functools (test_functools)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_functools-linux",
@@ -9048,14 +8528,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "functools (test_functools)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_stat-windows",
@@ -9088,14 +8567,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "stat (test_stat)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_stat-linux",
@@ -9128,14 +8606,13 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "below-floor"
+   "rate_including": 0.0,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [
    "stat (test_stat)"
   ],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-A-_zoneinfo-windows",
@@ -9161,12 +8638,89 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
+ },
+ {
+  "id": "GAP-A-_hmac-windows",
+  "module": "_hmac",
+  "tier": "A",
+  "os": "windows",
+  "proposed": true,
+  "status": "below-floor",
+  "lanes": [
+   "315"
+  ],
+  "tests": [
+   {
+    "id": "test_hmac (C-variant tests)",
+    "cpython_ok": 28,
+    "jvm_ok": 0,
+    "impl_detail": null,
+    "rate": 0.0,
+    "seconds": null
+   }
+  ],
+  "clusters": [
+   {
+    "count": 28,
+    "exception": "skipped",
+    "text": "requires _hmac"
+   }
+  ],
+  "class": "below-floor",
+  "c_accel_tests": {
+   "cpython_ok": 0,
+   "jvm_ok": 0,
+   "rate_including": 0.0,
+   "status_including": "below-floor"
+  },
+  "c_accel_evidence_from": [
+   "hashlib (test_hmac)"
+  ],
+  "c_accel_in": []
+ },
+ {
+  "id": "GAP-A-_hmac-linux",
+  "module": "_hmac",
+  "tier": "A",
+  "os": "linux",
+  "proposed": true,
+  "status": "below-floor",
+  "lanes": [
+   "315"
+  ],
+  "tests": [
+   {
+    "id": "test_hmac (C-variant tests)",
+    "cpython_ok": 28,
+    "jvm_ok": 0,
+    "impl_detail": null,
+    "rate": 0.0,
+    "seconds": null
+   }
+  ],
+  "clusters": [
+   {
+    "count": 28,
+    "exception": "skipped",
+    "text": "requires _hmac"
+   }
+  ],
+  "class": "below-floor",
+  "c_accel_tests": {
+   "cpython_ok": 0,
+   "jvm_ok": 0,
+   "rate_including": 0.0,
+   "status_including": "below-floor"
+  },
+  "c_accel_evidence_from": [
+   "hashlib (test_hmac)"
+  ],
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-pyexpat-windows",
@@ -9201,12 +8755,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-pyexpat-linux",
@@ -9241,12 +8794,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_zstd-windows",
@@ -9285,12 +8837,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": 0.0,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-B-_zstd-linux",
@@ -9329,12 +8880,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": 0.0,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_lsprof-windows",
@@ -9360,12 +8910,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_lsprof-linux",
@@ -9391,12 +8940,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_symtable-windows",
@@ -9431,12 +8979,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-_symtable-linux",
@@ -9471,12 +9018,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-faulthandler-windows",
@@ -9511,12 +9057,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-C-faulthandler-linux",
@@ -9551,12 +9096,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-_multiprocessing-windows",
@@ -9582,12 +9126,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-_multiprocessing-linux",
@@ -9613,12 +9156,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-_posixshmem-linux",
@@ -9644,12 +9186,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-syslog-linux",
@@ -9689,12 +9230,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": 0.0,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-D-_wmi-windows",
@@ -9729,12 +9269,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "import-fail"
+   "rate_including": null,
+   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_tracemalloc-windows",
@@ -9758,12 +9297,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_tracemalloc-linux",
@@ -9787,12 +9325,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_interpreters-windows",
@@ -9816,12 +9353,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_interpreters-linux",
@@ -9845,12 +9381,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_remote_debugging-windows",
@@ -9874,12 +9409,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_remote_debugging-linux",
@@ -9903,12 +9437,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_dbm-windows",
@@ -9932,12 +9465,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_dbm-linux",
@@ -9961,12 +9493,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_gdbm-windows",
@@ -9990,12 +9521,11 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  },
  {
   "id": "GAP-E-_gdbm-linux",
@@ -10019,11 +9549,10 @@
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_excluding": null,
-   "status_excluding": "tier-e-generic"
+   "rate_including": null,
+   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": [],
-  "below_floor_only_through_c_accel": false
+  "c_accel_in": []
  }
 ]

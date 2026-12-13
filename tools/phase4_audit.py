@@ -83,18 +83,23 @@ IMPORT_ERRORS = ("ModuleNotFoundError", "ImportError")
 # worst first; ``not-run`` (no result file yet) sorts between below-floor and no-data
 TEST_ORDER = ("test-import-error", "crash", "uncaught-exception", "timeout", "cpython-error", "below-floor", "not-run",
               "no-data", "meets-floor")
-# Tests of a C accelerator (A4 review round 1). CPython's test files run most tests twice, once on the pure-Python module and
-# once on the C one (``TestHeapPython`` / ``TestHeapC``); pyJVM has no C accelerator, so every C-variant test fails or is
-# skipped ("requires _heapq") whatever the pure-Python module does. The floor rule is the owner's and is not changed: a
-# module's status counts these tests. They are counted separately as well (``Dc``/``Nc``), the report shows the rate without
-# them, and they are charged to the C module's own row as its test evidence. ONE place defines them:
+# Tests of a C accelerator (A4 review round 1; owner decision of 2026-12-12, G2 plan D1). CPython's test files run most tests
+# twice, once on the pure-Python module and once on the C one (``TestHeapPython`` / ``TestHeapC``); pyJVM has no C accelerator
+# for most of them, so every C-variant test fails or is skipped ("requires _heapq") whatever the pure-Python module does.
+# The owner decided that those tests count against the C module's own row only: a pure-Python module's floor is judged
+# without them. A test id ``i`` of module ``M`` is charged to the C module ``T`` exactly when C_ACCEL_MODULES maps ``i``'s
+# test file to ``T``, ``T != M`` and ``T`` is a row of the table on that OS with no test id of its own (``c_rows``,
+# ``charged_to``). So ``operator`` and ``warnings`` keep their C classes (pyJVM implements ``_operator`` and ``_warnings`` in
+# Java and they have no row) and ``_asyncio`` keeps all of its tests (the C tests are its own). The measured numbers with the
+# C tests counted stay in the records (``D_all``, ``N_all``, ``rate_all``, ``status_all``). ONE place defines them:
 #   C_ACCEL_MODULES: test file (the id up to its first dot) -> the C module that its C-variant classes test;
 #   C_ACCEL_CLASS:   class names of a C variant (checked on the class part of the test id, in the files above only);
 #   C_ACCEL_SKIP:    skip reasons pyJVM gives for a test of a C module it lacks ("requires _heapq", "requires the C _functools
 #                    module", "need _stat extension", "test requires C version").
 C_ACCEL_MODULES = {"test_heapq": "_heapq", "test_bisect": "_bisect", "test_pickle": "_pickle", "test_datetime": "_datetime",
                    "test_functools": "_functools", "test_stat": "_stat", "test_decimal": "_decimal",
-                   "test_operator": "_operator", "test_warnings": "_warnings", "test_asyncio": "_asyncio"}
+                   "test_operator": "_operator", "test_warnings": "_warnings", "test_asyncio": "_asyncio",
+                   "test_hmac": "_hmac", "test_json": "_json"}
 # Every alternative is anchored on the whole class name; no bare trailing-C wildcard (asyncio's ProactorLoopCtrlC is not one).
 C_ACCEL_CLASS = re.compile(
     r"C[A-Z]\w*"                    # CPicklerTests, CFutureTests, CIBMTestCases, CWarnTests
@@ -505,6 +510,36 @@ def pass_rate(cpy_results: dict, jvm_results: dict, jvm_skipreasons: dict, file_
     return {"D": d, "N": n, "impl_detail": impl, "rate": (n / d) if d else None, "Dc": dc, "Nc": nc}
 
 
+def c_rows(table: list[dict], host: str) -> set[str]:
+    """The rows of the table on ``host`` that have no test id of their own: the rows that take C-accelerator tests (D1)."""
+    return {e["module"] for e in table if os_matches(e["os"], host) and not ids_for_entry(e, host)}
+
+
+def charged_to(rows: set[str], module: str, test_id: str) -> str | None:
+    """The C module that the C-accelerator tests of ``test_id`` (a test id of ``module``) are charged to, or None when the
+    id keeps all its tests (D1): C_ACCEL_MODULES maps the id's test file to ``T``, ``T`` is not ``module`` and ``T`` is in ``rows``
+    (``c_rows``)."""
+    target = C_ACCEL_MODULES.get(test_id.split(".")[0])
+    return target if target is not None and target != module and target in rows else None
+
+
+def floor_counts(stats: dict, charged: bool) -> tuple[int, int]:
+    """``(D, N)`` that the floor is judged on: without the C-accelerator tests when ``charged``, else all of them."""
+    return (stats["D"] - stats["Dc"], stats["N"] - stats["Nc"]) if charged else (stats["D"], stats["N"])
+
+
+def id_charges(per_module: dict[str, list[str]], rows: set[str]) -> dict[str, bool]:
+    """Per test id: is it charged (``charged_to`` is not None) as a test id of the modules in ``per_module``? An id that belongs
+    to two modules with different charges is an AuditError."""
+    out: dict[str, bool] = {}
+    for module, ids in per_module.items():
+        for i in ids:
+            charged = charged_to(rows, module, i) is not None
+            if out.setdefault(i, charged) != charged:
+                raise AuditError(f"test id {i} belongs to two modules with different C-accelerator charges (seen at {module})")
+    return out
+
+
 _PY_EXC_LINE = re.compile(r"[A-Za-z_][\w.]*(?:Error|Exception|Interrupt|Exit|Warning)(?::.*)?")
 
 
@@ -534,8 +569,9 @@ def refine_crash(jvm: dict) -> str:
     return "uncaught-exception" if uncaught_exception(jvm) else "crash"
 
 
-def id_status(result: dict | None) -> str:
-    """Status of one test id from its result JSON (None: no file, ``not-run``)."""
+def id_status(result: dict | None, file_id: str = "", charged: bool = False) -> str:
+    """Status of one test id from its result JSON (None: no file, ``not-run``). With ``charged`` (the id is charged to a C
+    module, see ``charged_to``; ``file_id`` is the test id) the floor leaves out the C-accelerator tests (``floor_counts``)."""
     if result is None:
         return "not-run"
     cpy, jvm = result["cpython"], result["jvm"]
@@ -547,10 +583,11 @@ def id_status(result: dict | None) -> str:
         return refine_crash(jvm)
     if jvm["outcome"] != "ran":
         return jvm["outcome"]
-    stats = pass_rate(cpy["results"], jvm["results"], jvm["skipreasons"])
-    if stats["D"] == 0:
+    stats = pass_rate(cpy["results"], jvm["results"], jvm["skipreasons"], file_id)
+    d, n = floor_counts(stats, charged)
+    if d == 0:
         return "no-data"
-    return "meets-floor" if stats["N"] * FLOOR_DEN >= FLOOR_NUM * stats["D"] else "below-floor"
+    return "meets-floor" if n * FLOOR_DEN >= FLOOR_NUM * d else "below-floor"
 
 
 def module_status(import_statuses: dict[str, str], test_statuses: dict[str, str]) -> str:
@@ -1243,8 +1280,17 @@ def load_results(rdir: Path) -> dict[str, dict]:
     return out
 
 
-def id_statuses(ids: list[str], rdir: Path) -> dict[str, str]:
-    return {i: id_status(load_json_or_none(rdir / f"{i}.json")) for i in ids}
+def module_lines(entries: list[dict], per_module: dict[str, list[str]], results: dict, table: list[dict], host: str) -> list[str]:
+    """The ``MODULE <m> tier <t>: <status> (<id>=<status>, ...)`` lines of the ``tests`` subcommand. ``results`` maps a test id to
+    its result JSON (None or absent: ``not-run``); the statuses apply the C-accelerator charge of D1."""
+    rows = c_rows(table, host)
+    lines = []
+    for entry in entries:
+        statuses = {i: id_status(results.get(i), i, charged_to(rows, entry["module"], i) is not None)
+                    for i in per_module[entry["module"]]}
+        lines.append(f"MODULE {entry['module']} tier {entry['tier']}: {module_status({}, statuses)} "
+                     f"({', '.join(f'{k}={v}' for k, v in statuses.items())})")
+    return lines
 
 
 def load_json_or_none(path: Path):
@@ -1309,8 +1355,10 @@ def _cmd_tests(ns, host: str, clock: BudgetClock) -> int:
     test_dir = corpus / "test"
     if not test_dir.is_dir():
         raise AuditError(f"{corpus} has no Lib/test: not a CPython Lib directory")
-    entries = select_entries(load_table(), ns.only)
+    table = load_table()
+    entries = select_entries(table, ns.only)
     per_module, dropped = resolve_tests(entries, test_dir, host)
+    charge = id_charges(per_module, c_rows(table, host))
     for module, test_id in dropped:
         print(f"dropped: proposed-tier module {module}: test id {test_id!r} is not in the corpus {corpus}", flush=True)
     deselect = parse_deselect(DESELECT_PATH.read_text(encoding="utf-8"))
@@ -1357,7 +1405,7 @@ def _cmd_tests(ns, host: str, clock: BudgetClock) -> int:
             for index, test_id in enumerate(ids, 1):
                 path = rdir / f"{test_id}.json"
                 if path.is_file() and not ns.redo:
-                    print(f"[{index}/{len(ids)}] {test_id}: kept ({id_status(load_json_or_none(path))})", flush=True)
+                    print(f"[{index}/{len(ids)}] {test_id}: kept ({id_status(load_json_or_none(path), test_id, charge[test_id])})", flush=True)
                     continue
                 if budget is not None and clock.elapsed() >= budget:
                     continue                        # never started: no result file, so it is in not-run-<os>-<lane>.txt
@@ -1388,7 +1436,7 @@ def _cmd_tests(ns, host: str, clock: BudgetClock) -> int:
                 result["resources"] = resources
                 write_json(path, result)
                 shutil.rmtree(cwd, ignore_errors=True)
-                status = id_status(result)
+                status = id_status(result, test_id, charge[test_id])
                 append_progress(progress, test_id, started, result["finished"], status, time.monotonic() - t0)
                 clock.save()
                 print(f"[{index}/{len(ids)}] {test_id}: {status} (cpython {result['cpython']['outcome']} "
@@ -1399,10 +1447,9 @@ def _cmd_tests(ns, host: str, clock: BudgetClock) -> int:
     if budget is not None and clock.elapsed() >= budget:
         print(f"budget of {ns.budget_hours} h used up ({clock.elapsed() / 3600:.2f} h spent over all runs); "
               f"the ids without a result are listed in not-run-{host}-{ns.lane}.txt", flush=True)
-    for entry in entries:
-        statuses = id_statuses(per_module[entry["module"]], rdir)
-        print(f"MODULE {entry['module']} tier {entry['tier']}: {module_status({}, statuses)} "
-              f"({', '.join(f'{k}={v}' for k, v in statuses.items())})")
+    results = {i: load_json_or_none(rdir / f"{i}.json") for ids_of in per_module.values() for i in ids_of}
+    for line in module_lines(entries, per_module, results, table, host):
+        print(line)
     return 0
 
 
@@ -1555,8 +1602,8 @@ def add_cluster(clusters: dict, exc: str, text: str, count: int = 1, limit: int 
 
 
 def result_clusters(test_id: str, result: dict, status: str, clusters: dict, skip_c: str = "") -> None:
-    """Add the clusters of one test id (its status decides what is clustered) to ``clusters``. With ``skip_c`` (the test file id)
-    the C-accelerator tests are left out: they are planned in the C module's own gap and the caller adds one line for them."""
+    """Add the clusters of one test id (its status decides what is clustered) to ``clusters``. With ``skip_c`` (the test file id of an id
+    that is charged to a C row, D1) the C-accelerator tests are left out: they are failing tests of the C module's own gap."""
     jvm = result["jvm"]
     if status == "below-floor":
         tail = tail_failures(jvm.get("stderr_tail", ""))
@@ -1637,13 +1684,14 @@ def build_records(table: list[dict], host: str, results: dict, imports: dict, te
     A module whose ``os`` excludes this host gets status ``n/a`` (it is listed, not counted). ``planned`` (``{os: ids}``) are
     ids the run recorded as planned or run (progress log, not-run file); they complete a ``pkg.*`` set without a corpus."""
     records = []
-    c_rows = {e["module"] for e in table if os_matches(e["os"], host) and not ids_for_entry(e, host)}   # rows that take C tests
+    rows = c_rows(table, host)                                  # rows that take C tests
     for entry in table:
         rec = {"module": entry["module"], "tier": entry["tier"], "os": host, "proposed": bool(entry.get("proposed")),
                "reason": entry.get("reason", ""), "note": entry.get("note", ""), "table_os": entry["os"]}
         if not os_matches(entry["os"], host):
-            rec.update(status="n/a", status_ex="n/a", import_by_lane={}, import_names=[], tests=[], D=0, N=0, Dc=0, Nc=0,
-                       impl_detail=0, rate=None, rate_ex=None, clusters=[], failing=0, ids=[], dropped=[], c_from=[], c_accel_in=[], only_c=False)
+            rec.update(status="n/a", status_all="n/a", import_by_lane={}, import_names=[], tests=[], D=0, N=0, D_all=0, N_all=0,
+                       Dc=0, Nc=0, Dc_charged=0, Nc_charged=0, impl_detail=0, rate=None, rate_all=None, clusters=[], failing=0, ids=[], dropped=[],
+                       c_from=[], c_accel_in=[])
             records.append(rec)
             continue
         by_lane, names = {}, []
@@ -1653,9 +1701,11 @@ def build_records(table: list[dict], host: str, results: dict, imports: dict, te
             if lane == TEST_LANE:
                 names = per_name
         ids, dropped = report_ids(entry, host, test_dir, set(results[host]) | set((planned or {}).get(host, ())))
-        statuses = {i: id_status(results[host].get(i)) for i in ids}
-        statuses_ex = dict(statuses)
-        tests, clusters, d_sum, n_sum, impl_sum, failing, dc_sum, nc_sum = [], {}, 0, 0, 0, 0, 0, 0
+        charge = id_charges({entry["module"]: ids}, rows)           # D1: is the id's C-accelerator part charged away?
+        statuses = {i: id_status(results[host].get(i), i, charge[i]) for i in ids}
+        statuses_all = {i: id_status(results[host].get(i)) for i in ids}      # measured with the C-accelerator tests counted
+        tests, clusters, d_sum, n_sum, impl_sum, failing, dc_sum, nc_sum, d_all, n_all = [], {}, 0, 0, 0, 0, 0, 0, 0, 0
+        dcc_sum = ncc_sum = 0
         charges: dict[str, dict] = {}                     # C module -> its C-variant tests found in this module's ids
         for i in ids:
             result = results[host].get(i)
@@ -1665,17 +1715,17 @@ def build_records(table: list[dict], host: str, results: dict, imports: dict, te
                 rec_i["seconds"] = result["jvm"]["wall"]
                 if result["cpython"]["outcome"] == "ran" and result["jvm"]["outcome"] == "ran":
                     stats = pass_rate(result["cpython"]["results"], result["jvm"]["results"], result["jvm"]["skipreasons"], i)
-                    rec_i.update(cpython_ok=stats["D"], jvm_ok=stats["N"], impl_detail=stats["impl_detail"],
-                                 rate=None if stats["rate"] is None else round(stats["rate"], 4))
-                    d_sum, n_sum, impl_sum = d_sum + stats["D"], n_sum + stats["N"], impl_sum + stats["impl_detail"]
-                    dc_sum, nc_sum = dc_sum + stats["Dc"], nc_sum + stats["Nc"]
-                    failing += stats["D"] - stats["N"]
-                    if stats["Dc"] and statuses[i] == "below-floor":
-                        d_x, n_x = stats["D"] - stats["Dc"], stats["N"] - stats["Nc"]
-                        statuses_ex[i] = ("no-data" if not d_x else
-                                          "meets-floor" if n_x * FLOOR_DEN >= FLOOR_NUM * d_x else "below-floor")
-                    if stats["Dc"]:
-                        target = C_ACCEL_MODULES[i.split(".")[0]]
+                    d_i, n_i = floor_counts(stats, charge[i])
+                    rec_i.update(cpython_ok=d_i, jvm_ok=n_i, impl_detail=stats["impl_detail"],
+                                 rate=None if not d_i else round(n_i / d_i, 4))
+                    d_sum, n_sum, impl_sum = d_sum + d_i, n_sum + n_i, impl_sum + stats["impl_detail"]
+                    d_all, n_all = d_all + stats["D"], n_all + stats["N"]
+                    failing += d_i - n_i
+                    dc_sum, nc_sum = dc_sum + stats["Dc"], nc_sum + stats["Nc"]      # every C-accelerator test of the file
+                    if charge[i]:
+                        dcc_sum, ncc_sum = dcc_sum + stats["Dc"], ncc_sum + stats["Nc"]    # the ones charged to a C row
+                    if charge[i] and stats["Dc"]:
+                        target = charged_to(rows, entry["module"], i)
                         ch = charges.setdefault(target, {"D": 0, "N": 0, "from": [], "clusters": {}})
                         ch["D"], ch["N"] = ch["D"] + stats["Dc"], ch["N"] + stats["Nc"]
                         ch["from"].append(i)
@@ -1687,18 +1737,16 @@ def build_records(table: list[dict], host: str, results: dict, imports: dict, te
                                 else:
                                     add_cluster(ch["clusters"], "unknown", "not in the saved stderr tail (last 3000 characters)")
                 if statuses[i] not in NOT_GAPS and statuses[i] != "meets-floor":
-                    target = C_ACCEL_MODULES.get(i.split(".")[0])
-                    charged = bool(target) and target != entry["module"] and target in c_rows
-                    result_clusters(i, result, statuses[i], clusters, i if charged else "")
+                    result_clusters(i, result, statuses[i], clusters, i if charge[i] else "")
             elif statuses[i] == "not-run":
                 add_cluster(clusters, "not-run", f"{i}: no result file", limit=200)
             tests.append(rec_i)
         if entry["tier"] == "E":
-            status = status_ex = by_lane[TEST_LANE]
+            status = status_all = by_lane[TEST_LANE]
         else:
             imp = {n["name"]: n["status"] for n in names}
             status = module_status(imp, statuses)
-            status_ex = module_status(imp, statuses_ex)
+            status_all = module_status(imp, statuses_all)
         if status == "import-fail":
             for n in names:
                 if n["status"] == "import-fail":
@@ -1713,12 +1761,13 @@ def build_records(table: list[dict], host: str, results: dict, imports: dict, te
             for n in names:
                 if n["status"] == "not-run":
                     add_cluster(clusters, "not-run", f"{n['name']}: no import measurement", limit=200)
-        rec.update(status=status, status_ex=status_ex, import_by_lane=by_lane, import_names=names, tests=tests, ids=ids,
-                   D=d_sum, N=n_sum, Dc=dc_sum, Nc=nc_sum, impl_detail=impl_sum,
+        rec.update(status=status, status_all=status_all, import_by_lane=by_lane, import_names=names, tests=tests, ids=ids,
+                   D=d_sum, N=n_sum, D_all=d_all, N_all=n_all, Dc=dc_sum, Nc=nc_sum, Dc_charged=dcc_sum, Nc_charged=ncc_sum,
+                   impl_detail=impl_sum,
                    rate=None if not d_sum else round(n_sum / d_sum, 4),
-                   rate_ex=None if d_sum - dc_sum <= 0 or not dc_sum else round((n_sum - nc_sum) / (d_sum - dc_sum), 4),
+                   rate_all=None if not d_all else round(n_all / d_all, 4),
                    failing=failing, clusters=sorted_clusters(clusters), dropped=dropped, c_from=[], c_accel_in=[],
-                   only_c=status == "below-floor" and status_ex == "meets-floor", _charges=charges)
+                   _charges=charges)
         records.append(rec)
     charge_c_modules(records)
     for rec in records:
@@ -1729,7 +1778,8 @@ def build_records(table: list[dict], host: str, results: dict, imports: dict, te
 def charge_c_modules(records: list[dict]) -> None:
     """Charge the C-variant tests found in other modules' test files to the C module they test (C_ACCEL_MODULES) as that row's
     test evidence, when the row has no test id of its own. A row whose import settles its status (import-fail, ...) keeps
-    it; otherwise the status is the floor applied to the charged tests. The row's ``c_from`` lists the test files."""
+    it; otherwise the status is the floor applied to the charged tests. The row's ``c_from`` lists the test files. The
+    owner's gap carries no line for them: they are no longer among its failing tests (D1)."""
     by_module = {r["module"]: r for r in records}
     for owner in records:
         for target, ch in sorted(owner.get("_charges", {}).items()):
@@ -1744,10 +1794,6 @@ def charge_c_modules(records: list[dict]) -> None:
             rec["c_from"].append(owner["module"] + " (" + ", ".join(ch["from"]) + ")")
             gap_id = f"GAP-{rec['tier']}-{target}-{rec['os']}"
             owner["c_accel_in"].append(gap_id)
-            if owner["status"] == "below-floor" and ch["D"] > ch["N"]:
-                owner["clusters"] = sorted_clusters({**{(c["exception"], c["text"]): c["count"] for c in owner["clusters"]},
-                                                     ("C-accelerator tests", f"counted in {gap_id}"):
-                                                     ch["D"] - ch["N"]})
             rec["tests"].append({"id": f"{', '.join(ch['from'])} (C-variant tests)", "status": "", "cpython_ok": ch["D"],
                                  "jvm_ok": ch["N"], "impl_detail": None,
                                  "rate": round(ch["N"] / ch["D"], 4) if ch["D"] else None, "seconds": None})
@@ -1759,8 +1805,9 @@ def charge_c_modules(records: list[dict]) -> None:
         for t in rec["tests"]:
             t["status"] = "meets-floor" if t["cpython_ok"] and t["jvm_ok"] * FLOOR_DEN >= FLOOR_NUM * t["cpython_ok"] else "below-floor"
         if rec["status"] == "no-test":
-            rec["status"] = rec["status_ex"] = "meets-floor" if floor_ok else "below-floor"
-        rec.update(D=agg["D"], N=agg["N"], rate=round(agg["N"] / agg["D"], 4) if agg["D"] else None,
+            rec["status"] = rec["status_all"] = "meets-floor" if floor_ok else "below-floor"
+        rate = round(agg["N"] / agg["D"], 4) if agg["D"] else None
+        rec.update(D=agg["D"], N=agg["N"], D_all=agg["D"], N_all=agg["N"], rate=rate, rate_all=rate,
                    failing=agg["D"] - agg["N"], ids=[])
         if rec["status"] == "below-floor":
             rec["clusters"] = sorted_clusters(agg["clusters"])
@@ -1780,11 +1827,10 @@ def make_gaps(records: list[dict]) -> list[dict]:
             "status": rec["status"], "lanes": lanes,
             "tests": [{k: t[k] for k in ("id", "cpython_ok", "jvm_ok", "impl_detail", "rate", "seconds")} for t in rec["tests"]],
             "clusters": rec["clusters"], "class": GAP_CLASS_OF[rec["status"]],
-            "c_accel_tests": {"cpython_ok": rec["Dc"], "jvm_ok": rec["Nc"], "rate_excluding": rec["rate_ex"],
-                              "status_excluding": rec["status_ex"]},
+            "c_accel_tests": {"cpython_ok": rec["Dc"], "jvm_ok": rec["Nc"], "rate_including": rec["rate_all"],
+                              "status_including": rec["status_all"]},
             "c_accel_evidence_from": rec["c_from"],
             "c_accel_in": rec["c_accel_in"],
-            "below_floor_only_through_c_accel": rec["only_c"],
         })
     return gaps
 
@@ -1849,8 +1895,9 @@ def report_counts(data: dict) -> dict:
         counts[(host, "module")] = mod
         ids = sorted({i for r in recs for i in r["ids"]})
         tst: dict[str, int] = {}
+        charge = id_charges({r["module"]: r["ids"] for r in recs}, c_rows(data["table"], host))
         for i in ids:
-            s = id_status(data["results"][host].get(i))
+            s = id_status(data["results"][host].get(i), i, charge[i])
             tst[s] = tst.get(s, 0) + 1
         counts[(host, "test id")] = tst
         gap: dict[str, int] = {}
@@ -1861,11 +1908,13 @@ def report_counts(data: dict) -> dict:
         for tier in "ABCDE":
             sel = [r for r in recs if r["tier"] == tier]
             meets = sum(1 for r in sel if r["status"] in ("meets-floor", "tier-e-ok"))
-            meets_ex = sum(1 for r in sel if r["status_ex"] in ("meets-floor", "tier-e-ok"))
+            meets_all = sum(1 for r in sel if r["status_all"] in ("meets-floor", "tier-e-ok"))
             gaps_n = sum(1 for r in sel if r["status"] not in NOT_GAPS)
-            counts[(host, f"tier {tier}")] = {"modules": len(sel), "meets": meets, "meets_ex": meets_ex, "gaps": gaps_n,
+            counts[(host, f"tier {tier}")] = {"modules": len(sel), "meets": meets, "meets_all": meets_all, "gaps": gaps_n,
                                               "other": len(sel) - meets - gaps_n,
                                               "Dc": sum(r["Dc"] for r in sel), "Nc": sum(r["Nc"] for r in sel),
+                                              "Dc_charged": sum(r["Dc_charged"] for r in sel),
+                                              "Nc_charged": sum(r["Nc_charged"] for r in sel),
                                               "D": sum(r["D"] for r in sel), "N": sum(r["N"] for r in sel)}
     return counts
 
@@ -1896,11 +1945,11 @@ def unknown_count(clusters: list[dict]) -> int:
     return sum(c["count"] for c in clusters if c["exception"] == "unknown")
 
 
-def nd_ex(rec: dict) -> str:
-    """N/D and rate without the C-accelerator tests, ``-`` for a module that has none."""
-    if not rec["Dc"] or rec["D"] - rec["Dc"] <= 0:
+def nd_all(rec: dict) -> str:
+    """N/D and rate with the C-accelerator tests counted, ``-`` for a module that has none charged to a C row."""
+    if not rec["Dc_charged"]:
         return "-"
-    return f"{rec['N'] - rec['Nc']}/{rec['D'] - rec['Dc']} = {pct(rec['rate_ex'])}"
+    return f"{rec['N_all']}/{rec['D_all']} = {pct(rec['rate_all'])}"
 
 
 def module_label(rec: dict) -> str:
@@ -1925,26 +1974,26 @@ def roadmap_corrections(data: dict) -> list[str]:
                  "needed by `xml.etree`, `plistlib` and `xmlrpc`.")
     tier_a = [e["module"] for e in table if e["tier"] == "A" and not e.get("proposed")]
     bad = [m for m in tier_a if any(recs[(m, h)]["status"] not in NOT_GAPS for h in REPORT_HOSTS)]
-    if bad:
-        fixed = [m for m in bad if all(recs[(m, h)]["status_ex"] in NOT_GAPS for h in REPORT_HOSTS)]
-        left = [m for m in bad if m not in fixed]
-        cvar = [m for m in bad if any(recs[(m, h)]["Dc"] for h in REPORT_HOSTS)]
+    bad_all = [m for m in tier_a if any(recs[(m, h)]["status_all"] not in NOT_GAPS for h in REPORT_HOSTS)]
+    if bad or bad_all:
+        closed = [m for m in bad_all if m not in bad]
 
-        def state_ex(m):
-            return ", ".join(f"{h} {recs[(m, h)]['status_ex']}" for h in REPORT_HOSTS if recs[(m, h)]["status"] != "n/a")
+        def state_all(m):
+            return ", ".join(f"{h} {recs[(m, h)]['status_all']}" for h in REPORT_HOSTS if recs[(m, h)]["status_all"] != "n/a")
 
-        lines.append("Tier A is \"no work: use CPython's Python fallback\", but " + str(len(bad)) + " of its " + str(len(tier_a)) +
-                     " modules are not at the floor on some OS as measured: " + "; ".join(f"`{m}` ({state(m)})" for m in bad) +
-                     ". The measurement mixes two causes. (a) C-accelerator test classes (`TestHeapC`, `_Fast`, `CPickler...`: "
-                     f"{len(cvar)} of these modules have some, see \"Owner decision\") fail whatever the Python fallback does; leaving "
-                     f"them out, {len(fixed)} of the {len(bad)} are at the floor on every OS"
-                     + (": " + ", ".join(f"`{m}`" for m in fixed) if fixed else "")
-                     + ". Those tests are the evidence of the proposed C rows (`_heapq`, `_bisect`, `_pickle`, `_datetime`, "
-                     "`_functools`, `_stat`, `_decimal`), which is where their gaps are planned. (b) The rest is a gap of the "
-                     "fallback itself: " + ("; ".join(f"`{m}` ({state_ex(m)})" for m in left) if left else "none")
-                     + ". Tier A needs gap tickets for (b); the fallback being present is not the same as the module's test file "
-                     "passing, and for (a) tier A \"no work\" holds only if the owner decides the C classes count for the C "
-                     "module's row alone.")
+        lead = (f"{len(bad)} of its {len(tier_a)} modules are not at the floor on some OS as decided" if bad else
+                f"all {len(tier_a)} of its modules are at the floor on every OS as decided")
+        lines.append("Tier A is \"no work: use CPython's Python fallback\"; " + lead +
+                     " (the C-accelerator test classes count for the C module's row alone, owner decision of 2026-12-12)"
+                     + (": " + "; ".join(f"`{m}` ({state(m)})" for m in bad) if bad else "")
+                     + ". Counting those classes against the pure-Python module as well, " + str(len(bad_all))
+                     + " would not be (`status_all`): "
+                     + ("; ".join(f"`{m}` ({state_all(m)})" for m in bad_all) if bad_all else "none")
+                     + (f"; the decision closes {len(closed)} of them: " + ", ".join(f"`{m}`" for m in closed) if closed else "")
+                     + ". The C classes are the evidence of the C rows (`_heapq`, `_bisect`, `_pickle`, `_datetime`, `_functools`, "
+                     "`_stat`, `_decimal`, `_hmac`, `_json`), which is where their gaps are planned. Tier A needs gap tickets "
+                     "for the modules that stay below the floor; the fallback being present is not the same as the module's "
+                     "test file passing.")
     io_note = next((e for e in table if e["module"] == "_pyio"), None)
     builtin = data["builtin"]
     if io_note and any(builtin.get(h) and "_io" in builtin[h] and "_pyio" not in builtin[h] for h in REPORT_HOSTS):
@@ -2025,7 +2074,9 @@ def render_report(data: dict) -> str:
       "Rerunning one module: see `README.md`.")
     w("")
     w("Floor: a test file meets the floor when pyJVM passes at least 95% of the tests CPython passes in the same run; tests "
-      "pyJVM skips as CPython-only or implementation detail leave the count. Test results are lane 3.15; imports are measured "
+      "pyJVM skips as CPython-only or implementation detail leave the count. The tests of a C accelerator leave a "
+      "pure-Python module's count when the C module has a row of its own with no test file (owner decision, section "
+      "Owner decision below): they count for the C module's row. Test results are lane 3.15; imports are measured "
       "for lanes 3.13, 3.14 and 3.15. A module with no result is `not-run`; `n/a` marks a module the table limits to the other OS.")
     w("")
     w("Corpus used to expand `pkg.*` test ids: " + (f"`{data['corpus']}`" if data["corpus"] else
@@ -2038,26 +2089,30 @@ def render_report(data: dict) -> str:
     w("## Owner decision: C-accelerator tests")
     w("")
     ca = {h: {t: counts[(h, f"tier {t}")] for t in "ABCD"} for h in REPORT_HOSTS}
-    dc = {h: sum(ca[h][t]["Dc"] for t in "ABCD") for h in REPORT_HOSTS}
-    nc = {h: sum(ca[h][t]["Nc"] for t in "ABCD") for h in REPORT_HOSTS}
+    dc = {h: sum(ca[h][t]["Dc_charged"] for t in "ABCD") for h in REPORT_HOSTS}
+    nc = {h: sum(ca[h][t]["Nc_charged"] for t in "ABCD") for h in REPORT_HOSTS}
     w("CPython's test files run many tests twice, on the pure-Python module and on its C accelerator (`TestHeapPython` and "
       "`TestHeapC`, `TestDate_Pure` and `TestDate_Fast`, `CIBMTestCases`, ...). pyJVM has none of these C modules yet, so "
-      "the C variants fail or skip (\"requires _heapq\") whatever the pure-Python module does. The floor rule is unchanged and "
-      "the status of every module in this file is the measured one, C variants counted. **Question for the owner:** should the "
-      "C-accelerator test classes count against the pure-Python module's floor (`heapq`), or only against the C module's own row "
-      "(`_heapq`, whose test evidence they now are)? Counts both ways, tiers A to D, modules meeting the floor / modules:")
+      "the C variants fail or skip (\"requires _heapq\") whatever the pure-Python module does.")
     w("")
-    w("| OS | counted against the pure-Python module (as measured) | C variants charged to the C module only | "
-      "C-variant tests (pyJVM passes / CPython passes) |")
+    w("**Decided by the owner on 2026-12-12 (G2 plan, answer 6, decision D1):** the C-accelerator test classes count against "
+      "the C module's own row only, not against the pure-Python module's floor. A test id of module `M` is charged to the C "
+      "module `T` exactly when `C_ACCEL_MODULES` maps its test file to `T`, `T` is not `M`, and `T` is a row of the table on "
+      "that OS with no test id of its own. Modules meeting the floor / modules, tiers A to D:")
+    w("")
+    w("| OS | as decided (C variants charged to the C module only) | with C-accelerator tests counted | "
+      "C-variant tests charged to C rows (pyJVM passes / CPython passes) |")
     w("| --- | --- | --- | --- |")
     for h in REPORT_HOSTS:
         w(f"| {h} | " + ", ".join(f"{t} {ca[h][t]['meets']}/{ca[h][t]['modules']}" for t in "ABCD") + " | "
-          + ", ".join(f"{t} {ca[h][t]['meets_ex']}/{ca[h][t]['modules']}" for t in "ABCD") + f" | {nc[h]} / {dc[h]} |")
+          + ", ".join(f"{t} {ca[h][t]['meets_all']}/{ca[h][t]['modules']}" for t in "ABCD") + f" | {nc[h]} / {dc[h]} |")
     w("")
-    w("The tier tables show both rates for every module that has C-variant tests. The classes are found by a name rule and a "
-      "skip-reason rule kept in one place in the tool (`C_ACCEL_MODULES`, `C_ACCEL_CLASS`, `C_ACCEL_SKIP`); the C modules that "
-      "get the tests as evidence are the proposed rows `_heapq`, `_bisect`, `_pickle`, `_datetime`, `_functools`, `_stat`, "
-      "`_decimal` (a C module row with its own import failure keeps `import-fail`).")
+    w("The C rows that take tests are `_heapq`, `_bisect`, `_pickle`, `_datetime`, `_functools`, `_stat`, `_decimal`, `_hmac` "
+      "and `_json` (a C module row with its own import failure keeps `import-fail`). The C classes stay counted in `operator` "
+      "and `warnings` (pyJVM implements `_operator` and `_warnings` in Java, so they have no row, and their C classes mostly "
+      "pass) and in `_asyncio` (the C tests are its own). The classes are found by a name rule and a skip-reason rule kept in "
+      "one place in the tool (`C_ACCEL_MODULES`, `C_ACCEL_CLASS`, `C_ACCEL_SKIP`). The tier tables show N/D with the "
+      "C-accelerator tests counted for every module that has some charged away.")
     w("")
     w("## Counts")
     w("")
@@ -2073,12 +2128,12 @@ def render_report(data: dict) -> str:
     w("")
     w("Modules meeting the floor per tier (`tier-e-ok` counts as meeting it for tier E; `other` is `absent-ok` or `no-test`):")
     w("")
-    w("| OS | tier | modules | meeting the floor | meeting it with C-accelerator tests left out | gaps | other |")
+    w("| OS | tier | modules | meeting the floor | meeting it with C-accelerator tests counted | gaps | other |")
     w("| --- | --- | --- | --- | --- | --- | --- |")
     for host in REPORT_HOSTS:
         for tier in "ABCDE":
             c = counts[(host, f"tier {tier}")]
-            w(f"| {host} | tier {tier} | {c['modules']} | {c['meets']} | {c['meets_ex']} | {c['gaps']} | {c['other']} |")
+            w(f"| {host} | tier {tier} | {c['modules']} | {c['meets']} | {c['meets_all']} | {c['gaps']} | {c['other']} |")
     w("")
     ids_total = {h: len({i for r in recs_all[h] for i in r["ids"]}) for h in REPORT_HOSTS}
     orphan = {h: sorted(set(data["results"][h]) - {i for r in recs_all[h] for i in r["ids"]}) for h in REPORT_HOSTS}
@@ -2112,7 +2167,7 @@ def render_report(data: dict) -> str:
     for tier in "ABCDE":
         w(f"## Tier {TIER_TITLES[tier]}")
         w("")
-        w("| module | OS | status | N/D | rate | rate excluding C-accelerator tests | failing, cause not in saved stderr | "
+        w("| module | OS | status | N/D | rate | N/D with C-accelerator tests counted | failing, cause not in saved stderr | "
           "top clusters |")
         w("| --- | --- | --- | --- | --- | --- | --- | --- |")
         for e in data["table"]:
@@ -2124,9 +2179,8 @@ def render_report(data: dict) -> str:
                     w(f"| `{md(module_label(rec))}` | {host} | n/a ({rec['table_os']} only) | - | - | - | - | - |")
                 else:
                     ev = (f" (tests of {', '.join(rec['c_from'])})" if rec["c_from"] else "")
-                    only = " (only through C-accelerator tests)" if rec["only_c"] else ""
-                    w(f"| `{md(module_label(rec))}` | {host} | {rec['status']}{only} | {nd(rec)}{md(ev)} | {pct(rec['rate'])} | "
-                      f"{nd_ex(rec)} | {unknown_count(rec['clusters']) or '-'} | {cluster_cell(rec['clusters'])} |")
+                    w(f"| `{md(module_label(rec))}` | {host} | {rec['status']} | {nd(rec)}{md(ev)} | {pct(rec['rate'])} | "
+                      f"{nd_all(rec)} | {unknown_count(rec['clusters']) or '-'} | {cluster_cell(rec['clusters'])} |")
         w("")
     # ranked gap list
     w("## Gap list in ticket order")
@@ -2147,8 +2201,7 @@ def render_report(data: dict) -> str:
         w("| --- | --- | --- | --- | --- | --- |")
         for g in sel:
             rec = by_id[(g["module"], g["os"])]
-            only = " (below floor only through C-accelerator tests)" if g["below_floor_only_through_c_accel"] else ""
-            w(f"| `{md(g['id'])}`{' (proposed)' if g['proposed'] else ''} | {g['status']}{only} | {nd(rec)} | {rec['failing']} | "
+            w(f"| `{md(g['id'])}`{' (proposed)' if g['proposed'] else ''} | {g['status']} | {nd(rec)} | {rec['failing']} | "
               f"{unknown_count(g['clusters']) or '-'} | {cluster_cell(g['clusters'], 1)} |")
         w("")
     # data notes

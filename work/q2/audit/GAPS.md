@@ -2,20 +2,22 @@
 
 Written by `tools/phase4_audit.py report` from the measurements in this directory (`tests-<os>-315/*.json`, `imports-<os>-<lane>.tsv`, `deselect.txt`); do not edit it, fix the tool. `gaps.json` has the same gaps as data. Rerunning one module: see `README.md`.
 
-Floor: a test file meets the floor when pyJVM passes at least 95% of the tests CPython passes in the same run; tests pyJVM skips as CPython-only or implementation detail leave the count. Test results are lane 3.15; imports are measured for lanes 3.13, 3.14 and 3.15. A module with no result is `not-run`; `n/a` marks a module the table limits to the other OS.
+Floor: a test file meets the floor when pyJVM passes at least 95% of the tests CPython passes in the same run; tests pyJVM skips as CPython-only or implementation detail leave the count. The tests of a C accelerator leave a pure-Python module's count when the C module has a row of its own with no test file (owner decision, section Owner decision below): they count for the C module's row. Test results are lane 3.15; imports are measured for lanes 3.13, 3.14 and 3.15. A module with no result is `not-run`; `n/a` marks a module the table limits to the other OS.
 
 Corpus used to expand `pkg.*` test ids: `E:/cpython/Lib`.
 
 ## Owner decision: C-accelerator tests
 
-CPython's test files run many tests twice, on the pure-Python module and on its C accelerator (`TestHeapPython` and `TestHeapC`, `TestDate_Pure` and `TestDate_Fast`, `CIBMTestCases`, ...). pyJVM has none of these C modules yet, so the C variants fail or skip ("requires _heapq") whatever the pure-Python module does. The floor rule is unchanged and the status of every module in this file is the measured one, C variants counted. **Question for the owner:** should the C-accelerator test classes count against the pure-Python module's floor (`heapq`), or only against the C module's own row (`_heapq`, whose test evidence they now are)? Counts both ways, tiers A to D, modules meeting the floor / modules:
+CPython's test files run many tests twice, on the pure-Python module and on its C accelerator (`TestHeapPython` and `TestHeapC`, `TestDate_Pure` and `TestDate_Fast`, `CIBMTestCases`, ...). pyJVM has none of these C modules yet, so the C variants fail or skip ("requires _heapq") whatever the pure-Python module does.
 
-| OS | counted against the pure-Python module (as measured) | C variants charged to the C module only | C-variant tests (pyJVM passes / CPython passes) |
+**Decided by the owner on 2026-12-12 (G2 plan, answer 6, decision D1):** the C-accelerator test classes count against the C module's own row only, not against the pure-Python module's floor. A test id of module `M` is charged to the C module `T` exactly when `C_ACCEL_MODULES` maps its test file to `T`, `T` is not `M`, and `T` is a row of the table on that OS with no test id of its own. Modules meeting the floor / modules, tiers A to D:
+
+| OS | as decided (C variants charged to the C module only) | with C-accelerator tests counted | C-variant tests charged to C rows (pyJVM passes / CPython passes) |
 | --- | --- | --- | --- |
-| windows | A 0/30, B 1/18, C 1/14, D 1/11 | A 4/30, B 1/18, C 1/14, D 1/11 | 112 / 2668 |
-| linux | A 0/30, B 1/18, C 1/14, D 5/15 | A 4/30, B 1/18, C 1/14, D 5/15 | 112 / 2684 |
+| windows | A 4/30, B 1/18, C 1/14, D 1/11 | A 0/30, B 1/18, C 1/14, D 1/11 | 0 / 1644 |
+| linux | A 4/30, B 1/18, C 1/14, D 5/15 | A 0/30, B 1/18, C 1/14, D 5/15 | 0 / 1659 |
 
-The tier tables show both rates for every module that has C-variant tests. The classes are found by a name rule and a skip-reason rule kept in one place in the tool (`C_ACCEL_MODULES`, `C_ACCEL_CLASS`, `C_ACCEL_SKIP`); the C modules that get the tests as evidence are the proposed rows `_heapq`, `_bisect`, `_pickle`, `_datetime`, `_functools`, `_stat`, `_decimal` (a C module row with its own import failure keeps `import-fail`).
+The C rows that take tests are `_heapq`, `_bisect`, `_pickle`, `_datetime`, `_functools`, `_stat`, `_decimal`, `_hmac` and `_json` (a C module row with its own import failure keeps `import-fail`). The C classes stay counted in `operator` and `warnings` (pyJVM implements `_operator` and `_warnings` in Java, so they have no row, and their C classes mostly pass) and in `_asyncio` (the C tests are its own). The classes are found by a name rule and a skip-reason rule kept in one place in the tool (`C_ACCEL_MODULES`, `C_ACCEL_CLASS`, `C_ACCEL_SKIP`). The tier tables show N/D with the C-accelerator tests counted for every module that has some charged away.
 
 ## Counts
 
@@ -23,40 +25,40 @@ The tier tables show both rates for every module that has C-variant tests. The c
 
 | OS | kind | status | n |
 | --- | --- | --- | --- |
-| windows | module | below-floor | 32 |
+| windows | module | below-floor | 29 |
 | windows | module | import-fail | 18 |
 | windows | module | test-import-error | 11 |
 | windows | module | tier-e-generic | 9 |
-| windows | module | no-test | 8 |
-| windows | module | meets-floor | 3 |
+| windows | module | meets-floor | 7 |
+| windows | module | no-test | 7 |
 | windows | module | tier-e-ok | 2 |
 | windows | module | timeout | 1 |
-| windows | test id | below-floor | 105 |
-| windows | test id | meets-floor | 45 |
+| windows | test id | below-floor | 101 |
+| windows | test id | meets-floor | 49 |
 | windows | test id | test-import-error | 39 |
 | windows | test id | no-data | 5 |
 | windows | test id | timeout | 2 |
 | windows | test id | uncaught-exception | 1 |
-| windows | gap | below-floor | 32 |
+| windows | gap | below-floor | 29 |
 | windows | gap | import | 18 |
 | windows | gap | test-import | 11 |
 | windows | gap | tier-e | 9 |
 | windows | gap | timeout | 1 |
-| linux | module | below-floor | 37 |
+| linux | module | below-floor | 34 |
 | linux | module | import-fail | 18 |
-| linux | module | no-test | 9 |
+| linux | module | meets-floor | 11 |
 | linux | module | tier-e-generic | 9 |
-| linux | module | meets-floor | 7 |
+| linux | module | no-test | 8 |
 | linux | module | test-import-error | 5 |
 | linux | module | tier-e-ok | 2 |
 | linux | module | timeout | 1 |
-| linux | test id | below-floor | 86 |
-| linux | test id | meets-floor | 59 |
+| linux | test id | below-floor | 82 |
+| linux | test id | meets-floor | 63 |
 | linux | test id | test-import-error | 31 |
 | linux | test id | no-data | 25 |
 | linux | test id | timeout | 1 |
 | linux | test id | uncaught-exception | 1 |
-| linux | gap | below-floor | 37 |
+| linux | gap | below-floor | 34 |
 | linux | gap | import | 18 |
 | linux | gap | tier-e | 9 |
 | linux | gap | test-import | 5 |
@@ -64,14 +66,14 @@ The tier tables show both rates for every module that has C-variant tests. The c
 
 Modules meeting the floor per tier (`tier-e-ok` counts as meeting it for tier E; `other` is `absent-ok` or `no-test`):
 
-| OS | tier | modules | meeting the floor | meeting it with C-accelerator tests left out | gaps | other |
+| OS | tier | modules | meeting the floor | meeting it with C-accelerator tests counted | gaps | other |
 | --- | --- | --- | --- | --- | --- | --- |
-| windows | tier A | 30 | 0 | 4 | 22 | 8 |
+| windows | tier A | 30 | 4 | 0 | 19 | 7 |
 | windows | tier B | 18 | 1 | 1 | 17 | 0 |
 | windows | tier C | 14 | 1 | 1 | 13 | 0 |
 | windows | tier D | 11 | 1 | 1 | 10 | 0 |
 | windows | tier E | 11 | 2 | 2 | 9 | 0 |
-| linux | tier A | 30 | 0 | 4 | 21 | 9 |
+| linux | tier A | 30 | 4 | 0 | 18 | 8 |
 | linux | tier B | 18 | 1 | 1 | 17 | 0 |
 | linux | tier C | 14 | 1 | 1 | 13 | 0 |
 | linux | tier D | 15 | 5 | 5 | 10 | 0 |
@@ -86,32 +88,32 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 
 ## Tier A: no work (CPython's Python fallback)
 
-| module | OS | status | N/D | rate | rate excluding C-accelerator tests | failing, cause not in saved stderr | top clusters |
+| module | OS | status | N/D | rate | N/D with C-accelerator tests counted | failing, cause not in saved stderr | top clusters |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `_pyio` | windows | timeout | 690/843 | 81.8% | - | 128 | 4 x AttributeError: module 'os' has no attribute 'readinto'; 3 x AssertionError: Lists differ: [] != [1, 2, 3]; 2 x AssertionError: None is not an instance of <class 'NameError'> |
 | `_pyio` | linux | timeout | 800/984 | 81.3% | - | 155 | 6 x AttributeError: 'bytearray' object has no attribute 'resize'; 3 x AssertionError: Lists differ: [] != [1, 2, 3]; 3 x AssertionError: None is not an instance of <class 'NameError'> |
-| `_pydatetime` | windows | below-floor | 487/1053 | 46.2% | 487/514 = 94.8% | 26 | 539 x C-accelerator tests: counted in GAP-A-_datetime-windows; 1 x ValueError: fold must be either 0 or 1, not True |
-| `_pydatetime` | linux | below-floor | 1406/3614 | 38.9% | 1406/3059 = 46.0% | 399 | 1254 x no-result: pyJVM printed no result for the test; 555 x C-accelerator tests: counted in GAP-A-_datetime-linux |
-| `_pydecimal` | windows | below-floor (only through C-accelerator tests) | 374/719 | 52.0% | 374/384 = 97.4% | - | 335 x C-accelerator tests: counted in GAP-A-_decimal-windows; 6 x no-result: pyJVM printed no result for the test; 1 x AssertionError: 1.0 != -1.0 |
-| `_pydecimal` | linux | below-floor (only through C-accelerator tests) | 374/719 | 52.0% | 374/384 = 97.4% | - | 335 x C-accelerator tests: counted in GAP-A-_decimal-linux; 6 x no-result: pyJVM printed no result for the test; 1 x AssertionError: 1.0 != -1.0 |
+| `_pydatetime` | windows | below-floor | 487/514 | 94.8% | 487/1053 = 46.2% | 26 | 1 x ValueError: fold must be either 0 or 1, not True |
+| `_pydatetime` | linux | below-floor | 1406/3059 | 46.0% | 1406/3614 = 38.9% | 399 | 1254 x no-result: pyJVM printed no result for the test |
+| `_pydecimal` | windows | meets-floor | 374/384 | 97.4% | 374/719 = 52.0% | - | - |
+| `_pydecimal` | linux | meets-floor | 374/384 | 97.4% | 374/719 = 52.0% | - | - |
 | `_py_abc` | windows | below-floor | 20/37 | 54.0% | - | 17 | - |
 | `_py_abc` | linux | below-floor | 20/37 | 54.0% | - | 17 | - |
-| `pickle` | windows | below-floor | 378/1024 | 36.9% | 378/470 = 80.4% | 84 | 554 x C-accelerator tests: counted in GAP-A-_pickle-windows; 4 x no-result: pyJVM printed no result for the test; 2 x skipped: no locale 'de_DE' \| no locale 'fr_FR' |
-| `pickle` | linux | below-floor | 378/1019 | 37.1% | 378/468 = 80.8% | 84 | 551 x C-accelerator tests: counted in GAP-A-_pickle-linux; 4 x no-result: pyJVM printed no result for the test; 1 x AssertionError: 'argument after ** must be a mapping' != 'Value after ** mus |
+| `pickle` | windows | below-floor | 378/470 | 80.4% | 378/1024 = 36.9% | 84 | 4 x no-result: pyJVM printed no result for the test; 2 x skipped: no locale 'de_DE' \| no locale 'fr_FR'; 1 x AssertionError: 'argument after ** must be a mapping' != 'Value after ** mus |
+| `pickle` | linux | below-floor | 378/468 | 80.8% | 378/1019 = 37.1% | 84 | 4 x no-result: pyJVM printed no result for the test; 1 x AssertionError: 'argument after ** must be a mapping' != 'Value after ** mus; 1 x AssertionError: CustomError not raised |
 | `json` | windows | test-import-error | - | - | - | - | 18 x TypeError: needs `_json` (test_json/__init__.py:14): attribute assignment on unsupported object: NoneType |
 | `json` | linux | test-import-error | - | - | - | - | 18 x TypeError: needs `_json` (test_json/__init__.py:14): attribute assignment on unsupported object: NoneType |
-| `heapq` | windows | below-floor (only through C-accelerator tests) | 35/69 | 50.7% | 35/35 = 100.0% | - | 34 x C-accelerator tests: counted in GAP-A-_heapq-windows |
-| `heapq` | linux | below-floor (only through C-accelerator tests) | 35/69 | 50.7% | 35/35 = 100.0% | - | 34 x C-accelerator tests: counted in GAP-A-_heapq-linux |
-| `bisect` | windows | below-floor (only through C-accelerator tests) | 22/46 | 47.8% | 22/23 = 95.7% | 1 | 23 x C-accelerator tests: counted in GAP-A-_bisect-windows |
-| `bisect` | linux | below-floor (only through C-accelerator tests) | 22/46 | 47.8% | 22/23 = 95.7% | 1 | 23 x C-accelerator tests: counted in GAP-A-_bisect-linux |
-| `operator` | windows | below-floor | 96/112 | 85.7% | 45/53 = 84.9% | 11 | 1 x AssertionError: '(*args, **kwargs)' != '(attr, /, *attrs)'; 1 x AssertionError: '(*args, **kwargs)' != '(item, /, *items)'; 1 x AssertionError: '(*args, **kwargs)' != '(name, /, *args, **kwargs)' |
-| `operator` | linux | below-floor | 96/112 | 85.7% | 45/53 = 84.9% | 11 | 1 x AssertionError: '(*args, **kwargs)' != '(attr, /, *attrs)'; 1 x AssertionError: '(*args, **kwargs)' != '(item, /, *items)'; 1 x AssertionError: '(*args, **kwargs)' != '(name, /, *args, **kwargs)' |
-| `functools` | windows | below-floor | 148/337 | 43.9% | 148/213 = 69.5% | 60 | 124 x C-accelerator tests: counted in GAP-A-_functools-windows; 2 x AssertionError: Expected str, not NoneType; 1 x AssertionError: '_singledispatchmethod_get' != 'TestSingleDispatch.test_meth |
-| `functools` | linux | below-floor | 148/337 | 43.9% | 148/213 = 69.5% | 60 | 124 x C-accelerator tests: counted in GAP-A-_functools-linux; 2 x AssertionError: Expected str, not NoneType; 1 x AssertionError: '_singledispatchmethod_get' != 'TestSingleDispatch.test_meth |
-| `stat` | windows | below-floor (only through C-accelerator tests) | 7/14 | 50.0% | 7/7 = 100.0% | - | 7 x C-accelerator tests: counted in GAP-A-_stat-windows |
-| `stat` | linux | below-floor (only through C-accelerator tests) | 9/18 | 50.0% | 9/9 = 100.0% | - | 9 x C-accelerator tests: counted in GAP-A-_stat-linux |
-| `warnings` | windows | below-floor | 133/181 | 73.5% | 72/101 = 71.3% | 42 | 4 x AssertionError: DeprecationWarning not triggered; 1 x AssertionError: <Signature (self, x, y)> != None; 1 x AssertionError: UserWarning not raised by warn |
-| `warnings` | linux | below-floor | 133/181 | 73.5% | 72/101 = 71.3% | 42 | 4 x AssertionError: DeprecationWarning not triggered; 1 x AssertionError: <Signature (self, x, y)> != None; 1 x AssertionError: UserWarning not raised by warn |
+| `heapq` | windows | meets-floor | 35/35 | 100.0% | 35/69 = 50.7% | - | - |
+| `heapq` | linux | meets-floor | 35/35 | 100.0% | 35/69 = 50.7% | - | - |
+| `bisect` | windows | meets-floor | 22/23 | 95.7% | 22/46 = 47.8% | - | - |
+| `bisect` | linux | meets-floor | 22/23 | 95.7% | 22/46 = 47.8% | - | - |
+| `operator` | windows | below-floor | 96/112 | 85.7% | - | 11 | 1 x AssertionError: '(*args, **kwargs)' != '(attr, /, *attrs)'; 1 x AssertionError: '(*args, **kwargs)' != '(item, /, *items)'; 1 x AssertionError: '(*args, **kwargs)' != '(name, /, *args, **kwargs)' |
+| `operator` | linux | below-floor | 96/112 | 85.7% | - | 11 | 1 x AssertionError: '(*args, **kwargs)' != '(attr, /, *attrs)'; 1 x AssertionError: '(*args, **kwargs)' != '(item, /, *items)'; 1 x AssertionError: '(*args, **kwargs)' != '(name, /, *args, **kwargs)' |
+| `functools` | windows | below-floor | 148/213 | 69.5% | 148/337 = 43.9% | 60 | 2 x AssertionError: Expected str, not NoneType; 1 x AssertionError: '_singledispatchmethod_get' != 'TestSingleDispatch.test_meth; 1 x AssertionError: () is not () |
+| `functools` | linux | below-floor | 148/213 | 69.5% | 148/337 = 43.9% | 60 | 2 x AssertionError: Expected str, not NoneType; 1 x AssertionError: '_singledispatchmethod_get' != 'TestSingleDispatch.test_meth; 1 x AssertionError: () is not () |
+| `stat` | windows | meets-floor | 7/7 | 100.0% | 7/14 = 50.0% | - | - |
+| `stat` | linux | meets-floor | 9/9 | 100.0% | 9/18 = 50.0% | - | - |
+| `warnings` | windows | below-floor | 133/181 | 73.5% | - | 42 | 4 x AssertionError: DeprecationWarning not triggered; 1 x AssertionError: <Signature (self, x, y)> != None; 1 x AssertionError: UserWarning not raised by warn |
+| `warnings` | linux | below-floor | 133/181 | 73.5% | - | 42 | 4 x AssertionError: DeprecationWarning not triggered; 1 x AssertionError: <Signature (self, x, y)> != None; 1 x AssertionError: UserWarning not raised by warn |
 | `_strptime` | windows | test-import-error | - | - | - | - | 1 x FileNotFoundError: [Errno 2] No such file or directory: 'E:\\pyjvm-work\\wt-n5- |
 | `_strptime` | linux | below-floor | 47/50 | 94.0% | - | 2 | 1 x AssertionError: False is not true : timezone gmt-05:00 not found in (frozens |
 | `xml.etree` | windows | test-import-error | - | - | - | - | 1 x ModuleNotFoundError: No module named 'pyexpat' |
@@ -140,8 +142,8 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 | `_zoneinfo (proposed)` | linux | no-test | - | - | - | - | - |
 | `_uuid (proposed)` | windows | no-test | - | - | - | - | - |
 | `_uuid (proposed)` | linux | no-test | - | - | - | - | - |
-| `_hmac (proposed)` | windows | no-test | - | - | - | - | - |
-| `_hmac (proposed)` | linux | no-test | - | - | - | - | - |
+| `_hmac (proposed)` | windows | below-floor | 0/28 (tests of hashlib (test_hmac)) | 0.0% | - | - | 28 x skipped: requires _hmac |
+| `_hmac (proposed)` | linux | below-floor | 0/28 (tests of hashlib (test_hmac)) | 0.0% | - | - | 28 x skipped: requires _hmac |
 | `_types (proposed)` | windows | no-test | - | - | - | - | - |
 | `_types (proposed)` | linux | no-test | - | - | - | - | - |
 | `_suggestions (proposed)` | windows | no-test | - | - | - | - | - |
@@ -151,7 +153,7 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 
 ## Tier B: JDK-backed Java
 
-| module | OS | status | N/D | rate | rate excluding C-accelerator tests | failing, cause not in saved stderr | top clusters |
+| module | OS | status | N/D | rate | N/D with C-accelerator tests counted | failing, cause not in saved stderr | top clusters |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `math` | windows | test-import-error | - | - | - | - | 1 x TypeError: object is not sliceable: SimpleNamespace |
 | `math` | linux | below-floor | 48/86 | 55.8% | - | 38 | - |
@@ -163,8 +165,8 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 | `zlib` | linux | below-floor | 73/81 | 90.1% | - | 2 | 2 x AssertionError: (<class 'TypeError'>, <class 'pickle.PicklingError'>) not ra; 1 x AssertionError: TypeError not raised; 1 x AssertionError: ValueError not raised by <bound method copy of <zlib.Compres |
 | `binascii` | windows | below-floor | 76/220 | 34.5% | - | 140 | 1 x AssertionError: "(?i)Leading padding" does not match "Excess padding not all; 1 x AssertionError: TypeError not raised; 1 x AssertionError: b'\xbd' != b'\xab\xcd' |
 | `binascii` | linux | below-floor | 76/220 | 34.5% | - | 140 | 1 x AssertionError: "(?i)Leading padding" does not match "Excess padding not all; 1 x AssertionError: TypeError not raised; 1 x AssertionError: b'\xbd' != b'\xab\xcd' |
-| `hashlib` | windows | import-fail | 127/216 | 58.8% | - | 2 | 28 x skipped: requires _hashlib; 28 x skipped: requires _hmac; 5 x no-result: pyJVM printed no result for the test |
-| `hashlib` | linux | import-fail | 127/216 | 58.8% | - | 2 | 28 x skipped: requires _hashlib; 28 x skipped: requires _hmac; 5 x no-result: pyJVM printed no result for the test |
+| `hashlib` | windows | import-fail | 127/188 | 67.5% | 127/216 = 58.8% | 2 | 28 x skipped: requires _hashlib; 5 x no-result: pyJVM printed no result for the test; 3 x skipped: requires OpenSSL 1.1+ |
+| `hashlib` | linux | import-fail | 127/188 | 67.5% | 127/216 = 58.8% | 2 | 28 x skipped: requires _hashlib; 5 x no-result: pyJVM printed no result for the test; 3 x skipped: requires OpenSSL 1.1+ |
 | `_socket` | windows | test-import-error | - | - | - | - | 1 x TypeError: object is not sliceable: SimpleNamespace |
 | `_socket` | linux | meets-floor | 671/684 | 98.1% | - | - | - |
 | `select` | windows | meets-floor | 28/28 | 100.0% | - | - | 1 x no-data: no test CPython passes and pyJVM is measured on |
@@ -192,7 +194,7 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 
 ## Tier C: written from scratch
 
-| module | OS | status | N/D | rate | rate excluding C-accelerator tests | failing, cause not in saved stderr | top clusters |
+| module | OS | status | N/D | rate | N/D with C-accelerator tests counted | failing, cause not in saved stderr | top clusters |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `_sre` | windows | meets-floor | 146/153 | 95.4% | - | - | - |
 | `_sre` | linux | meets-floor | 146/153 | 95.4% | - | - | - |
@@ -214,8 +216,8 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 | `_opcode` | linux | test-import-error | 7/7 | 100.0% | - | - | 1 x NotImplementedError: code.replace(): only co_flags is supported, not 'co_linetabl |
 | `_json` | windows | import-fail | - | - | - | - | 1 x ModuleNotFoundError: No module named '_json' |
 | `_json` | linux | import-fail | - | - | - | - | 1 x ModuleNotFoundError: No module named '_json' |
-| `_asyncio` | windows | import-fail | 1105/2364 | 46.7% | 1105/1451 = 76.1% | 219 | 881 x skipped: requires the C _asyncio module; 72 x skipped: No ssl module; 18 x skipped: SSL not available |
-| `_asyncio` | linux | import-fail | 1487/2679 | 55.5% | 1487/1765 = 84.2% | 144 | 881 x skipped: requires the C _asyncio module; 92 x skipped: No ssl module; 14 x skipped: C-accelerated asyncio call graph backend missing |
+| `_asyncio` | windows | import-fail | 1105/2364 | 46.7% | - | 219 | 881 x skipped: requires the C _asyncio module; 72 x skipped: No ssl module; 18 x skipped: SSL not available |
+| `_asyncio` | linux | import-fail | 1487/2679 | 55.5% | - | 144 | 881 x skipped: requires the C _asyncio module; 92 x skipped: No ssl module; 14 x skipped: C-accelerated asyncio call graph backend missing |
 | `_lsprof (proposed)` | windows | import-fail | - | - | - | - | 1 x ModuleNotFoundError: No module named '_lsprof' |
 | `_lsprof (proposed)` | linux | import-fail | - | - | - | - | 1 x ModuleNotFoundError: No module named '_lsprof' |
 | `_symtable (proposed)` | windows | import-fail | - | - | - | - | 2 x ModuleNotFoundError: No module named '_symtable' |
@@ -225,7 +227,7 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 
 ## Tier D: OS through Panama FFM
 
-| module | OS | status | N/D | rate | rate excluding C-accelerator tests | failing, cause not in saved stderr | top clusters |
+| module | OS | status | N/D | rate | N/D with C-accelerator tests counted | failing, cause not in saved stderr | top clusters |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `posix` | windows | n/a (posix only) | - | - | - | - | - |
 | `posix` | linux | test-import-error | 187/324 | 57.7% | - | 20 | 30 x skipped: Test needs os.fwalk(); 12 x skipped: requires os.timerfd_create; 6 x skipped: need os.execv() |
@@ -272,7 +274,7 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 
 ## Tier E: explicitly unsupported
 
-| module | OS | status | N/D | rate | rate excluding C-accelerator tests | failing, cause not in saved stderr | top clusters |
+| module | OS | status | N/D | rate | N/D with C-accelerator tests counted | failing, cause not in saved stderr | top clusters |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `_testinternalcapi` | windows | tier-e-generic | - | - | - | - | 1 x ModuleNotFoundError: No module named '_testinternalcapi' |
 | `_testinternalcapi` | linux | tier-e-generic | - | - | - | - | 1 x ModuleNotFoundError: No module named '_testinternalcapi' |
@@ -313,8 +315,8 @@ Plan section 6 rule 3: `import`, `test-import` and `crash` gaps first (they hide
 | `GAP-B-_zstd-windows` (proposed) | import-fail | 0/119 | 119 | - | 119 x skipped-module: No module named '_zstd' |
 | `GAP-B-_bz2-linux` | import-fail | 0/101 | 101 | - | 101 x skipped-module: No module named '_bz2' |
 | `GAP-B-_bz2-windows` | import-fail | 0/101 | 101 | - | 101 x skipped-module: No module named '_bz2' |
-| `GAP-B-hashlib-linux` | import-fail | 127/216 | 89 | 2 | 28 x skipped: requires _hashlib |
-| `GAP-B-hashlib-windows` | import-fail | 127/216 | 89 | 2 | 28 x skipped: requires _hashlib |
+| `GAP-B-hashlib-linux` | import-fail | 127/188 | 61 | 2 | 28 x skipped: requires _hashlib |
+| `GAP-B-hashlib-windows` | import-fail | 127/188 | 61 | 2 | 28 x skipped: requires _hashlib |
 | `GAP-B-_csv-linux` | import-fail | - | 0 | - | 3 x ModuleNotFoundError: No module named '_csv' |
 | `GAP-B-_csv-windows` | import-fail | - | 0 | - | 3 x ModuleNotFoundError: No module named '_csv' |
 | `GAP-B-cmath-linux` | import-fail | - | 0 | - | 2 x ModuleNotFoundError: No module named 'cmath' |
@@ -370,7 +372,7 @@ Plan section 6 rule 3: `import`, `test-import` and `crash` gaps first (they hide
 | `GAP-A-_pyio-linux` | timeout | 800/984 | 184 | 155 | 6 x AttributeError: 'bytearray' object has no attribute 'resize' |
 | `GAP-A-_pyio-windows` | timeout | 690/843 | 153 | 128 | 4 x AttributeError: module 'os' has no attribute 'readinto' |
 
-### Class `below-floor`: 69 gaps
+### Class `below-floor`: 63 gaps
 
 | gap | status | N/D | failing tests | failing, cause not in saved stderr | top cluster |
 | --- | --- | --- | --- | --- | --- |
@@ -408,30 +410,26 @@ Plan section 6 rule 3: `import`, `test-import` and `crash` gaps first (they hide
 | `GAP-D-msvcrt-windows` | below-floor | 3/10 | 7 | 1 | 2 x AttributeError: module 'msvcrt' has no attribute 'locking' |
 | `GAP-D-signal-windows` | below-floor | 11/15 | 4 | 1 | 1 x FileNotFoundError: [WinError 2] The system cannot find the file specified |
 | `GAP-D-fcntl-linux` | below-floor | 13/15 | 2 | 1 | 1 x ModuleNotFoundError: Standard library module '_multiprocessing' was not found |
-| `GAP-A-_pydatetime-linux` | below-floor | 1406/3614 | 2208 | 399 | 1254 x no-result: pyJVM printed no result for the test |
-| `GAP-A-pickle-windows` | below-floor | 378/1024 | 646 | 84 | 554 x C-accelerator tests: counted in GAP-A-_pickle-windows |
-| `GAP-A-pickle-linux` | below-floor | 378/1019 | 641 | 84 | 551 x C-accelerator tests: counted in GAP-A-_pickle-linux |
-| `GAP-A-_pydatetime-windows` | below-floor | 487/1053 | 566 | 26 | 539 x C-accelerator tests: counted in GAP-A-_datetime-windows |
+| `GAP-A-_pydatetime-linux` | below-floor | 1406/3059 | 1653 | 399 | 1254 x no-result: pyJVM printed no result for the test |
 | `GAP-A-_datetime-linux` (proposed) | below-floor | 0/555 | 555 | 555 | - |
 | `GAP-A-_pickle-windows` (proposed) | below-floor | 0/554 | 554 | 554 | - |
 | `GAP-A-_pickle-linux` (proposed) | below-floor | 0/551 | 551 | 551 | - |
 | `GAP-A-_datetime-windows` (proposed) | below-floor | 0/539 | 539 | 539 | - |
-| `GAP-A-_pydecimal-linux` | below-floor (below floor only through C-accelerator tests) | 374/719 | 345 | - | 335 x C-accelerator tests: counted in GAP-A-_decimal-linux |
-| `GAP-A-_pydecimal-windows` | below-floor (below floor only through C-accelerator tests) | 374/719 | 345 | - | 335 x C-accelerator tests: counted in GAP-A-_decimal-windows |
 | `GAP-A-_decimal-linux` (proposed) | below-floor | 0/335 | 335 | 143 | 192 x skipped: test requires C version |
 | `GAP-A-_decimal-windows` (proposed) | below-floor | 0/335 | 335 | 143 | 192 x skipped: test requires C version |
-| `GAP-A-functools-linux` | below-floor | 148/337 | 189 | 60 | 124 x C-accelerator tests: counted in GAP-A-_functools-linux |
-| `GAP-A-functools-windows` | below-floor | 148/337 | 189 | 60 | 124 x C-accelerator tests: counted in GAP-A-_functools-windows |
 | `GAP-A-_functools-linux` (proposed) | below-floor | 0/124 | 124 | - | 124 x skipped: requires the C _functools module |
 | `GAP-A-_functools-windows` (proposed) | below-floor | 0/124 | 124 | - | 124 x skipped: requires the C _functools module |
+| `GAP-A-pickle-windows` | below-floor | 378/470 | 92 | 84 | 4 x no-result: pyJVM printed no result for the test |
+| `GAP-A-pickle-linux` | below-floor | 378/468 | 90 | 84 | 4 x no-result: pyJVM printed no result for the test |
+| `GAP-A-functools-linux` | below-floor | 148/213 | 65 | 60 | 2 x AssertionError: Expected str, not NoneType |
+| `GAP-A-functools-windows` | below-floor | 148/213 | 65 | 60 | 2 x AssertionError: Expected str, not NoneType |
 | `GAP-A-warnings-linux` | below-floor | 133/181 | 48 | 42 | 4 x AssertionError: DeprecationWarning not triggered |
 | `GAP-A-warnings-windows` | below-floor | 133/181 | 48 | 42 | 4 x AssertionError: DeprecationWarning not triggered |
 | `GAP-A-_heapq-linux` (proposed) | below-floor | 0/34 | 34 | - | 34 x skipped: requires _heapq |
 | `GAP-A-_heapq-windows` (proposed) | below-floor | 0/34 | 34 | - | 34 x skipped: requires _heapq |
-| `GAP-A-heapq-linux` | below-floor (below floor only through C-accelerator tests) | 35/69 | 34 | - | 34 x C-accelerator tests: counted in GAP-A-_heapq-linux |
-| `GAP-A-heapq-windows` | below-floor (below floor only through C-accelerator tests) | 35/69 | 34 | - | 34 x C-accelerator tests: counted in GAP-A-_heapq-windows |
-| `GAP-A-bisect-linux` | below-floor (below floor only through C-accelerator tests) | 22/46 | 24 | 1 | 23 x C-accelerator tests: counted in GAP-A-_bisect-linux |
-| `GAP-A-bisect-windows` | below-floor (below floor only through C-accelerator tests) | 22/46 | 24 | 1 | 23 x C-accelerator tests: counted in GAP-A-_bisect-windows |
+| `GAP-A-_hmac-linux` (proposed) | below-floor | 0/28 | 28 | - | 28 x skipped: requires _hmac |
+| `GAP-A-_hmac-windows` (proposed) | below-floor | 0/28 | 28 | - | 28 x skipped: requires _hmac |
+| `GAP-A-_pydatetime-windows` | below-floor | 487/514 | 27 | 26 | 1 x ValueError: fold must be either 0 or 1, not True |
 | `GAP-A-_bisect-linux` (proposed) | below-floor | 0/23 | 23 | 23 | - |
 | `GAP-A-_bisect-windows` (proposed) | below-floor | 0/23 | 23 | 23 | - |
 | `GAP-A-_py_abc-linux` | below-floor | 20/37 | 17 | 17 | - |
@@ -439,9 +437,7 @@ Plan section 6 rule 3: `import`, `test-import` and `crash` gaps first (they hide
 | `GAP-A-operator-linux` | below-floor | 96/112 | 16 | 11 | 1 x AssertionError: '(*args, **kwargs)' != '(attr, /, *attrs)' |
 | `GAP-A-operator-windows` | below-floor | 96/112 | 16 | 11 | 1 x AssertionError: '(*args, **kwargs)' != '(attr, /, *attrs)' |
 | `GAP-A-_stat-linux` (proposed) | below-floor | 0/9 | 9 | - | 9 x skipped: need _stat extension |
-| `GAP-A-stat-linux` | below-floor (below floor only through C-accelerator tests) | 9/18 | 9 | - | 9 x C-accelerator tests: counted in GAP-A-_stat-linux |
 | `GAP-A-_stat-windows` (proposed) | below-floor | 0/7 | 7 | - | 7 x skipped: need _stat extension |
-| `GAP-A-stat-windows` | below-floor (below floor only through C-accelerator tests) | 7/14 | 7 | - | 7 x C-accelerator tests: counted in GAP-A-_stat-windows |
 | `GAP-A-_strptime-linux` | below-floor | 47/50 | 3 | 2 | 1 x AssertionError: False is not true : timezone gmt-05:00 not found in (frozens |
 
 ### Class `tier-e`: 18 gaps
@@ -525,7 +521,7 @@ For the owner to confirm (plan section 8, answer 3): C modules that CPython has 
 | `_statistics` | A | a Python fallback (statistics' pure-Python _normal_dist_inv_cdf) exists and is what pyJVM uses today | ok / ok / ok; ok / ok / ok | no-test (no test id); no-test (no test id) |
 | `_zoneinfo` | A | a Python fallback (zoneinfo._zoneinfo) exists and is what pyJVM uses today | import-fail / import-fail / import-fail; ok / ok / ok | import-fail (no test id); no-test (no test id) |
 | `_uuid` | A | a Python fallback (uuid's pure-Python generators) exists and is what pyJVM uses today | ok / ok / ok; ok / ok / ok | no-test (no test id); no-test (no test id) |
-| `_hmac` | A | a Python fallback (hmac's pure-Python implementation) exists and is what pyJVM uses today | ok / ok / ok; ok / ok / ok | no-test (no test id); no-test (no test id) |
+| `_hmac` | A | a Python fallback (hmac's pure-Python implementation) exists and is what pyJVM uses today | ok / ok / ok; ok / ok / ok | below-floor 0/28 (C-variant tests of hashlib (test_hmac)); below-floor 0/28 (C-variant tests of hashlib (test_hmac)) |
 | `_types` | A | a Python fallback (types.py builds the same names itself) exists and is what pyJVM uses today | ok / ok / ok; ok / ok / ok | no-test (no test id); no-test (no test id) |
 | `_suggestions` | A | a Python fallback (traceback's pure-Python suggestion code) exists and is what pyJVM uses today | ok / ok / ok; ok / ok / ok | no-test (no test id); no-test (no test id) |
 | `_sysconfig` | A | a Python fallback (sysconfig's pure-Python paths) exists and is what pyJVM uses today | ok / ok / ok; ok / ok / ok | no-test (no test id); no-test (no test id) |
@@ -580,7 +576,7 @@ What pyJVM raised for each tier E name, as measured (lane 3.15). `tier-e-ok` nee
 `ROADMAP.md` is not edited by the audit; these are the differences between its tier table and the measurements.
 
 1. The tier table puts 30 C modules that CPython has in no tier (plan section 0.1); the audit measured them under a proposed tier: tier A: `_elementtree`, `_datetime`, `_decimal`, `_pickle`, `_bisect`, `_heapq`, `_functools`, `_abc`, `_stat`, `_statistics`, `_zoneinfo`, `_uuid`, `_hmac`, `_types`, `_suggestions`, `_sysconfig`; tier B: `pyexpat`, `_zstd`; tier C: `_lsprof`, `_symtable`, `faulthandler`; tier D: `_multiprocessing`, `_posixshmem`, `syslog`, `_wmi`; tier E: `_tracemalloc`, `_interpreters`, `_remote_debugging`, `_dbm`, `_gdbm`. Add each to its tier once the owner confirms (section "Proposed tiers"); `pyexpat` in particular is needed by `xml.etree`, `plistlib` and `xmlrpc`.
-2. Tier A is "no work: use CPython's Python fallback", but 14 of its 14 modules are not at the floor on some OS as measured: `_pyio` (windows timeout, linux timeout); `_pydatetime` (windows below-floor, linux below-floor); `_pydecimal` (windows below-floor, linux below-floor); `_py_abc` (windows below-floor, linux below-floor); `pickle` (windows below-floor, linux below-floor); `json` (windows test-import-error, linux test-import-error); `heapq` (windows below-floor, linux below-floor); `bisect` (windows below-floor, linux below-floor); `operator` (windows below-floor, linux below-floor); `functools` (windows below-floor, linux below-floor); `stat` (windows below-floor, linux below-floor); `warnings` (windows below-floor, linux below-floor); `_strptime` (windows test-import-error, linux below-floor); `xml.etree` (windows test-import-error, linux test-import-error). The measurement mixes two causes. (a) C-accelerator test classes (`TestHeapC`, `_Fast`, `CPickler...`: 9 of these modules have some, see "Owner decision") fail whatever the Python fallback does; leaving them out, 4 of the 14 are at the floor on every OS: `_pydecimal`, `heapq`, `bisect`, `stat`. Those tests are the evidence of the proposed C rows (`_heapq`, `_bisect`, `_pickle`, `_datetime`, `_functools`, `_stat`, `_decimal`), which is where their gaps are planned. (b) The rest is a gap of the fallback itself: `_pyio` (windows timeout, linux timeout); `_pydatetime` (windows below-floor, linux below-floor); `_py_abc` (windows below-floor, linux below-floor); `pickle` (windows below-floor, linux below-floor); `json` (windows test-import-error, linux test-import-error); `operator` (windows below-floor, linux below-floor); `functools` (windows below-floor, linux below-floor); `warnings` (windows below-floor, linux below-floor); `_strptime` (windows test-import-error, linux below-floor); `xml.etree` (windows test-import-error, linux test-import-error). Tier A needs gap tickets for (b); the fallback being present is not the same as the module's test file passing, and for (a) tier A "no work" holds only if the owner decides the C classes count for the C module's row alone.
+2. Tier A is "no work: use CPython's Python fallback"; 10 of its 14 modules are not at the floor on some OS as decided (the C-accelerator test classes count for the C module's row alone, owner decision of 2026-12-12): `_pyio` (windows timeout, linux timeout); `_pydatetime` (windows below-floor, linux below-floor); `_py_abc` (windows below-floor, linux below-floor); `pickle` (windows below-floor, linux below-floor); `json` (windows test-import-error, linux test-import-error); `operator` (windows below-floor, linux below-floor); `functools` (windows below-floor, linux below-floor); `warnings` (windows below-floor, linux below-floor); `_strptime` (windows test-import-error, linux below-floor); `xml.etree` (windows test-import-error, linux test-import-error). Counting those classes against the pure-Python module as well, 14 would not be (`status_all`): `_pyio` (windows timeout, linux timeout); `_pydatetime` (windows below-floor, linux below-floor); `_pydecimal` (windows below-floor, linux below-floor); `_py_abc` (windows below-floor, linux below-floor); `pickle` (windows below-floor, linux below-floor); `json` (windows test-import-error, linux test-import-error); `heapq` (windows below-floor, linux below-floor); `bisect` (windows below-floor, linux below-floor); `operator` (windows below-floor, linux below-floor); `functools` (windows below-floor, linux below-floor); `stat` (windows below-floor, linux below-floor); `warnings` (windows below-floor, linux below-floor); `_strptime` (windows test-import-error, linux below-floor); `xml.etree` (windows test-import-error, linux test-import-error); the decision closes 4 of them: `_pydecimal`, `heapq`, `bisect`, `stat`. The C classes are the evidence of the C rows (`_heapq`, `_bisect`, `_pickle`, `_datetime`, `_functools`, `_stat`, `_decimal`, `_hmac`, `_json`), which is where their gaps are planned. Tier A needs gap tickets for the modules that stay below the floor; the fallback being present is not the same as the module's test file passing.
 3. Tier A names `_pyio` for `io`, but pyJVM's `io` runs on the Java module `_io` (it is in `sys.builtin_module_names` on both OSes; `_pyio` is the unfrozen Lib file). `test_io` exercises both: the C-flavoured classes of `test_io` measure `_io`, the Python ones `_pyio`. Rename the tier A entry to `io` (Java `_io`) with `_pyio` as its fallback check; the gap rows of `_pyio` in `gaps.json` are `test_io.*`.
 4. The tier D row marks `_curses`, `_sqlite3`, `_ctypes` as done (N6); the audit finds `_sqlite3`: windows below-floor, linux below-floor; `_ctypes`: windows below-floor, linux below-floor. "Done" there means the module imports and its own tests ran in N6; it does not mean the 95% floor, which is what this audit measures.
 5. `_json` is listed as "speedups, later", but it is not optional: every one of the `test_json.*` test ids fails to import (the corpus's test_json/__init__.py:14 assigns `cjson.JSONDecodeError` unconditionally and `cjson` is None without `_json`), so tier A `json` cannot reach the floor on any OS until `_json` can be imported. State: `_json` windows import-fail, linux import-fail; `json` windows test-import-error, linux test-import-error. Move `_json` out of "later".
