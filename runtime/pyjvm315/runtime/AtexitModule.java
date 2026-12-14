@@ -125,6 +125,14 @@ final class AtexitModule {
         }
     }
 
-    /** Ordered shutdown shared by every JVM shutdown hook: exit callbacks first, then the stream flush (serialized). */
-    static synchronized void orderedShutdown() { shutdown(); }
+    /**
+     * Ordered shutdown shared by every JVM shutdown hook: exit callbacks first, then the stream flush (serialized). The
+     * hook is a second thread running Python code, so it first enters multi-threaded mode (Q1c C1). This is the weaker
+     * guarantee of {@link SyncSupport}: a main thread that is still running may be inside one container operation it
+     * entered unlocked; the earlier safe point, {@code atexit.register}, would put most programs into that mode.
+     */
+    static synchronized void orderedShutdown() {
+        SyncSupport.enterMultiThreaded();
+        shutdown();
+    }
 }

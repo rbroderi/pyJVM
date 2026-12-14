@@ -67,6 +67,10 @@ public final class ThreadModule {
     }
     /** The thread that imported {@code _thread} (the interpreter's main thread). */
     static final Thread MAIN = Thread.currentThread();
+    /** Set on the threads started by {@code start_new_thread} / {@code start_joinable_thread} (their whole run). */
+    private static final ThreadLocal<Boolean> STARTED_HERE = new ThreadLocal<>();
+    /** True on a thread this module started: a ctypes callback there is not on a foreign thread (CtypesCallback). */
+    static boolean isPythonThread() { return STARTED_HERE.get() != null; }
     private static final java.util.concurrent.atomic.AtomicInteger RUNNING = new java.util.concurrent.atomic.AtomicInteger();
     private static final java.util.concurrent.atomic.AtomicLong SERIAL = new java.util.concurrent.atomic.AtomicLong();
     private static volatile long stackBytes = 0;
@@ -204,7 +208,7 @@ public final class ThreadModule {
         SyncSupport.enterMultiThreaded();
         RUNNING.incrementAndGet();
         Thread t = newThread(() -> {
-            try { Tracing.touch(); runBody(fn, argv, kw); }
+            try { STARTED_HERE.set(Boolean.TRUE); Tracing.touch(); runBody(fn, argv, kw); }
             finally { RUNNING.decrementAndGet(); SyncSupport.threadExit(); }
         }, true, null);
         t.start();
@@ -222,7 +226,7 @@ public final class ThreadModule {
         RUNNING.incrementAndGet();
         h.started = true;
         Thread t = newThread(() -> {
-            try { Tracing.touch(); runBody(fn, new ArrayList<>(), new LinkedHashMap<>()); }
+            try { STARTED_HERE.set(Boolean.TRUE); Tracing.touch(); runBody(fn, new ArrayList<>(), new LinkedHashMap<>()); }
             finally { RUNNING.decrementAndGet(); SyncSupport.threadExit(); h.done.countDown(); JOINABLE.remove(h); }
         }, daemon, null);
         h.thread = t; h.ident = t.threadId();

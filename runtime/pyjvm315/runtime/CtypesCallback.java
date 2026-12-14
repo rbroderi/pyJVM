@@ -49,6 +49,10 @@ import java.util.concurrent.atomic.AtomicLong;
  * raised by the frame entry of the stub method itself, before any of its code runs, is the one thing no Java code can
  * catch.
  *
+ * <p>Threads (Q1c C1). C may call a closure on a thread it made itself, so creating the first {@code CallbackPtr} puts
+ * the process into multi-threaded mode for good ({@link SyncSupport#MT}, set in {@link #make}). A call on such a
+ * foreign thread gets its per-thread state for the call only (see {@link #dispatch}).
+ *
  * <p>Results are stored as libffi's closure contract asks: an integer narrower than {@code ffi_arg} fills the whole
  * 8-byte {@code ffi_arg}, sign-extended for the signed libffi types and zero-extended for the unsigned ones
  * ({@code callbacks.c} {@code narrow_res}); a {@code float} as 4 bytes; a structure result is a raw structure instance
@@ -169,6 +173,15 @@ final class CtypesCallback {
             invokeUpcall(v[0], CtypesCodes.truncate(v[1]), CtypesCodes.truncate(v[2]));
             return null;
         });
+        // test hooks (Q1c C1): SyncSupport.MT, and the number of threads holding a frame stack
+        NativeTypes.fn(m, "_multi_threaded", (a, k) -> {
+            CtypesRawModule.args("_multi_threaded", a, k, new String[0], new Object[0]);
+            return SyncSupport.MT;
+        });
+        NativeTypes.fn(m, "_thread_states", (a, k) -> {
+            CtypesRawModule.args("_thread_states", a, k, new String[0], new Object[0]);
+            return (long) PyRuntime.FRAME_STACKS.size();
+        });
     }
 
     /**
@@ -216,8 +229,17 @@ final class CtypesCallback {
         return NativeTypes.newInstance(callbackClass, make(cif, e, CtypesCallArgs.callFlags(f)));
     }
 
-    /** {@code pyjvm_ffi_closure_new} on the global stub; the map entry exists before C can know the code address. */
+    /**
+     * {@code pyjvm_ffi_closure_new} on the global stub; the map entry exists before C can know the code address.
+     *
+     * <p>First of all the process enters multi-threaded mode (Q1c C1): from now on C may call this closure on a thread
+     * Python did not start, at any time, so every container must take its lock. The flag is set here, by the running
+     * Python thread, before any code address exists that C could call, so no unlocked container operation is in
+     * flight when a foreign thread first arrives (the rule {@link SyncSupport} states for {@code _thread}). It is never
+     * cleared: the runtime cannot know that C will not call again.
+     */
     private static Cb make(CtypesCallArgs.Cif cif, Entry e, int flags) {
+        SyncSupport.enterMultiThreaded();
         MemorySegment s = stub();
         long id = IDS.incrementAndGet();
         MAP.put(id, new WeakReference<>(e));
@@ -295,13 +317,35 @@ final class CtypesCallback {
     /** The stub's target. Nothing leaves it: every failure ends with a zeroed result slot. */
     private static void upcall(long cif, long ret, long args, long id) {
         try {
+            if (!SyncSupport.MT) SyncSupport.enterMultiThreaded();   // never taken: make() has set it (C1)
             dispatch(cif, ret, args, id);
         } catch (Throwable t) {
             try { zero(cif, ret); } catch (Throwable ignored) { /* nothing is left to do inside an upcall */ }
         }
     }
 
+    /**
+     * A call on a thread Python did not start (one made by C) and that runs no Python code below this call: no
+     * {@code _thread} body, not the main thread, and an empty frame stack. Its per-thread state (the frame stack, the
+     * tracing state) is made for the call and dropped after it, so {@code PyRuntime.FRAME_STACKS} keeps no entry per C
+     * thread that ever called back. A nested callback on the same thread sees the outer one's frames and leaves the
+     * cleanup to it.
+     */
     private static void dispatch(long cif, long ret, long args, long id) {
+        Thread me = Thread.currentThread();
+        if (me == ThreadModule.MAIN || ThreadModule.isPythonThread() || !PyRuntime.LOGICAL_FRAMES.get().isEmpty()) {
+            call(cif, ret, args, id);
+            return;
+        }
+        Tracing.touch();
+        try {
+            call(cif, ret, args, id);
+        } finally {
+            SyncSupport.threadExit();
+        }
+    }
+
+    private static void call(long cif, long ret, long args, long id) {
         WeakReference<Entry> ref = MAP.get(id);
         Entry e = ref == null ? null : ref.get();
         if (e == null) {   // freed (or collected) while C still had the code address: the caller's error, as in CPython

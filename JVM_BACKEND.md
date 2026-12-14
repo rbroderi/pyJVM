@@ -243,6 +243,16 @@ and str loops 3-8% faster, dict loops within 1% (a key iterator without a `Map.E
 now under the iterator's monitor, are 3-12% slower. The step bodies keep their `MT` paths out of line, since `PyRuntime.iterStep`
 inlines them: with the `MT` branch inline, or one exact-class test per hot class in `iterStep`, single-threaded loops measured 3-15% slower.
 
+**Who sets `SyncSupport.MT` (Q1c C1).** The flag only goes false to true, on a thread already running Python code, and is never cleared
+(no container can change from locked to unlocked while an operation is in flight). Three places set it: `_thread`'s two start functions,
+before `Thread.start`; `CtypesCallback.make`, when the first ctypes callback object is created, before any code address exists that C
+could call (C may call it on a thread it made itself, at any time); and `AtexitModule.orderedShutdown`, as the shutdown-hook thread
+starts running Python callbacks. The last is the weaker guarantee: a main thread that is still running may be inside one container
+operation it entered unlocked (setting it at the first `atexit.register` would put most programs into `MT` mode). `import ctypes`,
+loading a library, calling C and `CFUNCTYPE(...)(address)` leave the flag false; a program that creates a callback, even one only used
+synchronously (`qsort`), runs in `MT` mode from then on and pays its known costs (Q1b: list loops about +2.5%, tuple and str loops
++8-10%, bytearray `+=`/`pop` a few percent; not re-measured at C1). The test hook is `_pyjvm_rawffi._multi_threaded()`.
+
 ## Finalizers and reference-counting timing
 
 `__del__` runs through JVM finalization (`GcFinalizable`, delivered on the creating thread by `WeakrefDelivery`), so it
@@ -1679,6 +1689,13 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   of the last reference. Tests and cases poll (`gc.collect()` and a 50 ms sleep, bound 10 s). In straight-line code a pyJVM frame keeps the object created at every call site
   reachable until the frame returns (rebinding or `del` does not free it; in a loop the slot is reused), so `del cb` does not free a callback, or run a
   `__del__`, until the function returns (`stress.md`). A callback called after it was freed is as undefined as in CPython (a stub that happens to survive writes zero).
+- *Callbacks on threads C made* (Q1c C1). Creating the first callback object sets `SyncSupport.MT` for good (see "Who sets `SyncSupport.MT`"), so
+  a thread made by `CreateThread` or `pthread_create` whose start routine is a callback and the main thread can mutate one list, dict, set,
+  bytearray or instance without lost updates (`ctypes_callback_cthread`). A call on a thread Python did not start (not the main thread, not a
+  `_thread` thread, no Python frame below it) gets its frame stack and tracing state for the call only and drops them afterwards, so
+  `sys._current_frames()` and `PyRuntime.FRAME_STACKS` keep no entry per C thread that ever called back; a nested callback on that thread leaves
+  the cleanup to the outermost one. `threading.current_thread()` there is a `_DummyThread`, as in CPython. Test hooks: `_multi_threaded()`,
+  `_thread_states()` (`tests/test_ctypes_callback_threads.py`).
 - *No SEH conversion.* A Windows structured exception in a callee is not turned into `OSError`; an access violation ends the JVM. Likewise **a wild
   pointer or a wrong address ends the JVM with an `hs_err` file** on both OSes (CPython crashes too, and a borrowed `from_address` block cannot be checked);
   freed owned blocks are checked and raise `RuntimeError: _pyjvm_rawffi: use of freed memory`. `ctypes.set_exception` (CPython's SEH event, `callproc.c`) is never raised.
@@ -2001,8 +2018,7 @@ re-measured. The probe showed these earlier entries fixed: `delattr` hooks and m
   list-concat text, `countArg` with a `BigInteger`, `ba == array`, `l += R()`, and the shared `normalizeIndex` texts (`index out of range` where
   CPython says `list index out of range`, `tuple index out of range`). `dir()` of the builtin types lists a few names (`dir(bytearray)` 6, CPython 90).
 - **Iterators.** Not done by Q1b T4: pickling of the builtin iterators, `OrderedDict` iterators, the `itertools` reprs, `abc` registration of map,
-  filter and enumerate, `map`'s sticky `StopIteration` done state; a ctypes callback on a thread C created runs Python code without `SyncSupport.MT`
-  (`CtypesCallback` never sets it), so the unlocked single-thread paths of the containers could race with the main thread (read, not reproduced).
+  filter and enumerate, `map`'s sticky `StopIteration` done state.
 - **Warnings.** On 3.14 and 3.15 `warnings.warn` is the pure-Python one, which sees `<native>` frames; the Java warn ignores `source` and
   `skip_file_prefixes` (r, ticket 14).
 - **Not changed by C1 (plan section 7).** `os.chdir` and `getcwdb` go through `java.nio`; a `dir_fd` other than `None` is unsupported for the
