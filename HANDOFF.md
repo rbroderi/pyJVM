@@ -4486,3 +4486,53 @@ Scripts and logs: `E:\pyjvm-work\q2\f1\gates\` (chain.ps1 and the steps it runs,
 - `tests/conformance/time_struct_time_and_strftime.py`: rows for `gmtime().tm_zone`, `tm_gmtoff`/`tm_isdst`, `gmtime()` of now, 9-tuple (`None`) and 11-tuple zone/gmtoff; `%Z`/`%z` of a gmtime struct and of the 11-tuple only off Windows (CPython's Windows strftime prints the host's local zone there, so those rows are host-dependent).
 - Results (slot B, base 53e0b8b): `time_struct_time_and_strftime` PASS on Windows 315/314/313 and on Linux 315/314/313. W-min: javac clean, methodsize 0 over 8000, test_import_runtime 7 passed, 14/14 cases. K-min (javac, methodsize, lmin): clean, 0 over 8000, 26 PASS 0 FAIL 1 SKIP.
 - The Linux baseline is now `zlib_streams` (3.15) only. `work/n0/baseline.md` and `work/c1/baseline.md` gained a dated line; `JVM_BACKEND.md` gained a clause.
+## 2026-12-14 - Q1c C3 dead temporaries (slot A, base ca43223, not committed)
+
+- Cause of P9 (`test_frombuffer.test_from_buffer`): JVM local slots are GC roots until the method returns; the compiled
+  code left the last value in temporaries, argument slots (env-mode functions copy them into the environment and kept
+  the slot), `for` iterators, comprehension iterators/targets/result slots and `with` managers. Also found: an inline
+  comprehension's targets stayed in the frame's locals mirror (`frameSetLocalValue`), which kept the last element alive.
+- Change (compiler only, no runtime change): `CodeBuilder.swap` (0x5F) and its stack-map rule (refuses category-2
+  values); env and class-namespace stores use swap instead of a temp; argument slots nulled after the env copy (V5
+  checked: in env mode no later code reads a parameter slot); `for`/`async for` iterator cleared at normal end (if an
+  else suite follows) and at break_end; comprehension iterators, targets, result slot cleared, and targets not bound by
+  the function dropped from the frame mirror (`frameDelLocal`; not at module or class level); `with` manager and
+  exception slots cleared at the end; try/except exception slot cleared at done; single comparisons keep operands on
+  the stack, chains clear their two slots; generator resume methods drop `$gen_iter_N`, `$yieldfrom_N`, `$with_mgr_N`
+  env entries at the end of their statement. Exceptions leaving a statement do not clear (stated in JVM_BACKEND.md).
+- `.temp()` sites (81 at base, 78 now). Cleared at the last load or at the end of their statement: implicit-namespace
+  g/l/result slots; gen BinOp right, list/tuple/set/dict value slots, call arg/kw value slots, aug-assign value/result;
+  multi-target assignment tmp (3 gen sites + the plain Assign); gen For it_slot and gen yield-from it_slot/result
+  slots; gen with mgr/exc; `_store_target` unpacked/attribute/subscript tmp; function definition defaults, marked,
+  decorators, fn slot; lambda defaults; genexpr value/env slots, async comprehension env; comprehension out/iterator
+  slots; with manager/exc; For/AsyncFor iterator/result; ClassDef metaclass, namespace, class_kw, closure, decorators,
+  class slot; AugAssign attribute/subscript obj/key/result; print keyword slots; try/except exc_slot; compare chain
+  left/right. Removed (value stays on the stack): `_store_name` temp, compare single op. Left alone, with reason:
+  module loader slot and the uncaught-exit guard slot (module lifetime); environment slots (the scope itself); the
+  literal-string slot; yield value slot (the resume method returns right after); `persist_gen_value` (env-backed,
+  entry persists: gap); generator exception/depth/fresh slots and returns (rethrown or returned at once); gen
+  exception slot at done (cleared) and the two other gen exception sites (rethrown); try/finally exception and
+  return slots (rethrown/returned); module_slot x3 (the module is in sys.modules anyway); body_exception (rethrown);
+  depth ints x3 (not references to Python objects); type_slot (types). Match subjects live in `patma.py` (not owned):
+  their synthetic local stays until return (gap).
+- New case `tests/conformance/deleted_locals_collect.py`: the 17 shapes of p14d_min.py, p14c_p9's unittest rows
+  (direct test_a..g and the runner; the `tb in __exit__` row left out: CPython ['NoneType', ...] vs pyJVM differs, a
+  known gap), loop_var/break/else, comprehensions in a method, arguments rebound or deleted (through a factory: an
+  object the caller passes directly is also held by the runtime's Java call helpers until the call returns; the first
+  version, `m.arg_view_rebound(a, memoryview(a))`, failed once on Linux 313 and passed elsewhere, JIT-dependent; gap
+  recorded in JVM_BACKEND.md), with managers, bytearray and plain objects via weakref.ref, generators; gc.collect()
+  three times per check. At base it fails (E:\pyjvm-work\q1c\c3\base_case_315.log: m, m2, m3, s6, s7 BufferError,
+  loop/comprehension/argument/with rows True, unittest rows BufferError).
+- Class bytes: 511 of 532 conformance sources compile to different bytes (21 unchanged, 1 compile error on both).
+- Results: case PASS 315/314/313 Windows (1 run per lane after the argument-row rewrite, 1 before) and Linux (3 runs
+  per lane after the rewrite, 9/9);
+  lambda_nested_closures, bytearray_export_resize, array_export_resize, mmap_* PASS on 3 lanes both OSes. Host compile
+  of every conformance case: no stack-map errors. test_frombuffer.test_from_buffer ok on Windows and Linux (3.15 lane;
+  test_from_buffer_memoryview still D1.7). tests/test_ctypes_cpython.py Windows 19 passed 3 skipped, Linux 21 passed 1
+  skipped; tests/test_array_exports.py 5 passed both. Full conformance 315: Windows 544 passed / 0 failed / 3 skipped;
+  Linux 542 / 2 (R13 baseline: time_struct_time_and_strftime, zlib_streams) / 3. 3000-case probe 2920 compiles (floor
+  2918). K-min KMIN_COMPILER=1 (Linux): javac clean, 0 of 9480 over 8000, lmin 26 PASS 0 FAIL 1 SKIP, selfhost
+  pytest 11 passed. W-min after (E:\pyjvm-work\q1c\c3\wmin-after): javac clean, 0 over 8000, test_import_runtime 7
+  passed, 14 of 14 cases. P1 W-min at base: E:\pyjvm-work\q1c\p1\wmin-A-ca43223.
+- Benchmarks (Windows, benchmarks/run.py ABBABA vs ca43223, 3 runs per side, median ns): head/base arithmetic runtime 1.001, generated 0.996; range_loop 1.002 / 1.001; calls 0.986 / 1.008; collections 0.994 / 1.005; java rows within 0.9%. Every kernel within 1.02 (logs E:\pyjvm-work\q1c\c3\bench\, base a shared clone at ca43223 in E:\pyjvm-work\q1c\c3\base).
+- Not run: 314/313 full conformance lanes (the caller asked for full 315 on both OSes), strict lane.

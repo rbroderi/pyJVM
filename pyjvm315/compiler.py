@@ -678,9 +678,11 @@ class Compiler:
             for name in sorted(self.global_fields):
                 b.aload(g_slot); b.ldc_string(name); b.invokestatic(RUNTIME, "snapshotGet", f"({OBJ*2}){OBJ}")
                 b.putstatic(self.class_name, self.global_fields[name], OBJ)
-            b.getstatic(self.class_name, "__py_extras", OBJ); b.aload(g_slot); b.ldc_string(",".join(sorted(self.global_fields)))
+            b.getstatic(self.class_name, "__py_extras", OBJ); self._load_last(g_slot, b); b.ldc_string(",".join(sorted(self.global_fields)))
             b.invokestatic(RUNTIME, "snapshotExtras", f"({OBJ*3})V")
-            b.aload(result_slot)
+            self._load_last(result_slot, b)
+        else:
+            self._clear_slot(g_slot, b); self._clear_slot(l_slot, b)   # the snapshots hold every global and local value
 
     def _emit_owner(self, b: CodeBuilder) -> None:
         """The class holding compiled function bodies: its name, or (dynamic code) the Class itself."""
@@ -783,14 +785,25 @@ class Compiler:
             b.ldc_string(name); b.invokestatic(RUNTIME, "nsLoad", f"({OBJ*3}){OBJ}"); return
         raise CompileError(f"Name {name!r} referenced before assignment")
 
-    def _store_name(self, name: str, b: CodeBuilder, scope: Scope, *, temp_scope: Scope | None = None) -> None:
+    @staticmethod
+    def _clear_slot(slot: int, b: CodeBuilder) -> None:
+        """Drop the reference a JVM local holds: a slot the generator filled is otherwise a GC root until the method returns."""
+        b.aconst_null(); b.astore(slot)
+
+    @staticmethod
+    def _load_last(slot: int, b: CodeBuilder) -> None:
+        """The last load of a temporary: push its value and clear the slot."""
+        b.aload(slot); b.aconst_null(); b.astore(slot)
+
+    def _store_name(self, name: str, b: CodeBuilder, scope: Scope) -> None:
         if name == "__debug__":
             raise CompileError("cannot assign to __debug__")
         if scope.module or name not in scope.global_decl:
             b.ldc_string(name); b.invokestatic(RUNTIME, "frameSetLocalValue", f"({OBJ}{OBJ}){OBJ}")
+        # Stores into a class namespace or an environment keep the value on the operand stack (swap puts the
+        # container and the key under it): a temp slot would keep the value alive after a later `del`.
         if scope.namespace_slot is not None and name not in scope.global_decl and name not in scope.nonlocal_decl:
-            value_slot = (temp_scope or scope).temp(); b.astore(value_slot)
-            b.aload(scope.namespace_slot); b.ldc_string(self._class_attr_name(name)); b.aload(value_slot)
+            b.aload(scope.namespace_slot); b.swap(); b.ldc_string(self._class_attr_name(name)); b.swap()
             b.invokestatic(RUNTIME, "classNamespacePut", f"({OBJ}{OBJ}{OBJ})V")
         elif self.dynamic and (scope.module or name in scope.global_decl):
             b.getstatic(self.class_name, self._ns_field(scope, name), OBJ); b.ldc_string(name)
@@ -803,9 +816,7 @@ class Compiler:
                 self.cf.add_field(Field(field_name))
             b.putstatic(self.class_name, self._global_field(name), OBJ)
         elif scope.env_mode and scope.env_slot is not None:
-            alloc_scope = temp_scope or scope
-            value_slot = alloc_scope.temp(); b.astore(value_slot)
-            b.aload(scope.env_slot); b.ldc_string(name); b.aload(value_slot)
+            b.aload(scope.env_slot); b.swap(); b.ldc_string(name); b.swap()
             method = "envSetNonlocal" if name in scope.nonlocal_decl else "envSetLocal"
             b.invokestatic(RUNTIME, method, f"({OBJ}{OBJ}{OBJ})V")
         else:
@@ -1389,6 +1400,8 @@ class Compiler:
             for name in info.bound_args:
                 b.aload(env_slot); b.ldc_string(name); b.aload(scope.get(name))
                 b.invokestatic(RUNTIME, "envSetLocal", f"({OBJ}{OBJ}{OBJ})V")
+                # in environment mode every later read of a parameter goes through the environment, never this slot
+                self._clear_slot(scope.get(name), b)
         self._prepare_deletions(b, scope, info.local_names)
         if not info.env_mode:
             # JVM slots must have a reference type on every control-flow path.
@@ -1717,6 +1730,12 @@ class Compiler:
         b.aload(scope.env_slot); b.ldc_string(name)
         b.invokestatic(RUNTIME,"envGet",f"({OBJ}{OBJ}){OBJ}")
 
+    def _gen_env_drop(self, name: str, b: CodeBuilder, scope: Scope) -> None:
+        """A synthetic generator-environment entry that is no longer read (a finished loop's iterator, a
+        finished delegate, an exited manager) is unbound, so the suspended frame does not keep its value alive."""
+        b.aload(scope.env_slot); b.ldc_string(name); b.invokestatic(RUNTIME,"unbound",f"(){OBJ}")
+        b.invokestatic(RUNTIME,"envSetLocal",f"({OBJ}{OBJ}{OBJ})V")
+
     @_preserve_codegen_state
     def _compile_generator_resume(self, node: ast.FunctionDef | ast.AsyncFunctionDef, info: FunctionInfo, resume_name: str, *, async_generator_mode: bool = False) -> None:
         yields=self._generator_yields(node)
@@ -1834,9 +1853,10 @@ class Compiler:
             # resume forwards the value sent into this generator to the delegate.
             syn=f"$yieldfrom_{state_for[id(y)]}"
             gen_value(y.value); b.invokestatic(RUNTIME,"iter",f"({OBJ}){OBJ}")
-            it_slot=scope.temp(); b.astore(it_slot); self._gen_env_store(syn,it_slot,b,scope)
+            it_slot=scope.temp(); b.astore(it_slot); self._gen_env_store(syn,it_slot,b,scope); self._clear_slot(it_slot,b)
             next_state=state_for[id(y)]
             done=b.label()
+            result_slots=[]
 
             def step(sent_from_generator: bool):
                 self._gen_env_load(syn,b,scope)
@@ -1846,7 +1866,7 @@ class Compiler:
                 else:
                     b.aconst_null()
                     b.invokestatic(RUNTIME,"yieldFromStep",f"({OBJ}{OBJ}){OBJ}")
-                result_slot=scope.temp(); b.astore(result_slot)
+                result_slot=scope.temp(); b.astore(result_slot); result_slots.append(result_slot)
                 b.aload(result_slot); b.invokestatic(RUNTIME,"yieldFromDone",f"({OBJ})Z"); b.ifne(done)
                 b.aload(gen_slot); self._emit_int(next_state,b)
                 b.invokestatic(RUNTIME,"generatorSetState",f"({OBJ}{OBJ})V")
@@ -1858,7 +1878,9 @@ class Compiler:
             # A resumed delegation that yields returns above. If it completes,
             # continue with the delegate's StopIteration.value.
             b.mark(done)
+            for result_slot in result_slots: self._clear_slot(result_slot,b)
             self._gen_env_load(syn,b,scope); b.invokestatic(RUNTIME,"yieldFromReturnValue",f"({OBJ}){OBJ}")
+            self._gen_env_drop(syn,b,scope)   # the finished delegate is dropped, as CPython's frame drops it
 
         synthetic_counter=[0]
 
@@ -1877,7 +1899,7 @@ class Compiler:
             if isinstance(expr, ast.BinOp):
                 gen_value(expr.left); left_name=persist_gen_value("expr_left")
                 gen_value(expr.right); right_slot=scope.temp(); b.astore(right_slot)
-                self._gen_env_load(left_name,b,scope); b.aload(right_slot)
+                self._gen_env_load(left_name,b,scope); self._load_last(right_slot,b)
                 self._binary_runtime(expr.op,b); return
             if isinstance(expr, (ast.List, ast.Tuple, ast.Set)):
                 if isinstance(expr,ast.List): create,add,extend="list0","listAppend","listExtend"
@@ -1888,7 +1910,7 @@ class Compiler:
                 for elt in expr.elts:
                     target=elt.value if isinstance(elt,ast.Starred) else elt
                     gen_value(target); value_slot=scope.temp(); b.astore(value_slot)
-                    self._gen_env_load(container,b,scope); b.aload(value_slot)
+                    self._gen_env_load(container,b,scope); self._load_last(value_slot,b)
                     b.invokestatic(RUNTIME,extend if isinstance(elt,ast.Starred) else add,f"({OBJ}{OBJ})V")
                 self._gen_env_load(container,b,scope); return
             if isinstance(expr, ast.Dict):
@@ -1897,12 +1919,12 @@ class Compiler:
                 for key,value in zip(expr.keys,expr.values):
                     if key is None:
                         gen_value(value); value_slot=scope.temp(); b.astore(value_slot)
-                        self._gen_env_load(container,b,scope); b.aload(value_slot)
+                        self._gen_env_load(container,b,scope); self._load_last(value_slot,b)
                         b.invokestatic(RUNTIME,"dictUpdate",f"({OBJ}{OBJ})V")
                     else:
                         gen_value(key); key_name=persist_gen_value("expr_key")
                         gen_value(value); value_slot=scope.temp(); b.astore(value_slot)
-                        self._gen_env_load(container,b,scope); self._gen_env_load(key_name,b,scope); b.aload(value_slot)
+                        self._gen_env_load(container,b,scope); self._gen_env_load(key_name,b,scope); self._load_last(value_slot,b)
                         b.invokestatic(RUNTIME,"dictPut",f"({OBJ}{OBJ}{OBJ})V")
                 self._gen_env_load(container,b,scope); return
             if (isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name)
@@ -1931,7 +1953,7 @@ class Compiler:
                 for arg in expr.args:
                     target=arg.value if isinstance(arg,ast.Starred) else arg
                     gen_value(target); value_slot=scope.temp(); b.astore(value_slot)
-                    self._gen_env_load(args_name,b,scope); b.aload(value_slot)
+                    self._gen_env_load(args_name,b,scope); self._load_last(value_slot,b)
                     method="listExtend" if isinstance(arg,ast.Starred) else "listAppend"
                     b.invokestatic(RUNTIME,method,f"({OBJ}{OBJ})V")
 
@@ -1941,9 +1963,9 @@ class Compiler:
                     gen_value(kw.value); value_slot=scope.temp(); b.astore(value_slot)
                     self._gen_env_load(kwargs_name,b,scope)
                     if kw.arg is None:
-                        b.aload(value_slot); b.invokestatic(RUNTIME,"dictMergeUnique",f"({OBJ}{OBJ})V")
+                        self._load_last(value_slot,b); b.invokestatic(RUNTIME,"dictMergeUnique",f"({OBJ}{OBJ})V")
                     else:
-                        b.ldc_string(kw.arg); b.aload(value_slot)
+                        b.ldc_string(kw.arg); self._load_last(value_slot,b)
                         b.invokestatic(RUNTIME,"dictPutUnique",f"({OBJ}{OBJ}{OBJ})V")
 
                 if method_object_name is not None:
@@ -2105,7 +2127,7 @@ class Compiler:
             if isinstance(target,ast.Name):
                 self._load_name(target.id,b,scope); old=persist_gen_value("aug_old")
                 gen_value(stmt.value); value_slot=scope.temp(); b.astore(value_slot)
-                self._gen_env_load(old,b,scope); b.aload(value_slot)
+                self._gen_env_load(old,b,scope); self._load_last(value_slot,b)
                 self._binary_runtime(stmt.op,b,inplace=True)
                 self._store_name(target.id,b,scope); return
             if isinstance(target,ast.Attribute):
@@ -2114,9 +2136,9 @@ class Compiler:
                 self._gen_env_load(obj,b,scope); b.ldc_string(attr)
                 b.invokestatic(RUNTIME,"getattr",f"({OBJ}{OBJ}){OBJ}"); old=persist_gen_value("aug_old")
                 gen_value(stmt.value); value_slot=scope.temp(); b.astore(value_slot)
-                self._gen_env_load(old,b,scope); b.aload(value_slot)
+                self._gen_env_load(old,b,scope); self._load_last(value_slot,b)
                 self._binary_runtime(stmt.op,b,inplace=True); result_slot=scope.temp(); b.astore(result_slot)
-                self._gen_env_load(obj,b,scope); b.ldc_string(attr); b.aload(result_slot)
+                self._gen_env_load(obj,b,scope); b.ldc_string(attr); self._load_last(result_slot,b)
                 b.invokestatic(RUNTIME,"setattr",f"({OBJ}{OBJ}{OBJ})V"); return
             if isinstance(target,ast.Subscript):
                 gen_value(target.value); obj=persist_gen_value("aug_obj")
@@ -2135,9 +2157,9 @@ class Compiler:
                 self._gen_env_load(obj,b,scope); self._gen_env_load(key,b,scope)
                 b.invokestatic(RUNTIME,"getitem",f"({OBJ}{OBJ}){OBJ}"); old=persist_gen_value("aug_old")
                 gen_value(stmt.value); value_slot=scope.temp(); b.astore(value_slot)
-                self._gen_env_load(old,b,scope); b.aload(value_slot)
+                self._gen_env_load(old,b,scope); self._load_last(value_slot,b)
                 self._binary_runtime(stmt.op,b,inplace=True); result_slot=scope.temp(); b.astore(result_slot)
-                self._gen_env_load(obj,b,scope); self._gen_env_load(key,b,scope); b.aload(result_slot)
+                self._gen_env_load(obj,b,scope); self._gen_env_load(key,b,scope); self._load_last(result_slot,b)
                 b.invokestatic(RUNTIME,"setitem",f"({OBJ}{OBJ}{OBJ})V"); return
             raise CompileError(f"yield inside {type(stmt).__name__} is not implemented yet")
 
@@ -2169,6 +2191,7 @@ class Compiler:
                     tmp=scope.temp(); b.astore(tmp)
                     for target in stmt.targets:
                         b.aload(tmp); self._store_target(target,b,scope)
+                    self._clear_slot(tmp,b)
                 return
             if isinstance(stmt,ast.Assign) and isinstance(stmt.value,ast.YieldFrom):
                 emit_yield_from(stmt.value)
@@ -2178,6 +2201,7 @@ class Compiler:
                     tmp=scope.temp(); b.astore(tmp)
                     for target in stmt.targets:
                         b.aload(tmp); self._store_target(target,b,scope)
+                    self._clear_slot(tmp,b)
                 return
             if isinstance(stmt,ast.AnnAssign) and isinstance(stmt.value,ast.Yield):
                 emit_yield(stmt.value)
@@ -2190,6 +2214,7 @@ class Compiler:
                     tmp=scope.temp(); b.astore(tmp)
                     for target in stmt.targets:
                         b.aload(tmp); self._store_target(target,b,scope)
+                    self._clear_slot(tmp,b)
                 return
             if isinstance(stmt,ast.AnnAssign) and stmt.value is not None and self._contains_yield(stmt.value):
                 gen_value(stmt.value); self._store_target(stmt.target,b,scope); return
@@ -2219,14 +2244,15 @@ class Compiler:
             if isinstance(stmt,ast.For):
                 syn=f"$gen_iter_{synthetic_counter[0]}"; synthetic_counter[0]+=1
                 gen_value(stmt.iter); b.invokestatic(RUNTIME,"iter",f"({OBJ}){OBJ}")
-                it_slot=scope.temp(); b.astore(it_slot); self._gen_env_store(syn,it_slot,b,scope)
+                it_slot=scope.temp(); b.astore(it_slot); self._gen_env_store(syn,it_slot,b,scope); self._clear_slot(it_slot,b)
                 start,normal_end,break_end=b.label(),b.label(),b.label(); self._loop_head(stmt,start,b)
                 self._gen_env_load(syn,b,scope); exhausted=self._iter_step(b); self._store_target(stmt.target,b,scope)
                 self.loop_stack.append((start,break_end)); gen_loop_floors.append(len(gen_cleanup_order))
                 for x in stmt.body: gen_stmt(x)
                 gen_loop_floors.pop(); self.loop_stack.pop(); b.goto(start); self._iter_exhausted(exhausted,normal_end,b); b.mark(normal_end)
+                if stmt.orelse: self._gen_env_drop(syn,b,scope)
                 for x in stmt.orelse: gen_stmt(x)
-                b.mark(break_end); return
+                b.mark(break_end); self._gen_env_drop(syn,b,scope); return
             if isinstance(stmt,ast.If):
                 els,end=b.label(),b.label(); gen_truth(stmt.test); b.ifeq(els)
                 for x in stmt.body: gen_stmt(x)
@@ -2250,7 +2276,7 @@ class Compiler:
                     gen_value(item.context_expr)
                     mgr_slot = scope.temp(); b.astore(mgr_slot)
                     self._gen_env_store(mgr_name, mgr_slot, b, scope)
-                    b.aload(mgr_slot); b.invokestatic(RUNTIME, "withEnter", f"({OBJ}){OBJ}")
+                    self._load_last(mgr_slot, b); b.invokestatic(RUNTIME, "withEnter", f"({OBJ}){OBJ}")
                     if item.optional_vars is None: b.pop()
                     else: self._store_target(item.optional_vars, b, scope)
 
@@ -2274,6 +2300,7 @@ class Compiler:
                         cursor = hole_end
                     b.add_exception_handler(cursor, protected_end, handler, "java/lang/Throwable")
                     b.mark(done)
+                    self._gen_env_drop(mgr_name, b, scope); self._clear_slot(exc_slot, b)   # the block has ended
 
                 gen_with(stmt.items, stmt.body)
                 return
@@ -2430,11 +2457,10 @@ class Compiler:
         if isinstance(target, ast.Name):
             self._store_name(target.id, b, scope); return
         if isinstance(target, (ast.Tuple, ast.List)):
-            tmp = scope.temp(); b.astore(tmp)
+            # the value to unpack stays on the stack (a temp slot would keep it alive)
             starred = [i for i, elt in enumerate(target.elts) if isinstance(elt, ast.Starred)]
             if len(starred) > 1:
                 raise CompileError("multiple starred expressions in assignment")
-            b.aload(tmp)
             if starred:
                 index = starred[0]
                 self._emit_int(index, b); self._emit_int(len(target.elts) - index - 1, b)
@@ -2447,15 +2473,16 @@ class Compiler:
                 b.aload(unpacked); self._emit_int(i, b)
                 b.invokestatic(RUNTIME, "getitem", f"({OBJ}{OBJ}){OBJ}")
                 self._store_target(elt.value if isinstance(elt, ast.Starred) else elt, b, scope)
+            self._clear_slot(unpacked, b)
             return
         if isinstance(target, ast.Attribute):
             tmp = scope.temp(); b.astore(tmp)
-            self._expr(target.value, b, scope); b.ldc_string(self._class_attr_name(target.attr)); b.aload(tmp)
+            self._expr(target.value, b, scope); b.ldc_string(self._class_attr_name(target.attr)); self._load_last(tmp, b)
             b.invokestatic(RUNTIME, "setattr", f"({OBJ}{OBJ}{OBJ})V")
             return
         if isinstance(target, ast.Subscript):
             tmp = scope.temp(); b.astore(tmp)
-            self._expr(target.value, b, scope); self._expr(target.slice, b, scope); b.aload(tmp)
+            self._expr(target.value, b, scope); self._expr(target.slice, b, scope); self._load_last(tmp, b)
             b.invokestatic(RUNTIME, "setitem", f"({OBJ}{OBJ}{OBJ})V")
             return
         raise CompileError(f"Unsupported assignment target: {type(target).__name__}")
@@ -2492,7 +2519,7 @@ class Compiler:
         else: b.ldc_string(info.vararg)
         if info.kwarg is None: b.aconst_null()
         else: b.ldc_string(info.kwarg)
-        b.aload(defaults_slot)
+        self._load_last(defaults_slot, b)
         if info.env_mode and scope.env_mode and scope.env_slot is not None: b.aload(scope.env_slot)
         else: b.aconst_null()
         self._boxed_bool(info.env_mode, b)
@@ -2517,7 +2544,7 @@ class Compiler:
             b.dup(); b.aload(marked_slot); b.invokestatic(RUNTIME, "listAppend", f"({OBJ}{OBJ})V")
             b.invokestatic(RUNTIME, "dict0", f"(){OBJ}")
             b.invokestatic(RUNTIME, "callFunction", f"({OBJ}{OBJ}{OBJ}){OBJ}")
-            b.pop(); b.aload(marked_slot)
+            b.pop(); self._load_last(marked_slot, b)
         if self.trace and (info.is_generator or info.is_async or info.is_async_generator):
             b.dup(); b.invokestatic(RUNTIME, "setFunctionGenerator", f"({OBJ})V")
         b.dup(); self._emit_int((1 if info.is_generator else 0) | self.scope_facts.get(id(node), 0), b)
@@ -2533,13 +2560,13 @@ class Compiler:
         if decorator_slots:
             fn_slot = scope.temp(); b.astore(fn_slot)
             for decorator_slot in reversed(decorator_slots):
-                b.aload(decorator_slot)
+                self._load_last(decorator_slot, b)
                 b.invokestatic(RUNTIME, "list0", f"(){OBJ}")
                 b.dup(); b.aload(fn_slot); b.invokestatic(RUNTIME, "listAppend", f"({OBJ}{OBJ})V")
                 b.invokestatic(RUNTIME, "dict0", f"(){OBJ}")
                 b.invokestatic(RUNTIME, "callFunction", f"({OBJ}{OBJ}{OBJ}){OBJ}")
                 b.astore(fn_slot)
-            b.aload(fn_slot)
+            self._load_last(fn_slot, b)
 
         if info.top_level and not self.dynamic:
             assert info.function_field is not None
@@ -2607,6 +2634,7 @@ class Compiler:
             b.aload(env_slot); b.invokestatic(RUNTIME, "frameSetArgumentEnv", f"({OBJ})V")
             for name in info.bound_args:
                 b.aload(env_slot); b.ldc_string(name); b.aload(scope.get(name)); b.invokestatic(RUNTIME,"envSetLocal",f"({OBJ}{OBJ}{OBJ})V")
+                self._clear_slot(scope.get(name), b)   # later reads go through the environment
         saved_loop,saved_exc,saved_finally=self.loop_stack,self.exception_stack,self.finally_stack
         self.loop_stack=[]; self.exception_stack=[]; self.cleanup_stack=[]; self.finally_stack=[]
         self._expr(node.body,b,scope); b.areturn()
@@ -2625,7 +2653,7 @@ class Compiler:
         else: b.ldc_string(info.vararg)
         if info.kwarg is None: b.aconst_null()
         else: b.ldc_string(info.kwarg)
-        b.aload(defaults_slot)
+        self._load_last(defaults_slot, b)
         if info.env_mode and scope.env_mode and scope.env_slot is not None: b.aload(scope.env_slot)
         else: b.aconst_null()
         self._boxed_bool(info.env_mode,b)
@@ -2716,9 +2744,9 @@ class Compiler:
         env_slot=scope.temp(); b.astore(env_slot)
         self._expr(node.generators[0].iter,b,scope)
         value_slot=scope.temp(); b.astore(value_slot)
-        b.aload(env_slot); b.ldc_string(outer_name); b.aload(value_slot)
+        b.aload(env_slot); b.ldc_string(outer_name); self._load_last(value_slot, b)
         b.invokestatic(RUNTIME,"envSetLocal",f"({OBJ}{OBJ}{OBJ})V")
-        self._emit_owner(b); b.ldc_string(resume_name); b.aload(env_slot)
+        self._emit_owner(b); b.ldc_string(resume_name); self._load_last(env_slot, b)
         b.ldc_string("<genexpr>"); b.ldc_string(self.filename); self._emit_int(getattr(node,"lineno",1),b)
         b.ldc_string(self.lambda_qualnames.get(id(node), "<genexpr>"))   # `outer.<locals>.<genexpr>` from the qualname walker
         b.invokestatic(RUNTIME,"makeAsyncGeneratorQ" if is_async else "makeGeneratorQ",f"({OBJ*7}){OBJ}")
@@ -2791,7 +2819,7 @@ class Compiler:
         else: b.aconst_null()
         b.invokestatic(RUNTIME,"envChild",f"({OBJ}){OBJ}")
         env_slot=scope.temp(); b.astore(env_slot)
-        self._emit_owner(b); b.ldc_string(resume_name); b.aload(env_slot)
+        self._emit_owner(b); b.ldc_string(resume_name); self._load_last(env_slot, b)
         b.ldc_string("<asynccomp>"); b.ldc_string(self.filename); self._emit_int(getattr(node,"lineno",1),b)
         b.invokestatic(RUNTIME,"makeSuspendableCoroutineEx",f"({OBJ*6}){OBJ}")
 
@@ -2869,10 +2897,22 @@ class Compiler:
                     method = "listAppend" if kind == "list" else "setAdd"
                     b.invokestatic(RUNTIME, method, f"({OBJ}{OBJ})V")
             b.goto(start); self._iter_exhausted(exhausted, end, b); b.mark(end)
+            self._clear_slot(iterator_slot, b)   # every exit of this loop passes here
 
         emit_generator(0)
         scope.next_slot = max(scope.next_slot, child.next_slot)
-        b.aload(out_slot)
+        for target_slot in sorted(child.slots.values()):   # the targets' last values (the comprehension's scope is gone)
+            self._clear_slot(target_slot, b)
+        # The frame's locals mirror got each target too (frameSetLocalValue): drop the ones the function itself does not bind.
+        # Module and class bodies keep theirs (their mirror is the namespace's view).
+        owner = scope
+        while getattr(owner, "comprehension_outer", None) is not None:
+            owner = owner.comprehension_outer
+        if not owner.module and owner.namespace_slot is None:
+            for name in sorted(comp_targets):
+                if name in child.slots and not scope.has_local(name) and name not in owner.local_names:
+                    b.ldc_string(name); b.invokestatic(RUNTIME, "frameDelLocal", f"({OBJ})V")
+        self._load_last(out_slot, b)
 
     @staticmethod
     def _has_abrupt_control(stmts: list[ast.stmt]) -> bool:
@@ -3006,8 +3046,11 @@ class Compiler:
         for target, entry in list(ctx.branch_entries.items()):
             b.mark(entry)
             self._emit_context_cleanup(ctx, b, scope, in_function)
+            self._clear_slot(manager_slot, b)   # break/continue: the block has ended
             self._forward_branch_after_cleanup(target, b)
         b.mark(done)
+        # the block has ended: the manager and a suppressed exception are no longer reachable from Python
+        self._clear_slot(manager_slot, b); self._clear_slot(exc_slot, b)
 
     def _emit_stmt_line(self, lineno: int, b: CodeBuilder) -> None:
         self._emit_int(lineno, b)
@@ -3075,6 +3118,7 @@ class Compiler:
                         tmp = scope.temp(); b.astore(tmp)
                         for target in targets:
                             b.aload(tmp); self._store_target(target, b, scope)
+                        self._clear_slot(tmp, b)
                     return True
                 case ast.Assign(targets=[ast.Subscript(value=obj, slice=key)], value=value):
                     self._expr(obj, b, scope)
@@ -3289,20 +3333,20 @@ class Compiler:
                         b.aload(namespace_slot); b.aload(closure_slot)
                         b.invokestatic(RUNTIME, "classPublishCell", f"({OBJ * 2})V")
                     b.aload(class_slot)
-                    b.aload(metaclass_slot)
-                    b.aload(namespace_slot); b.aload(class_kw_slot)
+                    self._load_last(metaclass_slot, b)
+                    self._load_last(namespace_slot, b); self._load_last(class_kw_slot, b)
                     b.invokestatic(RUNTIME, "classFinish", f"({OBJ}{OBJ}{OBJ}{OBJ}){OBJ}")
                     b.astore(class_slot)
-                    b.aload(closure_slot); b.aload(class_slot); self._boxed_bool(needs_cell, b)
+                    self._load_last(closure_slot, b); b.aload(class_slot); self._boxed_bool(needs_cell, b)
                     b.invokestatic(RUNTIME, "classValidateCell", f"({OBJ * 3})V")
                     for decorator_slot in reversed(decorator_slots):
-                        b.aload(decorator_slot)
+                        self._load_last(decorator_slot, b)
                         b.invokestatic(RUNTIME, "list0", f"(){OBJ}")
                         b.dup(); b.aload(class_slot); b.invokestatic(RUNTIME, "listAppend", f"({OBJ}{OBJ})V")
                         b.invokestatic(RUNTIME, "dict0", f"(){OBJ}")
                         b.invokestatic(RUNTIME, "callFunction", f"({OBJ}{OBJ}{OBJ}){OBJ}")
                         b.astore(class_slot)
-                    b.aload(class_slot)
+                    self._load_last(class_slot, b)
                     if info.local or self.dynamic: self._store_name(name, b, scope)
                     else: b.putstatic(self.class_name, info.class_field, OBJ)
                     return True
@@ -3323,7 +3367,7 @@ class Compiler:
                     self._expr(obj, b, scope); b.astore(obj_slot)
                     b.aload(obj_slot); b.ldc_string(self._class_attr_name(attr)); b.invokestatic(RUNTIME, "getattr", f"({OBJ}{OBJ}){OBJ}")
                     self._expr(value, b, scope); self._binary_runtime(op, b, inplace=True); b.astore(result_slot)
-                    b.aload(obj_slot); b.ldc_string(self._class_attr_name(attr)); b.aload(result_slot)
+                    self._load_last(obj_slot, b); b.ldc_string(self._class_attr_name(attr)); self._load_last(result_slot, b)
                     b.invokestatic(RUNTIME, "setattr", f"({OBJ}{OBJ}{OBJ})V")
                     return True
                 case ast.AugAssign(target=ast.Subscript(value=obj, slice=key), op=op, value=value):
@@ -3332,7 +3376,7 @@ class Compiler:
                     self._expr(key, b, scope); b.astore(key_slot)
                     b.aload(obj_slot); b.aload(key_slot); b.invokestatic(RUNTIME, "getitem", f"({OBJ}{OBJ}){OBJ}")
                     self._expr(value, b, scope); self._binary_runtime(op, b, inplace=True); b.astore(result_slot)
-                    b.aload(obj_slot); b.aload(key_slot); b.aload(result_slot)
+                    self._load_last(obj_slot, b); self._load_last(key_slot, b); self._load_last(result_slot, b)
                     b.invokestatic(RUNTIME, "setitem", f"({OBJ}{OBJ}{OBJ})V")
                     return True
                 case ast.Global(names=names):
@@ -3386,8 +3430,10 @@ class Compiler:
                     self.loop_stack.pop(); b.goto(start)
                     self._iter_exhausted(exhausted, normal_end, b)
                     b.mark(normal_end)
+                    if orelse: self._clear_slot(iterator_slot, b)
                     for s in orelse: self._stmt(s, b, scope, in_function)
                     b.mark(break_end)
+                    self._clear_slot(iterator_slot, b)   # exhaustion, the else suite and break all leave through here
                     return True
                 case ast.AsyncFor(target=target, iter=iterable, body=body, orelse=orelse):
                     iterator_slot, result_slot = scope.temp(), scope.temp()
@@ -3401,8 +3447,10 @@ class Compiler:
                     for s in body: self._stmt(s, b, scope, in_function)
                     self.loop_stack.pop(); b.goto(start)
                     b.mark(normal_end)
+                    if orelse: self._clear_slot(iterator_slot, b); self._clear_slot(result_slot, b)
                     for s in orelse: self._stmt(s, b, scope, in_function)
                     b.mark(break_end)
+                    self._clear_slot(iterator_slot, b); self._clear_slot(result_slot, b)
                     return True
                 case ast.Break():
                     if not self.loop_stack: raise CompileError("break outside loop")
@@ -3560,7 +3608,7 @@ class Compiler:
                 case ast.NamedExpr(target=ast.Name(id=name), value=value):
                     self._expr(value, b, scope); b.dup()
                     target_scope = getattr(scope, "comprehension_outer", None) or scope
-                    self._store_name(name, b, target_scope, temp_scope=scope)
+                    self._store_name(name, b, target_scope)
                     return True
                 case ast.Lambda():
                     self._emit_lambda(node, b, scope)
@@ -3688,7 +3736,7 @@ class Compiler:
                         self._expr(kw.value, b, scope)
                         keyword_slots[kw.arg] = scope.temp(); b.astore(keyword_slots[kw.arg])
                     for keyword_name in ("sep", "end", "file", "flush"):
-                        if keyword_name in keyword_slots: b.aload(keyword_slots[keyword_name])
+                        if keyword_name in keyword_slots: self._load_last(keyword_slots[keyword_name], b)
                         else: b.aconst_null()
                     b.invokestatic(RUNTIME2, "printCall", f"({OBJ * 5}){OBJ}")
                     return True
@@ -3957,6 +4005,7 @@ class Compiler:
             b.mark(next_handler)
         b.aload(exc_slot); b.athrow()
         b.mark(done)
+        self._clear_slot(exc_slot, b)   # a handled exception is no longer reachable from Python once the statement ends
 
     @staticmethod
     def _contains_handler(stmts: list[ast.stmt]) -> bool:
@@ -4019,6 +4068,23 @@ class Compiler:
             b.invokestatic(RUNTIME2, "exceptionMatchesValue", f"({OBJ}{OBJ})Z"); b.ifeq(next_handler)
 
     def _compare_chain(self, left: ast.expr, ops: list[ast.cmpop], comparators: list[ast.expr], b: CodeBuilder, scope: Scope) -> None:
+        if len(ops) == 1:
+            # One comparison: both operands stay on the operand stack (no temp slot keeps them alive).
+            op, right = ops[0], comparators[0]
+            false = b.label(); end = b.label()
+            self._expr(left, b, scope)
+            if not self._emit_frozenset_operand(op, right, b):
+                self._expr(right, b, scope)
+            if isinstance(op, (ast.In, ast.NotIn)):
+                b.swap(); b.invokestatic(RUNTIME, "contains", f"({OBJ}{OBJ}){OBJ}")
+                if isinstance(op, ast.NotIn): b.invokestatic(RUNTIME, "not_", f"({OBJ}){OBJ}")
+            else:
+                name = {ast.Eq:"eq", ast.NotEq:"ne", ast.Lt:"lt", ast.LtE:"le", ast.Gt:"gt", ast.GtE:"ge", ast.Is:"is_", ast.IsNot:"is_not"}.get(type(op))
+                if not name: raise CompileError(f"Unsupported comparison {type(op).__name__}")
+                b.invokestatic(RUNTIME, name, f"({OBJ}{OBJ}){OBJ}")
+            b.invokestatic(RUNTIME, "truth", f"({OBJ})Z"); b.ifeq(false)
+            self._boxed_bool(True, b); b.goto(end); b.mark(false); self._boxed_bool(False, b); b.mark(end)
+            return
         left_slot = scope.temp(); right_slot = scope.temp(); false = b.label(); end = b.label()
         self._expr(left, b, scope); b.astore(left_slot)
         for op, right in zip(ops, comparators):
@@ -4036,6 +4102,7 @@ class Compiler:
             b.invokestatic(RUNTIME, "truth", f"({OBJ})Z"); b.ifeq(false)
             b.aload(right_slot); b.astore(left_slot)
         self._boxed_bool(True, b); b.goto(end); b.mark(false); self._boxed_bool(False, b); b.mark(end)
+        self._clear_slot(left_slot, b); self._clear_slot(right_slot, b)   # the chain's operands
 
     def _emit_frozenset_operand(self, op: ast.cmpop, right: ast.expr, b: CodeBuilder) -> bool:
         """`x in {1, 2}`: CPython makes the constant set display a frozenset constant; load that one object."""

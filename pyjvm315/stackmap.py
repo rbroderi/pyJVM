@@ -82,7 +82,7 @@ class Instruction:
 def decode(code):
     instructions = {}
     pc = 0
-    one = {0x00, 0x01, 0x57, 0x59, 0xB0, 0xB1, 0xBF, *range(0x2A, 0x2E), *range(0x4B, 0x4F)}
+    one = {0x00, 0x01, 0x57, 0x59, 0x5F, 0xB0, 0xB1, 0xBF, *range(0x2A, 0x2E), *range(0x4B, 0x4F)}
     two = {0x12, 0x19, 0x3A}
     three = {0x13, 0x99, 0x9A, 0xA5, 0xA6, 0xA7, 0xB2, 0xB3, 0xB6, 0xB7, 0xB8, 0xBB, 0xC0}
     five = {0xC8}   # goto_w
@@ -224,6 +224,10 @@ def analyze(cp, owner, method):
             value = pop()
             if width(value) != 1: raise FrameError(f"dup of category-2 value at {pc}")
             stack.extend([value, value])
+        elif op == 0x5F:   # swap: ..., v2, v1 -> ..., v1, v2
+            top, below = pop(), pop()
+            if width(top) != 1 or width(below) != 1: raise FrameError(f"swap of category-2 value at {pc}")
+            stack.extend([top, below])
         elif op in (0xB2, 0xB3):
             _, _, _, desc = cp.info[operand]
             _, value = descriptor_types(desc)

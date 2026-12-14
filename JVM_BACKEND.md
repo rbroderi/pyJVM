@@ -276,6 +276,22 @@ is guarded against reused descriptor numbers (see "POSIX native layer"). Sockets
 without `close()` is closed by a `Cleaner` after a collection, so its peer sees EOF late and its port stays bound until then,
 and no `ResourceWarning` is emitted (see "Sockets (N3)").
 
+A JVM local variable is a GC root until its method returns, so the compiler does not leave references in slots it no
+longer reads (Q1c C3): once `del x`, `x = None` or the end of a statement drops the last Python reference, `gc.collect()`
+can free the object (a view's export ends, a `weakref.ref` clears) before the function returns. Stores into a class
+namespace or an environment keep the value on the operand stack (`swap` puts the container and key under it, and only
+ever swaps references) instead of a temporary slot; a function's argument slots are nulled once they are copied into its
+environment; a `for` loop's hidden iterator is cleared when the loop ends or breaks; a comprehension clears its
+iterators, its targets (also from the frame's locals mirror, except at module or class level) and its result slot; a
+`with` statement clears its manager after the block; the other temporaries (call and container spills, unpacked
+sequences, decorators, defaults, class-building values, comparison chains) are cleared at their last load. An exception
+that leaves a statement does not clear its temporaries: the slots stay set until the function returns (slots are never reused). Known gaps: a generator's synthetic environment entries that are not dropped at the end of
+their statement (spilled values held across a `yield`) stay until the generator finishes, a `match` subject's
+synthetic local stays until the function returns, and an argument the caller passed directly stays reachable from
+the runtime's Java call helpers (`callMethod2` and the like) until the call returns, so `del` or rebinding the parameter
+inside the callee does not free it (CPython moves the argument into the callee's frame). Whether the JVM still sees
+those helper locals depends on JIT liveness, so this can differ from run to run.
+
 ## POSIX native layer (Linux x86-64, glibc)
 
 On Linux, descriptors are the kernel's. The number `os.open`, `os.pipe`, `os.dup` and `os.dup2` return is the real

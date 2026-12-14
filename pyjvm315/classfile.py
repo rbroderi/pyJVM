@@ -261,6 +261,7 @@ class CodeBuilder:
     def aconst_null(self): self.emit(0x01)
     def pop(self): self.emit(0x57)
     def dup(self): self.emit(0x59)
+    def swap(self): self.emit(0x5F)   # two category-1 values (the backend only swaps references)
     def aload(self, slot: int):
         if 0 <= slot <= 3: self.emit(0x2A + slot)
         else: self._local(0x19, slot)

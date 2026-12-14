@@ -1125,7 +1125,7 @@ Depends on: all. Parallel: none.
 | P1-P3 | lead | not started | |
 | C1 | opus | done 2026-12-14 | reproducer fails at base on all lanes and OSes, passes after; MT set at callback creation, never cleared; ThreadModule ThreadLocal (V7 fallback, outside Owns); no review findings |
 | C2 | opus | not started | |
-| C3 | opus | not started | |
+| C3 | opus | done 2026-12-14 | dead temporaries cleared; full conformance Windows 3 lanes 0 failures, Linux 315 baseline only; gaps: direct arguments, generator values, match subjects, nested comprehension target in locals, comparison result always bool; no review findings |
 | C4 | opus | not started | |
 | C5 | sonnet | not started | |
 | C6 | opus | not started | |
