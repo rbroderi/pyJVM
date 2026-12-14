@@ -1,5 +1,6 @@
 _ast
 _blake2
+_bz2
 _cjkcore
 _codecs
 _codecs_cn

@@ -15,9 +15,46 @@ def _head(path: Path) -> str:
     return "".join(path.read_text(encoding="utf-8").splitlines(keepends=True)[:3])
 
 
+VENDOR_JAVA = ROOT / "runtime" / "pyjvm315" / "vendor"
+
+
 def test_runtime_java_files_carry_linking_exception():
-    bad = [str(p) for p in (ROOT / "runtime").rglob("*.java") if RUNTIME_ID not in _head(p)]
+    """Every runtime .java file but the vendored third-party ones (runtime/pyjvm315/vendor/, checked below)."""
+    bad = [str(p) for p in (ROOT / "runtime").rglob("*.java")
+           if VENDOR_JAVA not in p.parents and RUNTIME_ID not in _head(p)]
     assert not bad, bad
+
+
+def test_vendored_java_sources_are_marked():
+    """Each library under runtime/pyjvm315/vendor/ (plan q2g2 D5) has VERSION and PATCHES; VERSION lists every .java
+    file (in any subdirectory); each file keeps its original license header and says it was changed; THIRD_PARTY_LICENSES names the release
+    and the archive's SHA-256."""
+    if not VENDOR_JAVA.is_dir():
+        return
+    text = (ROOT / "THIRD_PARTY_LICENSES").read_text(encoding="utf-8")
+    for lib in sorted(d for d in VENDOR_JAVA.iterdir() if d.is_dir()):
+        assert (lib / "PATCHES").is_file(), lib.name
+        keys: dict[str, str] = {}
+        files = []
+        for line in (lib / "VERSION").read_text(encoding="utf-8").splitlines():
+            key, sep, value = line.partition(":")
+            if sep and not line[:1].isspace():
+                if key == "file":
+                    files.append(value.strip().rsplit("/", 1)[-1])
+                else:
+                    keys.setdefault(key, value.strip())
+        java = sorted(lib.rglob("*.java"))   # subpackages keep their directories
+        assert java and sorted(p.name for p in java) == sorted(files), lib.name
+        notice = f"// Changed for pyJVM from {keys['library']} {keys['release']} by tools/vendor_java.py"
+        bad = []
+        for p in java:
+            src = p.read_text(encoding="utf-8")
+            at = src.find(notice)
+            # the notice follows the original leading comment, which holds the header phrase when VERSION gives one
+            if at < 0 or "header" in keys and keys["header"] not in src[:at]:
+                bad.append(p.relative_to(lib).as_posix())
+        assert not bad, (lib.name, bad)
+        assert f"{keys['library']} {keys['release']}" in text and keys["archive-sha256"] in text, lib.name
 
 
 def test_inprocess_compiler_modules_carry_linking_exception():

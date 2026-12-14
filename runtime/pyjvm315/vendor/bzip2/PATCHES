@@ -1,0 +1,187 @@
+# Reference cuts applied by tools/vendor_java.py to the files listed in VERSION, before the package rename (plan
+# q2g2 D5). Each cut removes or replaces a reference to a class that is not taken: the superclasses and statistics
+# interface outside the bzip2 package (org.apache.commons.compress.compressors.CompressorInputStream,
+# CompressorOutputStream, org.apache.commons.compress.CompressFilterOutputStream,
+# org.apache.commons.compress.utils.InputStreamStatistics) and commons-io (CloseShieldInputStream, BoundedInputStream).
+# None of them touches decoding or encoding: they drop byte counters and a close shield for System.in, and give
+# BZip2CompressorOutputStream the closed flag its superclass held. The last five hunks are the only change of
+# behaviour: the stream and block magics, the group and selector counts, each selector and each code length are
+# checked as they arrive, with libbzip2's limits, so bad data fails at once (CPython's OSError) instead of waiting for
+# input that a push decoder may never be given. Every valid stream meets these limits and decodes exactly as before.
+#
+# Format: a hunk starts with "@@ <file> | <reason>"; its "-" lines are the original text (each must occur once, as
+# consecutive lines), its "+" lines the replacement (none: the lines are removed). An empty line ends a hunk.
+
+@@ BZip2CompressorInputStream.java | CompressorInputStream, InputStreamStatistics and CloseShieldInputStream are not taken
+-import org.apache.commons.compress.compressors.CompressorInputStream;
+-import org.apache.commons.compress.utils.BitInputStream;
+-import org.apache.commons.compress.utils.InputStreamStatistics;
+-import org.apache.commons.io.input.CloseShieldInputStream;
++import org.apache.commons.compress.utils.BitInputStream;
+
+@@ BZip2CompressorInputStream.java | superclass CompressorInputStream (a byte counter) and InputStreamStatistics are not taken
+-public class BZip2CompressorInputStream extends CompressorInputStream implements BZip2Constants, InputStreamStatistics {
++public class BZip2CompressorInputStream extends InputStream implements BZip2Constants {
+
+@@ BZip2CompressorInputStream.java | CloseShieldInputStream (commons-io) is not taken; the input is never System.in in pyJVM
+-        this.bin = new BitInputStream(in == System.in ? CloseShieldInputStream.wrap(in) : in, ByteOrder.BIG_ENDIAN);
++        this.bin = new BitInputStream(in, ByteOrder.BIG_ENDIAN);
+
+@@ BZip2CompressorInputStream.java | InputStreamStatistics.getCompressedCount is not taken (BitInputStream.getBytesRead is cut)
+-    /**
+-     * @since 1.17
+-     */
+-    @Override
+-    public long getCompressedCount() {
+-        return bin.getBytesRead();
+-    }
+-
+
+@@ BZip2CompressorInputStream.java | CompressorInputStream.count (the uncompressed byte counter) is not taken
+-            final int r = read0();
+-            count(r < 0 ? -1 : 1);
+-            return r;
++            final int r = read0();
++            return r;
+
+@@ BZip2CompressorInputStream.java | CompressorInputStream.count (the uncompressed byte counter) is not taken
+-            dest[destOffs++] = (byte) b;
+-            count(1);
++            dest[destOffs++] = (byte) b;
+
+@@ BZip2CompressorOutputStream.java | CompressorOutputStream is not taken
+-import org.apache.commons.compress.compressors.CompressorOutputStream;
+-
+
+@@ BZip2CompressorOutputStream.java | superclass CompressorOutputStream / CompressFilterOutputStream is not taken: java.io.FilterOutputStream, its own base, instead, with the closed flag, isClosed() and checkOpen() it provided
+-public class BZip2CompressorOutputStream extends CompressorOutputStream<OutputStream> implements BZip2Constants {
++public class BZip2CompressorOutputStream extends java.io.FilterOutputStream implements BZip2Constants {
++
++    // pyJVM cut: the state and the two helpers of CompressFilterOutputStream (not taken) that this class uses.
++    private boolean closed;
++
++    public boolean isClosed() {
++        return closed;
++    }
++
++    private void checkOpen() throws IOException {
++        if (closed) {
++            throw new IOException("Stream closed");
++        }
++    }
+
+@@ BZip2CompressorOutputStream.java | CompressFilterOutputStream.close set its closed flag; the flag is now this class's
+-            } finally {
+-                super.close();
+-            }
++            } finally {
++                closed = true;
++                super.close();
++            }
+
+@@ BZip2CompressorOutputStream.java | finish() overrode CompressFilterOutputStream.finish, which is not taken
+-    @Override
+-    public void finish() throws IOException {
++    public void finish() throws IOException {
+
+@@ BitInputStream.java | BoundedInputStream (commons-io, used only to count bytes) is not taken
+-    private final org.apache.commons.io.input.BoundedInputStream in;
++    private final InputStream in;
+
+@@ BitInputStream.java | BoundedInputStream (commons-io) is not taken
+-        this.in = org.apache.commons.io.input.BoundedInputStream.builder().setInputStream(in).asSupplier().get();
++        this.in = in;
+
+@@ BitInputStream.java | getBytesRead read BoundedInputStream's counter, which is cut
+-    /**
+-     * Gets the number of bytes read from the underlying stream.
+-     * <p>
+-     * This includes the bytes read to fill the current cache and not read as bits so far.
+-     * </p>
+-     *
+-     * @return the number of bytes read from the underlying stream
+-     * @since 1.17
+-     */
+-    public long getBytesRead() {
+-        return in.getCount();
+-    }
+-
+
+@@ BZip2CompressorInputStream.java | check each stream magic byte as it arrives, as libbzip2 does (bad data fails without more input)
+-        final int magic1 = readNextByte(this.bin);
+-        final int magic2 = readNextByte(this.bin);
++        if (magic0 != 'B') {
++            throw new IOException(isFirstStream ? "Stream is not in the BZip2 format" : "Unexpected data after a valid BZip2 stream");
++        }
++        final int magic1 = readNextByte(this.bin);
++        if (magic1 != 'Z') {
++            throw new IOException(isFirstStream ? "Stream is not in the BZip2 format" : "Unexpected data after a valid BZip2 stream");
++        }
++        final int magic2 = readNextByte(this.bin);
+
+@@ BZip2CompressorInputStream.java | check each block or end-of-stream magic byte as it arrives, as libbzip2 does
+-            magic0 = bsGetUByte(bin);
+-            magic1 = bsGetUByte(bin);
+-            magic2 = bsGetUByte(bin);
+-            magic3 = bsGetUByte(bin);
+-            magic4 = bsGetUByte(bin);
+-            magic5 = bsGetUByte(bin);
++            magic0 = bsGetUByte(bin);
++            final boolean eos = magic0 == 0x17;
++            if (!eos && magic0 != 0x31) {
++                this.currentState = EOF;
++                throw new IOException("Bad block header");
++            }
++            magic1 = bsGetUByte(bin);
++            if (magic1 != (eos ? 0x72 : 0x41)) {
++                this.currentState = EOF;
++                throw new IOException("Bad block header");
++            }
++            magic2 = bsGetUByte(bin);
++            if (magic2 != (eos ? 0x45 : 0x59)) {
++                this.currentState = EOF;
++                throw new IOException("Bad block header");
++            }
++            magic3 = bsGetUByte(bin);
++            if (magic3 != (eos ? 0x38 : 0x26)) {
++                this.currentState = EOF;
++                throw new IOException("Bad block header");
++            }
++            magic4 = bsGetUByte(bin);
++            if (magic4 != (eos ? 0x50 : 0x53)) {
++                this.currentState = EOF;
++                throw new IOException("Bad block header");
++            }
++            magic5 = bsGetUByte(bin);
+
+@@ BZip2CompressorInputStream.java | reject nGroups < 2 and nSelectors < 1 before reading the selectors, as libbzip2 does
+-        checkBounds(nGroups, N_GROUPS + 1, "nGroups");
++        checkBounds(nGroups, N_GROUPS + 1, "nGroups");
++        if (nGroups < 2 || selectors < 1) {
++            throw new IOException("Corrupted input, nGroups or nSelectors too small");
++        }
+
+@@ BZip2CompressorInputStream.java | check each selector's MTF value as its bits arrive, as libbzip2 does (it must be < nGroups)
+-            while (bsGetBit(bin)) {
+-                j++;
+-            }
++            while (bsGetBit(bin)) {
++                j++;
++                if (j >= nGroups) {
++                    throw new IOException("Corrupted input, selectorMtf value too large");
++                }
++            }
+
+@@ BZip2CompressorInputStream.java | check each code length as it changes, as libbzip2 does (it must stay in 1..20)
+-                while (bsGetBit(bin)) {
+-                    curr += bsGetBit(bin) ? -1 : 1;
+-                }
++                while (true) {
++                    if (curr < 1 || curr > 20) {
++                        throw new IOException("Corrupted input, code length out of range");
++                    }
++                    if (!bsGetBit(bin)) {
++                        break;
++                    }
++                    curr += bsGetBit(bin) ? -1 : 1;
++                }

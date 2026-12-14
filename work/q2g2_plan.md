@@ -839,7 +839,7 @@ Depends on: all. Parallel: none.
 | G2-7 | opus | done 2026-12-13 | below the floor on both OSes: test_unicodedata 61 of 65 (62 needed; cpython_only skip excluded); the 4 misses are outside the ticket (str methods on JDK data, sys.executable '', a function-local class instance never collected); lead decision to commit below floor with cause recorded. Tables 674 KB committed. Fixed the decode error-handler hang it exposed (exc.object re-read in 7 decoders; final=True consumed count). `_codecs` audit now completes (7 of 10 ids meet floor); 2 review rounds plus a final recheck |
 | G2-8 | opus | done 2026-12-13 | test_mmap below-floor on runtime gaps only (Linux 45/48); test_os.test_windows imports; re accepts buffer exporters; Windows os.stat(fd); 2 review rounds |
 | G2-9 | sonnet | done 2026-12-13 | hashlib meets the floor on both OSes (test_hashlib, test_hmac); HMAC is RFC 2104 over the shared digest engines (javax.crypto.Mac rejects empty keys); HASH/HASHXOF subclassable as in CPython; md5-sha1/ripemd160/sm3 unsupported; scrypt refuses more than 1 GiB; 1 review round |
-| G2-10 | opus | not started (library approved, answer 1) | |
+| G2-10 | opus | done 2026-12-13 | _bz2 meets the floor on both OSes (100 of 101; the miss is an io gap); Commons Compress 1.28.0 (59 MB source archive, owner-approved download, SHA-512 checked); PATCHES carries libbzip2-style early checks in the decoder (owner exception to D5, answer 13); CodecPump and tools/vendor_java.py ready for G2-11; core fixes in PyClass.lookupProperty and PyRuntime.superAttribute; 1 review round plus a recheck |
 | G2-11 | opus | not started (library approved, answer 1) | |
 | G2-12 | sonnet | done 2026-12-13 | tier-e-ok for the 4 confirmed names on both OSes, 3 lanes; hook on _find_and_load rewrites the message in place (same exception object); 3.15 also gets a native _missing_stdlib_info so traceback keeps the reason (lead decision); no measurable import cost; full 315 suites: Windows 527/0/3, Linux 524/3/3 (R13 baseline); 1 review round |
 | G2-R | sonnet | not started | |
@@ -892,6 +892,11 @@ Depends on: all. Parallel: none.
 - `_codecs` below the floor: test_codecs, test_charmapcodec, test_codeccallbacks (18 of 43 not passing).
 - A lone surrogate pair built from two `chr()` calls (`chr(0xD800)+chr(0xDC00)`) merges into U+10000.
 - `del` texts on int, function, partial and exception attributes differ ("property has no deleter" without the name, unset slot says "attribute not found", `del partial.func` succeeds).
+- io.open keeps a PathLike as `f.name` (test_bz2 testOpenPathLikeFilename).
+- bz2 compress of 20 MB takes 4.1 s vs CPython 2.5 s (Commons Compress encoder); its output differs in size from libbzip2 (valid either way).
+- Fed 1 byte at a time, corrupt bzip2 tables fail 2 calls later than CPython; leftover output after input ends is returned at once, not in 32 KB pieces.
+- tools/vendor_java.py: a PATCHES hunk naming an ambiguous base name fails as "matches 0 times" instead of "not unique".
+- Still wrong outside _bz2: a Python override of ctypes `.value`; OSError `strerror`/`super().filename`; a class-level native property's type name is `PyProperty`; the property setter error text.
 
 ## 6. Risks
 
@@ -971,6 +976,7 @@ not confirmed them and may change them**. The tickets above already carry all of
 | 10 | Q10: skips that need a tier E module | They stay in the denominator. That is today's rule and it is not changed | lead default, owner may change | G2-12 (reasons avoid the marker words), G2-0 (no rule change) |
 | 11 | Q11: deferrals | `_asyncio` (with the `interrupt_main` cause), `test_dis`'s `code.replace` and the `pyjvm` launcher are deferred to later groups | lead default, owner may change | section 1 "left out" |
 | 12 | Q12: methodsize and vendored code | The gate applies to every Java class in the runtime jar, vendored code included. If a vendored method exceeds 8000 bytes, the ticket stops and reports it; it does not edit the library | lead default, owner may change | D5, G2-10, G2-11 |
+| 13 | G2-10 review: decoding patches in vendored bzip2 | Keep the libbzip2-style early checks in vendor/bzip2/PATCHES (magic bytes, nGroups/nSelectors, selector MTF, code lengths 1..20). They are an approved exception to D5's "no cuts in codec logic"; any other change to vendored codec logic still stops the ticket | owner, 2026-12-13 | D5, G2-10 |
 
 G2-0 also copies answers 1, 6, 7 and 9 (the owner's) into `work/q2_plan.md` section 8 with the C-accelerator decision, so that
 the group plan's own table of owner answers stays complete.

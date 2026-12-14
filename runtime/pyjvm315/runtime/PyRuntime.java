@@ -4175,6 +4175,11 @@ public final class PyRuntime {
         List<Object> mro=typeMro(sup.owner);int start=mro.indexOf(sup.currentClass);
         for(int i=start+1;i<mro.size();i++){
             Object base=mro.get(i);
+            // a native property is part of its class's dict too: super().family in socket.socket's own family property (q2g2 G2-10)
+            if(base instanceof PyClass cls && cls.properties.containsKey(name)){
+                PyProperty prop=cls.properties.get(name);
+                return sup.self!=sup.owner && sup.self instanceof PyInstance inst?invoke(inst,prop.getterMethod(),new Object[0]):prop;
+            }
             if(base instanceof PyClass cls && cls.attrs.containsKey(name))
                 return descriptorGet(cls.attrs.get(name),sup.self==sup.owner?null:sup.self,sup.owner);
             if(base instanceof PyBuiltinType group && group.name.endsWith("ExceptionGroup") && sup.self!=sup.owner
