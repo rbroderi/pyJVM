@@ -4,10 +4,10 @@
  "lane": "315",
  "timeout": 1800,
  "pty": false,
- "outcome": "test-import-error",
+ "outcome": "ran",
  "cpython": {
   "outcome": "ran",
-  "wall": 0.1,
+  "wall": 0.0,
   "returncode": 0,
   "results": {
    "test.test_codeccallbacks.CodecCallbackTest.test_backslashescape": "ok",
@@ -62,33 +62,72 @@
   "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "jvm": {
-  "outcome": "test-import-error",
-  "wall": 7.2,
+  "outcome": "ran",
+  "wall": 7.1,
   "returncode": 1,
   "results": {
-   "test.test_codeccallbacks": "import-error ModuleNotFoundError"
+   "test.test_codeccallbacks.CodecCallbackTest.test_backslashescape": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodbackslashreplaceexceptions": "FAIL",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodignoreexceptions": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodnamereplaceexceptions": "ERROR",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodreplaceexceptions": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodstrictexceptions": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodsurrogateescapeexceptions": "ERROR",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodsurrogatepassexceptions": "ERROR",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badandgoodxmlcharrefreplaceexceptions": "ERROR",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badhandlerresults": "ERROR",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badlookupcall": "ERROR",
+   "test.test_codeccallbacks.CodecCallbackTest.test_badregistercall": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_bug828737": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_callbacks": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_charmapencode": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_crashing_decode_handler": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_decodehelper": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_decodehelper_bug36819": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_decoding_callbacks": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_encode_bytes_replacement": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_encode_nonascii_replacement": "FAIL",
+   "test.test_codeccallbacks.CodecCallbackTest.test_encode_odd_bytes_replacement": "FAIL",
+   "test.test_codeccallbacks.CodecCallbackTest.test_encode_unencodable_replacement": "FAIL",
+   "test.test_codeccallbacks.CodecCallbackTest.test_encodehelper": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_encodehelper_bug36819": "FAIL",
+   "test.test_codeccallbacks.CodecCallbackTest.test_fake_error_class": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_longstrings": "ERROR",
+   "test.test_codeccallbacks.CodecCallbackTest.test_lookup": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_mutating_decode_handler": "ERROR",
+   "test.test_codeccallbacks.CodecCallbackTest.test_mutating_decode_handler_unicode_escape": "FAIL",
+   "test.test_codeccallbacks.CodecCallbackTest.test_nameescape": "ERROR",
+   "test.test_codeccallbacks.CodecCallbackTest.test_reject_unregister_builtin_error_handler": "FAIL",
+   "test.test_codeccallbacks.CodecCallbackTest.test_translatehelper": "ERROR",
+   "test.test_codeccallbacks.CodecCallbackTest.test_unicodedecodeerror": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_unicodeencodeerror": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_unicodetranslateerror": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_uninamereplace": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_unknownhandler": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_unregister_custom_error_handler": "FAIL",
+   "test.test_codeccallbacks.CodecCallbackTest.test_unregister_custom_unknown_error_handler": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_xmlcharnamereplace": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_xmlcharrefreplace": "ok",
+   "test.test_codeccallbacks.CodecCallbackTest.test_xmlcharrefvalues": "ok"
   },
   "skipreasons": {},
-  "summary": {},
-  "import_error": {
-   "module": "test.test_codeccallbacks",
-   "exc_type": "ModuleNotFoundError",
-   "text": "No module named 'unicodedata'",
-   "cause": "other"
+  "summary": {
+   "test.test_codeccallbacks": "run=43 failures=38 errors=10 skipped=0 xfail=0 xpass=0"
   },
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_codeccallbacks failed: ModuleNotFoundError: No module named 'unicodedata'\n"
+  "import_error": null,
+  "stderr_tail": "ecCallbackTest.test_reject_unregister_builtin_error_handler) [ignore]\n----------------------------------------------------------------------\nAssertionError: ValueError not raised by _unregister_error\n\n======================================================================\nFAIL: test_reject_unregister_builtin_error_handler (test.test_codeccallbacks.CodecCallbackTest.test_reject_unregister_builtin_error_handler) [replace]\n----------------------------------------------------------------------\nAssertionError: ValueError not raised by _unregister_error\n\n======================================================================\nFAIL: test_reject_unregister_builtin_error_handler (test.test_codeccallbacks.CodecCallbackTest.test_reject_unregister_builtin_error_handler) [backslashreplace]\n----------------------------------------------------------------------\nAssertionError: ValueError not raised by _unregister_error\n\n======================================================================\nFAIL: test_reject_unregister_builtin_error_handler (test.test_codeccallbacks.CodecCallbackTest.test_reject_unregister_builtin_error_handler) [namereplace]\n----------------------------------------------------------------------\nAssertionError: ValueError not raised by _unregister_error\n\n======================================================================\nFAIL: test_reject_unregister_builtin_error_handler (test.test_codeccallbacks.CodecCallbackTest.test_reject_unregister_builtin_error_handler) [xmlcharrefreplace]\n----------------------------------------------------------------------\nAssertionError: ValueError not raised by _unregister_error\n\n======================================================================\nFAIL: test_reject_unregister_builtin_error_handler (test.test_codeccallbacks.CodecCallbackTest.test_reject_unregister_builtin_error_handler) [surrogateescape]\n----------------------------------------------------------------------\nAssertionError: ValueError not raised by _unregister_error\n\n======================================================================\nFAIL: test_reject_unregister_builtin_error_handler (test.test_codeccallbacks.CodecCallbackTest.test_reject_unregister_builtin_error_handler) [surrogatepass]\n----------------------------------------------------------------------\nAssertionError: ValueError not raised by _unregister_error\n\n======================================================================\nFAIL: test_unregister_custom_error_handler (test.test_codeccallbacks.CodecCallbackTest.test_unregister_custom_error_handler)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-occ5u4hp/path/test/test_codeccallbacks.py\", line 1290, in test_unregister_custom_error_handler\n    self.assertTrue(_codecs_unregister_error(custom_name))\nAssertionError: False is not true\n\n----------------------------------------------------------------------\nRan 43 tests in 0.249s\n\nFAILED (failures=38, errors=10)\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 6,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
-    "wall": 0.1
+    "wall": 0.0
    },
    "jvm": {
-    "outcome": "test-import-error",
-    "wall": 7.2
+    "outcome": "ran",
+    "wall": 7.1
    }
   }
  ],
@@ -98,9 +137,13 @@
   "test_windows:Win32KillTests.test_kill_int",
   "test_windows:Win32KillTests.test_CTRL_C_EVENT",
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
-  "test_itertools:TestBasicOps.test_tee_concurrent"
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T12:56:43-05:00",
+ "finished": "2026-12-13T22:30:30-05:00",
  "resources": [
   "curses",
   "decimal",

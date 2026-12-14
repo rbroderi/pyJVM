@@ -4,7 +4,7 @@
  "lane": "315",
  "timeout": 1800,
  "pty": false,
- "outcome": "test-import-error",
+ "outcome": "ran",
  "cpython": {
   "outcome": "ran",
   "wall": 0.2,
@@ -53,33 +53,63 @@
   "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "jvm": {
-  "outcome": "test-import-error",
-  "wall": 2.2,
+  "outcome": "ran",
+  "wall": 6.4,
   "returncode": 1,
   "results": {
-   "test.test_json.test_unicode": "import-error TypeError"
+   "test.test_json.test_unicode.TestCUnicode.test_ascii_non_printable_decode": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_ascii_non_printable_encode": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_big_unicode_decode": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_big_unicode_encode": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_bytes_decode": "ERROR",
+   "test.test_json.test_unicode.TestCUnicode.test_bytes_encode": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_encoding3": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_encoding4": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_encoding5": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_encoding6": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_encoding7": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_escaped_decode": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_object_pairs_hook_with_unicode": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_single_surrogate_decode": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_single_surrogate_encode": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_unicode_decode": "ok",
+   "test.test_json.test_unicode.TestCUnicode.test_unicode_preservation": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_ascii_non_printable_decode": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_ascii_non_printable_encode": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_big_unicode_decode": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_big_unicode_encode": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_bytes_decode": "ERROR",
+   "test.test_json.test_unicode.TestPyUnicode.test_bytes_encode": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_encoding3": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_encoding4": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_encoding5": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_encoding6": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_encoding7": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_escaped_decode": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_object_pairs_hook_with_unicode": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_single_surrogate_decode": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_single_surrogate_encode": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_unicode_decode": "ok",
+   "test.test_json.test_unicode.TestPyUnicode.test_unicode_preservation": "ok"
   },
   "skipreasons": {},
-  "summary": {},
-  "import_error": {
-   "module": "test.test_json.test_unicode",
-   "exc_type": "TypeError",
-   "text": "attribute assignment on unsupported object: NoneType",
-   "cause": "other"
+  "summary": {
+   "test.test_json.test_unicode": "run=34 failures=0 errors=2 skipped=0 xfail=0 xpass=0"
   },
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_json.test_unicode failed: TypeError: attribute assignment on unsupported object: NoneType\n"
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n....E................E............\n======================================================================\nERROR: test_bytes_decode (test.test_json.test_unicode.TestCUnicode.test_bytes_decode)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-e6ee76sa/path/test/test_json/test_unicode.py\", line 111, in test_bytes_decode\n    self.assertEqual(self.loads(bom + encoded), data)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/json/__init__.py\", line 365, in loads\n    s = s.decode(detect_encoding(s), 'surrogatepass')\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/json/__init__.py\", line 249, in detect_encoding\n    if bstartswith((codecs.BOM_UTF32_BE, codecs.BOM_UTF32_LE)):\nTypeError: a bytes-like object is required\n\n======================================================================\nERROR: test_bytes_decode (test.test_json.test_unicode.TestPyUnicode.test_bytes_decode)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-e6ee76sa/path/test/test_json/test_unicode.py\", line 111, in test_bytes_decode\n    self.assertEqual(self.loads(bom + encoded), data)\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/json/__init__.py\", line 365, in loads\n    s = s.decode(detect_encoding(s), 'surrogatepass')\n  File \"/home/ubuntu/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/json/__init__.py\", line 249, in detect_encoding\n    if bstartswith((codecs.BOM_UTF32_BE, codecs.BOM_UTF32_LE)):\nTypeError: a bytes-like object is required\n\n----------------------------------------------------------------------\nRan 34 tests in 2.944s\n\nFAILED (errors=2)\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 7,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
     "wall": 0.2
    },
    "jvm": {
-    "outcome": "test-import-error",
-    "wall": 2.2
+    "outcome": "ran",
+    "wall": 6.4
    }
   }
  ],
@@ -90,9 +120,12 @@
   "test_windows:Win32KillTests.test_CTRL_C_EVENT",
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
   "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
   "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T14:29:15-05:00",
+ "finished": "2026-12-13T22:28:20-05:00",
  "resources": [
   "curses",
   "decimal",

@@ -4,7 +4,7 @@
  "lane": "315",
  "timeout": 1800,
  "pty": false,
- "outcome": "test-import-error",
+ "outcome": "ran",
  "cpython": {
   "outcome": "ran",
   "wall": 0.4,
@@ -34,33 +34,44 @@
   "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "jvm": {
-  "outcome": "test-import-error",
-  "wall": 24.2,
-  "returncode": 1,
+  "outcome": "ran",
+  "wall": 8.3,
+  "returncode": 0,
   "results": {
-   "test.test_json.test_recursion": "import-error TypeError"
+   "test.test_json.test_recursion.TestCRecursion.test_defaultrecursion": "ok",
+   "test.test_json.test_recursion.TestCRecursion.test_dictrecursion": "ok",
+   "test.test_json.test_recursion.TestCRecursion.test_endless_recursion": "ok",
+   "test.test_json.test_recursion.TestCRecursion.test_highly_nested_objects_decoding": "ok",
+   "test.test_json.test_recursion.TestCRecursion.test_highly_nested_objects_encoding": "skipped",
+   "test.test_json.test_recursion.TestCRecursion.test_listrecursion": "ok",
+   "test.test_json.test_recursion.TestPyRecursion.test_defaultrecursion": "ok",
+   "test.test_json.test_recursion.TestPyRecursion.test_dictrecursion": "ok",
+   "test.test_json.test_recursion.TestPyRecursion.test_endless_recursion": "ok",
+   "test.test_json.test_recursion.TestPyRecursion.test_highly_nested_objects_decoding": "ok",
+   "test.test_json.test_recursion.TestPyRecursion.test_highly_nested_objects_encoding": "skipped",
+   "test.test_json.test_recursion.TestPyRecursion.test_listrecursion": "ok"
   },
-  "skipreasons": {},
-  "summary": {},
-  "import_error": {
-   "module": "test.test_json.test_recursion",
-   "exc_type": "TypeError",
-   "text": "attribute assignment on unsupported object: NoneType",
-   "cause": "other"
+  "skipreasons": {
+   "test.test_json.test_recursion.TestCRecursion.test_highly_nested_objects_encoding": "resource 'cpu' is not enabled",
+   "test.test_json.test_recursion.TestPyRecursion.test_highly_nested_objects_encoding": "resource 'cpu' is not enabled"
   },
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_json.test_recursion failed: TypeError: attribute assignment on unsupported object: NoneType\n"
+  "summary": {
+   "test.test_json.test_recursion": "run=12 failures=0 errors=0 skipped=2 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 8,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
     "wall": 0.4
    },
    "jvm": {
-    "outcome": "test-import-error",
-    "wall": 24.2
+    "outcome": "ran",
+    "wall": 8.3
    }
   }
  ],
@@ -72,9 +83,11 @@
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
   "test_itertools:TestBasicOps.test_tee_concurrent",
   "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
-  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T09:55:32-05:00",
+ "finished": "2026-12-13T22:28:14-05:00",
  "resources": [
   "curses",
   "decimal",

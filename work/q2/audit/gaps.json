@@ -677,172 +677,189 @@
   "tier": "A",
   "os": "windows",
   "proposed": false,
-  "status": "test-import-error",
+  "status": "below-floor",
   "lanes": [
    "315"
   ],
   "tests": [
    {
     "id": "test_json.test_decode",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.6
+    "cpython_ok": 21,
+    "jvm_ok": 20,
+    "impl_detail": 0,
+    "rate": 0.9524,
+    "seconds": 24.3
    },
    {
     "id": "test_json.test_default",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.8
+    "cpython_ok": 3,
+    "jvm_ok": 3,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 3.8
    },
    {
     "id": "test_json.test_dump",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 24.0
+    "cpython_ok": 11,
+    "jvm_ok": 11,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 4.5
    },
    {
     "id": "test_json.test_encode_basestring_ascii",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.7
+    "cpython_ok": 3,
+    "jvm_ok": 3,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 4.0
    },
    {
     "id": "test_json.test_enum",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 22.9
+    "cpython_ok": 7,
+    "jvm_ok": 7,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 4.9
    },
    {
     "id": "test_json.test_fail",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.8
+    "cpython_ok": 7,
+    "jvm_ok": 7,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 4.2
    },
    {
     "id": "test_json.test_float",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.7
+    "cpython_ok": 4,
+    "jvm_ok": 4,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 3.8
    },
    {
     "id": "test_json.test_indent",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.6
+    "cpython_ok": 2,
+    "jvm_ok": 2,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 3.6
    },
    {
     "id": "test_json.test_pass1",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.5
+    "cpython_ok": 1,
+    "jvm_ok": 1,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 3.6
    },
    {
     "id": "test_json.test_pass2",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.6
+    "cpython_ok": 1,
+    "jvm_ok": 1,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 3.6
    },
    {
     "id": "test_json.test_pass3",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.8
+    "cpython_ok": 1,
+    "jvm_ok": 1,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 3.5
    },
    {
     "id": "test_json.test_pickleable",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 24.1
+    "cpython_ok": 1,
+    "jvm_ok": 1,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 3.3
    },
    {
     "id": "test_json.test_recursion",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 24.2
+    "cpython_ok": 5,
+    "jvm_ok": 5,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 8.3
    },
    {
     "id": "test_json.test_scanstring",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.7
+    "cpython_ok": 4,
+    "jvm_ok": 3,
+    "impl_detail": 0,
+    "rate": 0.75,
+    "seconds": 3.9
    },
    {
     "id": "test_json.test_separators",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.9
+    "cpython_ok": 2,
+    "jvm_ok": 2,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 3.6
    },
    {
     "id": "test_json.test_speedups",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.7
+    "cpython_ok": 12,
+    "jvm_ok": 12,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 7.0
    },
    {
     "id": "test_json.test_tool",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.6
+    "cpython_ok": 32,
+    "jvm_ok": 0,
+    "impl_detail": 0,
+    "rate": 0.0,
+    "seconds": 12.6
    },
    {
     "id": "test_json.test_unicode",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 24.0
+    "cpython_ok": 17,
+    "jvm_ok": 16,
+    "impl_detail": 0,
+    "rate": 0.9412,
+    "seconds": 6.8
    }
   ],
   "clusters": [
    {
-    "count": 18,
+    "count": 31,
+    "exception": "unknown",
+    "text": "not in the saved stderr tail (last 3000 characters)"
+   },
+   {
+    "count": 1,
+    "exception": "IndexError",
+    "text": "cannot fit index into JVM list index"
+   },
+   {
+    "count": 1,
+    "exception": "OSError",
+    "text": "[WinError 87] The parameter is incorrect"
+   },
+   {
+    "count": 1,
     "exception": "TypeError",
-    "text": "needs `_json` (test_json/__init__.py:14): attribute assignment on unsupported object: NoneType"
+    "text": "a bytes-like object is required"
    }
   ],
-  "class": "test-import",
+  "class": "below-floor",
   "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "test-import-error"
+   "cpython_ok": 90,
+   "jvm_ok": 88,
+   "rate_including": 0.8348,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": []
+  "c_accel_in": [
+   "GAP-C-_json-windows"
+  ]
  },
  {
   "id": "GAP-A-json-linux",
@@ -850,172 +867,189 @@
   "tier": "A",
   "os": "linux",
   "proposed": false,
-  "status": "test-import-error",
+  "status": "below-floor",
   "lanes": [
    "315"
   ],
   "tests": [
    {
     "id": "test_json.test_decode",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.8
+    "cpython_ok": 21,
+    "jvm_ok": 20,
+    "impl_detail": 0,
+    "rate": 0.9524,
+    "seconds": 19.4
    },
    {
     "id": "test_json.test_default",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.2
+    "cpython_ok": 3,
+    "jvm_ok": 3,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 2.8
    },
    {
     "id": "test_json.test_dump",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.2
+    "cpython_ok": 11,
+    "jvm_ok": 11,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 3.3
    },
    {
     "id": "test_json.test_encode_basestring_ascii",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.2
+    "cpython_ok": 3,
+    "jvm_ok": 3,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 2.9
    },
    {
     "id": "test_json.test_enum",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.1
+    "cpython_ok": 7,
+    "jvm_ok": 7,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 3.9
    },
    {
     "id": "test_json.test_fail",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.2
+    "cpython_ok": 7,
+    "jvm_ok": 7,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 3.4
    },
    {
     "id": "test_json.test_float",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.2
+    "cpython_ok": 4,
+    "jvm_ok": 4,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 2.9
    },
    {
     "id": "test_json.test_indent",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.2
+    "cpython_ok": 2,
+    "jvm_ok": 2,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 2.7
    },
    {
     "id": "test_json.test_pass1",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.2
+    "cpython_ok": 1,
+    "jvm_ok": 1,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 2.7
    },
    {
     "id": "test_json.test_pass2",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.2
+    "cpython_ok": 1,
+    "jvm_ok": 1,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 2.5
    },
    {
     "id": "test_json.test_pass3",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.1
+    "cpython_ok": 1,
+    "jvm_ok": 1,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 2.7
    },
    {
     "id": "test_json.test_pickleable",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.1
+    "cpython_ok": 1,
+    "jvm_ok": 1,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 2.6
    },
    {
     "id": "test_json.test_recursion",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.2
+    "cpython_ok": 5,
+    "jvm_ok": 5,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 7.1
    },
    {
     "id": "test_json.test_scanstring",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.2
+    "cpython_ok": 4,
+    "jvm_ok": 3,
+    "impl_detail": 0,
+    "rate": 0.75,
+    "seconds": 3.0
    },
    {
     "id": "test_json.test_separators",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.2
+    "cpython_ok": 2,
+    "jvm_ok": 2,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 2.7
    },
    {
     "id": "test_json.test_speedups",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.1
+    "cpython_ok": 12,
+    "jvm_ok": 12,
+    "impl_detail": 0,
+    "rate": 1.0,
+    "seconds": 6.0
    },
    {
     "id": "test_json.test_tool",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.1
+    "cpython_ok": 34,
+    "jvm_ok": 0,
+    "impl_detail": 0,
+    "rate": 0.0,
+    "seconds": 7.8
    },
    {
     "id": "test_json.test_unicode",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 2.2
+    "cpython_ok": 17,
+    "jvm_ok": 16,
+    "impl_detail": 0,
+    "rate": 0.9412,
+    "seconds": 6.4
    }
   ],
   "clusters": [
    {
-    "count": 18,
+    "count": 33,
+    "exception": "unknown",
+    "text": "not in the saved stderr tail (last 3000 characters)"
+   },
+   {
+    "count": 1,
+    "exception": "IndexError",
+    "text": "cannot fit index into JVM list index"
+   },
+   {
+    "count": 1,
+    "exception": "PermissionError",
+    "text": "[Errno 13] Permission denied: ''"
+   },
+   {
+    "count": 1,
     "exception": "TypeError",
-    "text": "needs `_json` (test_json/__init__.py:14): attribute assignment on unsupported object: NoneType"
+    "text": "a bytes-like object is required"
    }
   ],
-  "class": "test-import",
+  "class": "below-floor",
   "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "test-import-error"
+   "cpython_ok": 90,
+   "jvm_ok": 88,
+   "rate_including": 0.8274,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
-  "c_accel_in": []
+  "c_accel_in": [
+   "GAP-C-_json-linux"
+  ]
  },
  {
   "id": "GAP-A-operator-windows",
@@ -1369,33 +1403,78 @@
   "tier": "A",
   "os": "windows",
   "proposed": false,
-  "status": "test-import-error",
+  "status": "below-floor",
   "lanes": [
    "315"
   ],
   "tests": [
    {
     "id": "test_strptime",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 21.7
+    "cpython_ok": 57,
+    "jvm_ok": 46,
+    "impl_detail": 0,
+    "rate": 0.807,
+    "seconds": 22.5
    }
   ],
   "clusters": [
    {
+    "count": 2,
+    "exception": "skipped",
+    "text": "no locale 'de_DE' | no locale 'en_US' | no locale 'fr_FR' | "
+   },
+   {
     "count": 1,
-    "exception": "FileNotFoundError",
-    "text": "[Errno 2] No such file or directory: 'E:\\\\pyjvm-work\\\\wt-n5-"
+    "exception": "AssertionError",
+    "text": "False is not true : timezone gmt-05:00 not found in (frozens"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "no locale 'aa_ET' | no locale 'am_ET' | no locale 'ar_SA' | "
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "no locale 'ar_AE' | no locale 'az_IR' | no locale 'br_FR' | "
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "no locale 'ar_AE' | no locale 'az_IR' | no locale 'de_DE' | "
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "no locale 'ar_AE' | no locale 'de_DE' | no locale 'en_US' | "
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "no locale 'az_AZ' | no locale 'ber_DZ' | no locale 'ber_MA' "
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "no locale 'en_US' | no locale 'ja_JP'"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "no locales ('en_US.UTF8',)"
+   },
+   {
+    "count": 1,
+    "exception": "unknown",
+    "text": "not in the saved stderr tail (last 3000 characters)"
    }
   ],
-  "class": "test-import",
+  "class": "below-floor",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "test-import-error"
+   "rate_including": 0.807,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -1522,33 +1601,33 @@
   "tier": "B",
   "os": "windows",
   "proposed": false,
-  "status": "test-import-error",
+  "status": "below-floor",
   "lanes": [
    "315"
   ],
   "tests": [
    {
     "id": "test_math",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 32.2
+    "cpython_ok": 86,
+    "jvm_ok": 48,
+    "impl_detail": 1,
+    "rate": 0.5581,
+    "seconds": 54.0
    }
   ],
   "clusters": [
    {
-    "count": 1,
-    "exception": "TypeError",
-    "text": "object is not sliceable: SimpleNamespace"
+    "count": 38,
+    "exception": "unknown",
+    "text": "not in the saved stderr tail (last 3000 characters)"
    }
   ],
-  "class": "test-import",
+  "class": "below-floor",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "test-import-error"
+   "rate_including": 0.5581,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -1591,121 +1670,58 @@
   "c_accel_in": []
  },
  {
-  "id": "GAP-B-cmath-windows",
-  "module": "cmath",
-  "tier": "B",
-  "os": "windows",
-  "proposed": false,
-  "status": "import-fail",
-  "lanes": [
-   "313",
-   "314",
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_cmath",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 40.8
-   }
-  ],
-  "clusters": [
-   {
-    "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named 'cmath'"
-   },
-   {
-    "count": 1,
-    "exception": "TypeError",
-    "text": "object is not sliceable: SimpleNamespace"
-   }
-  ],
-  "class": "import",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "import-fail"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-B-cmath-linux",
-  "module": "cmath",
-  "tier": "B",
-  "os": "linux",
-  "proposed": false,
-  "status": "import-fail",
-  "lanes": [
-   "313",
-   "314",
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_cmath",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 6.6
-   }
-  ],
-  "clusters": [
-   {
-    "count": 2,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named 'cmath'"
-   }
-  ],
-  "class": "import",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "import-fail"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
   "id": "GAP-B-time-windows",
   "module": "time",
   "tier": "B",
   "os": "windows",
   "proposed": false,
-  "status": "test-import-error",
+  "status": "below-floor",
   "lanes": [
    "315"
   ],
   "tests": [
    {
     "id": "test_time",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 25.6
+    "cpython_ok": 52,
+    "jvm_ok": 32,
+    "impl_detail": 0,
+    "rate": 0.6154,
+    "seconds": 32.4
    }
   ],
   "clusters": [
    {
+    "count": 11,
+    "exception": "skipped",
+    "text": "need the _testinternalcapi module"
+   },
+   {
+    "count": 6,
+    "exception": "unknown",
+    "text": "not in the saved stderr tail (last 3000 characters)"
+   },
+   {
     "count": 1,
-    "exception": "FileNotFoundError",
-    "text": "[Errno 2] No such file or directory: 'E:\\\\pyjvm-work\\\\wt-n5-"
+    "exception": "AssertionError",
+    "text": "'GMT-05:00' != 'EST'"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "'real number' not found in \"'list' object cannot be interpre"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "need 64-bit time_t"
    }
   ],
-  "class": "test-import",
+  "class": "below-floor",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "test-import-error"
+   "rate_including": 0.6154,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -2026,280 +2042,12 @@
   "c_accel_in": []
  },
  {
-  "id": "GAP-B-hashlib-windows",
-  "module": "hashlib",
-  "tier": "B",
-  "os": "windows",
-  "proposed": false,
-  "status": "import-fail",
-  "lanes": [
-   "313",
-   "314",
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_hashlib",
-    "cpython_ok": 73,
-    "jvm_ok": 65,
-    "impl_detail": 1,
-    "rate": 0.8904,
-    "seconds": 45.2
-   },
-   {
-    "id": "test_hmac",
-    "cpython_ok": 115,
-    "jvm_ok": 62,
-    "impl_detail": 0,
-    "rate": 0.5391,
-    "seconds": 44.3
-   }
-  ],
-  "clusters": [
-   {
-    "count": 28,
-    "exception": "skipped",
-    "text": "requires _hashlib"
-   },
-   {
-    "count": 5,
-    "exception": "no-result",
-    "text": "pyJVM printed no result for the test"
-   },
-   {
-    "count": 3,
-    "exception": "skipped",
-    "text": "requires OpenSSL 1.1+"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_md5'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha1'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha224'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha256'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha384'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha3_224'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha3_256'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha3_384'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha3_512'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha512'"
-   },
-   {
-    "count": 2,
-    "exception": "unknown",
-    "text": "not in the saved stderr tail (last 3000 characters)"
-   },
-   {
-    "count": 1,
-    "exception": "AssertionError",
-    "text": "'ea36d8d2fe5338e8705c45465d105c6c' != 'b8124f5b4c5d73a476cdf"
-   },
-   {
-    "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_hashlib'"
-   },
-   {
-    "count": 1,
-    "exception": "skipped",
-    "text": "need _hashlib"
-   },
-   {
-    "count": 1,
-    "exception": "skipped",
-    "text": "requires OpenSSL bindings"
-   }
-  ],
-  "class": "import",
-  "c_accel_tests": {
-   "cpython_ok": 28,
-   "jvm_ok": 0,
-   "rate_including": 0.588,
-   "status_including": "import-fail"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": [
-   "GAP-A-_hmac-windows"
-  ]
- },
- {
-  "id": "GAP-B-hashlib-linux",
-  "module": "hashlib",
-  "tier": "B",
-  "os": "linux",
-  "proposed": false,
-  "status": "import-fail",
-  "lanes": [
-   "313",
-   "314",
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_hashlib",
-    "cpython_ok": 73,
-    "jvm_ok": 65,
-    "impl_detail": 1,
-    "rate": 0.8904,
-    "seconds": 29.0
-   },
-   {
-    "id": "test_hmac",
-    "cpython_ok": 115,
-    "jvm_ok": 62,
-    "impl_detail": 0,
-    "rate": 0.5391,
-    "seconds": 21.3
-   }
-  ],
-  "clusters": [
-   {
-    "count": 28,
-    "exception": "skipped",
-    "text": "requires _hashlib"
-   },
-   {
-    "count": 5,
-    "exception": "no-result",
-    "text": "pyJVM printed no result for the test"
-   },
-   {
-    "count": 3,
-    "exception": "skipped",
-    "text": "requires OpenSSL 1.1+"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_md5'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha1'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha224'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha256'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha384'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha3_224'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha3_256'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha3_384'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha3_512'"
-   },
-   {
-    "count": 2,
-    "exception": "skipped",
-    "text": "missing openssl hash algorithm '_hashlib.openssl_sha512'"
-   },
-   {
-    "count": 2,
-    "exception": "unknown",
-    "text": "not in the saved stderr tail (last 3000 characters)"
-   },
-   {
-    "count": 1,
-    "exception": "AssertionError",
-    "text": "'38466e8f595a95081da2f097431bb8c5' != '17df6ec77941734ebff94"
-   },
-   {
-    "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_hashlib'"
-   },
-   {
-    "count": 1,
-    "exception": "skipped",
-    "text": "need _hashlib"
-   },
-   {
-    "count": 1,
-    "exception": "skipped",
-    "text": "requires OpenSSL bindings"
-   }
-  ],
-  "class": "import",
-  "c_accel_tests": {
-   "cpython_ok": 28,
-   "jvm_ok": 0,
-   "rate_including": 0.588,
-   "status_including": "import-fail"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": [
-   "GAP-A-_hmac-linux"
-  ]
- },
- {
   "id": "GAP-B-_socket-windows",
   "module": "_socket",
   "tier": "B",
   "os": "windows",
   "proposed": false,
-  "status": "test-import-error",
+  "status": "timeout",
   "lanes": [
    "315"
   ],
@@ -2310,22 +2058,22 @@
     "jvm_ok": null,
     "impl_detail": null,
     "rate": null,
-    "seconds": 100.9
+    "seconds": 1800.5
    }
   ],
   "clusters": [
    {
     "count": 1,
-    "exception": "TypeError",
-    "text": "object is not sliceable: SimpleNamespace"
+    "exception": "timeout",
+    "text": "final after 3 attempts; first stuck test: test_socket:BasicTCPTest2.testDetach"
    }
   ],
-  "class": "test-import",
+  "class": "timeout",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
    "rate_including": null,
-   "status_including": "test-import-error"
+   "status_including": "timeout"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -2479,260 +2227,6 @@
    "cpython_ok": 0,
    "jvm_ok": 0,
    "rate_including": 0.0,
-   "status_including": "import-fail"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-B-_bz2-windows",
-  "module": "_bz2",
-  "tier": "B",
-  "os": "windows",
-  "proposed": false,
-  "status": "import-fail",
-  "lanes": [
-   "313",
-   "314",
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_bz2",
-    "cpython_ok": 101,
-    "jvm_ok": 0,
-    "impl_detail": 0,
-    "rate": 0.0,
-    "seconds": 32.9
-   }
-  ],
-  "clusters": [
-   {
-    "count": 101,
-    "exception": "skipped-module",
-    "text": "No module named '_bz2'"
-   },
-   {
-    "count": 2,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_bz2'"
-   }
-  ],
-  "class": "import",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": 0.0,
-   "status_including": "import-fail"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-B-_bz2-linux",
-  "module": "_bz2",
-  "tier": "B",
-  "os": "linux",
-  "proposed": false,
-  "status": "import-fail",
-  "lanes": [
-   "313",
-   "314",
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_bz2",
-    "cpython_ok": 101,
-    "jvm_ok": 0,
-    "impl_detail": 0,
-    "rate": 0.0,
-    "seconds": 14.6
-   }
-  ],
-  "clusters": [
-   {
-    "count": 101,
-    "exception": "skipped-module",
-    "text": "No module named '_bz2'"
-   },
-   {
-    "count": 2,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_bz2'"
-   }
-  ],
-  "class": "import",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": 0.0,
-   "status_including": "import-fail"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-B-_lzma-windows",
-  "module": "_lzma",
-  "tier": "B",
-  "os": "windows",
-  "proposed": false,
-  "status": "import-fail",
-  "lanes": [
-   "313",
-   "314",
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_lzma",
-    "cpython_ok": 120,
-    "jvm_ok": 0,
-    "impl_detail": 0,
-    "rate": 0.0,
-    "seconds": 35.5
-   }
-  ],
-  "clusters": [
-   {
-    "count": 120,
-    "exception": "skipped-module",
-    "text": "No module named '_lzma'"
-   },
-   {
-    "count": 2,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_lzma'"
-   }
-  ],
-  "class": "import",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": 0.0,
-   "status_including": "import-fail"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-B-_lzma-linux",
-  "module": "_lzma",
-  "tier": "B",
-  "os": "linux",
-  "proposed": false,
-  "status": "import-fail",
-  "lanes": [
-   "313",
-   "314",
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_lzma",
-    "cpython_ok": 120,
-    "jvm_ok": 0,
-    "impl_detail": 0,
-    "rate": 0.0,
-    "seconds": 16.7
-   }
-  ],
-  "clusters": [
-   {
-    "count": 120,
-    "exception": "skipped-module",
-    "text": "No module named '_lzma'"
-   },
-   {
-    "count": 2,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_lzma'"
-   }
-  ],
-  "class": "import",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": 0.0,
-   "status_including": "import-fail"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-B-_csv-windows",
-  "module": "_csv",
-  "tier": "B",
-  "os": "windows",
-  "proposed": false,
-  "status": "import-fail",
-  "lanes": [
-   "313",
-   "314",
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_csv",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 40.8
-   }
-  ],
-  "clusters": [
-   {
-    "count": 3,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_csv'"
-   }
-  ],
-  "class": "import",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "import-fail"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-B-_csv-linux",
-  "module": "_csv",
-  "tier": "B",
-  "os": "linux",
-  "proposed": false,
-  "status": "import-fail",
-  "lanes": [
-   "313",
-   "314",
-   "315"
-  ],
-  "tests": [
-   {
-    "id": "test_csv",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 27.7
-   }
-  ],
-  "clusters": [
-   {
-    "count": 3,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_csv'"
-   }
-  ],
-  "class": "import",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
    "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
@@ -2987,35 +2481,43 @@
   "tier": "B",
   "os": "windows",
   "proposed": false,
-  "status": "import-fail",
+  "status": "below-floor",
   "lanes": [
-   "313",
-   "314",
    "315"
   ],
   "tests": [
    {
     "id": "test_unicodedata",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 22.6
+    "cpython_ok": 65,
+    "jvm_ok": 61,
+    "impl_detail": 1,
+    "rate": 0.9385,
+    "seconds": 38.2
    }
   ],
   "clusters": [
    {
     "count": 2,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named 'unicodedata'"
+    "exception": "unknown",
+    "text": "not in the saved stderr tail (last 3000 characters)"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "'46af3aad8d1e6d11d0b756316537745963ff17fd' != '47a99fa654ef1"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "'abc' is not None"
    }
   ],
-  "class": "import",
+  "class": "below-floor",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "import-fail"
+   "rate_including": 0.9385,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -3026,35 +2528,48 @@
   "tier": "B",
   "os": "linux",
   "proposed": false,
-  "status": "import-fail",
+  "status": "below-floor",
   "lanes": [
-   "313",
-   "314",
    "315"
   ],
   "tests": [
    {
     "id": "test_unicodedata",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 10.0
+    "cpython_ok": 65,
+    "jvm_ok": 61,
+    "impl_detail": 1,
+    "rate": 0.9385,
+    "seconds": 34.7
    }
   ],
   "clusters": [
    {
-    "count": 2,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named 'unicodedata'"
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "'46af3aad8d1e6d11d0b756316537745963ff17fd' != '47a99fa654ef1"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "'abc' is not None"
+   },
+   {
+    "count": 1,
+    "exception": "PermissionError",
+    "text": "[Errno 13] Permission denied: ''"
+   },
+   {
+    "count": 1,
+    "exception": "unknown",
+    "text": "not in the saved stderr tail (last 3000 characters)"
    }
   ],
-  "class": "import",
+  "class": "below-floor",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "import-fail"
+   "rate_including": 0.9385,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -3065,7 +2580,7 @@
   "tier": "B",
   "os": "windows",
   "proposed": false,
-  "status": "test-import-error",
+  "status": "below-floor",
   "lanes": [
    "315"
   ],
@@ -3076,15 +2591,15 @@
     "jvm_ok": 35,
     "impl_detail": 0,
     "rate": 0.5469,
-    "seconds": 33.6
+    "seconds": 31.4
    },
    {
     "id": "test__locale",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 16.7
+    "cpython_ok": 2,
+    "jvm_ok": 0,
+    "impl_detail": 0,
+    "rate": 0.0,
+    "seconds": 6.0
    }
   ],
   "clusters": [
@@ -3092,6 +2607,11 @@
     "count": 23,
     "exception": "no-result",
     "text": "pyJVM printed no result for the test"
+   },
+   {
+    "count": 2,
+    "exception": "skipped",
+    "text": "no suitable locales"
    },
    {
     "count": 1,
@@ -3115,11 +2635,6 @@
    },
    {
     "count": 1,
-    "exception": "TypeError",
-    "text": "object is not sliceable: SimpleNamespace"
-   },
-   {
-    "count": 1,
     "exception": "_locale.Error",
     "text": "unsupported locale setting"
    },
@@ -3129,12 +2644,12 @@
     "text": "not in the saved stderr tail (last 3000 characters)"
    }
   ],
-  "class": "test-import",
+  "class": "below-floor",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_including": 0.5469,
-   "status_including": "test-import-error"
+   "rate_including": 0.5303,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -3735,7 +3250,7 @@
   "tier": "C",
   "os": "windows",
   "proposed": false,
-  "status": "test-import-error",
+  "status": "below-floor",
   "lanes": [
    "315"
   ],
@@ -3743,18 +3258,18 @@
    {
     "id": "test_codecs",
     "cpython_ok": 285,
-    "jvm_ok": 198,
+    "jvm_ok": 211,
     "impl_detail": 1,
-    "rate": 0.6947,
-    "seconds": 82.4
+    "rate": 0.7404,
+    "seconds": 65.0
    },
    {
     "id": "test_codeccallbacks",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 23.9
+    "cpython_ok": 43,
+    "jvm_ok": 25,
+    "impl_detail": 0,
+    "rate": 0.5814,
+    "seconds": 9.2
    },
    {
     "id": "test_charmapcodec",
@@ -3762,7 +3277,7 @@
     "jvm_ok": 0,
     "impl_detail": 0,
     "rate": 0.0,
-    "seconds": 22.0
+    "seconds": 2.8
    },
    {
     "id": "test_multibytecodec",
@@ -3770,7 +3285,7 @@
     "jvm_ok": 34,
     "impl_detail": 1,
     "rate": 1.0,
-    "seconds": 31.8
+    "seconds": 7.5
    },
    {
     "id": "test_codecencodings_cn",
@@ -3778,7 +3293,7 @@
     "jvm_ok": 74,
     "impl_detail": 0,
     "rate": 1.0,
-    "seconds": 25.6
+    "seconds": 6.2
    },
    {
     "id": "test_codecencodings_hk",
@@ -3786,7 +3301,7 @@
     "jvm_ok": 19,
     "impl_detail": 0,
     "rate": 1.0,
-    "seconds": 24.0
+    "seconds": 2.9
    },
    {
     "id": "test_codecencodings_iso2022",
@@ -3794,7 +3309,7 @@
     "jvm_ok": 94,
     "impl_detail": 0,
     "rate": 1.0,
-    "seconds": 25.4
+    "seconds": 4.7
    },
    {
     "id": "test_codecencodings_jp",
@@ -3802,7 +3317,7 @@
     "jvm_ok": 133,
     "impl_detail": 0,
     "rate": 1.0,
-    "seconds": 26.0
+    "seconds": 5.4
    },
    {
     "id": "test_codecencodings_kr",
@@ -3810,7 +3325,7 @@
     "jvm_ok": 57,
     "impl_detail": 0,
     "rate": 1.0,
-    "seconds": 23.0
+    "seconds": 3.6
    },
    {
     "id": "test_codecencodings_tw",
@@ -3818,12 +3333,12 @@
     "jvm_ok": 19,
     "impl_detail": 0,
     "rate": 1.0,
-    "seconds": 21.8
+    "seconds": 3.2
    }
   ],
   "clusters": [
    {
-    "count": 74,
+    "count": 77,
     "exception": "unknown",
     "text": "not in the saved stderr tail (last 3000 characters)"
    },
@@ -3841,6 +3356,16 @@
     "count": 1,
     "exception": "AssertionError",
     "text": "DeprecationWarning not triggered"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "False is not true"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "ValueError not raised by _unregister_error"
    },
    {
     "count": 1,
@@ -3864,21 +3389,16 @@
    },
    {
     "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named 'unicodedata'"
-   },
-   {
-    "count": 1,
     "exception": "skipped",
     "text": "no locales ('tr_TR',)"
    }
   ],
-  "class": "test-import",
+  "class": "below-floor",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_including": 0.8734,
-   "status_including": "test-import-error"
+   "rate_including": 0.874,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -3889,7 +3409,7 @@
   "tier": "C",
   "os": "linux",
   "proposed": false,
-  "status": "test-import-error",
+  "status": "below-floor",
   "lanes": [
    "315"
   ],
@@ -3897,18 +3417,18 @@
    {
     "id": "test_codecs",
     "cpython_ok": 273,
-    "jvm_ok": 197,
+    "jvm_ok": 210,
     "impl_detail": 0,
-    "rate": 0.7216,
-    "seconds": 41.6
+    "rate": 0.7692,
+    "seconds": 55.6
    },
    {
     "id": "test_codeccallbacks",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 7.2
+    "cpython_ok": 43,
+    "jvm_ok": 25,
+    "impl_detail": 0,
+    "rate": 0.5814,
+    "seconds": 7.1
    },
    {
     "id": "test_charmapcodec",
@@ -3916,7 +3436,7 @@
     "jvm_ok": 0,
     "impl_detail": 0,
     "rate": 0.0,
-    "seconds": 2.2
+    "seconds": 2.1
    },
    {
     "id": "test_multibytecodec",
@@ -3924,7 +3444,7 @@
     "jvm_ok": 34,
     "impl_detail": 0,
     "rate": 1.0,
-    "seconds": 5.5
+    "seconds": 6.0
    },
    {
     "id": "test_codecencodings_cn",
@@ -3932,7 +3452,7 @@
     "jvm_ok": 74,
     "impl_detail": 0,
     "rate": 1.0,
-    "seconds": 5.5
+    "seconds": 5.1
    },
    {
     "id": "test_codecencodings_hk",
@@ -3940,7 +3460,7 @@
     "jvm_ok": 19,
     "impl_detail": 0,
     "rate": 1.0,
-    "seconds": 2.4
+    "seconds": 2.2
    },
    {
     "id": "test_codecencodings_iso2022",
@@ -3948,7 +3468,7 @@
     "jvm_ok": 94,
     "impl_detail": 0,
     "rate": 1.0,
-    "seconds": 4.1
+    "seconds": 4.0
    },
    {
     "id": "test_codecencodings_jp",
@@ -3956,7 +3476,7 @@
     "jvm_ok": 133,
     "impl_detail": 0,
     "rate": 1.0,
-    "seconds": 5.2
+    "seconds": 4.9
    },
    {
     "id": "test_codecencodings_kr",
@@ -3964,7 +3484,7 @@
     "jvm_ok": 57,
     "impl_detail": 0,
     "rate": 1.0,
-    "seconds": 3.1
+    "seconds": 3.0
    },
    {
     "id": "test_codecencodings_tw",
@@ -3972,12 +3492,12 @@
     "jvm_ok": 19,
     "impl_detail": 0,
     "rate": 1.0,
-    "seconds": 2.6
+    "seconds": 2.4
    }
   ],
   "clusters": [
    {
-    "count": 63,
+    "count": 66,
     "exception": "unknown",
     "text": "not in the saved stderr tail (last 3000 characters)"
    },
@@ -3995,6 +3515,16 @@
     "count": 1,
     "exception": "AssertionError",
     "text": "DeprecationWarning not triggered"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "False is not true"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "ValueError not raised by _unregister_error"
    },
    {
     "count": 1,
@@ -4020,19 +3550,14 @@
     "count": 1,
     "exception": "AttributeError",
     "text": "'tuple' object has no attribute 'encode'"
-   },
-   {
-    "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named 'unicodedata'"
    }
   ],
-  "class": "test-import",
+  "class": "below-floor",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_including": 0.8868,
-   "status_including": "test-import-error"
+   "rate_including": 0.8867,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -4491,66 +4016,6 @@
    "jvm_ok": 0,
    "rate_including": 1.0,
    "status_including": "test-import-error"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-C-_json-windows",
-  "module": "_json",
-  "tier": "C",
-  "os": "windows",
-  "proposed": false,
-  "status": "import-fail",
-  "lanes": [
-   "313",
-   "314",
-   "315"
-  ],
-  "tests": [],
-  "clusters": [
-   {
-    "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_json'"
-   }
-  ],
-  "class": "import",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "import-fail"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-C-_json-linux",
-  "module": "_json",
-  "tier": "C",
-  "os": "linux",
-  "proposed": false,
-  "status": "import-fail",
-  "lanes": [
-   "313",
-   "314",
-   "315"
-  ],
-  "tests": [],
-  "clusters": [
-   {
-    "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_json'"
-   }
-  ],
-  "class": "import",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "import-fail"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -5533,38 +4998,38 @@
   "tier": "D",
   "os": "linux",
   "proposed": false,
-  "status": "test-import-error",
+  "status": "below-floor",
   "lanes": [
    "315"
   ],
   "tests": [
    {
     "id": "test_os.test_posix",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 35.8
+    "cpython_ok": 143,
+    "jvm_ok": 48,
+    "impl_detail": 0,
+    "rate": 0.3357,
+    "seconds": 53.7
    },
    {
     "id": "test_os.test_os",
     "cpython_ok": 324,
-    "jvm_ok": 187,
+    "jvm_ok": 188,
     "impl_detail": 2,
-    "rate": 0.5772,
-    "seconds": 58.1
+    "rate": 0.5802,
+    "seconds": 65.4
    }
   ],
   "clusters": [
    {
+    "count": 66,
+    "exception": "unknown",
+    "text": "not in the saved stderr tail (last 3000 characters)"
+   },
+   {
     "count": 30,
     "exception": "skipped",
     "text": "Test needs os.fwalk()"
-   },
-   {
-    "count": 20,
-    "exception": "unknown",
-    "text": "not in the saved stderr tail (last 3000 characters)"
    },
    {
     "count": 12,
@@ -5584,6 +5049,11 @@
    {
     "count": 4,
     "exception": "skipped",
+    "text": "requires os.chown()"
+   },
+   {
+    "count": 4,
+    "exception": "skipped",
     "text": "requires os.spawnve"
    },
    {
@@ -5599,17 +5069,17 @@
    {
     "count": 3,
     "exception": "skipped",
-    "text": "requires os.chown()"
-   },
-   {
-    "count": 3,
-    "exception": "skipped",
     "text": "requires os.eventfd"
    },
    {
     "count": 3,
     "exception": "skipped",
     "text": "requires os.spawnv"
+   },
+   {
+    "count": 3,
+    "exception": "skipped",
+    "text": "requires working os.fork()"
    },
    {
     "count": 3,
@@ -5644,6 +5114,11 @@
    {
     "count": 2,
     "exception": "skipped",
+    "text": "test needs os.fchown()"
+   },
+   {
+    "count": 2,
+    "exception": "skipped",
     "text": "test needs os.fpathconf()"
    },
    {
@@ -5655,6 +5130,26 @@
     "count": 2,
     "exception": "skipped",
     "text": "test needs os.setreuid()"
+   },
+   {
+    "count": 2,
+    "exception": "skipped",
+    "text": "test needs posix.posix_fadvise()"
+   },
+   {
+    "count": 2,
+    "exception": "skipped",
+    "text": "test needs posix.posix_fallocate()"
+   },
+   {
+    "count": 2,
+    "exception": "skipped",
+    "text": "test needs posix.setresgid()"
+   },
+   {
+    "count": 2,
+    "exception": "skipped",
+    "text": "test needs posix.setresuid()"
    },
    {
     "count": 1,
@@ -5673,8 +5168,18 @@
    },
    {
     "count": 1,
-    "exception": "AttributeError",
-    "text": "module 'os' has no attribute 'sched_getscheduler'"
+    "exception": "AssertionError",
+    "text": "TypeError not raised by getuid"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "module 'posix' has no attribute 'NODEV'"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "os.st[13 chars]mode=33188, st_ino=1953284, st_dev=2096, st_n"
    },
    {
     "count": 1,
@@ -5684,7 +5189,7 @@
    {
     "count": 1,
     "exception": "skipped",
-    "text": "don't have sched affinity support"
+    "text": "don't have mknod()/S_IFIFO"
    },
    {
     "count": 1,
@@ -5714,6 +5219,11 @@
    {
     "count": 1,
     "exception": "skipped",
+    "text": "needs os.unshare()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
     "text": "requires os.memfd_create"
    },
    {
@@ -5734,12 +5244,97 @@
    {
     "count": 1,
     "exception": "skipped",
-    "text": "requires working os.fork()"
+    "text": "test needs dir_fd support for os.access()"
    },
    {
     "count": 1,
     "exception": "skipped",
-    "text": "test needs os.fchown()"
+    "text": "test needs dir_fd support in os.chmod()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs dir_fd support in os.chown()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs dir_fd support in os.link()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs dir_fd support in os.mkdir()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs dir_fd support in os.open()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs dir_fd support in os.readlink()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs dir_fd support in os.rename()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs dir_fd support in os.stat()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs dir_fd support in os.symlink()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs dir_fd support in os.unlink()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs dir_fd support in os.utime()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs execve() to support the fd parameter"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs fd support for posix.listdir()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs fd support in os.utime"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs follow_symlinks support in os.stat()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs follow_symlinks support in os.utime"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs os.initgroups()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs os.lchown()"
    },
    {
     "count": 1,
@@ -5785,14 +5380,79 @@
     "count": 1,
     "exception": "skipped",
     "text": "test needs os.writev()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs posix.fstatvfs()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs posix.getgrouplist()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs posix.getresgid()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs posix.getresuid()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs posix.lockf()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs posix.makedev()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs posix.preadv()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs posix.pwritev()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs posix.readv()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs posix.statvfs()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs posix.truncate()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs posix.writev()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test requires both stat.S_IFIFO and dir_fd support for os.mk"
    }
   ],
-  "class": "test-import",
+  "class": "below-floor",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_including": 0.5772,
-   "status_including": "test-import-error"
+   "rate_including": 0.5054,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -5915,40 +5575,48 @@
   "tier": "D",
   "os": "windows",
   "proposed": false,
-  "status": "import-fail",
+  "status": "below-floor",
   "lanes": [
-   "313",
-   "314",
    "315"
   ],
   "tests": [
    {
     "id": "test_mmap",
-    "cpython_ok": 45,
-    "jvm_ok": 0,
-    "impl_detail": 0,
-    "rate": 0.0,
-    "seconds": 31.0
+    "cpython_ok": 44,
+    "jvm_ok": 39,
+    "impl_detail": 1,
+    "rate": 0.8864,
+    "seconds": 35.1
    }
   ],
   "clusters": [
    {
-    "count": 45,
-    "exception": "skipped-module",
-    "text": "No module named 'mmap'"
+    "count": 2,
+    "exception": "IndexError",
+    "text": "cannot fit index into JVM list index"
    },
    {
     "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named 'mmap'"
+    "exception": "AssertionError",
+    "text": "<mmap.mmap closed=False, access=ACCESS_DEFAULT, length=16, p"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "PermissionError not raised by rename"
+   },
+   {
+    "count": 1,
+    "exception": "OSError",
+    "text": "[Errno 5] The requested operation cannot be performed on a f"
    }
   ],
-  "class": "import",
+  "class": "below-floor",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_including": 0.0,
-   "status_including": "import-fail"
+   "rate_including": 0.8864,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -5959,40 +5627,38 @@
   "tier": "D",
   "os": "linux",
   "proposed": false,
-  "status": "import-fail",
+  "status": "below-floor",
   "lanes": [
-   "313",
-   "314",
    "315"
   ],
   "tests": [
    {
     "id": "test_mmap",
     "cpython_ok": 48,
-    "jvm_ok": 0,
+    "jvm_ok": 45,
     "impl_detail": 0,
-    "rate": 0.0,
-    "seconds": 13.7
+    "rate": 0.9375,
+    "seconds": 31.1
    }
   ],
   "clusters": [
    {
-    "count": 48,
-    "exception": "skipped-module",
-    "text": "No module named 'mmap'"
+    "count": 2,
+    "exception": "IndexError",
+    "text": "cannot fit index into JVM list index"
    },
    {
     "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named 'mmap'"
+    "exception": "AssertionError",
+    "text": "<mmap.mmap closed=False, access=ACCESS_DEFAULT, length=16, p"
    }
   ],
-  "class": "import",
+  "class": "below-floor",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_including": 0.0,
-   "status_including": "import-fail"
+   "rate_including": 0.9375,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -7601,46 +7267,101 @@
   "tier": "D",
   "os": "windows",
   "proposed": false,
-  "status": "test-import-error",
+  "status": "below-floor",
   "lanes": [
    "315"
   ],
   "tests": [
    {
     "id": "test_os.test_os",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 116.2
+    "cpython_ok": 219,
+    "jvm_ok": 149,
+    "impl_detail": 2,
+    "rate": 0.6804,
+    "seconds": 78.6
    },
    {
     "id": "test_os.test_windows",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 24.3
+    "cpython_ok": 19,
+    "jvm_ok": 6,
+    "impl_detail": 0,
+    "rate": 0.3158,
+    "seconds": 7.6
    },
    {
     "id": "test_ntpath",
     "cpython_ok": 103,
-    "jvm_ok": 71,
+    "jvm_ok": 74,
     "impl_detail": 1,
-    "rate": 0.6893,
-    "seconds": 61.1
+    "rate": 0.7184,
+    "seconds": 46.9
    }
   ],
   "clusters": [
    {
-    "count": 28,
+    "count": 75,
     "exception": "unknown",
     "text": "not in the saved stderr tail (last 3000 characters)"
    },
    {
+    "count": 6,
+    "exception": "skipped",
+    "text": "need os.execv()"
+   },
+   {
+    "count": 4,
+    "exception": "AssertionError",
+    "text": ""
+   },
+   {
+    "count": 4,
+    "exception": "skipped",
+    "text": "requires os.spawnve"
+   },
+   {
+    "count": 3,
+    "exception": "skipped",
+    "text": "requires os.spawnv"
+   },
+   {
+    "count": 2,
+    "exception": "AssertionError",
+    "text": "False is not true"
+   },
+   {
+    "count": 2,
+    "exception": "skipped",
+    "text": "requires os.spawnl"
+   },
+   {
+    "count": 2,
+    "exception": "skipped",
+    "text": "requires os.spawnle"
+   },
+   {
     "count": 1,
     "exception": "AssertionError",
-    "text": "'E:\\\\pyjvm-work\\\\wt-n5-B\\\\work\\\\q2\\\\audit\\[45 chars]mpæ3' !="
+    "text": "'E:\\\\pyjvm-work\\\\q2g2\\\\G2-R\\\\win-out\\\\cwd-[40 chars]mpæ3' !="
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "9223372036.70955 != -9223372037"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "NotImplementedError not raised"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "ResourceWarning not triggered"
+   },
+   {
+    "count": 1,
+    "exception": "AssertionError",
+    "text": "TypeError not raised by ScandirIterator"
    },
    {
     "count": 1,
@@ -7659,21 +7380,41 @@
    },
    {
     "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named 'mmap'"
+    "exception": "NotADirectoryError",
+    "text": "[Errno 20] Not a directory: 'dirlinktest'"
    },
    {
     "count": 1,
-    "exception": "TypeError",
-    "text": "object is not sliceable: SimpleNamespace"
+    "exception": "OSError",
+    "text": "[WinError 1920] The file cannot be accessed by the system: '"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "requires the native C os.spawnv"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs os.closerange()"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs os.getlogin"
+   },
+   {
+    "count": 1,
+    "exception": "skipped",
+    "text": "test needs os.readinto()"
    }
   ],
-  "class": "test-import",
+  "class": "below-floor",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_including": 0.6893,
-   "status_including": "test-import-error"
+   "rate_including": 0.6716,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -7684,33 +7425,43 @@
   "tier": "D",
   "os": "windows",
   "proposed": false,
-  "status": "test-import-error",
+  "status": "below-floor",
   "lanes": [
    "315"
   ],
   "tests": [
    {
     "id": "test_winreg",
-    "cpython_ok": null,
-    "jvm_ok": null,
-    "impl_detail": null,
-    "rate": null,
-    "seconds": 29.9
+    "cpython_ok": 23,
+    "jvm_ok": 18,
+    "impl_detail": 2,
+    "rate": 0.7826,
+    "seconds": 26.0
    }
   ],
   "clusters": [
    {
+    "count": 2,
+    "exception": "AssertionError",
+    "text": "False != True : Didn't read back the correct test data"
+   },
+   {
+    "count": 2,
+    "exception": "AssertionError",
+    "text": "False is not true"
+   },
+   {
     "count": 1,
-    "exception": "TypeError",
-    "text": "object is not sliceable: SimpleNamespace"
+    "exception": "unknown",
+    "text": "not in the saved stderr tail (last 3000 characters)"
    }
   ],
-  "class": "test-import",
+  "class": "below-floor",
   "c_accel_tests": {
    "cpython_ok": 0,
    "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "test-import-error"
+   "rate_including": 0.7826,
+   "status_including": "below-floor"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []
@@ -7830,230 +7581,6 @@
    "jvm_ok": 0,
    "rate_including": 0.3,
    "status_including": "below-floor"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-E-_testinternalcapi-windows",
-  "module": "_testinternalcapi",
-  "tier": "E",
-  "os": "windows",
-  "proposed": false,
-  "status": "tier-e-generic",
-  "lanes": [
-   "315"
-  ],
-  "tests": [],
-  "clusters": [
-   {
-    "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_testinternalcapi'"
-   }
-  ],
-  "class": "tier-e",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "tier-e-generic"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-E-_testinternalcapi-linux",
-  "module": "_testinternalcapi",
-  "tier": "E",
-  "os": "linux",
-  "proposed": false,
-  "status": "tier-e-generic",
-  "lanes": [
-   "315"
-  ],
-  "tests": [],
-  "clusters": [
-   {
-    "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_testinternalcapi'"
-   }
-  ],
-  "class": "tier-e",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "tier-e-generic"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-E-tkinter-windows",
-  "module": "tkinter",
-  "tier": "E",
-  "os": "windows",
-  "proposed": false,
-  "status": "tier-e-generic",
-  "lanes": [
-   "315"
-  ],
-  "tests": [],
-  "clusters": [
-   {
-    "count": 2,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_tkinter'"
-   }
-  ],
-  "class": "tier-e",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "tier-e-generic"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-E-tkinter-linux",
-  "module": "tkinter",
-  "tier": "E",
-  "os": "linux",
-  "proposed": false,
-  "status": "tier-e-generic",
-  "lanes": [
-   "315"
-  ],
-  "tests": [],
-  "clusters": [
-   {
-    "count": 2,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_tkinter'"
-   }
-  ],
-  "class": "tier-e",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "tier-e-generic"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-E-readline-windows",
-  "module": "readline",
-  "tier": "E",
-  "os": "windows",
-  "proposed": false,
-  "status": "tier-e-generic",
-  "lanes": [
-   "315"
-  ],
-  "tests": [],
-  "clusters": [
-   {
-    "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named 'readline'"
-   }
-  ],
-  "class": "tier-e",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "tier-e-generic"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-E-readline-linux",
-  "module": "readline",
-  "tier": "E",
-  "os": "linux",
-  "proposed": false,
-  "status": "tier-e-generic",
-  "lanes": [
-   "315"
-  ],
-  "tests": [],
-  "clusters": [
-   {
-    "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named 'readline'"
-   }
-  ],
-  "class": "tier-e",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "tier-e-generic"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-E-_testcapi-windows",
-  "module": "_testcapi",
-  "tier": "E",
-  "os": "windows",
-  "proposed": false,
-  "status": "tier-e-generic",
-  "lanes": [
-   "315"
-  ],
-  "tests": [],
-  "clusters": [
-   {
-    "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_testcapi'"
-   }
-  ],
-  "class": "tier-e",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "tier-e-generic"
-  },
-  "c_accel_evidence_from": [],
-  "c_accel_in": []
- },
- {
-  "id": "GAP-E-_testcapi-linux",
-  "module": "_testcapi",
-  "tier": "E",
-  "os": "linux",
-  "proposed": false,
-  "status": "tier-e-generic",
-  "lanes": [
-   "315"
-  ],
-  "tests": [],
-  "clusters": [
-   {
-    "count": 1,
-    "exception": "ModuleNotFoundError",
-    "text": "No module named '_testcapi'"
-   }
-  ],
-  "class": "tier-e",
-  "c_accel_tests": {
-   "cpython_ok": 0,
-   "jvm_ok": 0,
-   "rate_including": null,
-   "status_including": "tier-e-generic"
   },
   "c_accel_evidence_from": [],
   "c_accel_in": []

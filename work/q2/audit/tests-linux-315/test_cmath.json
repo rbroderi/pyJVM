@@ -4,7 +4,7 @@
  "lane": "315",
  "timeout": 1800,
  "pty": false,
- "outcome": "test-import-error",
+ "outcome": "ran",
  "cpython": {
   "outcome": "ran",
   "wall": 0.1,
@@ -54,33 +54,64 @@
   "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "jvm": {
-  "outcome": "test-import-error",
-  "wall": 6.6,
-  "returncode": 1,
+  "outcome": "ran",
+  "wall": 39.9,
+  "returncode": 0,
   "results": {
-   "test.test_cmath": "import-error ModuleNotFoundError"
+   "test.test_cmath.CMathTests.testAtanSign": "ok",
+   "test.test_cmath.CMathTests.testAtanhSign": "ok",
+   "test.test_cmath.CMathTests.testTanhSign": "ok",
+   "test.test_cmath.CMathTests.test_abs": "ok",
+   "test.test_cmath.CMathTests.test_abs_overflows": "ok",
+   "test.test_cmath.CMathTests.test_cmath_matches_math": "ok",
+   "test.test_cmath.CMathTests.test_constants": "ok",
+   "test.test_cmath.CMathTests.test_infinity_and_nan_constants": "ok",
+   "test.test_cmath.CMathTests.test_input_type": "ok",
+   "test.test_cmath.CMathTests.test_isfinite": "ok",
+   "test.test_cmath.CMathTests.test_isinf": "ok",
+   "test.test_cmath.CMathTests.test_isnan": "ok",
+   "test.test_cmath.CMathTests.test_phase": "ok",
+   "test.test_cmath.CMathTests.test_polar": "ok",
+   "test.test_cmath.CMathTests.test_polar_errno": "skipped",
+   "test.test_cmath.CMathTests.test_rect": "ok",
+   "test.test_cmath.CMathTests.test_specific_values": "ok",
+   "test.test_cmath.CMathTests.test_user_object": "ok",
+   "test.test_cmath.IsCloseTests.test_asymmetry": "ok",
+   "test.test_cmath.IsCloseTests.test_complex_near_zero": "ok",
+   "test.test_cmath.IsCloseTests.test_complex_special": "ok",
+   "test.test_cmath.IsCloseTests.test_complex_values": "ok",
+   "test.test_cmath.IsCloseTests.test_decimals": "ok",
+   "test.test_cmath.IsCloseTests.test_eight_decimal_places": "ok",
+   "test.test_cmath.IsCloseTests.test_fractions": "ok",
+   "test.test_cmath.IsCloseTests.test_identical": "ok",
+   "test.test_cmath.IsCloseTests.test_identical_infinite": "ok",
+   "test.test_cmath.IsCloseTests.test_inf_ninf_nan": "ok",
+   "test.test_cmath.IsCloseTests.test_integers": "ok",
+   "test.test_cmath.IsCloseTests.test_near_zero": "ok",
+   "test.test_cmath.IsCloseTests.test_negative_tolerances": "ok",
+   "test.test_cmath.IsCloseTests.test_reject_complex_tolerances": "ok",
+   "test.test_cmath.IsCloseTests.test_zero_tolerance": "ok"
   },
-  "skipreasons": {},
-  "summary": {},
-  "import_error": {
-   "module": "test.test_cmath",
-   "exc_type": "ModuleNotFoundError",
-   "text": "No module named 'cmath'",
-   "cause": "other"
+  "skipreasons": {
+   "test.test_cmath.CMathTests.test_polar_errno": "implementation detail specific to cpython"
   },
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_cmath failed: ModuleNotFoundError: No module named 'cmath'\n"
+  "summary": {
+   "test.test_cmath": "run=33 failures=0 errors=0 skipped=1 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 5,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
     "wall": 0.1
    },
    "jvm": {
-    "outcome": "test-import-error",
-    "wall": 6.6
+    "outcome": "ran",
+    "wall": 39.9
    }
   }
  ],
@@ -89,9 +120,14 @@
   "test_windows:Win32KillTests.test_kill_sigterm",
   "test_windows:Win32KillTests.test_kill_int",
   "test_windows:Win32KillTests.test_CTRL_C_EVENT",
-  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT"
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T11:59:47-05:00",
+ "finished": "2026-12-13T22:26:07-05:00",
  "resources": [
   "curses",
   "decimal",

@@ -24,9 +24,9 @@ The manifest below was measured on a POSIX host (Linux, Ubuntu 24.04 in WSL, gli
 
 | Status | 3.13 | 3.15 |
 |---|---|---|
-| smoke | 462 | 481 |
-| imports | 29 | 34 |
-| compiles | 57 | 94 |
+| smoke | 473 | 496 |
+| imports | 34 | 46 |
+| compiles | 41 | 67 |
 | unsupported | 0 | 0 |
 | **total** | **548** | **609** |
 
@@ -36,20 +36,16 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 
 | Modules | Blocker | Examples |
 |---|---|---|
-| 29 | smoke-mismatch | `_colorize`, `_pyrepl._threading_handler`, `_pyrepl.commands`, `_pyrepl.console`, `_pyrepl.pager`, ... |
+| 34 | smoke-mismatch | `_colorize`, `_pyrepl._threading_handler`, `_pyrepl.commands`, `_pyrepl.completing_reader`, `_pyrepl.console`, ... |
 | 14 | missing-native: _tkinter | `tkinter`, `tkinter.__main__`, `tkinter.colorchooser`, `tkinter.commondialog`, `tkinter.constants`, ... |
-| 10 | missing-native: unicodedata | `_pyrepl.completing_reader`, `_pyrepl.historical_reader`, `_pyrepl.input`, `_pyrepl.reader`, `_pyrepl.readline`, ... |
 | 5 | missing-native: pyexpat | `plistlib`, `xml.dom.expatbuilder`, `xml.parsers.expat`, `xmlrpc.client`, `xmlrpc.server` |
 | 4 | missing-native: _multiprocessing | `multiprocessing.forkserver`, `multiprocessing.popen_forkserver`, `multiprocessing.resource_tracker`, `multiprocessing.synchronize` |
-| 3 | missing-native: mmap | `multiprocessing.heap`, `multiprocessing.shared_memory`, `multiprocessing.sharedctypes` |
-| 2 | missing-native: _bz2 | `bz2`, `encodings.bz2_codec` |
 | 2 | missing-native: msvcrt | `_pyrepl.windows_console`, `multiprocessing.popen_spawn_win32` |
 | 2 | runtime-error: ImportError: win32 only | `asyncio.windows_events`, `asyncio.windows_utils` |
-| 1 | missing-native: _csv | `csv` |
 | 1 | missing-native: _dbm | `dbm.ndbm` |
 | 1 | missing-native: _gdbm | `dbm.gnu` |
 | 1 | missing-native: _lsprof | `cProfile` |
-| 1 | missing-native: _lzma | `lzma` |
+| 1 | missing-native: _posixshmem | `multiprocessing.shared_memory` |
 | 1 | missing-native: _ssl | `ssl` |
 | 1 | missing-native: _symtable | `symtable` |
 | 1 | missing-native: _tracemalloc | `tracemalloc` |
@@ -65,8 +61,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 
 | Modules | Blocker | Examples |
 |---|---|---|
-| 34 | smoke-mismatch | `_ast_unparse`, `_pyrepl._module_completer`, `_pyrepl._threading_handler`, `_pyrepl.fancycompleter`, `_pyrepl.pager`, ... |
-| 19 | missing-native: unicodedata | `_pyrepl.base_eventqueue`, `_pyrepl.commands`, `_pyrepl.completing_reader`, `_pyrepl.console`, `_pyrepl.content`, ... |
+| 46 | smoke-mismatch | `_ast_unparse`, `_pyrepl._module_completer`, `_pyrepl._threading_handler`, `_pyrepl.commands`, `_pyrepl.completing_reader`, ... |
 | 14 | missing-native: _tkinter | `tkinter`, `tkinter.__main__`, `tkinter.colorchooser`, `tkinter.commondialog`, `tkinter.constants`, ... |
 | 10 | runtime-error: AttributeError: function has no attribute '__builtins__' | `importlib.metadata`, `importlib.metadata._adapters`, `importlib.metadata._collections`, `importlib.metadata._context`, `importlib.metadata._functools`, ... |
 | 8 | missing-native: _remote_debugging | `asyncio.__main__`, `asyncio.tools`, `profiling.sampling.__main__`, `profiling.sampling._child_monitor`, `profiling.sampling.binary_collector`, ... |
@@ -74,14 +69,11 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 4 | missing-native: _interpreters | `concurrent.futures.interpreter`, `concurrent.interpreters`, `concurrent.interpreters._crossinterp`, `concurrent.interpreters._queues` |
 | 4 | missing-native: _lsprof | `cProfile`, `profiling.tracing`, `profiling.tracing.__main__`, `profiling.tracing._utils` |
 | 4 | missing-native: _multiprocessing | `multiprocessing.forkserver`, `multiprocessing.popen_forkserver`, `multiprocessing.resource_tracker`, `multiprocessing.synchronize` |
-| 3 | missing-native: _bz2 | `bz2`, `compression.bz2`, `encodings.bz2_codec` |
-| 3 | missing-native: mmap | `multiprocessing.heap`, `multiprocessing.shared_memory`, `multiprocessing.sharedctypes` |
-| 2 | missing-native: _lzma | `compression.lzma`, `lzma` |
 | 2 | missing-native: _zstd | `compression.zstd`, `compression.zstd._zstdfile` |
 | 2 | runtime-error: ImportError: win32 only | `asyncio.windows_events`, `asyncio.windows_utils` |
-| 1 | missing-native: _csv | `csv` |
 | 1 | missing-native: _dbm | `dbm.ndbm` |
 | 1 | missing-native: _gdbm | `dbm.gnu` |
+| 1 | missing-native: _posixshmem | `multiprocessing.shared_memory` |
 | 1 | missing-native: _ssl | `ssl` |
 | 1 | missing-native: _symtable | `symtable` |
 | 1 | missing-native: _tracemalloc | `tracemalloc` |
@@ -90,11 +82,13 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | 1 | missing-native: msvcrt | `multiprocessing.popen_spawn_win32` |
 | 1 | runtime-error: AttributeError: module 'codecs' has no attribute 'utf_7_encode' | `encodings.utf_7` |
 | 1 | runtime-error: ImportError: ObjC runtime library couldn't be loaded | `_ios_support` |
-| 3 | 3 further reasons | |
+| 1 | runtime-error: SAXReaderNotAvailable: expat not supported | `xml.sax.expatreader` |
+| 1 | runtime-error: SystemExit: 2 | `venv.__main__` |
+| 1 | runtime-error: SystemExit: 5 | `unittest.__main__` |
 
 ## Modules that are not at `smoke`
 
-<details><summary>Lane 3.13: 86 modules</summary>
+<details><summary>Lane 3.13: 75 modules</summary>
 
 | Module | Status | Reason |
 |---|---|---|
@@ -102,48 +96,38 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `_ios_support` | compiles | runtime-error: ImportError: ObjC runtime library couldn't be loaded |
 | `_pyrepl._threading_handler` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl.commands` | imports | smoke-mismatch: names differ: missing annotations; extra none |
-| `_pyrepl.completing_reader` | compiles | missing-native: unicodedata |
+| `_pyrepl.completing_reader` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl.console` | imports | smoke-mismatch: names differ: missing annotations; extra none |
-| `_pyrepl.historical_reader` | compiles | missing-native: unicodedata |
-| `_pyrepl.input` | compiles | missing-native: unicodedata |
+| `_pyrepl.historical_reader` | imports | smoke-mismatch: names differ: missing annotations; extra none |
+| `_pyrepl.input` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl.pager` | imports | smoke-mismatch: names differ: missing annotations; extra none |
-| `_pyrepl.reader` | compiles | missing-native: unicodedata |
-| `_pyrepl.readline` | compiles | missing-native: unicodedata |
-| `_pyrepl.simple_interact` | compiles | missing-native: unicodedata |
+| `_pyrepl.reader` | imports | smoke-mismatch: names differ: missing annotations; extra none |
+| `_pyrepl.simple_interact` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl.trace` | imports | smoke-mismatch: names differ: missing annotations; extra none |
-| `_pyrepl.unix_console` | compiles | missing-native: unicodedata |
-| `_pyrepl.utils` | compiles | missing-native: unicodedata |
+| `_pyrepl.unix_console` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl.windows_console` | compiles | missing-native: msvcrt |
 | `ast` | imports | smoke-mismatch: names differ: missing IntEnum,auto,contextmanager,main,nullcontext,unparse; extra Interpolation,TemplateStr,compare |
 | `asyncio.sslproto` | imports | smoke-mismatch: names differ: missing SSLAgainErrors; extra ssl |
 | `asyncio.windows_events` | compiles | runtime-error: ImportError: win32 only |
 | `asyncio.windows_utils` | compiles | runtime-error: ImportError: win32 only |
-| `bz2` | compiles | missing-native: _bz2 |
 | `cProfile` | compiles | missing-native: _lsprof |
-| `csv` | compiles | missing-native: _csv |
 | `dbm.gnu` | compiles | missing-native: _gdbm |
 | `dbm.ndbm` | compiles | missing-native: _dbm |
-| `encodings.bz2_codec` | compiles | missing-native: _bz2 |
-| `encodings.idna` | compiles | missing-native: unicodedata |
 | `encodings.mbcs` | compiles | missing-native: codecs.mbcs_encode |
 | `encodings.oem` | compiles | missing-native: codecs.oem_encode |
 | `encodings.utf_7` | compiles | runtime-error: AttributeError: module 'codecs' has no attribute 'utf_7_encode' |
 | `ftplib` | imports | smoke-mismatch: names differ: missing FTP_TLS; extra none |
-| `hashlib` | imports | smoke-mismatch: names differ: missing pbkdf2_hmac; extra none |
 | `http.client` | imports | smoke-mismatch: names differ: missing HTTPSConnection; extra none |
 | `imaplib` | imports | smoke-mismatch: names differ: missing IMAP4_SSL; extra none |
 | `importlib.metadata._meta` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `importlib.resources.readers` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `inspect` | imports | smoke-mismatch: check differs: jvm '!TypeError: object is not sliceable: NoneType' vs reference "('(a, b=2, *c, d, **e)', False, 'Get useful i')" |
-| `lzma` | compiles | missing-native: _lzma |
 | `multiprocessing.forkserver` | compiles | missing-native: _multiprocessing |
-| `multiprocessing.heap` | compiles | missing-native: mmap |
 | `multiprocessing.managers` | imports | smoke-mismatch: names differ: missing SharedMemoryManager; extra none |
 | `multiprocessing.popen_forkserver` | compiles | missing-native: _multiprocessing |
 | `multiprocessing.popen_spawn_win32` | compiles | missing-native: msvcrt |
 | `multiprocessing.resource_tracker` | compiles | missing-native: _multiprocessing |
-| `multiprocessing.shared_memory` | compiles | missing-native: mmap |
-| `multiprocessing.sharedctypes` | compiles | missing-native: mmap |
+| `multiprocessing.shared_memory` | compiles | missing-native: _posixshmem |
 | `multiprocessing.synchronize` | compiles | missing-native: _multiprocessing |
 | `os` | imports | smoke-mismatch: names differ: missing CLONE_FILES,CLONE_FS,CLONE_NEWIPC,CLONE_NEWNET,CLONE_NEWNS,CLONE_NEWPID...; extra none |
 | `pickle` | imports | smoke-mismatch: names differ: missing PickleBuffer; extra none |
@@ -156,7 +140,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `socket` | imports | smoke-mismatch: names differ: missing CAPI; extra none |
 | `socketserver` | imports | smoke-mismatch: names differ: missing ForkingMixIn,ForkingTCPServer,ForkingUDPServer,ForkingUnixDatagramServer,ForkingUnixStreamServer; extra none |
 | `ssl` | compiles | missing-native: _ssl |
-| `stringprep` | compiles | missing-native: unicodedata |
 | `symtable` | compiles | missing-native: _symtable |
 | `tkinter` | compiles | missing-native: _tkinter |
 | `tkinter.__main__` | compiles | missing-native: _tkinter |
@@ -187,7 +170,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 
 </details>
 
-<details><summary>Lane 3.15: 128 modules</summary>
+<details><summary>Lane 3.15: 113 modules</summary>
 
 | Module | Status | Reason |
 |---|---|---|
@@ -195,26 +178,22 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `_ios_support` | compiles | runtime-error: ImportError: ObjC runtime library couldn't be loaded |
 | `_pyrepl._module_completer` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl._threading_handler` | imports | smoke-mismatch: names differ: missing annotations; extra none |
-| `_pyrepl.base_eventqueue` | compiles | missing-native: unicodedata |
-| `_pyrepl.commands` | compiles | missing-native: unicodedata |
-| `_pyrepl.completing_reader` | compiles | missing-native: unicodedata |
-| `_pyrepl.console` | compiles | missing-native: unicodedata |
-| `_pyrepl.content` | compiles | missing-native: unicodedata |
+| `_pyrepl.commands` | imports | smoke-mismatch: names differ: missing annotations; extra none |
+| `_pyrepl.completing_reader` | imports | smoke-mismatch: names differ: missing annotations; extra none |
+| `_pyrepl.console` | imports | smoke-mismatch: names differ: missing annotations; extra none |
+| `_pyrepl.content` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl.fancycompleter` | imports | smoke-mismatch: names differ: missing annotations; extra none |
-| `_pyrepl.historical_reader` | compiles | missing-native: unicodedata |
-| `_pyrepl.input` | compiles | missing-native: unicodedata |
-| `_pyrepl.layout` | compiles | missing-native: unicodedata |
+| `_pyrepl.historical_reader` | imports | smoke-mismatch: names differ: missing annotations; extra none |
+| `_pyrepl.input` | imports | smoke-mismatch: names differ: missing annotations; extra none |
+| `_pyrepl.layout` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl.pager` | imports | smoke-mismatch: names differ: missing annotations; extra none |
-| `_pyrepl.reader` | compiles | missing-native: unicodedata |
-| `_pyrepl.readline` | compiles | missing-native: unicodedata |
-| `_pyrepl.render` | compiles | missing-native: unicodedata |
-| `_pyrepl.simple_interact` | compiles | missing-native: unicodedata |
+| `_pyrepl.reader` | imports | smoke-mismatch: names differ: missing annotations; extra none |
+| `_pyrepl.render` | imports | smoke-mismatch: names differ: missing annotations; extra none |
+| `_pyrepl.simple_interact` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `_pyrepl.trace` | imports | smoke-mismatch: names differ: missing annotations; extra none |
-| `_pyrepl.unix_console` | compiles | missing-native: unicodedata |
-| `_pyrepl.unix_eventqueue` | compiles | missing-native: unicodedata |
-| `_pyrepl.utils` | compiles | missing-native: unicodedata |
-| `_pyrepl.windows_console` | compiles | missing-native: unicodedata |
-| `_pyrepl.windows_eventqueue` | compiles | missing-native: unicodedata |
+| `_pyrepl.unix_console` | imports | smoke-mismatch: names differ: missing annotations; extra none |
+| `_pyrepl.utils` | imports | smoke-mismatch: names differ: missing annotations; extra none |
+| `_pyrepl.windows_console` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `ast` | imports | smoke-mismatch: names differ: missing main,unparse; extra none |
 | `asyncio.__main__` | compiles | missing-native: _remote_debugging |
 | `asyncio.sslproto` | imports | smoke-mismatch: names differ: missing SSLAgainErrors; extra ssl |
@@ -222,10 +201,7 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `asyncio.windows_events` | compiles | runtime-error: ImportError: win32 only |
 | `asyncio.windows_utils` | compiles | runtime-error: ImportError: win32 only |
 | `base64` | imports | smoke-mismatch: check differs: jvm "!AttributeError: module 'binascii' has no attribute 'b2a_base32'" vs reference "(b'aGVsbG8gd29ybGQ=', b'hi', b'MFRA====', b'FF')" |
-| `bz2` | compiles | missing-native: _bz2 |
 | `cProfile` | compiles | missing-native: _lsprof |
-| `compression.bz2` | compiles | missing-native: _bz2 |
-| `compression.lzma` | compiles | missing-native: _lzma |
 | `compression.zlib` | imports | smoke-mismatch: names differ: missing none; extra Compress,Decompress |
 | `compression.zstd` | compiles | missing-native: _zstd |
 | `compression.zstd._zstdfile` | compiles | missing-native: _zstd |
@@ -234,17 +210,13 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `concurrent.interpreters` | compiles | missing-native: _interpreters |
 | `concurrent.interpreters._crossinterp` | compiles | missing-native: _interpreters |
 | `concurrent.interpreters._queues` | compiles | missing-native: _interpreters |
-| `csv` | compiles | missing-native: _csv |
 | `ctypes` | imports | smoke-mismatch: names differ: missing c_double_complex,c_float_complex,c_longdouble_complex; extra none |
 | `dbm.gnu` | compiles | missing-native: _gdbm |
 | `dbm.ndbm` | compiles | missing-native: _dbm |
-| `encodings.bz2_codec` | compiles | missing-native: _bz2 |
-| `encodings.idna` | compiles | missing-native: unicodedata |
 | `encodings.mbcs` | compiles | missing-native: codecs.mbcs_encode |
 | `encodings.oem` | compiles | missing-native: codecs.oem_encode |
 | `encodings.utf_7` | compiles | runtime-error: AttributeError: module 'codecs' has no attribute 'utf_7_encode' |
 | `ftplib` | imports | smoke-mismatch: names differ: missing FTP_TLS; extra none |
-| `hashlib` | imports | smoke-mismatch: names differ: missing pbkdf2_hmac,scrypt; extra none |
 | `http.client` | imports | smoke-mismatch: names differ: missing HTTPSConnection; extra none |
 | `imaplib` | imports | smoke-mismatch: names differ: missing IMAP4_SSL; extra none |
 | `importlib.metadata` | compiles | runtime-error: AttributeError: function has no attribute '__builtins__' |
@@ -259,15 +231,12 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `importlib.metadata.diagnose` | compiles | runtime-error: AttributeError: function has no attribute '__builtins__' |
 | `importlib.resources.readers` | imports | smoke-mismatch: names differ: missing annotations; extra none |
 | `inspect` | imports | smoke-mismatch: check differs: jvm '!TypeError: object is not sliceable: NoneType' vs reference "('(a, b=2, *c, d, **e)', False, 'Get useful i')" |
-| `lzma` | compiles | missing-native: _lzma |
 | `multiprocessing.forkserver` | compiles | missing-native: _multiprocessing |
-| `multiprocessing.heap` | compiles | missing-native: mmap |
 | `multiprocessing.managers` | imports | smoke-mismatch: names differ: missing SharedMemoryManager; extra none |
 | `multiprocessing.popen_forkserver` | compiles | missing-native: _multiprocessing |
 | `multiprocessing.popen_spawn_win32` | compiles | missing-native: msvcrt |
 | `multiprocessing.resource_tracker` | compiles | missing-native: _multiprocessing |
-| `multiprocessing.shared_memory` | compiles | missing-native: mmap |
-| `multiprocessing.sharedctypes` | compiles | missing-native: mmap |
+| `multiprocessing.shared_memory` | compiles | missing-native: _posixshmem |
 | `multiprocessing.synchronize` | compiles | missing-native: _multiprocessing |
 | `os` | imports | smoke-mismatch: names differ: missing AT_NO_AUTOMOUNT,CLONE_FILES,CLONE_FS,CLONE_NEWCGROUP,CLONE_NEWIPC,CLONE_NEWNET...; extra none |
 | `pathlib._os` | imports | smoke-mismatch: names differ: missing EHWPOISON; extra none |
@@ -291,7 +260,6 @@ Excluded directories: `__phello__` (frozen-module test package), `idlelib` (IDLE
 | `socket` | imports | smoke-mismatch: names differ: missing CAPI; extra none |
 | `socketserver` | imports | smoke-mismatch: names differ: missing ForkingMixIn,ForkingTCPServer,ForkingUDPServer,ForkingUnixDatagramServer,ForkingUnixStreamServer; extra none |
 | `ssl` | compiles | missing-native: _ssl |
-| `stringprep` | compiles | missing-native: unicodedata |
 | `symtable` | compiles | missing-native: _symtable |
 | `tkinter` | compiles | missing-native: _tkinter |
 | `tkinter.__main__` | compiles | missing-native: _tkinter |

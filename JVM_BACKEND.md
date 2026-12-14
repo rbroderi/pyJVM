@@ -1819,6 +1819,37 @@ table line. On 3.15 `traceback` swaps the message of any missing standard librar
 `_MISSING_STDLIB_MODULE_MESSAGES`, built from the same table: `traceback` then prints the same line as `str(e)`.
 Tests: `tests/test_tier_e_messages.py`.
 
+## Native modules added in Q2 G2 (`cmath`, `_csv`, `_json`, `_hashlib`, `_bz2`, `_lzma`, `unicodedata`, `mmap`)
+
+All are built in on both OSes (`__spec__.origin` is `built-in`, no `__file__`), registered in `ExtensionRegistry` and listed in
+`work/q2/builtin_names_<os>.txt`; none is in `compiler.NATIVE_MODULES`, so the import goes through importlib's `BuiltinImporter`.
+Texts that differ between 3.13, 3.14 and 3.15 are branched on `LangVersion.atLeast` and were measured on the lane interpreter.
+The audit state of each is in `work/q2/audit/GAPS.md`; the tickets and their review rounds are in the "Q2 G2-n" notes of `HANDOFF.md`.
+
+- **`cmath`** (`CmathModule`, `CmathTables`): a function-by-function port of `cmathmodule.c`, with the C errno emulation, the special
+  value tables (3.13 differs from 3.14 in 8 cells and in `_Py_c_quot`) and a fdlibm `asinh` (`MathModule`'s is imprecise).
+- **`_csv`** (`CsvModule`, `CsvDialect`, `CsvReader`, `CsvWriter`): the dialect registry and field limit live in a per-module
+  `State`; `Dialect.__new__` is a closure that carries it, so re-importing the module leaves no old state alive.
+- **`_json`**: the scanner and encoder speedups. The recursion limit is a fixed per-lane depth (CPython's Windows values), not
+  the JVM stack's.
+- **`_hashlib`** (`HashlibModule`, `HashlibHmac`, `HashlibKdf`): the constructors over the shared digest engines, HMAC as RFC 2104
+  (the JDK's `Mac` rejects empty keys), in-house PBKDF2 and scrypt. Not supported: md5-sha1, ripemd160, sm3. scrypt refuses a
+  memory need above 1 GiB.
+- **`_bz2`, `_lzma`**: vendored sources, never a jar: Apache Commons Compress 1.28.0 (bzip2 package, shaded to
+  `pyjvm315.vendor.bzip2`) and XZ for Java 1.13 (shaded to `pyjvm315.vendor.xz`), placed by `tools/vendor_java.py` from an archive
+  whose hash `VERSION` fixes; the licences are in `THIRD_PARTY_LICENSES`. The bzip2 copy carries the libbzip2-style early checks
+  listed in its `PATCHES`. Decompression runs through `CodecPump` (one virtual thread per decompressor, a look-ahead of
+  `max_length + 1`). Differences from liblzma that XZ for Java cannot express raise `LZMAError`: filters `MF_HC3/BT2/BT3`,
+  `nice_len < 8`, an encoder dictionary above 768 MiB, `.xz` check ids other than 0, 1, 4 and 10, lzip input. A whole LZMA2 chunk
+  (up to about 64 KiB) is read before it decodes, so `max_length` output and corruption inside a chunk arrive late.
+- **`unicodedata`** (`UnicodedataModule`, `UnicodeTables`, `UnicodeNormalizer`, `UnicodeNames`, `UnicodeSegments`): the data of
+  Unicode 15.1, 16.0 and 17.0 (one per lane) comes from the committed tables `runtime/pyjvm315/runtime/ucd/ucd-<version>.bin`
+  (674 KB in all), written by `tools/unicodedata_gen.py` from each lane's CPython. `str` predicates and case mappings still use the
+  JDK's `Character` data, so they do not follow the lane's Unicode version (`test_method_checksum`).
+- **`mmap`**: anonymous and file mappings over FFM on both OSes; the bounds are checked in Java before any native access.
+- **Also changed by this group**: `sys.getwindowsversion` (Windows), `os.sched_*` (Linux), `sys.executable` is `''` until a launcher
+  exists (see the paragraph under "sys" above), and the decode error handlers re-read `exc.object` as CPython does.
+
 ## unittest and CPython's test modules
 
 `import unittest` works under pyJVM and a `TestCase` suite runs end to end: `unittest.main()`, `python -m unittest`,

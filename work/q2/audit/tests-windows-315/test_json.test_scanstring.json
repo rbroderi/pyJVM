@@ -4,7 +4,7 @@
  "lane": "315",
  "timeout": 1800,
  "pty": false,
- "outcome": "test-import-error",
+ "outcome": "ran",
  "cpython": {
   "outcome": "ran",
   "wall": 0.3,
@@ -27,33 +27,37 @@
   "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "jvm": {
-  "outcome": "test-import-error",
-  "wall": 23.7,
+  "outcome": "ran",
+  "wall": 3.9,
   "returncode": 1,
   "results": {
-   "test.test_json.test_scanstring": "import-error TypeError"
+   "test.test_json.test_scanstring.TestCScanstring.test_bad_escapes": "ok",
+   "test.test_json.test_scanstring.TestCScanstring.test_overflow": "ok",
+   "test.test_json.test_scanstring.TestCScanstring.test_scanstring": "ok",
+   "test.test_json.test_scanstring.TestCScanstring.test_surrogates": "ok",
+   "test.test_json.test_scanstring.TestPyScanstring.test_bad_escapes": "ok",
+   "test.test_json.test_scanstring.TestPyScanstring.test_overflow": "ERROR",
+   "test.test_json.test_scanstring.TestPyScanstring.test_scanstring": "ok",
+   "test.test_json.test_scanstring.TestPyScanstring.test_surrogates": "ok"
   },
   "skipreasons": {},
-  "summary": {},
-  "import_error": {
-   "module": "test.test_json.test_scanstring",
-   "exc_type": "TypeError",
-   "text": "attribute assignment on unsupported object: NoneType",
-   "cause": "other"
+  "summary": {
+   "test.test_json.test_scanstring": "run=8 failures=0 errors=1 skipped=0 xfail=0 xpass=0"
   },
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_json.test_scanstring failed: TypeError: attribute assignment on unsupported object: NoneType\n"
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n.....E..\n======================================================================\nERROR: test_overflow (test.test_json.test_scanstring.TestPyScanstring.test_overflow)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-b70jxtg7\\path\\test\\test_json\\test_scanstring.py\", line 150, in test_overflow\n    self.json.decoder.scanstring(\"xxx\", sys.maxsize+1)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\json\\decoder.py\", line 86, in py_scanstring\n    raise JSONDecodeError(\"Unterminated string starting at\", s, begin)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\json\\decoder.py\", line 32, in __init__\n    lineno = doc.count('\\n', 0, pos) + 1\nIndexError: cannot fit index into JVM list index\n\n----------------------------------------------------------------------\nRan 8 tests in 0.039s\n\nFAILED (errors=1)\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 8,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
     "wall": 0.3
    },
    "jvm": {
-    "outcome": "test-import-error",
-    "wall": 23.7
+    "outcome": "ran",
+    "wall": 3.9
    }
   }
  ],
@@ -65,9 +69,11 @@
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
   "test_itertools:TestBasicOps.test_tee_concurrent",
   "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
-  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T09:55:56-05:00",
+ "finished": "2026-12-13T22:28:19-05:00",
  "resources": [
   "curses",
   "decimal",

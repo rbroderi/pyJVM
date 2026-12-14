@@ -416,11 +416,11 @@
    "test.test_os.test_os": "run=363 failures=1 errors=0 skipped=36 xfail=0 xpass=0"
   },
   "import_error": null,
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n................................s...s.......................................s.........s................ss.............sF.s.......................s.........s................s..s.............................s........ssss..s...sssssss......................................................s....................ssss......ss.............sss....s........................\n======================================================================\nFAIL: test_fork (test.test_os.test_os.ForkTests.test_fork)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_os/test_os.py\", line 5427, in test_fork\n    assert_python_ok(\"-c\", code)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/support/script_helper.py\", line 182, in assert_python_ok\n    return _assert_python(True, *args, **env_vars)\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/support/script_helper.py\", line 167, in _assert_python\n    res.fail(cmd_line)\n    ~~~~~~~~^^^^^^^^^^\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/support/script_helper.py\", line 80, in fail\n    raise AssertionError(f\"Process return code is {exitcode}\\n\"\n    ...<10 lines>...\n                         f\"---\")\nAssertionError: Process return code is 1\ncommand line: ['/home/ubuntu/pyjvm-n5-B/.venv315/bin/python', '-X', 'faulthandler', '-I', '-c', 'if 1:\\n            import os\\n            from test import support\\n            pid = os.fork()\\n            if pid != 0:\\n                support.wait_process(pid, exitcode=0)\\n        ']\n\nstdout:\n---\n\n---\n\nstderr:\n---\nTraceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n    from test import support\nModuleNotFoundError: No module named 'test'. Did you mean: 'pytest'?\n---\n\n----------------------------------------------------------------------\nRan 363 tests in 12.532s\n\nFAILED (failures=1, skipped=36)\n"
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n................................s...s.......................................s.........s................ss.............sF.s.......................s.........s................s..s.............................s........ssss..s...sssssss......................................................s....................ssss......ss.............sss....s........................\n======================================================================\nFAIL: test_fork (test.test_os.test_os.ForkTests.test_fork)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-xn35pf1a/path/test/test_os/test_os.py\", line 5427, in test_fork\n    assert_python_ok(\"-c\", code)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^\n  File \"/tmp/phase4-tests-xn35pf1a/path/test/support/script_helper.py\", line 182, in assert_python_ok\n    return _assert_python(True, *args, **env_vars)\n  File \"/tmp/phase4-tests-xn35pf1a/path/test/support/script_helper.py\", line 167, in _assert_python\n    res.fail(cmd_line)\n    ~~~~~~~~^^^^^^^^^^\n  File \"/tmp/phase4-tests-xn35pf1a/path/test/support/script_helper.py\", line 80, in fail\n    raise AssertionError(f\"Process return code is {exitcode}\\n\"\n    ...<10 lines>...\n                         f\"---\")\nAssertionError: Process return code is 1\ncommand line: ['/home/ubuntu/pyjvm-n5-A/.venv315/bin/python', '-X', 'faulthandler', '-I', '-c', 'if 1:\\n            import os\\n            from test import support\\n            pid = os.fork()\\n            if pid != 0:\\n                support.wait_process(pid, exitcode=0)\\n        ']\n\nstdout:\n---\n\n---\n\nstderr:\n---\nTraceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n    from test import support\nModuleNotFoundError: No module named 'test'. Did you mean: 'pytest'?\n---\n\n----------------------------------------------------------------------\nRan 363 tests in 12.536s\n\nFAILED (failures=1, skipped=36)\n"
  },
  "jvm": {
   "outcome": "ran",
-  "wall": 58.1,
+  "wall": 65.4,
   "returncode": 1,
   "results": {
    "test.test_os.test_os.BlockingTests.test_blocking": "ok",
@@ -452,7 +452,7 @@
    "test.test_os.test_os.BytesWalkTests.test_walk_topdown": "ok",
    "test.test_os.test_os.CPUCountTests.test_cpu_count": "ok",
    "test.test_os.test_os.CPUCountTests.test_process_cpu_count": "ok",
-   "test.test_os.test_os.CPUCountTests.test_process_cpu_count_affinity": "skipped",
+   "test.test_os.test_os.CPUCountTests.test_process_cpu_count_affinity": "ok",
    "test.test_os.test_os.ChownFileTests.test_chown_gid": "skipped",
    "test.test_os.test_os.ChownFileTests.test_chown_uid_gid_arguments_must_be_index": "skipped",
    "test.test_os.test_os.ChownFileTests.test_chown_with_root": "skipped",
@@ -803,7 +803,6 @@
    "test.test_os.test_os.BytesFwalkTests.test_walk_symlink": "Test needs os.fwalk()",
    "test.test_os.test_os.BytesFwalkTests.test_walk_topdown": "Test needs os.fwalk()",
    "test.test_os.test_os.BytesFwalkTests.test_yields_correct_dir_fd": "Test needs os.fwalk()",
-   "test.test_os.test_os.CPUCountTests.test_process_cpu_count_affinity": "don't have sched affinity support",
    "test.test_os.test_os.ChownFileTests.test_chown_gid": "requires os.chown()",
    "test.test_os.test_os.ChownFileTests.test_chown_uid_gid_arguments_must_be_index": "requires os.chown()",
    "test.test_os.test_os.ChownFileTests.test_chown_with_root": "requires os.chown()",
@@ -941,22 +940,22 @@
    "test.test_os.test_os.UtimeTests.test_utime_nofollow_symlinks": "follow_symlinks support for utime required for this test."
   },
   "summary": {
-   "test.test_os.test_os": "run=363 failures=10 errors=20 skipped=151 xfail=0 xpass=0"
+   "test.test_os.test_os": "run=363 failures=10 errors=20 skipped=150 xfail=0 xpass=0"
   },
   "import_error": null,
-  "stderr_tail": "---------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_os/test_os.py\", line 2817, in test_fdopen\n    self.check_bool(os.fdopen, encoding=\"utf-8\")\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_os/test_os.py\", line 2813, in check_bool\n    f(fd, *args, **kwargs)\nAssertionError: RuntimeWarning not raised\n\n======================================================================\nFAIL: test_pathlike_class_getitem (test.test_os.test_os.TestPEP519.test_pathlike_class_getitem)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_os/test_os.py\", line 5351, in test_pathlike_class_getitem\n    self.assertIsInstance(os.PathLike[bytes], types.GenericAlias)\nAssertionError: os.PathLike[bytes] is not an instance of <class 'GenericAlias'>\n\n======================================================================\nFAIL: test_pathlike_class_getitem (test.test_os.test_os.TestPEP519PurePython.test_pathlike_class_getitem)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_os/test_os.py\", line 5351, in test_pathlike_class_getitem\n    self.assertIsInstance(os.PathLike[bytes], types.GenericAlias)\nAssertionError: os.PathLike[bytes] is not an instance of <class 'GenericAlias'>\n\n======================================================================\nFAIL: test_resource_warning (test.test_os.test_os.TestScandir.test_resource_warning)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_os/test_os.py\", line 5288, in test_resource_warning\n    support.gc_collect()\nAssertionError: ResourceWarning not triggered\n\n======================================================================\nFAIL: test_uninstantiable (test.test_os.test_os.TestScandir.test_uninstantiable)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_os/test_os.py\", line 4955, in test_uninstantiable\n    self.assertRaises(TypeError, type(scandir_iter))\nAssertionError: TypeError not raised by ScandirIterator\n\n======================================================================\nFAIL: test_utime_invalid_arguments (test.test_os.test_os.UtimeTests.test_utime_invalid_arguments)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_os/test_os.py\", line 1308, in test_utime_invalid_arguments\n    os.utime(self.fname, (5, 5), follow_symlinks=False)\nAssertionError: NotImplementedError not raised\n\n----------------------------------------------------------------------\nRan 363 tests in 7.670s\n\nFAILED (failures=10, errors=20, skipped=151)\n"
+  "stderr_tail": "---------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-xn35pf1a/path/test/test_os/test_os.py\", line 2817, in test_fdopen\n    self.check_bool(os.fdopen, encoding=\"utf-8\")\n  File \"/tmp/phase4-tests-xn35pf1a/path/test/test_os/test_os.py\", line 2813, in check_bool\n    f(fd, *args, **kwargs)\nAssertionError: RuntimeWarning not raised\n\n======================================================================\nFAIL: test_pathlike_class_getitem (test.test_os.test_os.TestPEP519.test_pathlike_class_getitem)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-xn35pf1a/path/test/test_os/test_os.py\", line 5351, in test_pathlike_class_getitem\n    self.assertIsInstance(os.PathLike[bytes], types.GenericAlias)\nAssertionError: os.PathLike[bytes] is not an instance of <class 'GenericAlias'>\n\n======================================================================\nFAIL: test_pathlike_class_getitem (test.test_os.test_os.TestPEP519PurePython.test_pathlike_class_getitem)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-xn35pf1a/path/test/test_os/test_os.py\", line 5351, in test_pathlike_class_getitem\n    self.assertIsInstance(os.PathLike[bytes], types.GenericAlias)\nAssertionError: os.PathLike[bytes] is not an instance of <class 'GenericAlias'>\n\n======================================================================\nFAIL: test_resource_warning (test.test_os.test_os.TestScandir.test_resource_warning)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-xn35pf1a/path/test/test_os/test_os.py\", line 5288, in test_resource_warning\n    support.gc_collect()\nAssertionError: ResourceWarning not triggered\n\n======================================================================\nFAIL: test_uninstantiable (test.test_os.test_os.TestScandir.test_uninstantiable)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-xn35pf1a/path/test/test_os/test_os.py\", line 4955, in test_uninstantiable\n    self.assertRaises(TypeError, type(scandir_iter))\nAssertionError: TypeError not raised by ScandirIterator\n\n======================================================================\nFAIL: test_utime_invalid_arguments (test.test_os.test_os.UtimeTests.test_utime_invalid_arguments)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-xn35pf1a/path/test/test_os/test_os.py\", line 1308, in test_utime_invalid_arguments\n    os.utime(self.fname, (5, 5), follow_symlinks=False)\nAssertionError: NotImplementedError not raised\n\n----------------------------------------------------------------------\nRan 363 tests in 7.607s\n\nFAILED (failures=10, errors=20, skipped=150)\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 7,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
     "wall": 12.6
    },
    "jvm": {
     "outcome": "ran",
-    "wall": 58.1
+    "wall": 65.4
    }
   }
  ],
@@ -967,9 +966,12 @@
   "test_windows:Win32KillTests.test_CTRL_C_EVENT",
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
   "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
   "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T15:06:29-05:00",
+ "finished": "2026-12-13T22:35:29-05:00",
  "resources": [
   "curses",
   "decimal",

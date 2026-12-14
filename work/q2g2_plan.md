@@ -842,7 +842,7 @@ Depends on: all. Parallel: none.
 | G2-10 | opus | done 2026-12-13 | _bz2 meets the floor on both OSes (100 of 101; the miss is an io gap); Commons Compress 1.28.0 (59 MB source archive, owner-approved download, SHA-512 checked); PATCHES carries libbzip2-style early checks in the decoder (owner exception to D5, answer 13); CodecPump and tools/vendor_java.py ready for G2-11; core fixes in PyClass.lookupProperty and PyRuntime.superAttribute; 1 review round plus a recheck |
 | G2-11 | opus | done 2026-12-13 | _lzma meets the floor on both OSes (116 of 120); XZ for Java 1.13 (xz-java-1.13.zip, 181691 B, SHA-256 05e22101...5f17, 0BSD), 98 files, no patches; CodecPump unchanged; output decompresses with CPython on all presets; 1 review round plus a recheck |
 | G2-12 | sonnet | done 2026-12-13 | tier-e-ok for the 4 confirmed names on both OSes, 3 lanes; hook on _find_and_load rewrites the message in place (same exception object); 3.15 also gets a native _missing_stdlib_info so traceback keeps the reason (lead decision); no measurable import cost; full 315 suites: Windows 527/0/3, Linux 524/3/3 (R13 baseline); 1 review round |
-| G2-R | sonnet | not started | |
+| G2-R | sonnet | done 2026-12-14 | 115 gaps (was 135); six modules and the four tier E names closed; `report` identical twice; STDLIB_STATUS regenerated; gates both OSes green except the R13 baseline failures; 3 stale tests fixed; note in HANDOFF.md |
 
 ### Gaps found during G2 tickets (for G2-R to log in GAPS.md)
 

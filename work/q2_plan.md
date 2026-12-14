@@ -904,6 +904,20 @@ One row per ticket, in commit order. Everything is on branch `q2`; the pull requ
 | A3 | 2026-12-12 | 5b1177b | Test-file measurements, 3.15 lane: Windows 197 of 197 ids (6 h 10 min), Linux 203 of 203 (3 h 15 min); five hang deselects; nothing not run |
 | A4 | 2026-12-12 | 425e9de | `phase4_audit.py report`: `GAPS.md` and `gaps.json`, 141 gaps (Windows 71, Linux 70). Open owner decision below |
 | F1 | 2026-12-12 | this commit | Documents (this table, `JVM_BACKEND.md`, `NATIVE_EXTENSIONS_PLAN.md`, `ROADMAP.md`, `work/queue.md`) written; full gates passed on both OSes (HANDOFF "Q2 F1 gates"), two test_phase4_audit.py test bugs fixed; PR #51 |
+| G2-0 | 2026-12-12 | 5dda21d | Audit: C-accelerator tests count for the C module's row only; `test_hmac -> _hmac`, `test_json -> _json`; 135 gaps. `heapq`, `bisect`, `stat`, `_pydecimal` meet the floor |
+| G2-4 | 2026-12-12 | d2eb0f4 | `_json`; the row meets the floor (88/90) |
+| G2-3 | 2026-12-13 | b3df1e1 | `os.sched_*` on Linux; `test_os.test_posix` imports (G2-3 reported 56/143; the G2-R rerun measured 48/143 on Linux) |
+| G2-1 | 2026-12-13 | 68fc912 | `sys.getwindowsversion` on Windows; the audit's stand-in removed; sys structseq values read-only |
+| G2-2 | 2026-12-13 | 4688fe4 | `sys.executable` is `''` until a launcher exists; `test_time` and `test_strptime` import on Windows |
+| G2-8 | 2026-12-13 | c9f67f9 | `mmap`; below the floor on runtime gaps only (Linux 45/48) |
+| G2-5 | 2026-12-13 | e360ba3 | `cmath`; meets the floor on both OSes (32 of 33) |
+| G2-6 | 2026-12-13 | cce7d66 | `_csv`; meets the floor on both OSes (134 of 136) |
+| G2-9 | 2026-12-13 | b6acd13 | `_hashlib` with HMAC, PBKDF2 and scrypt; `hashlib` meets the floor on both OSes |
+| G2-12 | 2026-12-13 | e2a193d | Tier E messages: `tier-e-ok` for the four confirmed names on both OSes, three lanes |
+| G2-7 | 2026-12-13 | c9988b2 | `unicodedata`; below the floor (61 of 62 needed), four misses outside the module; decode error handlers no longer hang |
+| G2-10 | 2026-12-13 | 31dc384 | `_bz2` over vendored Commons Compress 1.28.0; meets the floor on both OSes (100 of 101); owner exception for the early checks (answer 13) |
+| G2-11 | 2026-12-13 | 23fe82a | `_lzma` over vendored XZ for Java 1.13; meets the floor on both OSes (116 of 120) |
+| G2-R | 2026-12-14 | this commit | Reruns, `report`, documents, full gates (HANDOFF "Q2 G2-R"); the pull request is the lead's. The figures are in the "Q2 G2-R" note and in `work/q2/audit/GAPS.md` |
 
 **M1 exit criterion** (`NATIVE_EXTENSIONS_PLAN.md`): "The `fastmath` functions, built outside the pyJVM tree with `pyjvm-ext build`, are imported by a compiled Python program and pass their twin cases on Linux." Proved by `tests/test_ext_cli.py::test_m1_end_to_end_fastmath`, run on Linux and on Windows. Not run: `linux-aarch64`, `macos-aarch64` and CI.
 

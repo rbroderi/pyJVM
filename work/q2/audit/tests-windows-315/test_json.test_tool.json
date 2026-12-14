@@ -4,10 +4,10 @@
  "lane": "315",
  "timeout": 1800,
  "pty": false,
- "outcome": "test-import-error",
+ "outcome": "ran",
  "cpython": {
   "outcome": "ran",
-  "wall": 7.0,
+  "wall": 7.5,
   "returncode": 0,
   "results": {
    "test.test_json.test_tool.TestMain.test_broken_pipe_error": "skipped",
@@ -56,33 +56,66 @@
   "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "jvm": {
-  "outcome": "test-import-error",
-  "wall": 23.6,
+  "outcome": "ran",
+  "wall": 12.6,
   "returncode": 1,
   "results": {
-   "test.test_json.test_tool": "import-error TypeError"
+   "test.test_json.test_tool.TestMain.test_broken_pipe_error": "skipped",
+   "test.test_json.test_tool.TestMain.test_colors": "ERROR",
+   "test.test_json.test_tool.TestMain.test_compact": "ERROR",
+   "test.test_json.test_tool.TestMain.test_ensure_ascii_default": "ERROR",
+   "test.test_json.test_tool.TestMain.test_help_flag": "ERROR",
+   "test.test_json.test_tool.TestMain.test_indent": "ERROR",
+   "test.test_json.test_tool.TestMain.test_infile_outfile": "ERROR",
+   "test.test_json.test_tool.TestMain.test_infile_stdout": "ERROR",
+   "test.test_json.test_tool.TestMain.test_jsonlines": "ERROR",
+   "test.test_json.test_tool.TestMain.test_jsonlines_from_file": "ERROR",
+   "test.test_json.test_tool.TestMain.test_no_ensure_ascii_flag": "ERROR",
+   "test.test_json.test_tool.TestMain.test_no_indent": "ERROR",
+   "test.test_json.test_tool.TestMain.test_non_ascii_infile": "ERROR",
+   "test.test_json.test_tool.TestMain.test_sort_keys_flag": "ERROR",
+   "test.test_json.test_tool.TestMain.test_stdin_stdout": "ERROR",
+   "test.test_json.test_tool.TestMain.test_tab": "ERROR",
+   "test.test_json.test_tool.TestMain.test_writing_in_place": "ERROR",
+   "test.test_json.test_tool.TestTool.test_broken_pipe_error": "skipped",
+   "test.test_json.test_tool.TestTool.test_colors": "ERROR",
+   "test.test_json.test_tool.TestTool.test_compact": "ERROR",
+   "test.test_json.test_tool.TestTool.test_ensure_ascii_default": "ERROR",
+   "test.test_json.test_tool.TestTool.test_help_flag": "ERROR",
+   "test.test_json.test_tool.TestTool.test_indent": "ERROR",
+   "test.test_json.test_tool.TestTool.test_infile_outfile": "ERROR",
+   "test.test_json.test_tool.TestTool.test_infile_stdout": "ERROR",
+   "test.test_json.test_tool.TestTool.test_jsonlines": "ERROR",
+   "test.test_json.test_tool.TestTool.test_jsonlines_from_file": "ERROR",
+   "test.test_json.test_tool.TestTool.test_no_ensure_ascii_flag": "ERROR",
+   "test.test_json.test_tool.TestTool.test_no_indent": "ERROR",
+   "test.test_json.test_tool.TestTool.test_non_ascii_infile": "ERROR",
+   "test.test_json.test_tool.TestTool.test_sort_keys_flag": "ERROR",
+   "test.test_json.test_tool.TestTool.test_stdin_stdout": "ERROR",
+   "test.test_json.test_tool.TestTool.test_tab": "ERROR",
+   "test.test_json.test_tool.TestTool.test_writing_in_place": "ERROR"
   },
-  "skipreasons": {},
-  "summary": {},
-  "import_error": {
-   "module": "test.test_json.test_tool",
-   "exc_type": "TypeError",
-   "text": "attribute assignment on unsupported object: NoneType",
-   "cause": "other"
+  "skipreasons": {
+   "test.test_json.test_tool.TestMain.test_broken_pipe_error": "The test is failed with ValueError on Windows",
+   "test.test_json.test_tool.TestTool.test_broken_pipe_error": "The test is failed with ValueError on Windows"
   },
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_json.test_tool failed: TypeError: attribute assignment on unsupported object: NoneType\n"
+  "summary": {
+   "test.test_json.test_tool": "run=34 failures=0 errors=66 skipped=2 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "ase4-tests-b70jxtg7\\path\\test\\support\\__init__.py\", line 3102, in wrapper\n    return func(*args, **kwargs)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-b70jxtg7\\path\\test\\test_json\\test_tool.py\", line 213, in test_tab\n    process = subprocess.run(args, input=input_, capture_output=True, text=True, check=True)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\subprocess.py\", line 669, in run\n    with Popen(*popenargs, **kwargs) as process:\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\subprocess.py\", line 1213, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\subprocess.py\", line 1734, in _execute_child\n    self._close_pipe_fds(p2cread, p2cwrite,\nOSError: [WinError 87] The parameter is incorrect\n\n======================================================================\nERROR: test_writing_in_place (test.test_json.test_tool.TestTool.test_writing_in_place)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-b70jxtg7\\path\\test\\test_json\\test_tool.py\", line 146, in test_writing_in_place\n    rc, out, err = assert_python_ok('-m', self.module, infile, infile,\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-b70jxtg7\\path\\test\\support\\script_helper.py\", line 182, in assert_python_ok\n    return _assert_python(True, *args, **env_vars)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-b70jxtg7\\path\\test\\support\\script_helper.py\", line 165, in _assert_python\n    res, cmd_line = run_python_until_end(*args, **env_vars)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-b70jxtg7\\path\\test\\support\\script_helper.py\", line 109, in run_python_until_end\n    env_required = interpreter_requires_environment()\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-b70jxtg7\\path\\test\\support\\script_helper.py\", line 51, in interpreter_requires_environment\n    subprocess.check_call([sys.executable, '-E',\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\subprocess.py\", line 529, in check_call\n    retcode = call(*popenargs, **kwargs)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\subprocess.py\", line 510, in call\n    with Popen(*popenargs, **kwargs) as p:\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\subprocess.py\", line 1213, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\subprocess.py\", line 1734, in _execute_child\n    self._close_pipe_fds(p2cread, p2cwrite,\nOSError: [WinError 87] The parameter is incorrect\n\n----------------------------------------------------------------------\nRan 34 tests in 6.590s\n\nFAILED (errors=66, skipped=2)\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 8,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
-    "wall": 7.0
+    "wall": 7.5
    },
    "jvm": {
-    "outcome": "test-import-error",
-    "wall": 23.6
+    "outcome": "ran",
+    "wall": 12.6
    }
   }
  ],
@@ -94,9 +127,11 @@
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
   "test_itertools:TestBasicOps.test_tee_concurrent",
   "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
-  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T09:57:15-05:00",
+ "finished": "2026-12-13T22:28:50-05:00",
  "resources": [
   "curses",
   "decimal",

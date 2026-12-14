@@ -86,27 +86,95 @@
  },
  "jvm": {
   "outcome": "ran",
-  "wall": 31.0,
-  "returncode": 0,
+  "wall": 35.1,
+  "returncode": 1,
   "results": {
-   "test.test_mmap": "skipped-module No module named 'mmap'"
+   "test.test_mmap.LargeMmapTests.test_around_2GB": "skipped",
+   "test.test_mmap.LargeMmapTests.test_around_4GB": "skipped",
+   "test.test_mmap.LargeMmapTests.test_large_filesize": "skipped",
+   "test.test_mmap.LargeMmapTests.test_large_offset": "skipped",
+   "test.test_mmap.MmapTests.test_access_parameter": "ERROR",
+   "test.test_mmap.MmapTests.test_access_violations": "skipped",
+   "test.test_mmap.MmapTests.test_anonymous": "ok",
+   "test.test_mmap.MmapTests.test_bad_file_desc": "ok",
+   "test.test_mmap.MmapTests.test_basic": "ok",
+   "test.test_mmap.MmapTests.test_concat_repeat_exception": "ok",
+   "test.test_mmap.MmapTests.test_context_manager": "ok",
+   "test.test_mmap.MmapTests.test_context_manager_exception": "ok",
+   "test.test_mmap.MmapTests.test_crasher_on_windows": "ok",
+   "test.test_mmap.MmapTests.test_double_close": "ok",
+   "test.test_mmap.MmapTests.test_empty_file": "ok",
+   "test.test_mmap.MmapTests.test_entire_file": "ok",
+   "test.test_mmap.MmapTests.test_error": "ok",
+   "test.test_mmap.MmapTests.test_extended_getslice": "ERROR",
+   "test.test_mmap.MmapTests.test_extended_set_del_slice": "ERROR",
+   "test.test_mmap.MmapTests.test_find_does_not_access_beyond_buffer": "skipped",
+   "test.test_mmap.MmapTests.test_find_end": "ok",
+   "test.test_mmap.MmapTests.test_flush_parameters": "ok",
+   "test.test_mmap.MmapTests.test_flush_return_value": "ok",
+   "test.test_mmap.MmapTests.test_invalid_descriptor": "ok",
+   "test.test_mmap.MmapTests.test_io_methods": "ok",
+   "test.test_mmap.MmapTests.test_length_0_large_offset": "ok",
+   "test.test_mmap.MmapTests.test_length_0_offset": "ok",
+   "test.test_mmap.MmapTests.test_madvise": "skipped",
+   "test.test_mmap.MmapTests.test_mmap_closed_by_int_scenarios": "ok",
+   "test.test_mmap.MmapTests.test_move": "ok",
+   "test.test_mmap.MmapTests.test_non_ascii_byte": "ok",
+   "test.test_mmap.MmapTests.test_offset": "ok",
+   "test.test_mmap.MmapTests.test_prot_readonly": "skipped",
+   "test.test_mmap.MmapTests.test_read_all": "ok",
+   "test.test_mmap.MmapTests.test_read_invalid_arg": "ok",
+   "test.test_mmap.MmapTests.test_repr": "ok",
+   "test.test_mmap.MmapTests.test_resize": "ok",
+   "test.test_mmap.MmapTests.test_resize_down_anonymous_mapping": "ok",
+   "test.test_mmap.MmapTests.test_resize_fails_if_mapping_held_elsewhere": "ok",
+   "test.test_mmap.MmapTests.test_resize_past_pos": "ok",
+   "test.test_mmap.MmapTests.test_resize_succeeds_with_error_for_second_named_mapping": "ok",
+   "test.test_mmap.MmapTests.test_resize_up_anonymous_mapping": "ok",
+   "test.test_mmap.MmapTests.test_resize_up_private_anonymous_mapping": "skipped",
+   "test.test_mmap.MmapTests.test_rfind": "ok",
+   "test.test_mmap.MmapTests.test_set_name": "skipped",
+   "test.test_mmap.MmapTests.test_setitem_resize_reentrancy": "ok",
+   "test.test_mmap.MmapTests.test_setitem_slice_resize_reentrancy": "ok",
+   "test.test_mmap.MmapTests.test_sizeof": "skipped",
+   "test.test_mmap.MmapTests.test_subclass": "ok",
+   "test.test_mmap.MmapTests.test_tagname": "ok",
+   "test.test_mmap.MmapTests.test_tougher_find": "ok",
+   "test.test_mmap.MmapTests.test_trackfd_neg1": "ok",
+   "test.test_mmap.MmapTests.test_trackfd_parameter": "FAIL",
+   "test.test_mmap.MmapTests.test_weakref": "FAIL",
+   "test.test_mmap.MmapTests.test_write_returning_the_number_of_bytes_written": "ok"
   },
-  "skipreasons": {},
-  "summary": {},
+  "skipreasons": {
+   "test.test_mmap.LargeMmapTests.test_around_2GB": "test requires 6442450944 bytes and a long time to run",
+   "test.test_mmap.LargeMmapTests.test_around_4GB": "test requires 6442450944 bytes and a long time to run",
+   "test.test_mmap.LargeMmapTests.test_large_filesize": "test requires 6442450944 bytes and a long time to run",
+   "test.test_mmap.LargeMmapTests.test_large_offset": "test requires 6442450944 bytes and a long time to run",
+   "test.test_mmap.MmapTests.test_access_violations": "test needs debug build",
+   "test.test_mmap.MmapTests.test_find_does_not_access_beyond_buffer": "mmap flags unavailable",
+   "test.test_mmap.MmapTests.test_madvise": "needs madvise",
+   "test.test_mmap.MmapTests.test_prot_readonly": "needs mmap.PROT_READ",
+   "test.test_mmap.MmapTests.test_resize_up_private_anonymous_mapping": "requires Posix",
+   "test.test_mmap.MmapTests.test_set_name": "Linux only",
+   "test.test_mmap.MmapTests.test_sizeof": "implementation detail specific to cpython"
+  },
+  "summary": {
+   "test.test_mmap": "run=55 failures=2 errors=3 skipped=11 xfail=0 xpass=0"
+  },
   "import_error": null,
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nssssEs...........EEs.......s....s.........s.s..s....FF.\n======================================================================\nERROR: test_access_parameter (test.test_mmap.MmapTests.test_access_parameter)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-48l93y2g\\path\\test\\test_mmap.py\", line 212, in test_access_parameter\n    f.truncate(mapsize)\n  File \"<native>\", line 0, in truncate\n  File \"<native>\", line 0, in truncate\nOSError: [Errno 5] The requested operation cannot be performed on a file with a user-mapped section open\n\n======================================================================\nERROR: test_extended_getslice (test.test_mmap.MmapTests.test_extended_getslice)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-48l93y2g\\path\\test\\test_mmap.py\", line 542, in test_extended_getslice\n    self.assertEqual(m[start:stop:step],\nIndexError: cannot fit index into JVM list index\n\n======================================================================\nERROR: test_extended_set_del_slice (test.test_mmap.MmapTests.test_extended_set_del_slice)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-48l93y2g\\path\\test\\test_mmap.py\", line 559, in test_extended_set_del_slice\n    data = L[start:stop:step]\nIndexError: cannot fit index into JVM list index\n\n======================================================================\nFAIL: test_trackfd_parameter (test.test_mmap.MmapTests.test_trackfd_parameter) (close_original_fd=False)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-48l93y2g\\path\\test\\test_mmap.py\", line 299, in test_trackfd_parameter\n    self.assertRaises(PermissionError, os.rename, TESTFN, TESTFN+'1')\nAssertionError: PermissionError not raised by rename\n\n======================================================================\nFAIL: test_weakref (test.test_mmap.MmapTests.test_weakref)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-48l93y2g\\path\\test\\test_mmap.py\", line 795, in test_weakref\n    self.assertIs(wr(), None)\nAssertionError: <mmap.mmap closed=False, access=ACCESS_DEFAULT, length=16, pos=0, offset=0> is not None\n\n----------------------------------------------------------------------\nRan 55 tests in 1.756s\n\nFAILED (failures=2, errors=3, skipped=11)\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 6,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
     "wall": 0.3
    },
    "jvm": {
     "outcome": "ran",
-    "wall": 31.0
+    "wall": 35.1
    }
   }
  ],
@@ -116,9 +184,13 @@
   "test_windows:Win32KillTests.test_kill_int",
   "test_windows:Win32KillTests.test_CTRL_C_EVENT",
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
-  "test_itertools:TestBasicOps.test_tee_concurrent"
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T07:02:33-05:00",
+ "finished": "2026-12-13T22:34:17-05:00",
  "resources": [
   "curses",
   "decimal",

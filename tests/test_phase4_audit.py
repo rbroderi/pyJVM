@@ -1497,8 +1497,25 @@ def test_gaps_md_prints_the_corpus_the_dropped_ids_and_the_data_notes():
     assert "CPython ran 74 tests but the result file holds 37 distinct test ids" in md_text
     assert "## Owner decision: C-accelerator tests" in md_text.split("## Counts")[0]
     corrections = md_text.split("## Proposed corrections")[1]
-    assert "every one of the `test_json.*` test ids fails to import" in corrections and "needs `_json`" in md_text
+    # Since G2-4 (`_json`) the row meets the floor, so the committed report no longer proposes moving `_json` out of "later"
+    # (the canned-data test below keeps the correction's text covered).
+    assert "every one of the `test_json.*` test ids fails to import" not in corrections
     assert "`_zoneinfo` (windows) fails with \"No module named '_sysconfig'\"" in corrections
+
+
+def test_the_json_correction_is_written_while_the_json_row_is_a_gap_listed_as_later():
+    def rec(module, status):
+        return {"module": module, "os": "x", "status": status, "status_all": status, "clusters": [], "import_names": []}
+
+    table = [{"module": "_json", "tier": "C", "note": "later", "imports": ["_json"]},
+             {"module": "json", "tier": "A", "note": "", "imports": ["json"]}]
+    def data(status):
+        return {"table": table, "builtin": {}, "records": {h: [{**rec(m, status), "os": h} for m in ("_json", "json")]
+                                                          for h in audit.REPORT_HOSTS}}
+    text = "\n".join(audit.roadmap_corrections(data("import-fail")))
+    assert "every one of the `test_json.*` test ids fails to import" in text and "Move `_json` out of \"later\"" in text
+    # a row at the floor is no gap: nothing about `_json` is proposed
+    assert "`_json` is listed as" not in "\n".join(audit.roadmap_corrections(data("meets-floor")))
 
 
 def test_a_cpython_reference_that_timed_out_is_cpython_error_never_no_data():

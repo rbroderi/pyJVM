@@ -14,8 +14,8 @@ CPython's test files run many tests twice, on the pure-Python module and on its 
 
 | OS | as decided (C variants charged to the C module only) | with C-accelerator tests counted | C-variant tests charged to C rows (pyJVM passes / CPython passes) |
 | --- | --- | --- | --- |
-| windows | A 4/30, B 1/18, C 1/14, D 1/11 | A 0/30, B 1/18, C 1/14, D 1/11 | 0 / 1644 |
-| linux | A 4/30, B 1/18, C 1/14, D 5/15 | A 0/30, B 1/18, C 1/14, D 5/15 | 0 / 1659 |
+| windows | A 4/30, B 6/18, C 2/14, D 1/11 | A 0/30, B 5/18, C 2/14, D 1/11 | 88 / 1734 |
+| linux | A 4/30, B 6/18, C 2/14, D 5/15 | A 0/30, B 5/18, C 2/14, D 5/15 | 88 / 1749 |
 
 The C rows that take tests are `_heapq`, `_bisect`, `_pickle`, `_datetime`, `_functools`, `_stat`, `_decimal`, `_hmac` and `_json` (a C module row with its own import failure keeps `import-fail`). The C classes stay counted in `operator` and `warnings` (pyJVM implements `_operator` and `_warnings` in Java, so they have no row, and their C classes mostly pass) and in `_asyncio` (the C tests are its own). The classes are found by a name rule and a skip-reason rule kept in one place in the tool (`C_ACCEL_MODULES`, `C_ACCEL_CLASS`, `C_ACCEL_SKIP`). The tier tables show N/D with the C-accelerator tests counted for every module that has some charged away.
 
@@ -25,43 +25,43 @@ The C rows that take tests are `_heapq`, `_bisect`, `_pickle`, `_datetime`, `_fu
 
 | OS | kind | status | n |
 | --- | --- | --- | --- |
-| windows | module | below-floor | 29 |
-| windows | module | import-fail | 18 |
-| windows | module | test-import-error | 11 |
-| windows | module | tier-e-generic | 9 |
-| windows | module | meets-floor | 7 |
+| windows | module | below-floor | 39 |
+| windows | module | meets-floor | 13 |
+| windows | module | import-fail | 10 |
 | windows | module | no-test | 7 |
-| windows | module | tier-e-ok | 2 |
-| windows | module | timeout | 1 |
-| windows | test id | below-floor | 101 |
-| windows | test id | meets-floor | 49 |
-| windows | test id | test-import-error | 39 |
+| windows | module | tier-e-ok | 6 |
+| windows | module | tier-e-generic | 5 |
+| windows | module | test-import-error | 2 |
+| windows | module | timeout | 2 |
+| windows | test id | below-floor | 109 |
+| windows | test id | meets-floor | 70 |
+| windows | test id | test-import-error | 9 |
 | windows | test id | no-data | 5 |
-| windows | test id | timeout | 2 |
+| windows | test id | timeout | 3 |
 | windows | test id | uncaught-exception | 1 |
-| windows | gap | below-floor | 29 |
-| windows | gap | import | 18 |
-| windows | gap | test-import | 11 |
-| windows | gap | tier-e | 9 |
-| windows | gap | timeout | 1 |
-| linux | module | below-floor | 34 |
-| linux | module | import-fail | 18 |
-| linux | module | meets-floor | 11 |
-| linux | module | tier-e-generic | 9 |
+| windows | gap | below-floor | 39 |
+| windows | gap | import | 10 |
+| windows | gap | tier-e | 5 |
+| windows | gap | test-import | 2 |
+| windows | gap | timeout | 2 |
+| linux | module | below-floor | 39 |
+| linux | module | meets-floor | 17 |
+| linux | module | import-fail | 10 |
 | linux | module | no-test | 8 |
-| linux | module | test-import-error | 5 |
-| linux | module | tier-e-ok | 2 |
+| linux | module | tier-e-ok | 6 |
+| linux | module | tier-e-generic | 5 |
+| linux | module | test-import-error | 2 |
 | linux | module | timeout | 1 |
-| linux | test id | below-floor | 82 |
-| linux | test id | meets-floor | 63 |
-| linux | test id | test-import-error | 31 |
+| linux | test id | below-floor | 84 |
+| linux | test id | meets-floor | 84 |
 | linux | test id | no-data | 25 |
+| linux | test id | test-import-error | 8 |
 | linux | test id | timeout | 1 |
 | linux | test id | uncaught-exception | 1 |
-| linux | gap | below-floor | 34 |
-| linux | gap | import | 18 |
-| linux | gap | tier-e | 9 |
-| linux | gap | test-import | 5 |
+| linux | gap | below-floor | 39 |
+| linux | gap | import | 10 |
+| linux | gap | tier-e | 5 |
+| linux | gap | test-import | 2 |
 | linux | gap | timeout | 1 |
 
 Modules meeting the floor per tier (`tier-e-ok` counts as meeting it for tier E; `other` is `absent-ok` or `no-test`):
@@ -69,15 +69,15 @@ Modules meeting the floor per tier (`tier-e-ok` counts as meeting it for tier E;
 | OS | tier | modules | meeting the floor | meeting it with C-accelerator tests counted | gaps | other |
 | --- | --- | --- | --- | --- | --- | --- |
 | windows | tier A | 30 | 4 | 0 | 19 | 7 |
-| windows | tier B | 18 | 1 | 1 | 17 | 0 |
-| windows | tier C | 14 | 1 | 1 | 13 | 0 |
+| windows | tier B | 18 | 6 | 5 | 12 | 0 |
+| windows | tier C | 14 | 2 | 2 | 12 | 0 |
 | windows | tier D | 11 | 1 | 1 | 10 | 0 |
-| windows | tier E | 11 | 2 | 2 | 9 | 0 |
+| windows | tier E | 11 | 6 | 6 | 5 | 0 |
 | linux | tier A | 30 | 4 | 0 | 18 | 8 |
-| linux | tier B | 18 | 1 | 1 | 17 | 0 |
-| linux | tier C | 14 | 1 | 1 | 13 | 0 |
+| linux | tier B | 18 | 6 | 5 | 12 | 0 |
+| linux | tier C | 14 | 2 | 2 | 12 | 0 |
 | linux | tier D | 15 | 5 | 5 | 10 | 0 |
-| linux | tier E | 11 | 2 | 2 | 9 | 0 |
+| linux | tier E | 11 | 6 | 6 | 5 | 0 |
 
 Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result files for 203 test ids; imports files windows-313: 130 rows, windows-314: 130 rows, windows-315: 130 rows, linux-313: 130 rows, linux-314: 130 rows, linux-315: 130 rows.
 
@@ -100,8 +100,8 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 | `_py_abc` | linux | below-floor | 20/37 | 54.0% | - | 17 | - |
 | `pickle` | windows | below-floor | 378/470 | 80.4% | 378/1024 = 36.9% | 84 | 4 x no-result: pyJVM printed no result for the test; 2 x skipped: no locale 'de_DE' \| no locale 'fr_FR'; 1 x AssertionError: 'argument after ** must be a mapping' != 'Value after ** mus |
 | `pickle` | linux | below-floor | 378/468 | 80.8% | 378/1019 = 37.1% | 84 | 4 x no-result: pyJVM printed no result for the test; 1 x AssertionError: 'argument after ** must be a mapping' != 'Value after ** mus; 1 x AssertionError: CustomError not raised |
-| `json` | windows | test-import-error | - | - | - | - | 18 x TypeError: needs `_json` (test_json/__init__.py:14): attribute assignment on unsupported object: NoneType |
-| `json` | linux | test-import-error | - | - | - | - | 18 x TypeError: needs `_json` (test_json/__init__.py:14): attribute assignment on unsupported object: NoneType |
+| `json` | windows | below-floor | 99/134 | 73.9% | 187/224 = 83.5% | 31 | 1 x IndexError: cannot fit index into JVM list index; 1 x OSError: [WinError 87] The parameter is incorrect; 1 x TypeError: a bytes-like object is required |
+| `json` | linux | below-floor | 99/136 | 72.8% | 187/226 = 82.7% | 33 | 1 x IndexError: cannot fit index into JVM list index; 1 x PermissionError: [Errno 13] Permission denied: ''; 1 x TypeError: a bytes-like object is required |
 | `heapq` | windows | meets-floor | 35/35 | 100.0% | 35/69 = 50.7% | - | - |
 | `heapq` | linux | meets-floor | 35/35 | 100.0% | 35/69 = 50.7% | - | - |
 | `bisect` | windows | meets-floor | 22/23 | 95.7% | 22/46 = 47.8% | - | - |
@@ -114,7 +114,7 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 | `stat` | linux | meets-floor | 9/9 | 100.0% | 9/18 = 50.0% | - | - |
 | `warnings` | windows | below-floor | 133/181 | 73.5% | - | 42 | 4 x AssertionError: DeprecationWarning not triggered; 1 x AssertionError: <Signature (self, x, y)> != None; 1 x AssertionError: UserWarning not raised by warn |
 | `warnings` | linux | below-floor | 133/181 | 73.5% | - | 42 | 4 x AssertionError: DeprecationWarning not triggered; 1 x AssertionError: <Signature (self, x, y)> != None; 1 x AssertionError: UserWarning not raised by warn |
-| `_strptime` | windows | test-import-error | - | - | - | - | 1 x FileNotFoundError: [Errno 2] No such file or directory: 'E:\\pyjvm-work\\wt-n5- |
+| `_strptime` | windows | below-floor | 46/57 | 80.7% | - | 1 | 2 x skipped: no locale 'de_DE' \| no locale 'en_US' \| no locale 'fr_FR' \| ; 1 x AssertionError: False is not true : timezone gmt-05:00 not found in (frozens; 1 x skipped: no locale 'aa_ET' \| no locale 'am_ET' \| no locale 'ar_SA' \|  |
 | `_strptime` | linux | below-floor | 47/50 | 94.0% | - | 2 | 1 x AssertionError: False is not true : timezone gmt-05:00 not found in (frozens |
 | `xml.etree` | windows | test-import-error | - | - | - | - | 1 x ModuleNotFoundError: No module named 'pyexpat' |
 | `xml.etree` | linux | test-import-error | - | - | - | - | 1 x ModuleNotFoundError: No module named 'pyexpat' |
@@ -155,37 +155,37 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 
 | module | OS | status | N/D | rate | N/D with C-accelerator tests counted | failing, cause not in saved stderr | top clusters |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `math` | windows | test-import-error | - | - | - | - | 1 x TypeError: object is not sliceable: SimpleNamespace |
+| `math` | windows | below-floor | 48/86 | 55.8% | - | 38 | - |
 | `math` | linux | below-floor | 48/86 | 55.8% | - | 38 | - |
-| `cmath` | windows | import-fail | - | - | - | - | 1 x ModuleNotFoundError: No module named 'cmath'; 1 x TypeError: object is not sliceable: SimpleNamespace |
-| `cmath` | linux | import-fail | - | - | - | - | 2 x ModuleNotFoundError: No module named 'cmath' |
-| `time` | windows | test-import-error | - | - | - | - | 1 x FileNotFoundError: [Errno 2] No such file or directory: 'E:\\pyjvm-work\\wt-n5- |
+| `cmath` | windows | meets-floor | 32/32 | 100.0% | - | - | - |
+| `cmath` | linux | meets-floor | 32/32 | 100.0% | - | - | - |
+| `time` | windows | below-floor | 32/52 | 61.5% | - | 6 | 11 x skipped: need the _testinternalcapi module; 1 x AssertionError: 'GMT-05:00' != 'EST'; 1 x AssertionError: 'real number' not found in "'list' object cannot be interpre |
 | `time` | linux | below-floor | 32/49 | 65.3% | - | 6 | 2 x AssertionError: OverflowError not raised by yearstr; 2 x skipped: need time.clock_gettime(); 1 x AssertionError: 'GMT-05:00' != 'EST' |
 | `zlib` | windows | below-floor | 73/81 | 90.1% | - | 3 | 2 x AssertionError: (<class 'TypeError'>, <class 'pickle.PicklingError'>) not ra; 1 x AssertionError: TypeError not raised; 1 x AssertionError: ValueError not raised by <bound method copy of <zlib.Decompr |
 | `zlib` | linux | below-floor | 73/81 | 90.1% | - | 2 | 2 x AssertionError: (<class 'TypeError'>, <class 'pickle.PicklingError'>) not ra; 1 x AssertionError: TypeError not raised; 1 x AssertionError: ValueError not raised by <bound method copy of <zlib.Compres |
 | `binascii` | windows | below-floor | 76/220 | 34.5% | - | 140 | 1 x AssertionError: "(?i)Leading padding" does not match "Excess padding not all; 1 x AssertionError: TypeError not raised; 1 x AssertionError: b'\xbd' != b'\xab\xcd' |
 | `binascii` | linux | below-floor | 76/220 | 34.5% | - | 140 | 1 x AssertionError: "(?i)Leading padding" does not match "Excess padding not all; 1 x AssertionError: TypeError not raised; 1 x AssertionError: b'\xbd' != b'\xab\xcd' |
-| `hashlib` | windows | import-fail | 127/188 | 67.5% | 127/216 = 58.8% | 2 | 28 x skipped: requires _hashlib; 5 x no-result: pyJVM printed no result for the test; 3 x skipped: requires OpenSSL 1.1+ |
-| `hashlib` | linux | import-fail | 127/188 | 67.5% | 127/216 = 58.8% | 2 | 28 x skipped: requires _hashlib; 5 x no-result: pyJVM printed no result for the test; 3 x skipped: requires OpenSSL 1.1+ |
-| `_socket` | windows | test-import-error | - | - | - | - | 1 x TypeError: object is not sliceable: SimpleNamespace |
+| `hashlib` | windows | meets-floor | 185/188 | 98.4% | 185/216 = 85.7% | - | - |
+| `hashlib` | linux | meets-floor | 185/188 | 98.4% | 185/216 = 85.7% | - | - |
+| `_socket` | windows | timeout | - | - | - | - | 1 x timeout: final after 3 attempts; first stuck test: test_socket:BasicTCPTest2.testDetach |
 | `_socket` | linux | meets-floor | 671/684 | 98.1% | - | - | - |
 | `select` | windows | meets-floor | 28/28 | 100.0% | - | - | 1 x no-data: no test CPython passes and pyJVM is measured on |
 | `select` | linux | below-floor | 96/98 | 98.0% | - | - | 1 x AssertionError: TypeError not raised by epoll; 1 x skipped: requires working os.fork() |
 | `_ssl` | windows | import-fail | 0/196 | 0.0% | - | - | 196 x skipped-module: No module named '_ssl'; 2 x ModuleNotFoundError: No module named '_ssl' |
 | `_ssl` | linux | import-fail | 0/199 | 0.0% | - | - | 199 x skipped-module: No module named '_ssl'; 2 x ModuleNotFoundError: No module named '_ssl' |
-| `_bz2` | windows | import-fail | 0/101 | 0.0% | - | - | 101 x skipped-module: No module named '_bz2'; 2 x ModuleNotFoundError: No module named '_bz2' |
-| `_bz2` | linux | import-fail | 0/101 | 0.0% | - | - | 101 x skipped-module: No module named '_bz2'; 2 x ModuleNotFoundError: No module named '_bz2' |
-| `_lzma` | windows | import-fail | 0/120 | 0.0% | - | - | 120 x skipped-module: No module named '_lzma'; 2 x ModuleNotFoundError: No module named '_lzma' |
-| `_lzma` | linux | import-fail | 0/120 | 0.0% | - | - | 120 x skipped-module: No module named '_lzma'; 2 x ModuleNotFoundError: No module named '_lzma' |
-| `_csv` | windows | import-fail | - | - | - | - | 3 x ModuleNotFoundError: No module named '_csv' |
-| `_csv` | linux | import-fail | - | - | - | - | 3 x ModuleNotFoundError: No module named '_csv' |
+| `_bz2` | windows | meets-floor | 100/101 | 99.0% | - | - | - |
+| `_bz2` | linux | meets-floor | 100/101 | 99.0% | - | - | - |
+| `_lzma` | windows | meets-floor | 116/120 | 96.7% | - | - | - |
+| `_lzma` | linux | meets-floor | 116/120 | 96.7% | - | - | - |
+| `_csv` | windows | meets-floor | 134/134 | 100.0% | - | - | - |
+| `_csv` | linux | meets-floor | 134/134 | 100.0% | - | - | - |
 | `array` | windows | below-floor | 919/1042 | 88.2% | - | 118 | 2 x AssertionError: AttributeError not raised by setattr; 2 x AssertionError: ReferenceError not raised by len; 1 x AssertionError: False is not true |
 | `array` | linux | below-floor | 920/1043 | 88.2% | - | 118 | 2 x AssertionError: AttributeError not raised by setattr; 2 x AssertionError: ReferenceError not raised by len; 1 x AssertionError: False is not true |
 | `_struct` | windows | below-floor | 17/43 | 39.5% | - | 19 | 1 x AssertionError: '<h' != '>h'; 1 x AssertionError: 0 != 3; 1 x AssertionError: <_struct.unpack_iterator object at 0x1c85> is not an instanc |
 | `_struct` | linux | below-floor | 17/42 | 40.5% | - | 19 | 1 x AssertionError: '<h' != '>h'; 1 x AssertionError: 0 != 3; 1 x AssertionError: <_struct.unpack_iterator object at 0xa28> is not an instance |
-| `unicodedata` | windows | import-fail | - | - | - | - | 2 x ModuleNotFoundError: No module named 'unicodedata' |
-| `unicodedata` | linux | import-fail | - | - | - | - | 2 x ModuleNotFoundError: No module named 'unicodedata' |
-| `_locale` | windows | test-import-error | 35/64 | 54.7% | - | 1 | 23 x no-result: pyJVM printed no result for the test; 1 x AssertionError: 'cp1252' != 'FALLBACK_ENCODING'; 1 x AssertionError: Error not raised by setlocale |
+| `unicodedata` | windows | below-floor | 61/65 | 93.8% | - | 2 | 1 x AssertionError: '46af3aad8d1e6d11d0b756316537745963ff17fd' != '47a99fa654ef1; 1 x AssertionError: 'abc' is not None |
+| `unicodedata` | linux | below-floor | 61/65 | 93.8% | - | 1 | 1 x AssertionError: '46af3aad8d1e6d11d0b756316537745963ff17fd' != '47a99fa654ef1; 1 x AssertionError: 'abc' is not None; 1 x PermissionError: [Errno 13] Permission denied: '' |
+| `_locale` | windows | below-floor | 35/66 | 53.0% | - | 1 | 23 x no-result: pyJVM printed no result for the test; 2 x skipped: no suitable locales; 1 x AssertionError: 'cp1252' != 'FALLBACK_ENCODING' |
 | `_locale` | linux | below-floor | 35/40 | 87.5% | - | - | 1 x AssertionError: 'UTF-8' != 'FALLBACK_ENCODING'; 1 x AssertionError: Error not raised by setlocale; 1 x AssertionError: ValueError not raised by strcoll |
 | `pyexpat (proposed)` | windows | import-fail | - | - | - | - | 2 x ModuleNotFoundError: No module named 'pyexpat' |
 | `pyexpat (proposed)` | linux | import-fail | - | - | - | - | 2 x ModuleNotFoundError: No module named 'pyexpat' |
@@ -204,8 +204,8 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 | `_collections` | linux | below-floor | 327/501 | 65.3% | - | 42 | 119 x no-result: pyJVM printed no result for the test; 2 x AttributeError: 'Deque' object has no attribute 'x'; 1 x AssertionError: 1 != 2 |
 | `_random` | windows | below-floor | 105/111 | 94.6% | - | 1 | 1 x AssertionError: OverflowError not raised by getrandbits; 1 x NotImplementedError: math.lgamma is not implemented; 1 x OverflowError: Python int too large for C uint64_t |
 | `_random` | linux | below-floor | 105/112 | 93.8% | - | 1 | 1 x AssertionError: OverflowError not raised by getrandbits; 1 x NotImplementedError: math.lgamma is not implemented; 1 x OverflowError: Python int too large for C uint64_t |
-| `_codecs` | windows | test-import-error | 628/719 | 87.3% | - | 74 | 8 x skipped: need _testinternalcapi module; 3 x AttributeError: 'tuple' object has no attribute 'decode'; 1 x AssertionError: DeprecationWarning not triggered |
-| `_codecs` | linux | test-import-error | 627/707 | 88.7% | - | 63 | 8 x skipped: need _testinternalcapi module; 3 x AttributeError: 'tuple' object has no attribute 'decode'; 1 x AssertionError: DeprecationWarning not triggered |
+| `_codecs` | windows | below-floor | 666/762 | 87.4% | - | 77 | 8 x skipped: need _testinternalcapi module; 3 x AttributeError: 'tuple' object has no attribute 'decode'; 1 x AssertionError: DeprecationWarning not triggered |
+| `_codecs` | linux | below-floor | 665/750 | 88.7% | - | 66 | 8 x skipped: need _testinternalcapi module; 3 x AttributeError: 'tuple' object has no attribute 'decode'; 1 x AssertionError: DeprecationWarning not triggered |
 | `_string` | windows | below-floor | 49/54 | 90.7% | - | 1 | 1 x AssertionError: "is not an acceptable base type" does not match "class base ; 1 x AssertionError: TypeError not raised; 1 x AssertionError: java.util.ArrayList$Itr@2898ac89 is not an instance of <clas |
 | `_string` | linux | below-floor | 49/54 | 90.7% | - | 1 | 1 x AssertionError: "is not an acceptable base type" does not match "class base ; 1 x AssertionError: TypeError not raised; 1 x AssertionError: java.util.ArrayList$Itr@22ef9844 is not an instance of <clas |
 | `_contextvars` | windows | below-floor | 18/56 | 32.1% | - | 10 | 23 x skipped: _testinternalcapi.hamt() not available; 1 x AssertionError: "ContextVar key was expected" does not match "descriptor req; 1 x AssertionError: "missing 1 required" does not match "ctxRun() missing requir |
@@ -214,8 +214,8 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 | `_tokenize` | linux | below-floor | 124/132 | 93.9% | - | 4 | 2 x AssertionError: TypeError not raised; 1 x AssertionError: IndentationError not raised by <lambda>; 1 x AssertionError: TokenError not raised by get_tokens |
 | `_opcode` | windows | test-import-error | 7/7 | 100.0% | - | - | 1 x NotImplementedError: code.replace(): only co_flags is supported, not 'co_linetabl |
 | `_opcode` | linux | test-import-error | 7/7 | 100.0% | - | - | 1 x NotImplementedError: code.replace(): only co_flags is supported, not 'co_linetabl |
-| `_json` | windows | import-fail | - | - | - | - | 1 x ModuleNotFoundError: No module named '_json' |
-| `_json` | linux | import-fail | - | - | - | - | 1 x ModuleNotFoundError: No module named '_json' |
+| `_json` | windows | meets-floor | 88/90 (tests of json (test_json.test_decode, test_json.test_default, test_json.test_dump, test_json.test_encode_basestring_ascii, test_json.test_enum, test_json.test_fail, test_json.test_float, test_json.test_indent, test_json.test_pass1, test_json.test_pass2, test_json.test_pass3, test_json.test_recursion, test_json.test_scanstring, test_json.test_separators, test_json.test_unicode)) | 97.8% | - | - | - |
+| `_json` | linux | meets-floor | 88/90 (tests of json (test_json.test_decode, test_json.test_default, test_json.test_dump, test_json.test_encode_basestring_ascii, test_json.test_enum, test_json.test_fail, test_json.test_float, test_json.test_indent, test_json.test_pass1, test_json.test_pass2, test_json.test_pass3, test_json.test_recursion, test_json.test_scanstring, test_json.test_separators, test_json.test_unicode)) | 97.8% | - | - | - |
 | `_asyncio` | windows | import-fail | 1105/2364 | 46.7% | - | 219 | 881 x skipped: requires the C _asyncio module; 72 x skipped: No ssl module; 18 x skipped: SSL not available |
 | `_asyncio` | linux | import-fail | 1487/2679 | 55.5% | - | 144 | 881 x skipped: requires the C _asyncio module; 92 x skipped: No ssl module; 14 x skipped: C-accelerated asyncio call graph backend missing |
 | `_lsprof (proposed)` | windows | import-fail | - | - | - | - | 1 x ModuleNotFoundError: No module named '_lsprof' |
@@ -230,7 +230,7 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 | module | OS | status | N/D | rate | N/D with C-accelerator tests counted | failing, cause not in saved stderr | top clusters |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `posix` | windows | n/a (posix only) | - | - | - | - | - |
-| `posix` | linux | test-import-error | 187/324 | 57.7% | - | 20 | 30 x skipped: Test needs os.fwalk(); 12 x skipped: requires os.timerfd_create; 6 x skipped: need os.execv() |
+| `posix` | linux | below-floor | 236/467 | 50.5% | - | 66 | 30 x skipped: Test needs os.fwalk(); 12 x skipped: requires os.timerfd_create; 6 x skipped: need os.execv() |
 | `fcntl` | windows | n/a (posix only) | - | - | - | - | - |
 | `fcntl` | linux | below-floor | 13/15 | 86.7% | - | 1 | 1 x ModuleNotFoundError: Standard library module '_multiprocessing' was not found |
 | `termios` | windows | n/a (posix only) | - | - | - | - | - |
@@ -245,17 +245,17 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 | `_posixsubprocess` | linux | below-floor | 75/310 | 24.2% | - | 228 | 2 x AssertionError: 127 != 47; 2 x AssertionError: subprocess.Popen[bytes] is not an instance of <class 'Generi; 1 x AssertionError: b'SigIgn:\t0000000000000000' == b'SigIgn:\t0000000000000000' |
 | `_curses` | windows | n/a (linux only) | - | - | - | - | - |
 | `_curses` | linux | meets-floor | 110/110 | 100.0% | - | - | - |
-| `mmap` | windows | import-fail | 0/45 | 0.0% | - | - | 45 x skipped-module: No module named 'mmap'; 1 x ModuleNotFoundError: No module named 'mmap' |
-| `mmap` | linux | import-fail | 0/48 | 0.0% | - | - | 48 x skipped-module: No module named 'mmap'; 1 x ModuleNotFoundError: No module named 'mmap' |
+| `mmap` | windows | below-floor | 39/44 | 88.6% | - | - | 2 x IndexError: cannot fit index into JVM list index; 1 x AssertionError: <mmap.mmap closed=False, access=ACCESS_DEFAULT, length=16, p; 1 x AssertionError: PermissionError not raised by rename |
+| `mmap` | linux | below-floor | 45/48 | 93.8% | - | - | 2 x IndexError: cannot fit index into JVM list index; 1 x AssertionError: <mmap.mmap closed=False, access=ACCESS_DEFAULT, length=16, p |
 | `signal` | windows | below-floor | 11/15 | 73.3% | - | 1 | 1 x FileNotFoundError: [WinError 2] The system cannot find the file specified; 1 x OSError: [WinError 6] The handle is invalid; 1 x skipped: need _testcapi |
 | `signal` | linux | below-floor | 24/43 | 55.8% | - | 12 | 4 x skipped: need signal.sigtimedwait(); 1 x FileNotFoundError: [Errno 2] No such file or directory: 'pyjvm'; 1 x skipped: need signal.sigwaitinfo() |
 | `_sqlite3` | windows | below-floor | 490/506 | 96.8% | - | - | 2 x sqlite3.OperationalError: database table is locked; 1 x AssertionError: unexpectedly None : (re.compile('.*<lambda>\\(\\) missing 6 ; 1 x skipped: No module named '_testcapi' |
 | `_sqlite3` | linux | below-floor | 492/505 | 97.4% | - | - | 2 x sqlite3.OperationalError: database table is locked |
 | `_ctypes` | windows | below-floor | 228/629 | 36.2% | - | 6 | 354 x skipped-module: No module named '_ctypes_test'; 5 x AssertionError: 0 is not true; 5 x TypeError: pyJVM cannot share the memory of 'bytearray' with ctypes; us |
 | `_ctypes` | linux | below-floor | 227/267 | 85.0% | - | 6 | 20 x no-data: skipped-module No module named '_ctypes_test'; 5 x TypeError: pyJVM cannot share the memory of 'bytearray' with ctypes; us; 4 x AssertionError: 0 is not true |
-| `nt` | windows | test-import-error | 71/103 | 68.9% | - | 28 | 1 x AssertionError: 'E:\\pyjvm-work\\wt-n5-B\\work\\q2\\audit\[45 chars]mpæ3' !=; 1 x AssertionError: UnicodeDecodeError not raised by split; 1 x AssertionError: UnicodeDecodeError not raised by splitdrive |
+| `nt` | windows | below-floor | 229/341 | 67.2% | - | 75 | 6 x skipped: need os.execv(); 4 x AssertionError: ; 4 x skipped: requires os.spawnve |
 | `nt` | linux | n/a (windows only) | - | - | - | - | - |
-| `winreg` | windows | test-import-error | - | - | - | - | 1 x TypeError: object is not sliceable: SimpleNamespace |
+| `winreg` | windows | below-floor | 18/23 | 78.3% | - | 1 | 2 x AssertionError: False != True : Didn't read back the correct test data; 2 x AssertionError: False is not true |
 | `winreg` | linux | n/a (windows only) | - | - | - | - | - |
 | `_winapi` | windows | below-floor | 0/11 | 0.0% | - | 6 | 2 x AttributeError: module '_winapi' has no attribute 'RegisterEventSource'; 1 x AttributeError: module '_winapi' has no attribute 'GetLongPathName'; 1 x AttributeError: module '_winapi' has no attribute 'GetShortPathName' |
 | `_winapi` | linux | n/a (windows only) | - | - | - | - | - |
@@ -276,14 +276,14 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 
 | module | OS | status | N/D | rate | N/D with C-accelerator tests counted | failing, cause not in saved stderr | top clusters |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `_testinternalcapi` | windows | tier-e-generic | - | - | - | - | 1 x ModuleNotFoundError: No module named '_testinternalcapi' |
-| `_testinternalcapi` | linux | tier-e-generic | - | - | - | - | 1 x ModuleNotFoundError: No module named '_testinternalcapi' |
-| `tkinter` | windows | tier-e-generic | - | - | - | - | 2 x ModuleNotFoundError: No module named '_tkinter' |
-| `tkinter` | linux | tier-e-generic | - | - | - | - | 2 x ModuleNotFoundError: No module named '_tkinter' |
-| `readline` | windows | tier-e-generic | - | - | - | - | 1 x ModuleNotFoundError: No module named 'readline' |
-| `readline` | linux | tier-e-generic | - | - | - | - | 1 x ModuleNotFoundError: No module named 'readline' |
-| `_testcapi` | windows | tier-e-generic | - | - | - | - | 1 x ModuleNotFoundError: No module named '_testcapi' |
-| `_testcapi` | linux | tier-e-generic | - | - | - | - | 1 x ModuleNotFoundError: No module named '_testcapi' |
+| `_testinternalcapi` | windows | tier-e-ok | - | - | - | - | - |
+| `_testinternalcapi` | linux | tier-e-ok | - | - | - | - | - |
+| `tkinter` | windows | tier-e-ok | - | - | - | - | - |
+| `tkinter` | linux | tier-e-ok | - | - | - | - | - |
+| `readline` | windows | tier-e-ok | - | - | - | - | - |
+| `readline` | linux | tier-e-ok | - | - | - | - | - |
+| `_testcapi` | windows | tier-e-ok | - | - | - | - | - |
+| `_testcapi` | linux | tier-e-ok | - | - | - | - | - |
 | `os.fork` | windows | tier-e-ok | - | - | - | - | - |
 | `os.fork` | linux | tier-e-ok | - | - | - | - | - |
 | `os.forkpty` | windows | tier-e-ok | - | - | - | - | - |
@@ -303,40 +303,24 @@ Inputs: windows: 197 test result files for 197 test ids; linux: 203 test result 
 
 Plan section 6 rule 3: `import`, `test-import` and `crash` gaps first (they hide the real rate), then the other classes; inside a class by tier B, C, D, A, E and by the number of failing tests, largest first. Failing tests are the tests CPython passes that pyJVM does not.
 
-### Class `import`: 36 gaps
+### Class `import`: 20 gaps
 
 | gap | status | N/D | failing tests | failing, cause not in saved stderr | top cluster |
 | --- | --- | --- | --- | --- | --- |
 | `GAP-B-_ssl-linux` | import-fail | 0/199 | 199 | - | 199 x skipped-module: No module named '_ssl' |
 | `GAP-B-_ssl-windows` | import-fail | 0/196 | 196 | - | 196 x skipped-module: No module named '_ssl' |
-| `GAP-B-_lzma-linux` | import-fail | 0/120 | 120 | - | 120 x skipped-module: No module named '_lzma' |
-| `GAP-B-_lzma-windows` | import-fail | 0/120 | 120 | - | 120 x skipped-module: No module named '_lzma' |
 | `GAP-B-_zstd-linux` (proposed) | import-fail | 0/119 | 119 | - | 119 x skipped-module: No module named '_zstd' |
 | `GAP-B-_zstd-windows` (proposed) | import-fail | 0/119 | 119 | - | 119 x skipped-module: No module named '_zstd' |
-| `GAP-B-_bz2-linux` | import-fail | 0/101 | 101 | - | 101 x skipped-module: No module named '_bz2' |
-| `GAP-B-_bz2-windows` | import-fail | 0/101 | 101 | - | 101 x skipped-module: No module named '_bz2' |
-| `GAP-B-hashlib-linux` | import-fail | 127/188 | 61 | 2 | 28 x skipped: requires _hashlib |
-| `GAP-B-hashlib-windows` | import-fail | 127/188 | 61 | 2 | 28 x skipped: requires _hashlib |
-| `GAP-B-_csv-linux` | import-fail | - | 0 | - | 3 x ModuleNotFoundError: No module named '_csv' |
-| `GAP-B-_csv-windows` | import-fail | - | 0 | - | 3 x ModuleNotFoundError: No module named '_csv' |
-| `GAP-B-cmath-linux` | import-fail | - | 0 | - | 2 x ModuleNotFoundError: No module named 'cmath' |
-| `GAP-B-cmath-windows` | import-fail | - | 0 | - | 1 x ModuleNotFoundError: No module named 'cmath' |
 | `GAP-B-pyexpat-linux` (proposed) | import-fail | - | 0 | - | 2 x ModuleNotFoundError: No module named 'pyexpat' |
 | `GAP-B-pyexpat-windows` (proposed) | import-fail | - | 0 | - | 2 x ModuleNotFoundError: No module named 'pyexpat' |
-| `GAP-B-unicodedata-linux` | import-fail | - | 0 | - | 2 x ModuleNotFoundError: No module named 'unicodedata' |
-| `GAP-B-unicodedata-windows` | import-fail | - | 0 | - | 2 x ModuleNotFoundError: No module named 'unicodedata' |
 | `GAP-C-_asyncio-windows` | import-fail | 1105/2364 | 1259 | 219 | 881 x skipped: requires the C _asyncio module |
 | `GAP-C-_asyncio-linux` | import-fail | 1487/2679 | 1192 | 144 | 881 x skipped: requires the C _asyncio module |
-| `GAP-C-_json-linux` | import-fail | - | 0 | - | 1 x ModuleNotFoundError: No module named '_json' |
-| `GAP-C-_json-windows` | import-fail | - | 0 | - | 1 x ModuleNotFoundError: No module named '_json' |
 | `GAP-C-_lsprof-linux` (proposed) | import-fail | - | 0 | - | 1 x ModuleNotFoundError: No module named '_lsprof' |
 | `GAP-C-_lsprof-windows` (proposed) | import-fail | - | 0 | - | 1 x ModuleNotFoundError: No module named '_lsprof' |
 | `GAP-C-_symtable-linux` (proposed) | import-fail | - | 0 | - | 2 x ModuleNotFoundError: No module named '_symtable' |
 | `GAP-C-_symtable-windows` (proposed) | import-fail | - | 0 | - | 2 x ModuleNotFoundError: No module named '_symtable' |
 | `GAP-C-faulthandler-linux` (proposed) | import-fail | - | 0 | - | 2 x ModuleNotFoundError: No module named 'faulthandler' |
 | `GAP-C-faulthandler-windows` (proposed) | import-fail | - | 0 | - | 2 x ModuleNotFoundError: No module named 'faulthandler' |
-| `GAP-D-mmap-linux` | import-fail | 0/48 | 48 | - | 48 x skipped-module: No module named 'mmap' |
-| `GAP-D-mmap-windows` | import-fail | 0/45 | 45 | - | 45 x skipped-module: No module named 'mmap' |
 | `GAP-D-syslog-linux` (proposed) | import-fail | 0/8 | 8 | - | 8 x skipped-module: No module named 'syslog' |
 | `GAP-D-_multiprocessing-linux` (proposed) | import-fail | - | 0 | - | 1 x ModuleNotFoundError: No module named '_multiprocessing' |
 | `GAP-D-_multiprocessing-windows` (proposed) | import-fail | - | 0 | - | 1 x ModuleNotFoundError: No module named '_multiprocessing' |
@@ -344,35 +328,24 @@ Plan section 6 rule 3: `import`, `test-import` and `crash` gaps first (they hide
 | `GAP-D-_wmi-windows` (proposed) | import-fail | - | 0 | - | 2 x ModuleNotFoundError: No module named '_wmi' |
 | `GAP-A-_zoneinfo-windows` (proposed) | import-fail | - | 0 | - | 1 x ModuleNotFoundError: No module named '_sysconfig' |
 
-### Class `test-import`: 16 gaps
+### Class `test-import`: 4 gaps
 
 | gap | status | N/D | failing tests | failing, cause not in saved stderr | top cluster |
 | --- | --- | --- | --- | --- | --- |
-| `GAP-B-_locale-windows` | test-import-error | 35/64 | 29 | 1 | 23 x no-result: pyJVM printed no result for the test |
-| `GAP-B-_socket-windows` | test-import-error | - | 0 | - | 1 x TypeError: object is not sliceable: SimpleNamespace |
-| `GAP-B-math-windows` | test-import-error | - | 0 | - | 1 x TypeError: object is not sliceable: SimpleNamespace |
-| `GAP-B-time-windows` | test-import-error | - | 0 | - | 1 x FileNotFoundError: [Errno 2] No such file or directory: 'E:\\pyjvm-work\\wt-n5- |
-| `GAP-C-_codecs-windows` | test-import-error | 628/719 | 91 | 74 | 8 x skipped: need _testinternalcapi module |
-| `GAP-C-_codecs-linux` | test-import-error | 627/707 | 80 | 63 | 8 x skipped: need _testinternalcapi module |
 | `GAP-C-_opcode-linux` | test-import-error | 7/7 | 0 | - | 1 x NotImplementedError: code.replace(): only co_flags is supported, not 'co_linetabl |
 | `GAP-C-_opcode-windows` | test-import-error | 7/7 | 0 | - | 1 x NotImplementedError: code.replace(): only co_flags is supported, not 'co_linetabl |
-| `GAP-D-posix-linux` | test-import-error | 187/324 | 137 | 20 | 30 x skipped: Test needs os.fwalk() |
-| `GAP-D-nt-windows` | test-import-error | 71/103 | 32 | 28 | 1 x AssertionError: 'E:\\pyjvm-work\\wt-n5-B\\work\\q2\\audit\[45 chars]mpæ3' != |
-| `GAP-D-winreg-windows` | test-import-error | - | 0 | - | 1 x TypeError: object is not sliceable: SimpleNamespace |
-| `GAP-A-_strptime-windows` | test-import-error | - | 0 | - | 1 x FileNotFoundError: [Errno 2] No such file or directory: 'E:\\pyjvm-work\\wt-n5- |
-| `GAP-A-json-linux` | test-import-error | - | 0 | - | 18 x TypeError: needs `_json` (test_json/__init__.py:14): attribute assignment on unsupported object: NoneType |
-| `GAP-A-json-windows` | test-import-error | - | 0 | - | 18 x TypeError: needs `_json` (test_json/__init__.py:14): attribute assignment on unsupported object: NoneType |
 | `GAP-A-xml.etree-linux` | test-import-error | - | 0 | - | 1 x ModuleNotFoundError: No module named 'pyexpat' |
 | `GAP-A-xml.etree-windows` | test-import-error | - | 0 | - | 1 x ModuleNotFoundError: No module named 'pyexpat' |
 
-### Class `timeout`: 2 gaps
+### Class `timeout`: 3 gaps
 
 | gap | status | N/D | failing tests | failing, cause not in saved stderr | top cluster |
 | --- | --- | --- | --- | --- | --- |
+| `GAP-B-_socket-windows` | timeout | - | 0 | - | 1 x timeout: final after 3 attempts; first stuck test: test_socket:BasicTCPTest2.testDetach |
 | `GAP-A-_pyio-linux` | timeout | 800/984 | 184 | 155 | 6 x AttributeError: 'bytearray' object has no attribute 'resize' |
 | `GAP-A-_pyio-windows` | timeout | 690/843 | 153 | 128 | 4 x AttributeError: module 'os' has no attribute 'readinto' |
 
-### Class `below-floor`: 63 gaps
+### Class `below-floor`: 78 gaps
 
 | gap | status | N/D | failing tests | failing, cause not in saved stderr | top cluster |
 | --- | --- | --- | --- | --- | --- |
@@ -381,15 +354,22 @@ Plan section 6 rule 3: `import`, `test-import` and `crash` gaps first (they hide
 | `GAP-B-array-linux` | below-floor | 920/1043 | 123 | 118 | 2 x AssertionError: AttributeError not raised by setattr |
 | `GAP-B-array-windows` | below-floor | 919/1042 | 123 | 118 | 2 x AssertionError: AttributeError not raised by setattr |
 | `GAP-B-math-linux` | below-floor | 48/86 | 38 | 38 | - |
+| `GAP-B-math-windows` | below-floor | 48/86 | 38 | 38 | - |
+| `GAP-B-_locale-windows` | below-floor | 35/66 | 31 | 1 | 23 x no-result: pyJVM printed no result for the test |
 | `GAP-B-_struct-windows` | below-floor | 17/43 | 26 | 19 | 1 x AssertionError: '<h' != '>h' |
 | `GAP-B-_struct-linux` | below-floor | 17/42 | 25 | 19 | 1 x AssertionError: '<h' != '>h' |
+| `GAP-B-time-windows` | below-floor | 32/52 | 20 | 6 | 11 x skipped: need the _testinternalcapi module |
 | `GAP-B-time-linux` | below-floor | 32/49 | 17 | 6 | 2 x AssertionError: OverflowError not raised by yearstr |
 | `GAP-B-zlib-linux` | below-floor | 73/81 | 8 | 2 | 2 x AssertionError: (<class 'TypeError'>, <class 'pickle.PicklingError'>) not ra |
 | `GAP-B-zlib-windows` | below-floor | 73/81 | 8 | 3 | 2 x AssertionError: (<class 'TypeError'>, <class 'pickle.PicklingError'>) not ra |
 | `GAP-B-_locale-linux` | below-floor | 35/40 | 5 | - | 1 x AssertionError: 'UTF-8' != 'FALLBACK_ENCODING' |
+| `GAP-B-unicodedata-linux` | below-floor | 61/65 | 4 | 1 | 1 x AssertionError: '46af3aad8d1e6d11d0b756316537745963ff17fd' != '47a99fa654ef1 |
+| `GAP-B-unicodedata-windows` | below-floor | 61/65 | 4 | 2 | 1 x AssertionError: '46af3aad8d1e6d11d0b756316537745963ff17fd' != '47a99fa654ef1 |
 | `GAP-B-select-linux` | below-floor | 96/98 | 2 | - | 1 x AssertionError: TypeError not raised by epoll |
 | `GAP-C-_collections-linux` | below-floor | 327/501 | 174 | 42 | 119 x no-result: pyJVM printed no result for the test |
 | `GAP-C-_collections-windows` | below-floor | 332/501 | 169 | 37 | 119 x no-result: pyJVM printed no result for the test |
+| `GAP-C-_codecs-windows` | below-floor | 666/762 | 96 | 77 | 8 x skipped: need _testinternalcapi module |
+| `GAP-C-_codecs-linux` | below-floor | 665/750 | 85 | 66 | 8 x skipped: need _testinternalcapi module |
 | `GAP-C-_contextvars-linux` | below-floor | 18/56 | 38 | 10 | 23 x skipped: _testinternalcapi.hamt() not available |
 | `GAP-C-_contextvars-windows` | below-floor | 18/56 | 38 | 10 | 23 x skipped: _testinternalcapi.hamt() not available |
 | `GAP-C-itertools-linux` | below-floor | 76/114 | 38 | 31 | 1 x AssertionError: TypeError not raised by pairwise |
@@ -402,13 +382,18 @@ Plan section 6 rule 3: `import`, `test-import` and `crash` gaps first (they hide
 | `GAP-C-_string-windows` | below-floor | 49/54 | 5 | 1 | 1 x AssertionError: "is not an acceptable base type" does not match "class base  |
 | `GAP-D-_ctypes-windows` | below-floor | 228/629 | 401 | 6 | 354 x skipped-module: No module named '_ctypes_test' |
 | `GAP-D-_posixsubprocess-linux` | below-floor | 75/310 | 235 | 228 | 2 x AssertionError: 127 != 47 |
+| `GAP-D-posix-linux` | below-floor | 236/467 | 231 | 66 | 30 x skipped: Test needs os.fwalk() |
+| `GAP-D-nt-windows` | below-floor | 229/341 | 112 | 75 | 6 x skipped: need os.execv() |
 | `GAP-D-_ctypes-linux` | below-floor | 227/267 | 40 | 6 | 20 x no-data: skipped-module No module named '_ctypes_test' |
 | `GAP-D-signal-linux` | below-floor | 24/43 | 19 | 12 | 4 x skipped: need signal.sigtimedwait() |
 | `GAP-D-_sqlite3-windows` | below-floor | 490/506 | 16 | - | 2 x sqlite3.OperationalError: database table is locked |
 | `GAP-D-_sqlite3-linux` | below-floor | 492/505 | 13 | - | 2 x sqlite3.OperationalError: database table is locked |
 | `GAP-D-_winapi-windows` | below-floor | 0/11 | 11 | 6 | 2 x AttributeError: module '_winapi' has no attribute 'RegisterEventSource' |
 | `GAP-D-msvcrt-windows` | below-floor | 3/10 | 7 | 1 | 2 x AttributeError: module 'msvcrt' has no attribute 'locking' |
+| `GAP-D-mmap-windows` | below-floor | 39/44 | 5 | - | 2 x IndexError: cannot fit index into JVM list index |
+| `GAP-D-winreg-windows` | below-floor | 18/23 | 5 | 1 | 2 x AssertionError: False != True : Didn't read back the correct test data |
 | `GAP-D-signal-windows` | below-floor | 11/15 | 4 | 1 | 1 x FileNotFoundError: [WinError 2] The system cannot find the file specified |
+| `GAP-D-mmap-linux` | below-floor | 45/48 | 3 | - | 2 x IndexError: cannot fit index into JVM list index |
 | `GAP-D-fcntl-linux` | below-floor | 13/15 | 2 | 1 | 1 x ModuleNotFoundError: Standard library module '_multiprocessing' was not found |
 | `GAP-A-_pydatetime-linux` | below-floor | 1406/3059 | 1653 | 399 | 1254 x no-result: pyJVM printed no result for the test |
 | `GAP-A-_datetime-linux` (proposed) | below-floor | 0/555 | 555 | 555 | - |
@@ -425,6 +410,8 @@ Plan section 6 rule 3: `import`, `test-import` and `crash` gaps first (they hide
 | `GAP-A-functools-windows` | below-floor | 148/213 | 65 | 60 | 2 x AssertionError: Expected str, not NoneType |
 | `GAP-A-warnings-linux` | below-floor | 133/181 | 48 | 42 | 4 x AssertionError: DeprecationWarning not triggered |
 | `GAP-A-warnings-windows` | below-floor | 133/181 | 48 | 42 | 4 x AssertionError: DeprecationWarning not triggered |
+| `GAP-A-json-linux` | below-floor | 99/136 | 37 | 33 | 1 x IndexError: cannot fit index into JVM list index |
+| `GAP-A-json-windows` | below-floor | 99/134 | 35 | 31 | 1 x IndexError: cannot fit index into JVM list index |
 | `GAP-A-_heapq-linux` (proposed) | below-floor | 0/34 | 34 | - | 34 x skipped: requires _heapq |
 | `GAP-A-_heapq-windows` (proposed) | below-floor | 0/34 | 34 | - | 34 x skipped: requires _heapq |
 | `GAP-A-_hmac-linux` (proposed) | below-floor | 0/28 | 28 | - | 28 x skipped: requires _hmac |
@@ -436,11 +423,12 @@ Plan section 6 rule 3: `import`, `test-import` and `crash` gaps first (they hide
 | `GAP-A-_py_abc-windows` | below-floor | 20/37 | 17 | 17 | - |
 | `GAP-A-operator-linux` | below-floor | 96/112 | 16 | 11 | 1 x AssertionError: '(*args, **kwargs)' != '(attr, /, *attrs)' |
 | `GAP-A-operator-windows` | below-floor | 96/112 | 16 | 11 | 1 x AssertionError: '(*args, **kwargs)' != '(attr, /, *attrs)' |
+| `GAP-A-_strptime-windows` | below-floor | 46/57 | 11 | 1 | 2 x skipped: no locale 'de_DE' \| no locale 'en_US' \| no locale 'fr_FR' \|  |
 | `GAP-A-_stat-linux` (proposed) | below-floor | 0/9 | 9 | - | 9 x skipped: need _stat extension |
 | `GAP-A-_stat-windows` (proposed) | below-floor | 0/7 | 7 | - | 7 x skipped: need _stat extension |
 | `GAP-A-_strptime-linux` | below-floor | 47/50 | 3 | 2 | 1 x AssertionError: False is not true : timezone gmt-05:00 not found in (frozens |
 
-### Class `tier-e`: 18 gaps
+### Class `tier-e`: 10 gaps
 
 | gap | status | N/D | failing tests | failing, cause not in saved stderr | top cluster |
 | --- | --- | --- | --- | --- | --- |
@@ -452,16 +440,8 @@ Plan section 6 rule 3: `import`, `test-import` and `crash` gaps first (they hide
 | `GAP-E-_interpreters-windows` (proposed) | tier-e-generic | - | 0 | - | 1 x ModuleNotFoundError: No module named '_interpreters' |
 | `GAP-E-_remote_debugging-linux` (proposed) | tier-e-generic | - | 0 | - | 1 x ModuleNotFoundError: No module named '_remote_debugging' |
 | `GAP-E-_remote_debugging-windows` (proposed) | tier-e-generic | - | 0 | - | 1 x ModuleNotFoundError: No module named '_remote_debugging' |
-| `GAP-E-_testcapi-linux` | tier-e-generic | - | 0 | - | 1 x ModuleNotFoundError: No module named '_testcapi' |
-| `GAP-E-_testcapi-windows` | tier-e-generic | - | 0 | - | 1 x ModuleNotFoundError: No module named '_testcapi' |
-| `GAP-E-_testinternalcapi-linux` | tier-e-generic | - | 0 | - | 1 x ModuleNotFoundError: No module named '_testinternalcapi' |
-| `GAP-E-_testinternalcapi-windows` | tier-e-generic | - | 0 | - | 1 x ModuleNotFoundError: No module named '_testinternalcapi' |
 | `GAP-E-_tracemalloc-linux` (proposed) | tier-e-generic | - | 0 | - | 1 x ModuleNotFoundError: No module named '_tracemalloc' |
 | `GAP-E-_tracemalloc-windows` (proposed) | tier-e-generic | - | 0 | - | 1 x ModuleNotFoundError: No module named '_tracemalloc' |
-| `GAP-E-readline-linux` | tier-e-generic | - | 0 | - | 1 x ModuleNotFoundError: No module named 'readline' |
-| `GAP-E-readline-windows` | tier-e-generic | - | 0 | - | 1 x ModuleNotFoundError: No module named 'readline' |
-| `GAP-E-tkinter-linux` | tier-e-generic | - | 0 | - | 2 x ModuleNotFoundError: No module named '_tkinter' |
-| `GAP-E-tkinter-windows` | tier-e-generic | - | 0 | - | 2 x ModuleNotFoundError: No module named '_tkinter' |
 
 ## Data notes
 
@@ -484,6 +464,7 @@ Deselections that came from a hang (added by the tool during the run, reason `ha
 | `test_textio:CTextIOWrapperTest.test_read_non_blocking` | hang on pyJVM, 2026-12-12 | windows (test_io.test_textio) |
 | `test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving` | hang on pyJVM, 2026-12-12 | windows (test_asyncio.test_sendfile) |
 | `test_signals:CSignalsTest.test_interrupted_write_buffered` | hang on pyJVM, 2026-12-12 | linux (test_io.test_signals) |
+| `test_socket:BasicTCPTest2.testDetach` | hang on pyJVM, 2026-12-13 (found by G2-R's rerun on Windows 3.15; the id's final status is still timeout with it deselected: the file hangs elsewhere too) | windows (test_socket) |
 
 Standing deselections (safety rules, applied on both sides on every OS they exist on):
 
@@ -501,6 +482,7 @@ Test ids that ended as `timeout` after the hang rerun (a second timeout is final
 | --- | --- | --- | --- |
 | windows | `test_asyncio.test_sendfile` | 3 | `test.test_asyncio.test_sendfile.ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving` |
 | windows | `test_io.test_general` | 3 | `test.test_io.test_general.CMiscIOTest.test_nonblock_pipe_write_bigbuf` |
+| windows | `test_socket` | 3 | `test.test_socket.BasicTCPTest2.testDetach` |
 | linux | `test_io.test_signals` | 3 | `test.test_io.test_signals.CSignalsTest.test_interrupted_write_buffered` |
 
 ## Proposed tiers
@@ -546,16 +528,16 @@ What pyJVM raised for each tier E name, as measured (lane 3.15). `tier-e-ok` nee
 
 | module | name | OS | CPython | pyJVM exception (or attribute) | `name` attribute | text | status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `_testinternalcapi` | `_testinternalcapi` | windows | OK | ModuleNotFoundError | '_testinternalcapi' | No module named '_testinternalcapi' | tier-e-generic |
-| `_testinternalcapi` | `_testinternalcapi` | linux | OK | ModuleNotFoundError | '_testinternalcapi' | No module named '_testinternalcapi' | tier-e-generic |
-| `tkinter` | `_tkinter` | windows | OK | ModuleNotFoundError | '_tkinter' | No module named '_tkinter' | tier-e-generic |
-| `tkinter` | `tkinter` | windows | OK | ModuleNotFoundError | '_tkinter' | No module named '_tkinter' | tier-e-generic |
-| `tkinter` | `_tkinter` | linux | OK | ModuleNotFoundError | '_tkinter' | No module named '_tkinter' | tier-e-generic |
-| `tkinter` | `tkinter` | linux | OK | ModuleNotFoundError | '_tkinter' | No module named '_tkinter' | tier-e-generic |
-| `readline` | `readline` | windows | ModuleNotFoundError | ModuleNotFoundError | 'readline' | No module named 'readline' | tier-e-generic |
-| `readline` | `readline` | linux | OK | ModuleNotFoundError | 'readline' | No module named 'readline' | tier-e-generic |
-| `_testcapi` | `_testcapi` | windows | OK | ModuleNotFoundError | '_testcapi' | No module named '_testcapi' | tier-e-generic |
-| `_testcapi` | `_testcapi` | linux | ModuleNotFoundError | ModuleNotFoundError | '_testcapi' | No module named '_testcapi' | tier-e-generic |
+| `_testinternalcapi` | `_testinternalcapi` | windows | OK | ModuleNotFoundError | '_testinternalcapi' | No module named '_testinternalcapi' (not supported on pyJVM: it exposes internals of the C interpreter that pyJVM does not have) | tier-e-ok |
+| `_testinternalcapi` | `_testinternalcapi` | linux | OK | ModuleNotFoundError | '_testinternalcapi' | No module named '_testinternalcapi' (not supported on pyJVM: it exposes internals of the C interpreter that pyJVM does not have) | tier-e-ok |
+| `tkinter` | `_tkinter` | windows | OK | ModuleNotFoundError | '_tkinter' | No module named '_tkinter' (not supported on pyJVM: pyJVM has no Tcl/Tk binding) | tier-e-ok |
+| `tkinter` | `tkinter` | windows | OK | ModuleNotFoundError | '_tkinter' | No module named '_tkinter' (not supported on pyJVM: pyJVM has no Tcl/Tk binding) | tier-e-ok |
+| `tkinter` | `_tkinter` | linux | OK | ModuleNotFoundError | '_tkinter' | No module named '_tkinter' (not supported on pyJVM: pyJVM has no Tcl/Tk binding) | tier-e-ok |
+| `tkinter` | `tkinter` | linux | OK | ModuleNotFoundError | '_tkinter' | No module named '_tkinter' (not supported on pyJVM: pyJVM has no Tcl/Tk binding) | tier-e-ok |
+| `readline` | `readline` | windows | ModuleNotFoundError | ModuleNotFoundError | 'readline' | No module named 'readline' (not supported on pyJVM: no line-editing library is bound yet; planned over JLine) | tier-e-ok |
+| `readline` | `readline` | linux | OK | ModuleNotFoundError | 'readline' | No module named 'readline' (not supported on pyJVM: no line-editing library is bound yet; planned over JLine) | tier-e-ok |
+| `_testcapi` | `_testcapi` | windows | OK | ModuleNotFoundError | '_testcapi' | No module named '_testcapi' (not supported on pyJVM: the C API test module; C extensions are track C of the native-extensions plan) | tier-e-ok |
+| `_testcapi` | `_testcapi` | linux | ModuleNotFoundError | ModuleNotFoundError | '_testcapi' | No module named '_testcapi' (not supported on pyJVM: the C API test module; C extensions are track C of the native-extensions plan) | tier-e-ok |
 | `os.fork` | `os.fork` | windows | absent | absent | - | - | tier-e-ok |
 | `os.fork` | `os.fork` | linux | present | absent | - | - | tier-e-ok |
 | `os.forkpty` | `os.forkpty` | windows | absent | absent | - | - | tier-e-ok |
@@ -576,11 +558,10 @@ What pyJVM raised for each tier E name, as measured (lane 3.15). `tier-e-ok` nee
 `ROADMAP.md` is not edited by the audit; these are the differences between its tier table and the measurements.
 
 1. The tier table puts 30 C modules that CPython has in no tier (plan section 0.1); the audit measured them under a proposed tier: tier A: `_elementtree`, `_datetime`, `_decimal`, `_pickle`, `_bisect`, `_heapq`, `_functools`, `_abc`, `_stat`, `_statistics`, `_zoneinfo`, `_uuid`, `_hmac`, `_types`, `_suggestions`, `_sysconfig`; tier B: `pyexpat`, `_zstd`; tier C: `_lsprof`, `_symtable`, `faulthandler`; tier D: `_multiprocessing`, `_posixshmem`, `syslog`, `_wmi`; tier E: `_tracemalloc`, `_interpreters`, `_remote_debugging`, `_dbm`, `_gdbm`. Add each to its tier once the owner confirms (section "Proposed tiers"); `pyexpat` in particular is needed by `xml.etree`, `plistlib` and `xmlrpc`.
-2. Tier A is "no work: use CPython's Python fallback"; 10 of its 14 modules are not at the floor on some OS as decided (the C-accelerator test classes count for the C module's row alone, owner decision of 2026-12-12): `_pyio` (windows timeout, linux timeout); `_pydatetime` (windows below-floor, linux below-floor); `_py_abc` (windows below-floor, linux below-floor); `pickle` (windows below-floor, linux below-floor); `json` (windows test-import-error, linux test-import-error); `operator` (windows below-floor, linux below-floor); `functools` (windows below-floor, linux below-floor); `warnings` (windows below-floor, linux below-floor); `_strptime` (windows test-import-error, linux below-floor); `xml.etree` (windows test-import-error, linux test-import-error). Counting those classes against the pure-Python module as well, 14 would not be (`status_all`): `_pyio` (windows timeout, linux timeout); `_pydatetime` (windows below-floor, linux below-floor); `_pydecimal` (windows below-floor, linux below-floor); `_py_abc` (windows below-floor, linux below-floor); `pickle` (windows below-floor, linux below-floor); `json` (windows test-import-error, linux test-import-error); `heapq` (windows below-floor, linux below-floor); `bisect` (windows below-floor, linux below-floor); `operator` (windows below-floor, linux below-floor); `functools` (windows below-floor, linux below-floor); `stat` (windows below-floor, linux below-floor); `warnings` (windows below-floor, linux below-floor); `_strptime` (windows test-import-error, linux below-floor); `xml.etree` (windows test-import-error, linux test-import-error); the decision closes 4 of them: `_pydecimal`, `heapq`, `bisect`, `stat`. The C classes are the evidence of the C rows (`_heapq`, `_bisect`, `_pickle`, `_datetime`, `_functools`, `_stat`, `_decimal`, `_hmac`, `_json`), which is where their gaps are planned. Tier A needs gap tickets for the modules that stay below the floor; the fallback being present is not the same as the module's test file passing.
+2. Tier A is "no work: use CPython's Python fallback"; 10 of its 14 modules are not at the floor on some OS as decided (the C-accelerator test classes count for the C module's row alone, owner decision of 2026-12-12): `_pyio` (windows timeout, linux timeout); `_pydatetime` (windows below-floor, linux below-floor); `_py_abc` (windows below-floor, linux below-floor); `pickle` (windows below-floor, linux below-floor); `json` (windows below-floor, linux below-floor); `operator` (windows below-floor, linux below-floor); `functools` (windows below-floor, linux below-floor); `warnings` (windows below-floor, linux below-floor); `_strptime` (windows below-floor, linux below-floor); `xml.etree` (windows test-import-error, linux test-import-error). Counting those classes against the pure-Python module as well, 14 would not be (`status_all`): `_pyio` (windows timeout, linux timeout); `_pydatetime` (windows below-floor, linux below-floor); `_pydecimal` (windows below-floor, linux below-floor); `_py_abc` (windows below-floor, linux below-floor); `pickle` (windows below-floor, linux below-floor); `json` (windows below-floor, linux below-floor); `heapq` (windows below-floor, linux below-floor); `bisect` (windows below-floor, linux below-floor); `operator` (windows below-floor, linux below-floor); `functools` (windows below-floor, linux below-floor); `stat` (windows below-floor, linux below-floor); `warnings` (windows below-floor, linux below-floor); `_strptime` (windows below-floor, linux below-floor); `xml.etree` (windows test-import-error, linux test-import-error); the decision closes 4 of them: `_pydecimal`, `heapq`, `bisect`, `stat`. The C classes are the evidence of the C rows (`_heapq`, `_bisect`, `_pickle`, `_datetime`, `_functools`, `_stat`, `_decimal`, `_hmac`, `_json`), which is where their gaps are planned. Tier A needs gap tickets for the modules that stay below the floor; the fallback being present is not the same as the module's test file passing.
 3. Tier A names `_pyio` for `io`, but pyJVM's `io` runs on the Java module `_io` (it is in `sys.builtin_module_names` on both OSes; `_pyio` is the unfrozen Lib file). `test_io` exercises both: the C-flavoured classes of `test_io` measure `_io`, the Python ones `_pyio`. Rename the tier A entry to `io` (Java `_io`) with `_pyio` as its fallback check; the gap rows of `_pyio` in `gaps.json` are `test_io.*`.
 4. The tier D row marks `_curses`, `_sqlite3`, `_ctypes` as done (N6); the audit finds `_sqlite3`: windows below-floor, linux below-floor; `_ctypes`: windows below-floor, linux below-floor. "Done" there means the module imports and its own tests ran in N6; it does not mean the 95% floor, which is what this audit measures.
-5. `_json` is listed as "speedups, later", but it is not optional: every one of the `test_json.*` test ids fails to import (the corpus's test_json/__init__.py:14 assigns `cjson.JSONDecodeError` unconditionally and `cjson` is None without `_json`), so tier A `json` cannot reach the floor on any OS until `_json` can be imported. State: `_json` windows import-fail, linux import-fail; `json` windows test-import-error, linux test-import-error. Move `_json` out of "later".
-6. `_zoneinfo` (windows) fails with "No module named '_sysconfig'": importing `zoneinfo` pulls in the C module `_sysconfig`. The row of `_sysconfig` probes only `sysconfig` (its Python fallback), so its own state is `windows no-test, linux no-test` and hides this. Make that row probe `_sysconfig` itself, or make `_zoneinfo` depend on it in the tier table.
-7. Tier E names `tkinter`; the exception pyJVM raises for `import tkinter` carries `name='_tkinter'` (the C module behind it), as CPython's does. The tier E status accepts `tkinter` raising for `_tkinter`; the roadmap should list `_tkinter` beside it.
-8. CPython itself lacks these tier E names on the OS shown (the audit counts them as tier E results all the same, since the reference run is a ModuleNotFoundError too): `_dbm` (windows), `_gdbm` (linux), `_gdbm` (windows), `_testcapi` (linux), `readline` (windows).
-9. The Phase 4 exit gate says tier E modules "raise `ImportError` with a clear message". Owner answer 4 settles the form: `ModuleNotFoundError` (CPython's type, `name` set) with the text `No module named 'x' (not supported on pyJVM: <reason>)`. Reword the gate to that.
+5. `_zoneinfo` (windows) fails with "No module named '_sysconfig'": importing `zoneinfo` pulls in the C module `_sysconfig`. The row of `_sysconfig` probes only `sysconfig` (its Python fallback), so its own state is `windows no-test, linux no-test` and hides this. Make that row probe `_sysconfig` itself, or make `_zoneinfo` depend on it in the tier table.
+6. Tier E names `tkinter`; the exception pyJVM raises for `import tkinter` carries `name='_tkinter'` (the C module behind it), as CPython's does. The tier E status accepts `tkinter` raising for `_tkinter`; the roadmap should list `_tkinter` beside it.
+7. CPython itself lacks these tier E names on the OS shown (the audit counts them as tier E results all the same, since the reference run is a ModuleNotFoundError too): `_dbm` (windows), `_gdbm` (linux), `_gdbm` (windows), `_testcapi` (linux), `readline` (windows).
+8. The Phase 4 exit gate says tier E modules "raise `ImportError` with a clear message". Owner answer 4 settles the form: `ModuleNotFoundError` (CPython's type, `name` set) with the text `No module named 'x' (not supported on pyJVM: <reason>)`. Reword the gate to that.
