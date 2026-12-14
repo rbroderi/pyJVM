@@ -1878,7 +1878,7 @@ and prints `test.support unavailable` without it). `test.support` imports and it
 `cpython_only` - skipped, because `sys.implementation.name` is not `cpython` - and `check_impl_detail`).
 
 Supporting runtime work: `time.struct_time`, `gmtime`/`localtime`/`mktime`/`strftime`/`asctime`/`ctime` (and
-`strptime` through `_strptime`), `os.scandir` as a context-manager iterator, `sys.modules['__main__']`, assignable
+`strptime` through `_strptime`; the zone of a `gmtime` struct is `GMT` on Linux, as in CPython on glibc, and `UTC` on Windows), `os.scandir` as a context-manager iterator, `sys.modules['__main__']`, assignable
 `tb_next`, `f_globals` of traceback frames, exception matching by class identity (same-named classes in different
 modules no longer clash), importable shells of `_posixsubprocess`, `fcntl`, `pwd`, `grp` (every operation raised when
 this was written; they are real on Linux since N1/N2; the shells were removed with the `PYJVM_POSIX_FDS=nio` switch in N0 ticket 14), and the

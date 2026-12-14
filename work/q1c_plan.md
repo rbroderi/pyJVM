@@ -1147,7 +1147,7 @@ Depends on: all. Parallel: none.
 | C22 | sonnet | not started | |
 | C23 | sonnet | not started | |
 | C24 | opus | not started | |
-| C25 | sonnet | not started | |
+| C25 | sonnet | done 2026-12-14 | gmtime tm_zone GMT on Linux, UTC on Windows; case passes on all lanes both OSes; Linux baseline now zlib_streams only; lead-checked (one-line change) |
 | C-R | sonnet | not started | |
 
 ### Gaps found during Q1c tickets (for C-R to log in `work/queue.md`)

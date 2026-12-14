@@ -39,3 +39,5 @@ Failure details:
 
 ## Rechecks
 - 2026-11-21: `tests/test_licenses.py` rerun on Windows at cf4f8d3 (headers present): 4 passed. The Windows pytest baseline is therefore 133 passed / 0 failed / 3 skipped for comparison purposes.
+
+- 2026-12-14 (Q1c C25): `time_struct_time_and_strftime` no longer fails on Linux. `time.gmtime` now sets `tm_zone` to `GMT` on Linux (glibc's `gmtime_r` fills that in; CPython copies it) and `UTC` on Windows; the Linux baseline above lost that name on every lane.

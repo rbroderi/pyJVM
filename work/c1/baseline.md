@@ -172,3 +172,5 @@ Other gates (ff9a20a):
 - Windows pytest: 104 skipped are the Linux-only tests (59 of N3's 61 new test functions are Linux-only).
 - Windows `PyRuntime.getattr` is 7,858 bytes against the 8,000-byte methodsize limit (HANDOFF note for C1).
 
+
+- 2026-12-14 (Q1c C25): the `time_struct_time_and_strftime` failure on Linux, every lane, is fixed (`time.gmtime` zone is `GMT` on Linux, `UTC` on Windows); it passes on all six lane and OS pairs. The remaining Linux baseline failure is `zlib_streams` (3.15).

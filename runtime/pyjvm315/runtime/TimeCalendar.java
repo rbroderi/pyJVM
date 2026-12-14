@@ -123,7 +123,7 @@ final class TimeCalendar {
         long[] f = {z.getYear(), z.getMonthValue(), z.getDayOfMonth(), z.getHour(), z.getMinute(), z.getSecond(),
             z.getDayOfWeek().getValue() - 1, z.getDayOfYear(), 0};
         String zone;
-        if (utc) zone = "UTC";
+        if (utc) zone = IoFd.KERNEL ? "GMT" : "UTC";   // glibc's gmtime_r fills tm_zone with "GMT"; CPython on Windows uses its own "UTC"
         else {
             boolean dst = z.getZone().getRules().isDaylightSavings(z.toInstant());
             f[8] = dst ? 1 : 0;
