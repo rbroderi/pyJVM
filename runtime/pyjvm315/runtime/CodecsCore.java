@@ -29,8 +29,14 @@ final class CodecsCore {
 
     // ---- decode error dispatch ---------------------------------------------------------------
 
-    /** Handle a decoding error over data[start, end): appends the replacement to sb and returns the byte position to resume at. */
-    static int decodeFault(String errors, String enc, byte[] data, int start, int end, String reason, StringBuilder sb) {
+    /**
+     * Handle a decoding error over input[0][start, end): appends the replacement to sb and returns the byte position to
+     * resume at. CPython's rule for a handler that replaces {@code exc.object}: after each call the input is re-read from
+     * the exception ({@code input[0]} gets it; it must be bytes) and the new position is checked against its length, so
+     * the caller re-reads {@code input[0]} and decoding continues over the new buffer.
+     */
+    static int decodeFault(String errors, String enc, byte[][] input, int start, int end, String reason, StringBuilder sb) {
+        byte[] data = input[0];
         switch (errs(errors)) {
             case "strict": throw CodecErrors.decodeError(enc, data, start, end, reason);
             case "ignore": return end;
@@ -40,11 +46,21 @@ final class CodecsCore {
         PyExceptionValue ev = CodecErrors.decodeValue(enc, data, start, end, reason);
         Object r = callHandler(errors, ev);
         PyTuple t = handlerResult(r, "decoding", String.class);
+        Object obj = NativeSubclass.unwrap(PyRuntime.getattr(ev, "object"));
+        if (!(obj instanceof PyBytes b))
+            throw new PyException("TypeError", LangVersion.atLeast(3, 14) ? "UnicodeError 'object' attribute must be a bytes" : "object attribute must be bytes");
+        input[0] = b.data;
+        long pos = newPosition(t, b.data.length);
         sb.append((String) t.items.get(0));
-        long pos = ((Number) t.items.get(1)).longValue();
-        if (pos < 0) pos += data.length;
-        if (pos < 0 || pos > data.length) throw new PyException("IndexError", "position " + ((Number) t.items.get(1)).longValue() + " from error handler out of bounds");
         return (int) pos;
+    }
+
+    /** The handler's position, negative counted from {@code size}; CPython's IndexError names the adjusted value. */
+    private static long newPosition(PyTuple t, long size) {
+        long pos = ((Number) t.items.get(1)).longValue();
+        if (pos < 0) pos += size;
+        if (pos < 0 || pos > size) throw new PyException("IndexError", "position " + pos + " from error handler out of bounds");
+        return pos;
     }
 
     private static Object callHandler(String errors, PyExceptionValue ev) {
@@ -72,10 +88,7 @@ final class CodecsCore {
         PyTuple t = handlerResult(r, "encoding", String.class);
         if (t.items.get(0) instanceof PyBytes b) out.put(b.data);
         else out.put(strict.apply((String) t.items.get(0)));
-        long pos = ((Number) t.items.get(1)).longValue();
-        int cpCount = s.codePointCount(0, s.length());
-        if (pos < 0) pos += cpCount;
-        if (pos < 0 || pos > cpCount) throw new PyException("IndexError", "position " + ((Number) t.items.get(1)).longValue() + " from error handler out of bounds");
+        long pos = newPosition(t, s.codePointCount(0, s.length()));
         return s.offsetByCodePoints(0, (int) pos);
     }
 
@@ -126,11 +139,13 @@ final class CodecsCore {
     /** UTF-8 decoding. {@code consumed[0]} receives the number of bytes used (less than the length only when {@code fin} is false). */
     static String decodeUtf8(byte[] d, String errors, boolean fin, int[] consumed) {
         int n = d.length, i = 0;
+        final int total = n;   // with fin, CPython's wrappers report the original input length, whatever a handler did
         while (i < n && d[i] >= 0) i++;
         if (i == n) { consumed[0] = n; return new String(d, StandardCharsets.ISO_8859_1); }
         StringBuilder sb = new StringBuilder(n);
         for (int k = 0; k < i; k++) sb.append((char) d[k]);
         boolean pass = errs(errors).equals("surrogatepass");
+        byte[][] in = {d};
         while (i < n) {
             int b = d[i] & 0xFF;
             if (b < 0x80) { sb.append((char) b); i++; continue; }
@@ -140,9 +155,10 @@ final class CodecsCore {
             if (r[0] == 1 && !fin) break;
             int end = r[0] == 1 ? n : r[1];
             String reason = r[0] == 1 ? "unexpected end of data" : r[2] == 0 ? "invalid start byte" : "invalid continuation byte";
-            i = decodeFault(errors, "utf-8", d, i, end, reason, sb);
+            i = decodeFault(errors, "utf-8", in, i, end, reason, sb);
+            d = in[0]; n = d.length;
         }
-        consumed[0] = i;
+        consumed[0] = fin ? total : i;
         return sb.toString();
     }
 
@@ -200,9 +216,11 @@ final class CodecsCore {
         if (i == d.length) return new String(d, StandardCharsets.ISO_8859_1);
         StringBuilder sb = new StringBuilder(d.length);
         for (int k = 0; k < i; k++) sb.append((char) d[k]);
+        byte[][] in = {d};
         while (i < d.length) {
             if (d[i] >= 0) { sb.append((char) d[i]); i++; continue; }
-            i = decodeFault(errors, "ascii", d, i, i + 1, "ordinal not in range(128)", sb);
+            i = decodeFault(errors, "ascii", in, i, i + 1, "ordinal not in range(128)", sb);
+            d = in[0];
         }
         return sb.toString();
     }
@@ -239,6 +257,7 @@ final class CodecsCore {
     /** UTF-16 decoding; {@code order[0]} in/out: 0 detect (BOM), -1 little, 1 big. {@code consumed[0]} gets the bytes used. */
     static String decodeUtf16(byte[] d, String errors, boolean fin, int[] order, int[] consumed, String enc) {
         int n = d.length, i = 0;
+        final int total = n;   // with fin, CPython's wrappers report the original input length, whatever a handler did
         if (order[0] == 0 && n >= 2) {
             if ((d[0] & 0xFF) == 0xFF && (d[1] & 0xFF) == 0xFE) { order[0] = -1; i = 2; }
             else if ((d[0] & 0xFF) == 0xFE && (d[1] & 0xFF) == 0xFF) { order[0] = 1; i = 2; }
@@ -247,31 +266,34 @@ final class CodecsCore {
         StringBuilder sb = new StringBuilder(n / 2);
         boolean pass = errs(errors).equals("surrogatepass");
         String name = enc;
+        byte[][] in = {d};
         while (i < n) {
+            int start = i, end;
+            String reason;
             if (n - i < 2) {
                 if (!fin) break;
-                i = decodeFault(errors, name, d, i, n, "truncated data", sb);
-                continue;
+                end = n; reason = "truncated data";
+            } else {
+                int u = le ? (d[i] & 0xFF) | ((d[i + 1] & 0xFF) << 8) : ((d[i] & 0xFF) << 8) | (d[i + 1] & 0xFF);
+                if (u < 0xD800 || u > 0xDFFF) { sb.append((char) u); i += 2; continue; }
+                if (u >= 0xDC00) {
+                    if (pass) { sb.append((char) u); i += 2; continue; }
+                    end = i + 2; reason = "illegal encoding";
+                } else if (n - i < 4) {
+                    if (!fin) break;
+                    if (pass && n - i == 2) { sb.append((char) u); i += 2; continue; }
+                    end = n; reason = "unexpected end of data";
+                } else {
+                    int u2 = le ? (d[i + 2] & 0xFF) | ((d[i + 3] & 0xFF) << 8) : ((d[i + 2] & 0xFF) << 8) | (d[i + 3] & 0xFF);
+                    if (u2 >= 0xDC00 && u2 <= 0xDFFF) { sb.append((char) u).append((char) u2); i += 4; continue; }
+                    if (pass) { sb.append((char) u); i += 2; continue; }
+                    end = i + 2; reason = "illegal UTF-16 surrogate";
+                }
             }
-            int u = le ? (d[i] & 0xFF) | ((d[i + 1] & 0xFF) << 8) : ((d[i] & 0xFF) << 8) | (d[i + 1] & 0xFF);
-            if (u < 0xD800 || u > 0xDFFF) { sb.append((char) u); i += 2; continue; }
-            if (u >= 0xDC00) {
-                if (pass) { sb.append((char) u); i += 2; continue; }
-                i = decodeFault(errors, name, d, i, i + 2, "illegal encoding", sb);
-                continue;
-            }
-            if (n - i < 4) {
-                if (!fin) break;
-                if (pass && n - i == 2) { sb.append((char) u); i += 2; continue; }
-                i = decodeFault(errors, name, d, i, n, "unexpected end of data", sb);
-                continue;
-            }
-            int u2 = le ? (d[i + 2] & 0xFF) | ((d[i + 3] & 0xFF) << 8) : ((d[i + 2] & 0xFF) << 8) | (d[i + 3] & 0xFF);
-            if (u2 >= 0xDC00 && u2 <= 0xDFFF) { sb.append((char) u).append((char) u2); i += 4; continue; }
-            if (pass) { sb.append((char) u); i += 2; continue; }
-            i = decodeFault(errors, name, d, i, i + 2, "illegal UTF-16 surrogate", sb);
+            i = decodeFault(errors, name, in, start, end, reason, sb);
+            d = in[0]; n = d.length;
         }
-        consumed[0] = i;
+        consumed[0] = fin ? total : i;
         return sb.toString();
     }
 
@@ -303,6 +325,7 @@ final class CodecsCore {
 
     static String decodeUtf32(byte[] d, String errors, boolean fin, int[] order, int[] consumed, String enc) {
         int n = d.length, i = 0;
+        final int total = n;   // with fin, CPython's wrappers report the original input length, whatever a handler did
         if (order[0] == 0 && n >= 4) {
             if ((d[0] & 0xFF) == 0xFF && (d[1] & 0xFF) == 0xFE && d[2] == 0 && d[3] == 0) { order[0] = -1; i = 4; }
             else if (d[0] == 0 && d[1] == 0 && (d[2] & 0xFF) == 0xFE && (d[3] & 0xFF) == 0xFF) { order[0] = 1; i = 4; }
@@ -310,20 +333,24 @@ final class CodecsCore {
         boolean le = order[0] != 1;
         StringBuilder sb = new StringBuilder(n / 4);
         boolean pass = errs(errors).equals("surrogatepass");
+        byte[][] in = {d};
         while (i < n) {
+            int end;
+            String reason;
             if (n - i < 4) {
                 if (!fin) break;
-                i = decodeFault(errors, enc, d, i, n, "truncated data", sb);
-                continue;
+                end = n; reason = "truncated data";
+            } else {
+                long u = le ? (d[i] & 0xFFL) | ((d[i + 1] & 0xFFL) << 8) | ((d[i + 2] & 0xFFL) << 16) | ((d[i + 3] & 0xFFL) << 24)
+                    : ((d[i] & 0xFFL) << 24) | ((d[i + 1] & 0xFFL) << 16) | ((d[i + 2] & 0xFFL) << 8) | (d[i + 3] & 0xFFL);
+                if (u >= 0x110000) { end = i + 4; reason = "code point not in range(0x110000)"; }
+                else if (u >= 0xD800 && u <= 0xDFFF && !pass) { end = i + 4; reason = "code point in surrogate code point range(0xd800, 0xe000)"; }
+                else { sb.appendCodePoint((int) u); i += 4; continue; }
             }
-            long u = le ? (d[i] & 0xFFL) | ((d[i + 1] & 0xFFL) << 8) | ((d[i + 2] & 0xFFL) << 16) | ((d[i + 3] & 0xFFL) << 24)
-                : ((d[i] & 0xFFL) << 24) | ((d[i + 1] & 0xFFL) << 16) | ((d[i + 2] & 0xFFL) << 8) | (d[i + 3] & 0xFFL);
-            if (u >= 0x110000) { i = decodeFault(errors, enc, d, i, i + 4, "code point not in range(0x110000)", sb); continue; }
-            if (u >= 0xD800 && u <= 0xDFFF && !pass) { i = decodeFault(errors, enc, d, i, i + 4, "code point in surrogate code point range(0xd800, 0xe000)", sb); continue; }
-            sb.appendCodePoint((int) u);
-            i += 4;
+            i = decodeFault(errors, enc, in, i, end, reason, sb);
+            d = in[0]; n = d.length;
         }
-        consumed[0] = i;
+        consumed[0] = fin ? total : i;
         return sb.toString();
     }
 }

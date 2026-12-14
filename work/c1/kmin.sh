@@ -84,7 +84,9 @@ say "K-min at $(git log --oneline -1) in $TREE, steps: $STEPS, started $(date +%
 
 if want javac; then
   out=$(mktemp -d)
-  if timeout 900 javac --release 25 -d "$out" runtime/pyjvm315/parser/*.java runtime/pyjvm315/runtime/*.java > "$L/javac.log" 2>&1; then
+  # plus the vendored Java libraries (plan q2g2 D5) that runtime classes import
+  vendor=$(find runtime/pyjvm315/vendor -name '*.java' 2>/dev/null)
+  if timeout 900 javac --release 25 -d "$out" runtime/pyjvm315/parser/*.java runtime/pyjvm315/runtime/*.java $vendor > "$L/javac.log" 2>&1; then
     say "javac: clean ($(find "$out" -name '*.class' | wc -l) classes)"
     echo "javac - - PASS" >> "$L/passlist.txt"
   else

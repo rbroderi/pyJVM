@@ -18,11 +18,11 @@ warnings	A	warnings	OK	OK	ok	1/1
 _strptime	A	_strptime	OK	OK	ok	1/1	
 xml.etree	A	xml.etree.ElementTree	OK	OK	ok	1/1	
 math	B	math	OK	OK	ok	1/1	
-cmath	B	cmath	OK	ModuleNotFoundError	import-fail	1/1	name='cmath' No module named 'cmath'
+cmath	B	cmath	OK	OK	ok	1/1	
 time	B	time	OK	OK	ok	1/1	
 zlib	B	zlib	OK	OK	ok	1/1	
 binascii	B	binascii	OK	OK	ok	1/1	
-hashlib	B	_hashlib	OK	ModuleNotFoundError	import-fail	1/1	name='_hashlib' No module named '_hashlib'
+hashlib	B	_hashlib	OK	OK	ok	1/1	
 hashlib	B	_md5	OK	OK	ok	1/1	
 hashlib	B	_sha1	OK	OK	ok	1/1	
 hashlib	B	_sha2	OK	OK	ok	1/1	
@@ -34,16 +34,16 @@ _socket	B	socket	OK	OK	ok	1/1
 select	B	select	OK	OK	ok	1/1	
 _ssl	B	_ssl	OK	ModuleNotFoundError	import-fail	1/1	name='_ssl' No module named '_ssl'
 _ssl	B	ssl	OK	ModuleNotFoundError	import-fail	1/1	name='_ssl' No module named '_ssl'
-_bz2	B	_bz2	OK	ModuleNotFoundError	import-fail	1/1	name='_bz2' No module named '_bz2'
-_bz2	B	bz2	OK	ModuleNotFoundError	import-fail	1/1	name='_bz2' No module named '_bz2'
-_lzma	B	_lzma	OK	ModuleNotFoundError	import-fail	1/1	name='_lzma' No module named '_lzma'
-_lzma	B	lzma	OK	ModuleNotFoundError	import-fail	1/1	name='_lzma' No module named '_lzma'
-_csv	B	_csv	OK	ModuleNotFoundError	import-fail	1/1	name='_csv' No module named '_csv'
-_csv	B	csv	OK	ModuleNotFoundError	import-fail	1/1	name='_csv' No module named '_csv'
+_bz2	B	_bz2	OK	OK	ok	1/1	
+_bz2	B	bz2	OK	OK	ok	1/1	
+_lzma	B	_lzma	OK	OK	ok	1/1	
+_lzma	B	lzma	OK	OK	ok	1/1	
+_csv	B	_csv	OK	OK	ok	1/1	
+_csv	B	csv	OK	OK	ok	1/1	
 array	B	array	OK	OK	ok	1/1	
 _struct	B	_struct	OK	OK	ok	1/1	
 _struct	B	struct	OK	OK	ok	1/1	
-unicodedata	B	unicodedata	OK	ModuleNotFoundError	import-fail	1/1	name='unicodedata' No module named 'unicodedata'
+unicodedata	B	unicodedata	OK	OK	ok	1/1	
 _locale	B	_locale	OK	OK	ok	1/1	
 _locale	B	locale	OK	OK	ok	1/1	
 _sre	C	_sre	OK	OK	ok	1/1	
@@ -64,7 +64,7 @@ _tokenize	C	tokenize	OK	OK	ok	1/1
 _opcode	C	_opcode	OK	OK	ok	1/1	
 _opcode	C	opcode	OK	OK	ok	1/1	
 _opcode	C	dis	OK	OK	ok	1/1	
-_json	C	_json	OK	ModuleNotFoundError	import-fail	1/1	name='_json' No module named '_json'
+_json	C	_json	OK	OK	ok	1/1	
 _asyncio	C	_asyncio	OK	ModuleNotFoundError	import-fail	1/1	name='_asyncio' No module named '_asyncio'
 _asyncio	C	asyncio	OK	OK	ok	1/1	
 posix	D	posix	OK	OK	ok	1/1	
@@ -79,7 +79,7 @@ _posixsubprocess	D	subprocess	OK	OK	ok	1/1
 _curses	D	_curses	OK	OK	ok	1/1	
 _curses	D	_curses_panel	OK	OK	ok	1/1	
 _curses	D	curses	OK	OK	ok	1/1	
-mmap	D	mmap	OK	ModuleNotFoundError	import-fail	1/1	name='mmap' No module named 'mmap'
+mmap	D	mmap	OK	OK	ok	1/1	
 signal	D	_signal	OK	OK	ok	1/1	
 signal	D	signal	OK	OK	ok	1/1	
 _sqlite3	D	_sqlite3	OK	OK	ok	1/1	
@@ -92,11 +92,11 @@ winreg	D	winreg	ModuleNotFoundError	ModuleNotFoundError	absent-ok	1/1	name='winr
 _winapi	D	_winapi	ModuleNotFoundError	ModuleNotFoundError	absent-ok	1/1	name='_winapi' No module named '_winapi'
 msvcrt	D	msvcrt	ModuleNotFoundError	ModuleNotFoundError	absent-ok	1/1	name='msvcrt' No module named 'msvcrt'
 _overlapped	D	_overlapped	ModuleNotFoundError	ModuleNotFoundError	absent-ok	1/1	name='_overlapped' No module named '_overlapped'
-_testinternalcapi	E	_testinternalcapi	OK	ModuleNotFoundError	tier-e-generic	1/1	name='_testinternalcapi' No module named '_testinternalcapi'
-tkinter	E	_tkinter	OK	ModuleNotFoundError	tier-e-generic	1/1	name='_tkinter' No module named '_tkinter'
-tkinter	E	tkinter	OK	ModuleNotFoundError	tier-e-generic	1/1	name='_tkinter' No module named '_tkinter'
-readline	E	readline	OK	ModuleNotFoundError	tier-e-generic	1/1	name='readline' No module named 'readline'
-_testcapi	E	_testcapi	ModuleNotFoundError	ModuleNotFoundError	tier-e-generic	1/1	name='_testcapi' No module named '_testcapi'
+_testinternalcapi	E	_testinternalcapi	OK	ModuleNotFoundError	tier-e-ok	1/1	name='_testinternalcapi' No module named '_testinternalcapi' (not supported on pyJVM: it exposes internals of the C interpreter that pyJVM does not have)
+tkinter	E	_tkinter	OK	ModuleNotFoundError	tier-e-ok	1/1	name='_tkinter' No module named '_tkinter' (not supported on pyJVM: pyJVM has no Tcl/Tk binding)
+tkinter	E	tkinter	OK	ModuleNotFoundError	tier-e-ok	1/1	name='_tkinter' No module named '_tkinter' (not supported on pyJVM: pyJVM has no Tcl/Tk binding)
+readline	E	readline	OK	ModuleNotFoundError	tier-e-ok	1/1	name='readline' No module named 'readline' (not supported on pyJVM: no line-editing library is bound yet; planned over JLine)
+_testcapi	E	_testcapi	ModuleNotFoundError	ModuleNotFoundError	tier-e-ok	1/1	name='_testcapi' No module named '_testcapi' (not supported on pyJVM: the C API test module; C extensions are track C of the native-extensions plan)
 os.fork	E	os.fork	True	False	tier-e-ok	1/1	
 os.forkpty	E	os.forkpty	True	False	tier-e-ok	1/1	
 _elementtree	A	xml.etree.ElementTree	OK	OK	ok	1/1	

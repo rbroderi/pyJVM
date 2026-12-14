@@ -39,7 +39,7 @@
  },
  "jvm": {
   "outcome": "ran",
-  "wall": 2.6,
+  "wall": 2.4,
   "returncode": 0,
   "results": {
    "test.test_codecencodings_tw.Test_Big5.test_callback_None_index": "ok",
@@ -72,14 +72,14 @@
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 6,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
     "wall": 0.1
    },
    "jvm": {
     "outcome": "ran",
-    "wall": 2.6
+    "wall": 2.4
    }
   }
  ],
@@ -89,9 +89,13 @@
   "test_windows:Win32KillTests.test_kill_int",
   "test_windows:Win32KillTests.test_CTRL_C_EVENT",
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
-  "test_itertools:TestBasicOps.test_tee_concurrent"
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T12:57:14-05:00",
+ "finished": "2026-12-13T22:31:01-05:00",
  "resources": [
   "curses",
   "decimal",

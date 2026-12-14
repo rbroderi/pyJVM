@@ -716,7 +716,7 @@ def test_deselect_entries_for_submodules_and_nested_classes(tmp_path):
         "        def test_j(self): pass\n"
         "Alias = Outer.Inner\n", encoding="utf-8")       # the loader only finds top-level names; the id keeps the qualname
     runner = tmp_path / "guard.py"
-    runner.write_text(audit.SHIM + audit.GUARD.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+    runner.write_text(audit.GUARD.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
     env = dict(os.environ, PYTHONPATH=str(tmp_path / "pk"), C1_TOOLS=str(TOOLS), C1_DESELECT="test_nest:Outer.Inner.test_k",
                PYJVM_CPYTHON_LIB=str(tmp_path))
     proc = subprocess.run([sys.executable, str(runner), "test_nest"], env=env, cwd=str(tmp_path), capture_output=True,
@@ -1062,8 +1062,7 @@ def test_build_records_keeps_every_module_and_marks_what_was_not_run(tmp_path):
     assert by["mod_tier_e"]["clusters"] == [{"count": 1, "exception": "ModuleNotFoundError",
                                              "text": "No module named 'mod_tier_e'"}]
     assert all(set(g) == {"id", "module", "tier", "os", "proposed", "status", "lanes", "tests", "clusters", "class",
-                          "c_accel_tests", "c_accel_evidence_from", "c_accel_in",
-                          "below_floor_only_through_c_accel"} for g in gaps)
+                          "c_accel_tests", "c_accel_evidence_from", "c_accel_in"} for g in gaps)
     assert by["mod_missing"]["id"] == "GAP-B-mod_missing-windows"
 
 
@@ -1109,9 +1108,10 @@ def test_report_is_deterministic_and_every_gap_has_one_class():
     assert all(set(t) == {"id", "cpython_ok", "jvm_ok", "impl_detail", "rate", "seconds"} for g in gaps for t in g["tests"])
 
 
-def _recount(out: Path) -> dict:
+def _recount(out: Path, charged_out: dict | None = None) -> dict:
     """GAPS.md's numbers recomputed from the JSON and TSV files, with the tool's low-level rules (id_status, module_status)
-    and its own bookkeeping: {(os, kind): {status: n}}."""
+    and its own bookkeeping: {(os, kind): {status: n}}. D1 (which test ids are charged to a C row) is written out again here,
+    not taken from ``charged_to``. ``charged_out`` (a dict) receives, per OS, the set of charged test ids."""
     table = audit.load_table()
     corpus = audit.default_corpus()
     test_dir = corpus / "test" if corpus is not None and (corpus / "test").is_dir() else None
@@ -1124,6 +1124,13 @@ def _recount(out: Path) -> dict:
             for raw in audit.read_tsv_rows(out / f"imports-{host}-{lane}.tsv"):
                 rows[(raw[0], raw[2])] = raw[5]
         module_counts, gap_counts, expected, tiers, done = {}, {}, set(), {}, []
+        rows_c = {e["module"] for e in table if audit.os_matches(e["os"], host) and not audit.ids_for_entry(e, host)}
+        charged_ids: set = set()
+
+        def is_charged(module, test_id):
+            target = audit.C_ACCEL_MODULES.get(test_id.split(".")[0])
+            return target is not None and target != module and target in rows_c
+
         for entry in table:
             if not audit.os_matches(entry["os"], host):
                 continue
@@ -1146,7 +1153,9 @@ def _recount(out: Path) -> dict:
             if entry["tier"] == "E":
                 status = audit.tier_e_module_status(imports)
             else:
-                status = audit.module_status(imports, {i: audit.id_status(files.get(i)) for i in ids})
+                status = audit.module_status(imports, {i: audit.id_status(files.get(i), i, is_charged(entry["module"], i))
+                                                       for i in ids})
+            charged_ids.update(i for i in ids if is_charged(entry["module"], i))
             done.append([entry, ids, status])
         # C-accelerator rows without a test file of their own take the floor on the C-variant tests of the test files that
         # name them (C_ACCEL_MODULES); an import problem keeps its status
@@ -1158,7 +1167,7 @@ def _recount(out: Path) -> dict:
                     target = audit.C_ACCEL_MODULES.get(i.split(".")[0])
                     stats = audit.pass_rate(result["cpython"]["results"], result["jvm"]["results"],
                                             result["jvm"]["skipreasons"], i)
-                    if target and target != entry["module"] and stats["Dc"]:
+                    if is_charged(entry["module"], i) and stats["Dc"]:
                         d_n = charged.setdefault(target, [0, 0])
                         d_n[0] += stats["Dc"]
                         d_n[1] += stats["Nc"]
@@ -1178,8 +1187,10 @@ def _recount(out: Path) -> dict:
             t["meets" if status in ("meets-floor", "tier-e-ok") else "gaps" if gap else "other"] += 1
         test_counts = {}
         for i in expected:
-            s = audit.id_status(files.get(i))
+            s = audit.id_status(files.get(i), i, i in charged_ids)
             test_counts[s] = test_counts.get(s, 0) + 1
+        if charged_out is not None:
+            charged_out[host] = charged_ids
         counts[(host, "module")], counts[(host, "gap")], counts[(host, "test id")] = module_counts, gap_counts, test_counts
         for tier in "ABCDE":
             counts[(host, f"tier {tier}")] = tiers[tier]
@@ -1194,7 +1205,7 @@ def _parse_counts(md_text: str) -> dict:
         if m:
             counts.setdefault((m.group(1), m.group(2)), {})[m.group(3)] = int(m.group(4))
         m = re.fullmatch(r"\| (windows|linux) \| tier ([A-E]) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|", line)
-        if m:       # the "meeting it with C-accelerator tests left out" column (m.group(5)) is checked by its own test
+        if m:       # the "meeting it with C-accelerator tests counted" column (m.group(5)) is checked by its own test
             counts[(m.group(1), f"tier {m.group(2)}")] = dict(zip(("modules", "meets", "gaps", "other"),
                                                               map(int, m.group(3, 4, 6, 7))))
     return counts
@@ -1202,13 +1213,14 @@ def _parse_counts(md_text: str) -> dict:
 
 def test_gaps_md_counts_equal_the_counts_recomputed_from_the_json_files():
     md_text = (AUDIT_DIR / "GAPS.md").read_text(encoding="utf-8")
-    assert _parse_counts(md_text) == _recount(AUDIT_DIR)
-    # the test-id rows also equal a plain recount of the result files (A3's note: 45/105/39/5/2/1 on Windows)
+    charged_ids: dict = {}
+    assert _parse_counts(md_text) == _recount(AUDIT_DIR, charged_ids)
+    # the test-id rows also equal a plain recount of the result files, with D1's charge for the ids it applies to
     for host in HOSTS:
         files = [json.loads(p.read_text(encoding="utf-8")) for p in (AUDIT_DIR / f"tests-{host}-315").glob("*.json")]
         plain: dict = {}
         for result in files:
-            s = audit.id_status(result)
+            s = audit.id_status(result, result["id"], result["id"] in charged_ids[host])
             plain[s] = plain.get(s, 0) + 1
         assert _parse_counts(md_text)[(host, "test id")] == plain
 
@@ -1290,36 +1302,142 @@ def test_c_variant_rule_names_classes_and_skip_reasons_of_the_files_in_the_const
     assert not v("test_ctypes.test_cfuncs", "test.test_ctypes.test_cfuncs.CFunctions.t")
 
 
-def test_pass_rate_counts_the_c_variant_tests_separately_and_the_status_does_not_change():
+_HEAPQ_TABLE = [
+    {"module": "heapq", "tier": "A", "os": "all", "imports": ["heapq"], "tests": ["test_heapq"], "note": ""},
+    {"module": "_heapq", "tier": "A", "os": "all", "imports": ["_heapq"], "tests": [], "note": "", "proposed": True, "reason": "r"},
+    {"module": "_bisect", "tier": "A", "os": "all", "imports": ["_bisect"], "tests": [], "note": "", "proposed": True, "reason": "r"}]
+
+
+def _heapq_records(result, table=None):
+    rows = {(m, m): _row(m, m, "ok") for m in ("heapq", "_heapq", "_bisect", "operator", "_asyncio")}
+    res, imp = _canned({"test_heapq": result}, rows, lanes=("315",))
+    return {r["module"]: r for r in audit.build_records(table or _HEAPQ_TABLE, "windows", res, imp, None)}
+
+
+def test_the_floor_leaves_out_the_c_variant_tests_that_are_charged_to_a_c_row():
     cpy = {**_ids(100, prefix="test.test_heapq.TestHeapPython.t"), **_ids(30, prefix="test.test_heapq.TestHeapC.t")}
     jvm = {**_ids(100, prefix="test.test_heapq.TestHeapPython.t"), **_ids(30, status="skipped", prefix="test.test_heapq.TestHeapC.t")}
     stats = audit.pass_rate(cpy, jvm, {}, "test_heapq")
-    assert (stats["D"], stats["N"], stats["Dc"], stats["Nc"]) == (130, 100, 30, 0)
+    assert (stats["D"], stats["N"], stats["Dc"], stats["Nc"]) == (130, 100, 30, 0)     # pass_rate still reports all tests
+    assert audit.floor_counts(stats, True) == (100, 100) and audit.floor_counts(stats, False) == (130, 100)
     result = _result(cpy, jvm)
-    assert audit.id_status(result) == "below-floor"                    # the owner's floor rule is unchanged: 100/130
-    table = [{"module": "heapq", "tier": "A", "os": "all", "imports": ["heapq"], "tests": ["test_heapq"], "note": ""},
-             {"module": "_heapq", "tier": "A", "os": "all", "imports": ["_heapq"], "tests": [], "note": "",
-              "proposed": True, "reason": "r"},
-             {"module": "_bisect", "tier": "A", "os": "all", "imports": ["_bisect"], "tests": [], "note": "",
-              "proposed": True, "reason": "r"}]
-    rows = {(m, m): _row(m, m, "ok") for m in ("heapq", "_heapq", "_bisect")}
-    res, imp = _canned({"test_heapq": result}, rows, lanes=("315",))
-    recs = {r["module"]: r for r in audit.build_records(table, "windows", res, imp, None)}
+    assert audit.id_status(result) == "below-floor"                        # all tests counted: 100/130
+    assert audit.id_status(result, "test_heapq", False) == "below-floor"
+    assert audit.id_status(result, "test_heapq", True) == "meets-floor"    # charged to the C row: 100/100
+    recs = _heapq_records(result)
     heapq, c_row = recs["heapq"], recs["_heapq"]
-    assert heapq["status"] == "below-floor" and heapq["status_ex"] == "meets-floor"
-    assert (heapq["Dc"], heapq["Nc"], heapq["rate"], heapq["rate_ex"]) == (30, 0, round(100 / 130, 4), 1.0)
-    # the C module's row has the C-variant tests as its test evidence instead of being no-test
+    assert heapq["status"] == "meets-floor" and heapq["status_all"] == "below-floor"
+    assert (heapq["D"], heapq["N"], heapq["D_all"], heapq["N_all"], heapq["Dc"], heapq["Nc"]) == (100, 100, 130, 100, 30, 0)
+    assert (heapq["Dc_charged"], heapq["Nc_charged"]) == (30, 0)
+    assert (heapq["rate"], heapq["rate_all"], heapq["failing"]) == (1.0, round(100 / 130, 4), 0)
+    assert heapq["tests"][0]["cpython_ok"] == 100 and heapq["tests"][0]["status"] == "meets-floor"
+    assert "rate_ex" not in heapq and "status_ex" not in heapq and "only_c" not in heapq
+    # the C module's row has the C-variant tests as its test evidence instead of being no-test; Dc of the pure row is its D
     assert c_row["status"] == "below-floor" and (c_row["D"], c_row["N"]) == (30, 0) and c_row["c_from"] == ["heapq (test_heapq)"]
-    assert recs["_bisect"]["status"] == "no-test"                       # no test file names it
-    gaps = {g["module"]: g for g in audit.make_gaps(list(recs.values()))}
-    assert set(gaps) == {"heapq", "_heapq"}
-    assert gaps["heapq"]["c_accel_tests"] == {"cpython_ok": 30, "jvm_ok": 0, "rate_excluding": 1.0, "status_excluding": "meets-floor"}
+    assert c_row["D"] == heapq["Dc_charged"] and c_row["N"] == heapq["Nc_charged"]
+    assert recs["_bisect"]["status"] == "no-test"                           # no test file names it
+    assert {g["module"] for g in audit.make_gaps(list(recs.values()))} == {"_heapq"}    # heapq is no gap any more
+    # a pure module that stays below the floor on its own tests keeps a gap that names the C gap, with no line for the C tests
+    jvm2 = {**_ids(50, prefix="test.test_heapq.TestHeapPython.t"), **_ids(30, status="skipped", prefix="test.test_heapq.TestHeapC.t")}
+    recs2 = _heapq_records(_result(cpy, jvm2))
+    gaps = {g["module"]: g for g in audit.make_gaps(list(recs2.values()))}
+    assert set(gaps) == {"heapq", "_heapq"} and recs2["heapq"]["status"] == "below-floor"
+    assert gaps["heapq"]["c_accel_tests"] == {"cpython_ok": 30, "jvm_ok": 0, "rate_including": round(50 / 130, 4),
+                                              "status_including": "below-floor"}
     assert gaps["_heapq"]["c_accel_evidence_from"] == ["heapq (test_heapq)"]
-    # one cause, one ticket: the pure-Python gap names the C gap in one line instead of repeating the C tests
-    assert gaps["heapq"]["c_accel_in"] == ["GAP-A-_heapq-windows"] and gaps["heapq"]["below_floor_only_through_c_accel"]
-    assert gaps["heapq"]["clusters"] == [{"count": 30, "exception": "C-accelerator tests",
-                                          "text": "counted in GAP-A-_heapq-windows"}]
-    assert not gaps["_heapq"]["below_floor_only_through_c_accel"]
+    assert gaps["heapq"]["c_accel_in"] == ["GAP-A-_heapq-windows"]
+    assert all(c["exception"] != "C-accelerator tests" for c in gaps["heapq"]["clusters"])
+    assert sum(c["count"] for c in gaps["heapq"]["clusters"]) == 50 == recs2["heapq"]["failing"]
+
+
+def test_an_id_whose_every_passing_test_is_a_c_variant_is_no_data_for_the_pure_row():
+    cpy = _ids(20, prefix="test.test_bisect.TestBisectC.t")
+    result = _result(cpy, {})
+    assert audit.id_status(result, "test_bisect", True) == "no-data"
+    assert audit.id_status(result, "test_bisect", False) == "below-floor"
+    table = [{"module": "bisect", "tier": "A", "os": "all", "imports": ["bisect"], "tests": ["test_bisect"], "note": ""},
+             {"module": "_bisect", "tier": "A", "os": "all", "imports": ["_bisect"], "tests": [], "note": "", "proposed": True,
+              "reason": "r"}]
+    rows = {(m, m): _row(m, m, "ok") for m in ("bisect", "_bisect")}
+    res, imp = _canned({"test_bisect": result}, rows, lanes=("315",))
+    recs = {r["module"]: r for r in audit.build_records(table, "linux", res, imp, None)}
+    assert recs["bisect"]["status"] == "no-data" and recs["bisect"]["D"] == 0 and recs["bisect"]["D_all"] == 20
+    assert recs["_bisect"]["status"] == "below-floor" and (recs["_bisect"]["D"], recs["_bisect"]["N"]) == (20, 0)
+
+
+def test_operator_and_a_row_that_tests_its_own_c_tests_keep_their_c_classes():
+    # no `_operator` row: `operator` keeps its C classes in the count
+    assert audit.charged_to(set(), "operator", "test_operator") is None
+    assert audit.charged_to({"_operator"}, "operator", "test_operator") == "_operator"
+    assert audit.charged_to({"_heapq"}, "heapq", "test_heapq") == "_heapq"
+    assert audit.charged_to({"_heapq"}, "heapq", "test_unrelated") is None
+    cpy = {**_ids(100, prefix="test.test_operator.PyOperatorTestCase.t"), **_ids(20, prefix="test.test_operator.COperatorTestCase.t")}
+    jvm = _ids(100, prefix="test.test_operator.PyOperatorTestCase.t")
+    table = [{"module": "operator", "tier": "A", "os": "all", "imports": ["operator"], "tests": ["test_operator"], "note": ""}]
+    rows = {("operator", "operator"): _row("operator", "operator", "ok")}
+    res, imp = _canned({"test_operator": _result(cpy, jvm)}, rows, lanes=("315",))
+    rec, = audit.build_records(table, "windows", res, imp, None)
+    assert rec["status"] == "below-floor" and (rec["D"], rec["N"], rec["Dc"], rec["Dc_charged"]) == (120, 100, 20, 0)     # 100/120 = 83%
+    # a row whose own tests hold the C classes (target == module, like `_asyncio`) keeps them as well
+    assert audit.charged_to({"_asyncio"}, "_asyncio", "test_asyncio.test_tasks") is None
+    assert audit.charged_to({"_asyncio"}, "asyncio", "test_asyncio.test_tasks") == "_asyncio"
+    cpy = {**_ids(100, prefix="test.test_asyncio.test_tasks.PyTaskTests.t"), **_ids(20, prefix="test.test_asyncio.test_tasks.CTaskTests.t")}
+    jvm = _ids(100, prefix="test.test_asyncio.test_tasks.PyTaskTests.t")
+    table = [{"module": "_asyncio", "tier": "C", "os": "all", "imports": ["_asyncio"], "tests": ["test_asyncio.test_tasks"],
+              "note": ""}]
+    rows = {("_asyncio", "_asyncio"): _row("_asyncio", "_asyncio", "ok")}
+    res, imp = _canned({"test_asyncio.test_tasks": _result(cpy, jvm)}, rows, lanes=("315",))
+    rec, = audit.build_records(table, "linux", res, imp, None)
+    assert rec["status"] == "below-floor" and (rec["D"], rec["N"], rec["Dc"], rec["Dc_charged"]) == (120, 100, 20, 0)
+    # an id of two modules with different charges is an error, never a guess
+    with pytest.raises(audit.AuditError):
+        audit.id_charges({"heapq": ["test_heapq"], "_heapq": ["test_heapq"]}, {"_heapq"})
+    assert audit.id_charges({"heapq": ["test_heapq"], "x": ["test_heapq"]}, {"_heapq"}) == {"test_heapq": True}
+
+
+def test_test_hmac_charges_its_requires_hmac_skips_to_the_hmac_row():
+    assert audit.C_ACCEL_MODULES["test_hmac"] == "_hmac" and audit.C_ACCEL_MODULES["test_json"] == "_json"
+    cpy = {**_ids(100, prefix="test.test_hmac.A.a"), **_ids(28, prefix="test.test_hmac.A.b")}
+    jvm = {**_ids(100, prefix="test.test_hmac.A.a"), **_ids(28, status="skipped", prefix="test.test_hmac.A.b")}
+    why = {k: "requires _hmac" for k in jvm if ".A.b" in k}
+    result = {"cpython": _side(results=cpy), "jvm": {**_side("ran", jvm, why), "wall": 2.5, "stderr_tail": ""}, "id": "x"}
+    assert audit.id_status(result) == "below-floor" and audit.id_status(result, "test_hmac", True) == "meets-floor"
+    table = [{"module": "hashlib", "tier": "B", "os": "all", "imports": ["hashlib"], "tests": ["test_hmac"], "note": ""},
+             {"module": "_hmac", "tier": "A", "os": "all", "imports": ["_hmac"], "tests": [], "note": "", "proposed": True,
+              "reason": "r"}]
+    rows = {(m, m): _row(m, m, "ok") for m in ("hashlib", "_hmac")}
+    res, imp = _canned({"test_hmac": result}, rows, lanes=("315",))
+    recs = {r["module"]: r for r in audit.build_records(table, "windows", res, imp, None)}
+    assert recs["hashlib"]["status"] == "meets-floor" and recs["hashlib"]["status_all"] == "below-floor"
+    assert recs["_hmac"]["status"] == "below-floor" and (recs["_hmac"]["D"], recs["_hmac"]["N"]) == (28, 0)
+    assert recs["_hmac"]["c_from"] == ["hashlib (test_hmac)"]
+
+
+def test_module_lines_apply_the_charge_and_print_the_status_of_the_pure_module():
+    cpy = {**_ids(100, prefix="test.test_heapq.TestHeapPython.t"), **_ids(30, prefix="test.test_heapq.TestHeapC.t")}
+    jvm = {**_ids(100, prefix="test.test_heapq.TestHeapPython.t"), **_ids(30, status="skipped", prefix="test.test_heapq.TestHeapC.t")}
+    result = _result(cpy, jvm)
+    args = ([_HEAPQ_TABLE[0]], {"heapq": ["test_heapq"]}, {"test_heapq": result})
+    assert audit.module_lines(*args, _HEAPQ_TABLE, "windows") == ["MODULE heapq tier A: meets-floor (test_heapq=meets-floor)"]
+    # without the C row in the table nothing is charged
+    assert audit.module_lines(*args, _HEAPQ_TABLE[:1], "windows") == ["MODULE heapq tier A: below-floor (test_heapq=below-floor)"]
+    assert audit.module_lines([_HEAPQ_TABLE[0]], {"heapq": ["test_heapq"]}, {}, _HEAPQ_TABLE, "windows") == [
+        "MODULE heapq tier A: not-run (test_heapq=not-run)"]
+
+
+def test_every_test_json_class_that_the_class_rule_matches_derives_from_ctest():
+    corpus = audit.default_corpus()
+    if corpus is None or not (corpus / "test" / "test_json").is_dir():
+        pytest.skip("no CPython corpus with Lib/test/test_json on this host")
+    import ast
+    matched = []
+    for path in sorted((corpus / "test" / "test_json").glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ClassDef) and audit.C_ACCEL_CLASS.fullmatch(node.name):
+                matched.append(node.name)
+                # `CTest` itself (test_json/__init__.py, the mixin with no test method) matches the rule and is the base
+                assert node.name == "CTest" or any(isinstance(b, ast.Name) and b.id == "CTest" for b in node.bases), (path.name, node.name)
+    assert len(matched) >= 14 and "TestCDecode" in matched
 
 
 def test_a_c_row_whose_import_fails_keeps_its_import_status():
@@ -1332,7 +1450,8 @@ def test_a_c_row_whose_import_fails_keeps_its_import_status():
                                      detail="name='_stat' No module named '_stat'")}
     res, imp = _canned({"test_stat": _result(cpy, {**_ids(10, prefix="test.test_stat.TestPy.t")})}, rows, lanes=("315",))
     recs = {r["module"]: r for r in audit.build_records(table, "linux", res, imp, None)}
-    assert recs["_stat"]["status"] == "import-fail" and recs["stat"]["status_ex"] == "meets-floor"
+    assert recs["_stat"]["status"] == "import-fail" and recs["stat"]["status"] == "meets-floor"
+    assert recs["stat"]["status_all"] == "below-floor"
 
 
 def test_without_a_corpus_nothing_is_dropped_and_with_one_a_missing_proposed_id_is_listed(fake_test_dir):
@@ -1371,13 +1490,32 @@ def test_gaps_md_prints_the_corpus_the_dropped_ids_and_the_data_notes():
         assert recorded == corpus
     assert "`test_cprofile` was dropped when the table was loaded: moved to test_profiling in CPython 3.15" in md_text
     assert "`test_asyncio.test_tools` (windows) fails to import with \"No module named '_remote_debugging'\", a tier E module" in md_text
-    assert "counted in GAP-A-_heapq-windows" in md_text and "below floor only through C-accelerator tests" in md_text
+    assert "counted in GAP-A-_heapq-windows" not in md_text and "below floor only through" not in md_text
+    assert "**Decided by the owner on 2026-12-12" in md_text and "`_hmac` and `_json`" in md_text
+    assert "N/D with C-accelerator tests counted" in md_text and "rate excluding C-accelerator tests" not in md_text
     assert "last 3000 characters" in md_text and "failing, cause not in saved stderr" in md_text
     assert "CPython ran 74 tests but the result file holds 37 distinct test ids" in md_text
     assert "## Owner decision: C-accelerator tests" in md_text.split("## Counts")[0]
     corrections = md_text.split("## Proposed corrections")[1]
-    assert "every one of the `test_json.*` test ids fails to import" in corrections and "needs `_json`" in md_text
+    # Since G2-4 (`_json`) the row meets the floor, so the committed report no longer proposes moving `_json` out of "later"
+    # (the canned-data test below keeps the correction's text covered).
+    assert "every one of the `test_json.*` test ids fails to import" not in corrections
     assert "`_zoneinfo` (windows) fails with \"No module named '_sysconfig'\"" in corrections
+
+
+def test_the_json_correction_is_written_while_the_json_row_is_a_gap_listed_as_later():
+    def rec(module, status):
+        return {"module": module, "os": "x", "status": status, "status_all": status, "clusters": [], "import_names": []}
+
+    table = [{"module": "_json", "tier": "C", "note": "later", "imports": ["_json"]},
+             {"module": "json", "tier": "A", "note": "", "imports": ["json"]}]
+    def data(status):
+        return {"table": table, "builtin": {}, "records": {h: [{**rec(m, status), "os": h} for m in ("_json", "json")]
+                                                          for h in audit.REPORT_HOSTS}}
+    text = "\n".join(audit.roadmap_corrections(data("import-fail")))
+    assert "every one of the `test_json.*` test ids fails to import" in text and "Move `_json` out of \"later\"" in text
+    # a row at the floor is no gap: nothing about `_json` is proposed
+    assert "`_json` is listed as" not in "\n".join(audit.roadmap_corrections(data("meets-floor")))
 
 
 def test_a_cpython_reference_that_timed_out_is_cpython_error_never_no_data():
@@ -1392,7 +1530,7 @@ def test_a_cpython_reference_that_timed_out_is_cpython_error_never_no_data():
     assert list(clusters) == [("cpython-error", "the CPython reference run ended as timeout")]
 
 
-def test_the_counts_with_c_variants_left_out_are_recomputed_from_the_json_files():
+def test_the_counts_with_c_variants_counted_are_recomputed_from_the_json_files():
     md_text = (AUDIT_DIR / "GAPS.md").read_text(encoding="utf-8")
     import re
     rows = {(m.group(1), m.group(2)): int(m.group(3)) for m in re.finditer(
@@ -1400,13 +1538,16 @@ def test_the_counts_with_c_variants_left_out_are_recomputed_from_the_json_files(
     data = audit.load_report_data(AUDIT_DIR, audit.default_corpus())
     for host in HOSTS:
         for tier in "ABCD":
-            ex = sum(1 for r in data["records"][host] if r["tier"] == tier and r["status_ex"] == "meets-floor")
-            assert rows[(host, tier)] == ex
-    # the reviewer's cases: heapq, bisect and stat reach the floor once the C classes are left out
+            counted = sum(1 for r in data["records"][host] if r["tier"] == tier and r["status_all"] == "meets-floor")
+            assert rows[(host, tier)] == counted
+    # the reviewer's cases: heapq, bisect and stat reach the floor once the C classes are charged to the C rows
     for host in HOSTS:
         by = {r["module"]: r for r in data["records"][host]}
+        for m in ("heapq", "bisect", "stat", "_pydecimal"):
+            assert by[m]["status"] == "meets-floor", (host, m)
         for m in ("heapq", "bisect", "stat"):
-            assert by[m]["status"] == "below-floor" and by[m]["status_ex"] == "meets-floor", (host, m)
-        assert by["pickle"]["status_ex"] == "below-floor" and by["pickle"]["Dc"] > 400
-        for c in ("_heapq", "_bisect", "_pickle", "_datetime", "_functools", "_stat", "_decimal"):
+            assert by[m]["status_all"] == "below-floor", (host, m)
+        assert by["pickle"]["status"] == "below-floor" and by["pickle"]["Dc"] > 400
+        assert by["_hmac"]["status"] == "below-floor" and (by["_hmac"]["D"], by["_hmac"]["N"]) == (28, 0)
+        for c in ("_heapq", "_bisect", "_pickle", "_datetime", "_functools", "_stat", "_decimal", "_hmac"):
             assert by[c]["status"] not in ("no-test", "not-run") and by[c]["c_from"], (host, c)

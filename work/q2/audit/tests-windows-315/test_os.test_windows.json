@@ -4,10 +4,10 @@
  "lane": "315",
  "timeout": 1800,
  "pty": false,
- "outcome": "test-import-error",
+ "outcome": "ran",
  "cpython": {
   "outcome": "ran",
-  "wall": 5.3,
+  "wall": 5.2,
   "returncode": 0,
   "results": {
    "test.test_os.test_windows.Win32KillTests.test_CTRL_BREAK_EVENT": "deselected",
@@ -42,33 +42,52 @@
   "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "jvm": {
-  "outcome": "test-import-error",
-  "wall": 24.3,
+  "outcome": "ran",
+  "wall": 7.6,
   "returncode": 1,
   "results": {
-   "test.test_os.test_windows": "import-error ModuleNotFoundError"
+   "test.test_os.test_windows.Win32KillTests.test_CTRL_BREAK_EVENT": "deselected",
+   "test.test_os.test_windows.Win32KillTests.test_CTRL_C_EVENT": "deselected",
+   "test.test_os.test_windows.Win32KillTests.test_kill_int": "deselected",
+   "test.test_os.test_windows.Win32KillTests.test_kill_sigterm": "deselected",
+   "test.test_os.test_windows.Win32JunctionTests.test_create_junction": "ERROR",
+   "test.test_os.test_windows.Win32JunctionTests.test_unlink_removes_junction": "ERROR",
+   "test.test_os.test_windows.Win32ListdirTests.test_listdir_extended_path": "ok",
+   "test.test_os.test_windows.Win32ListdirTests.test_listdir_no_extended_path": "ok",
+   "test.test_os.test_windows.Win32ListdriveTests.test_listdrives": "ERROR",
+   "test.test_os.test_windows.Win32ListdriveTests.test_listmounts": "ERROR",
+   "test.test_os.test_windows.Win32ListdriveTests.test_listvolumes": "ERROR",
+   "test.test_os.test_windows.Win32NtTests.test_getfinalpathname_handles": "ok",
+   "test.test_os.test_windows.Win32NtTests.test_stat_inaccessible_file": "ERROR",
+   "test.test_os.test_windows.Win32NtTests.test_stat_unlink_race": "ERROR",
+   "test.test_os.test_windows.Win32SymlinkTests.test_12084": "ok",
+   "test.test_os.test_windows.Win32SymlinkTests.test_29248": "ok",
+   "test.test_os.test_windows.Win32SymlinkTests.test_appexeclink": "ERROR",
+   "test.test_os.test_windows.Win32SymlinkTests.test_buffer_overflow": "ok",
+   "test.test_os.test_windows.Win32SymlinkTests.test_directory_link": "ERROR",
+   "test.test_os.test_windows.Win32SymlinkTests.test_file_link": "FAIL",
+   "test.test_os.test_windows.Win32SymlinkTests.test_isdir_on_directory_link_to_missing_target": "FAIL",
+   "test.test_os.test_windows.Win32SymlinkTests.test_remove_directory_link_to_missing_target": "FAIL",
+   "test.test_os.test_windows.Win32SymlinkTests.test_rmdir_on_directory_link_to_missing_target": "FAIL"
   },
   "skipreasons": {},
-  "summary": {},
-  "import_error": {
-   "module": "test.test_os.test_windows",
-   "exc_type": "ModuleNotFoundError",
-   "text": "No module named 'mmap'",
-   "cause": "other"
+  "summary": {
+   "test.test_os.test_windows": "run=19 failures=4 errors=9 skipped=0 xfail=0 xpass=0"
   },
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_os.test_windows failed: ModuleNotFoundError: No module named 'mmap'\n"
+  "import_error": null,
+  "stderr_tail": "raceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-uhck4qba\\path\\test\\test_os\\test_windows.py\", line 534, in test_stat_unlink_race\n    with subprocess.Popen([sys.executable, '-c', command, filename, str(deadline)]) as proc:\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\subprocess.py\", line 1213, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\subprocess.py\", line 1734, in _execute_child\n    self._close_pipe_fds(p2cread, p2cwrite,\nOSError: [WinError 87] The parameter is incorrect\n\n======================================================================\nERROR: test_appexeclink (test.test_os.test_windows.Win32SymlinkTests.test_appexeclink)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-uhck4qba\\path\\test\\test_os\\test_windows.py\", line 408, in test_appexeclink\n    st = os.lstat(alias)\nOSError: [WinError 1920] The file cannot be accessed by the system: 'C:\\\\Users\\\\richa\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps\\\\ActionsMcpHost.exe'\n\n======================================================================\nERROR: test_directory_link (test.test_os.test_windows.Win32SymlinkTests.test_directory_link)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-uhck4qba\\path\\test\\test_os\\test_windows.py\", line 260, in tearDown\n    os.rmdir(self.dirlink)\nNotADirectoryError: [Errno 20] Not a directory: 'dirlinktest'\n\n======================================================================\nFAIL: test_file_link (test.test_os.test_windows.Win32SymlinkTests.test_file_link)\n----------------------------------------------------------------------\nAssertionError\n\n======================================================================\nFAIL: test_isdir_on_directory_link_to_missing_target (test.test_os.test_windows.Win32SymlinkTests.test_isdir_on_directory_link_to_missing_target)\n----------------------------------------------------------------------\nAssertionError\n\n======================================================================\nFAIL: test_remove_directory_link_to_missing_target (test.test_os.test_windows.Win32SymlinkTests.test_remove_directory_link_to_missing_target)\n----------------------------------------------------------------------\nAssertionError\n\n======================================================================\nFAIL: test_rmdir_on_directory_link_to_missing_target (test.test_os.test_windows.Win32SymlinkTests.test_rmdir_on_directory_link_to_missing_target)\n----------------------------------------------------------------------\nAssertionError\n\n----------------------------------------------------------------------\nRan 19 tests in 1.122s\n\nFAILED (failures=4, errors=9)\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 9,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
-    "wall": 5.3
+    "wall": 5.2
    },
    "jvm": {
-    "outcome": "test-import-error",
-    "wall": 24.3
+    "outcome": "ran",
+    "wall": 7.6
    }
   }
  ],
@@ -81,9 +100,10 @@
   "test_itertools:TestBasicOps.test_tee_concurrent",
   "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
   "test_textio:CTextIOWrapperTest.test_read_non_blocking",
-  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving"
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T11:54:33-05:00",
+ "finished": "2026-12-13T22:39:23-05:00",
  "resources": [
   "curses",
   "decimal",

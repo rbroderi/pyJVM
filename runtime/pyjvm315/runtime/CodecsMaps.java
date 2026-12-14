@@ -35,10 +35,11 @@ final class CodecsMaps {
     static String decodeCharmap(byte[] d, String errors, Object mapping) {
         if (mapping == null) return CodecsCore.decodeLatin1(d);
         StringBuilder sb = new StringBuilder(d.length);
+        byte[][] in = {d};
         for (int i = 0; i < d.length; ) {
             String m = mapped(mapping, d[i] & 0xFF);
             if (m != null) { sb.append(m); i++; }
-            else i = CodecsCore.decodeFault(errors, "charmap", d, i, i + 1, "character maps to <undefined>", sb);
+            else { i = CodecsCore.decodeFault(errors, "charmap", in, i, i + 1, "character maps to <undefined>", sb); d = in[0]; }
         }
         return sb.toString();
     }
@@ -111,6 +112,7 @@ final class CodecsMaps {
 
     static String decodeUnicodeEscape(byte[] d, String errors, boolean raw, String enc) {
         StringBuilder sb = new StringBuilder(d.length);
+        byte[][] in = {d};   // a handler may replace exc.object: CodecsCore.decodeFault puts the new input here
         int i = 0;
         while (i < d.length) {
             int b = d[i] & 0xFF;
@@ -118,7 +120,8 @@ final class CodecsMaps {
             int start = i++;
             if (i >= d.length) {
                 if (raw) { sb.append('\\'); continue; }
-                i = CodecsCore.decodeFault(errors, enc, d, start, d.length, "\\ at end of string", sb);
+                i = CodecsCore.decodeFault(errors, enc, in, start, d.length, "\\ at end of string", sb);
+                d = in[0];
                 continue;
             }
             int c = d[i++] & 0xFF;
@@ -128,21 +131,24 @@ final class CodecsMaps {
                 int got = hexRun(d, i, want);
                 if (got < want) {
                     String name = c == 'x' ? "\\xXX" : c == 'u' ? "\\uXXXX" : "\\UXXXXXXXX";
-                    i = CodecsCore.decodeFault(errors, enc, d, start, i + got, "truncated " + name + " escape", sb);
+                    i = CodecsCore.decodeFault(errors, enc, in, start, i + got, "truncated " + name + " escape", sb);
+                    d = in[0];
                     continue;
                 }
                 long v = Long.parseLong(new String(d, i, want, java.nio.charset.StandardCharsets.ISO_8859_1), 16);
-                if (v > 0x10FFFF) { i = CodecsCore.decodeFault(errors, enc, d, start, i + want, "illegal Unicode character", sb); continue; }
+                if (v > 0x10FFFF) { i = CodecsCore.decodeFault(errors, enc, in, start, i + want, "illegal Unicode character", sb); d = in[0]; continue; }
                 sb.appendCodePoint((int) v);
                 i += want;
                 continue;
             }
-            i = unicodeEscapeSimple(d, errors, enc, sb, start, i, c);
+            i = unicodeEscapeSimple(in, errors, enc, sb, start, i, c);
+            d = in[0];
         }
         return sb.toString();
     }
 
-    private static int unicodeEscapeSimple(byte[] d, String errors, String enc, StringBuilder sb, int start, int i, int c) {
+    private static int unicodeEscapeSimple(byte[][] in, String errors, String enc, StringBuilder sb, int start, int i, int c) {
+        byte[] d = in[0];
         switch (c) {
             case '\n': return i;
             case '\\': sb.append('\\'); return i;
@@ -155,7 +161,7 @@ final class CodecsMaps {
             case 'r': sb.append('\r'); return i;
             case 't': sb.append('\t'); return i;
             case 'v': sb.append('\u000b'); return i;
-            case 'N': return namedEscape(d, errors, enc, sb, start, i);
+            case 'N': return namedEscape(in, errors, enc, sb, start, i);
             default: break;
         }
         if (c >= '0' && c <= '7') {
@@ -168,7 +174,8 @@ final class CodecsMaps {
         return i;
     }
 
-    private static int namedEscape(byte[] d, String errors, String enc, StringBuilder sb, int start, int i) {
+    private static int namedEscape(byte[][] in, String errors, String enc, StringBuilder sb, int start, int i) {
+        byte[] d = in[0];
         if (i < d.length && d[i] == '{') {
             int close = i + 1;
             while (close < d.length && d[close] != '}') close++;
@@ -176,11 +183,11 @@ final class CodecsMaps {
                 String name = new String(d, i + 1, close - i - 1, java.nio.charset.StandardCharsets.ISO_8859_1);
                 try { sb.appendCodePoint(Character.codePointOf(name)); return close + 1; }
                 catch (IllegalArgumentException e) {
-                    return CodecsCore.decodeFault(errors, enc, d, start, close + 1, "unknown Unicode character name", sb);
+                    return CodecsCore.decodeFault(errors, enc, in, start, close + 1, "unknown Unicode character name", sb);
                 }
             }
         }
-        return CodecsCore.decodeFault(errors, enc, d, start, Math.min(d.length, i + 1), "malformed \\N character escape", sb);
+        return CodecsCore.decodeFault(errors, enc, in, start, Math.min(d.length, i + 1), "malformed \\N character escape", sb);
     }
 
     // ---- escape (bytes) ----------------------------------------------------------------------------------

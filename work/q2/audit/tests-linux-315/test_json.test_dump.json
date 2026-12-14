@@ -4,7 +4,7 @@
  "lane": "315",
  "timeout": 1800,
  "pty": false,
- "outcome": "test-import-error",
+ "outcome": "ran",
  "cpython": {
   "outcome": "ran",
   "wall": 0.1,
@@ -42,33 +42,52 @@
   "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "jvm": {
-  "outcome": "test-import-error",
-  "wall": 2.2,
-  "returncode": 1,
+  "outcome": "ran",
+  "wall": 3.3,
+  "returncode": 0,
   "results": {
-   "test.test_json.test_dump": "import-error TypeError"
+   "test.test_json.test_dump.TestCDump.test_default_clears_dict_key_uaf": "ok",
+   "test.test_json.test_dump.TestCDump.test_dump": "ok",
+   "test.test_json.test_dump.TestCDump.test_dump_skipkeys": "ok",
+   "test.test_json.test_dump.TestCDump.test_dump_skipkeys_indent_empty": "ok",
+   "test.test_json.test_dump.TestCDump.test_dumps": "ok",
+   "test.test_json.test_dump.TestCDump.test_dumps_dict": "ok",
+   "test.test_json.test_dump.TestCDump.test_dumps_str_subclass": "ok",
+   "test.test_json.test_dump.TestCDump.test_encode_evil_dict": "ok",
+   "test.test_json.test_dump.TestCDump.test_encode_mutated": "ok",
+   "test.test_json.test_dump.TestCDump.test_encode_truefalse": "ok",
+   "test.test_json.test_dump.TestCDump.test_large_list": "ok",
+   "test.test_json.test_dump.TestCDump.test_skipkeys_indent": "ok",
+   "test.test_json.test_dump.TestPyDump.test_default_clears_dict_key_uaf": "ok",
+   "test.test_json.test_dump.TestPyDump.test_dump": "ok",
+   "test.test_json.test_dump.TestPyDump.test_dump_skipkeys": "ok",
+   "test.test_json.test_dump.TestPyDump.test_dump_skipkeys_indent_empty": "ok",
+   "test.test_json.test_dump.TestPyDump.test_dumps": "ok",
+   "test.test_json.test_dump.TestPyDump.test_dumps_dict": "ok",
+   "test.test_json.test_dump.TestPyDump.test_dumps_str_subclass": "ok",
+   "test.test_json.test_dump.TestPyDump.test_encode_evil_dict": "ok",
+   "test.test_json.test_dump.TestPyDump.test_encode_mutated": "ok",
+   "test.test_json.test_dump.TestPyDump.test_encode_truefalse": "ok",
+   "test.test_json.test_dump.TestPyDump.test_skipkeys_indent": "ok"
   },
   "skipreasons": {},
-  "summary": {},
-  "import_error": {
-   "module": "test.test_json.test_dump",
-   "exc_type": "TypeError",
-   "text": "attribute assignment on unsupported object: NoneType",
-   "cause": "other"
+  "summary": {
+   "test.test_json.test_dump": "run=23 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
   },
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_json.test_dump failed: TypeError: attribute assignment on unsupported object: NoneType\n"
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 7,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
     "wall": 0.1
    },
    "jvm": {
-    "outcome": "test-import-error",
-    "wall": 2.2
+    "outcome": "ran",
+    "wall": 3.3
    }
   }
  ],
@@ -79,9 +98,12 @@
   "test_windows:Win32KillTests.test_CTRL_C_EVENT",
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
   "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
   "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T14:28:40-05:00",
+ "finished": "2026-12-13T22:27:17-05:00",
  "resources": [
   "curses",
   "decimal",

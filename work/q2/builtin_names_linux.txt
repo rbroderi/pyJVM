@@ -1,5 +1,6 @@
 _ast
 _blake2
+_bz2
 _cjkcore
 _codecs
 _codecs_cn
@@ -10,6 +11,7 @@ _codecs_kr
 _codecs_tw
 _collections
 _contextvars
+_csv
 _ctypes
 _ctypes._cfield
 _ctypes._compat
@@ -28,10 +30,14 @@ _ctypes.structure
 _ctypes.union
 _curses
 _curses_panel
+_hashlib
 _imp
 _io
+_json
 _locale
+_lzma
 _md5
+_missing_stdlib_info
 _multibytecodec
 _opcode
 _operator
@@ -58,6 +64,7 @@ ast
 atexit
 binascii
 builtins
+cmath
 errno
 fcntl
 gc
@@ -66,6 +73,7 @@ itertools
 jvm_io
 marshal
 math
+mmap
 posix
 pwd
 resource
@@ -73,4 +81,5 @@ select
 sys
 termios
 time
+unicodedata
 zlib

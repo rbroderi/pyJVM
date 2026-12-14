@@ -1,0 +1,23 @@
+library: Apache Commons Compress
+release: 1.28.0
+license: Apache-2.0 (LICENSE.txt of the release, read; NOTICE.txt reproduced in THIRD_PARTY_LICENSES)
+archive: commons-compress-1.28.0-src.zip
+url: https://downloads.apache.org/commons/compress/source/commons-compress-1.28.0-src.zip
+archive-size: 62157276
+archive-sha256: ec49231630dda2f9f046ed8335d112a23133e0b4c85c9b2cf6c26ae2a973dc02
+archive-sha512: fb337dcf749fd868dd0042b1e8da3d693405f618cc76dc9235d196ed76e19b83fb4b9c74a4eb4ba059a7ace8c2b98643cf04d82dcf90174b00c038a9075eb9ea
+date: 2026-12-13
+verification: the latest release on https://commons.apache.org/proper/commons-compress/ and the only one in
+  https://downloads.apache.org/commons/compress/source/ on the date above. The SHA-512 equals the .sha512 file Apache
+  publishes beside the archive; the SHA-256 was computed over the same download.
+header: Licensed to the Apache Software Foundation (ASF)
+package: org.apache.commons.compress.compressors.bzip2 -> pyjvm315.vendor.bzip2
+package: org.apache.commons.compress.utils -> pyjvm315.vendor.bzip2
+source-bytes: 130445
+file: commons-compress-1.28.0-src/src/main/java/org/apache/commons/compress/compressors/bzip2/BZip2CompressorInputStream.java
+file: commons-compress-1.28.0-src/src/main/java/org/apache/commons/compress/compressors/bzip2/BZip2CompressorOutputStream.java
+file: commons-compress-1.28.0-src/src/main/java/org/apache/commons/compress/compressors/bzip2/BZip2Constants.java
+file: commons-compress-1.28.0-src/src/main/java/org/apache/commons/compress/compressors/bzip2/BlockSort.java
+file: commons-compress-1.28.0-src/src/main/java/org/apache/commons/compress/compressors/bzip2/CRC.java
+file: commons-compress-1.28.0-src/src/main/java/org/apache/commons/compress/compressors/bzip2/Rand.java
+file: commons-compress-1.28.0-src/src/main/java/org/apache/commons/compress/utils/BitInputStream.java

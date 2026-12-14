@@ -4,7 +4,7 @@
  "lane": "315",
  "timeout": 1800,
  "pty": false,
- "outcome": "test-import-error",
+ "outcome": "ran",
  "cpython": {
   "outcome": "ran",
   "wall": 0.3,
@@ -61,33 +61,71 @@
   "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "jvm": {
-  "outcome": "test-import-error",
-  "wall": 23.6,
+  "outcome": "ran",
+  "wall": 24.3,
   "returncode": 1,
   "results": {
-   "test.test_json.test_decode": "import-error TypeError"
+   "test.test_json.test_decode.TestCDecode.test_array_hook": "ok",
+   "test.test_json.test_decode.TestCDecode.test_bytes": "ERROR",
+   "test.test_json.test_decode.TestCDecode.test_constant_invalid_case": "ok",
+   "test.test_json.test_decode.TestCDecode.test_decimal": "ok",
+   "test.test_json.test_decode.TestCDecode.test_decoder_optimizations": "ok",
+   "test.test_json.test_decode.TestCDecode.test_empty_objects": "ok",
+   "test.test_json.test_decode.TestCDecode.test_explicit_cls_skips_json_decoder_default": "ok",
+   "test.test_json.test_decode.TestCDecode.test_extra_data": "ok",
+   "test.test_json.test_decode.TestCDecode.test_float": "ok",
+   "test.test_json.test_decode.TestCDecode.test_invalid_escape": "ok",
+   "test.test_json.test_decode.TestCDecode.test_invalid_input_type": "ok",
+   "test.test_json.test_decode.TestCDecode.test_keys_reuse": "ok",
+   "test.test_json.test_decode.TestCDecode.test_limit_int": "ok",
+   "test.test_json.test_decode.TestCDecode.test_load_array_hook": "ok",
+   "test.test_json.test_decode.TestCDecode.test_negative_index": "ok",
+   "test.test_json.test_decode.TestCDecode.test_nonascii_digits_rejected": "ok",
+   "test.test_json.test_decode.TestCDecode.test_object_hook": "ok",
+   "test.test_json.test_decode.TestCDecode.test_object_pairs_hook": "ok",
+   "test.test_json.test_decode.TestCDecode.test_parse_constant": "ok",
+   "test.test_json.test_decode.TestCDecode.test_string_with_utf8_bom": "ok",
+   "test.test_json.test_decode.TestCDecode.test_unterminated_string": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_array_hook": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_bytes": "ERROR",
+   "test.test_json.test_decode.TestPyDecode.test_constant_invalid_case": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_decimal": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_decoder_optimizations": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_empty_objects": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_explicit_cls_skips_json_decoder_default": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_extra_data": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_float": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_invalid_escape": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_invalid_input_type": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_keys_reuse": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_limit_int": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_load_array_hook": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_negative_index": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_nonascii_digits_rejected": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_object_hook": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_object_pairs_hook": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_parse_constant": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_string_with_utf8_bom": "ok",
+   "test.test_json.test_decode.TestPyDecode.test_unterminated_string": "ok"
   },
   "skipreasons": {},
-  "summary": {},
-  "import_error": {
-   "module": "test.test_json.test_decode",
-   "exc_type": "TypeError",
-   "text": "attribute assignment on unsupported object: NoneType",
-   "cause": "other"
+  "summary": {
+   "test.test_json.test_decode": "run=42 failures=0 errors=2 skipped=0 xfail=0 xpass=0"
   },
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_json.test_decode failed: TypeError: attribute assignment on unsupported object: NoneType\n"
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n.E....................E...................\n======================================================================\nERROR: test_bytes (test.test_json.test_decode.TestCDecode.test_bytes)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-b70jxtg7\\path\\test\\test_json\\test_decode.py\", line 27, in test_bytes\n    self.assertEqual(self.loads(b\"1\"), 1)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\json\\__init__.py\", line 365, in loads\n    s = s.decode(detect_encoding(s), 'surrogatepass')\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\json\\__init__.py\", line 249, in detect_encoding\n    if bstartswith((codecs.BOM_UTF32_BE, codecs.BOM_UTF32_LE)):\nTypeError: a bytes-like object is required\n\n======================================================================\nERROR: test_bytes (test.test_json.test_decode.TestPyDecode.test_bytes)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-b70jxtg7\\path\\test\\test_json\\test_decode.py\", line 27, in test_bytes\n    self.assertEqual(self.loads(b\"1\"), 1)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\json\\__init__.py\", line 365, in loads\n    s = s.decode(detect_encoding(s), 'surrogatepass')\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\json\\__init__.py\", line 249, in detect_encoding\n    if bstartswith((codecs.BOM_UTF32_BE, codecs.BOM_UTF32_LE)):\nTypeError: a bytes-like object is required\n\n----------------------------------------------------------------------\nRan 42 tests in 0.121s\n\nFAILED (errors=2)\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 8,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
     "wall": 0.3
    },
    "jvm": {
-    "outcome": "test-import-error",
-    "wall": 23.6
+    "outcome": "ran",
+    "wall": 24.3
    }
   }
  ],
@@ -99,9 +137,11 @@
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
   "test_itertools:TestBasicOps.test_tee_concurrent",
   "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
-  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T09:50:44-05:00",
+ "finished": "2026-12-13T22:27:19-05:00",
  "resources": [
   "curses",
   "decimal",

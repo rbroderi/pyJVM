@@ -324,7 +324,7 @@
  },
  "jvm": {
   "outcome": "ran",
-  "wall": 41.6,
+  "wall": 55.6,
   "returncode": 1,
   "results": {
    "test.test_codecs.ASCIITest.test_decode": "ok",
@@ -394,18 +394,18 @@
    "test.test_codecs.ExceptionNotesTest.test_raise_grandchild_subclass_exact_size": "ERROR",
    "test.test_codecs.ExceptionNotesTest.test_raise_subclass_with_weakref_support": "ERROR",
    "test.test_codecs.ExceptionNotesTest.test_unflagged_non_text_codec_handling": "ERROR",
-   "test.test_codecs.IDNACodecTest.test_builtin_decode": "ERROR",
-   "test.test_codecs.IDNACodecTest.test_builtin_decode_invalid": "ERROR",
-   "test.test_codecs.IDNACodecTest.test_builtin_decode_length_limit": "ERROR",
-   "test.test_codecs.IDNACodecTest.test_builtin_encode": "ERROR",
-   "test.test_codecs.IDNACodecTest.test_builtin_encode_invalid": "ERROR",
-   "test.test_codecs.IDNACodecTest.test_errors": "ERROR",
-   "test.test_codecs.IDNACodecTest.test_incremental_decode": "ERROR",
-   "test.test_codecs.IDNACodecTest.test_incremental_decode_invalid": "ERROR",
-   "test.test_codecs.IDNACodecTest.test_incremental_encode": "ERROR",
-   "test.test_codecs.IDNACodecTest.test_incremental_encode_invalid": "ERROR",
-   "test.test_codecs.IDNACodecTest.test_new_unicode_case_folding": "ERROR",
-   "test.test_codecs.IDNACodecTest.test_stream": "ERROR",
+   "test.test_codecs.IDNACodecTest.test_builtin_decode": "ok",
+   "test.test_codecs.IDNACodecTest.test_builtin_decode_invalid": "ok",
+   "test.test_codecs.IDNACodecTest.test_builtin_decode_length_limit": "ok",
+   "test.test_codecs.IDNACodecTest.test_builtin_encode": "ok",
+   "test.test_codecs.IDNACodecTest.test_builtin_encode_invalid": "ok",
+   "test.test_codecs.IDNACodecTest.test_errors": "ok",
+   "test.test_codecs.IDNACodecTest.test_incremental_decode": "ok",
+   "test.test_codecs.IDNACodecTest.test_incremental_decode_invalid": "ok",
+   "test.test_codecs.IDNACodecTest.test_incremental_encode": "ok",
+   "test.test_codecs.IDNACodecTest.test_incremental_encode_invalid": "ok",
+   "test.test_codecs.IDNACodecTest.test_new_unicode_case_folding": "ok",
+   "test.test_codecs.IDNACodecTest.test_stream": "ok",
    "test.test_codecs.Latin1Test.test_decode": "ok",
    "test.test_codecs.Latin1Test.test_encode": "ok",
    "test.test_codecs.Latin1Test.test_encode_errors": "ok",
@@ -418,7 +418,7 @@
    "test.test_codecs.LocaleCodecTest.test_encode_surrogateescape": "skipped",
    "test.test_codecs.LocaleCodecTest.test_encode_surrogatepass": "skipped",
    "test.test_codecs.LocaleCodecTest.test_encode_unsupported_error_handler": "skipped",
-   "test.test_codecs.NameprepTest.test_nameprep": "ERROR",
+   "test.test_codecs.NameprepTest.test_nameprep": "ok",
    "test.test_codecs.PunycodeTest.test_decode": "ok",
    "test.test_codecs.PunycodeTest.test_decode_invalid": "ok",
    "test.test_codecs.PunycodeTest.test_encode": "ok",
@@ -642,22 +642,22 @@
    "test.test_codecs.LocaleCodecTest.test_encode_unsupported_error_handler": "need _testinternalcapi module"
   },
   "summary": {
-   "test.test_codecs": "run=288 failures=16 errors=106 skipped=23 xfail=0 xpass=0"
+   "test.test_codecs": "run=288 failures=16 errors=71 skipped=23 xfail=0 xpass=0"
   },
   "import_error": null,
-  "stderr_tail": "s]\\x00' != b'\\xf[35 chars]0\\x00u\\x00\\x00\\x00d\\x00\\x00\\x00c\\x00\\x00\\x008\\[33 chars]\\x00'\n\n======================================================================\nFAIL: test_lone_surrogates (test.test_codecs.UTF8SigTest.test_lone_surrogates)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_codecs.py\", line 876, in test_lone_surrogates\n    super().test_lone_surrogates()\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_codecs.py\", line 398, in test_lone_surrogates\n    self.assertEqual(\"[\\uDC80]\".encode(self.encoding, \"namereplace\"),\nAssertionError: b'\\xef\\xbb\\xbf[\\\\N{LOW SURROGATES DC80}]' != b'\\xef\\xbb\\xbf[\\\\udc80]'\n\n======================================================================\nFAIL: test_surrogatepass_handler (test.test_codecs.UTF8SigTest.test_surrogatepass_handler)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_codecs.py\", line 892, in test_surrogatepass_handler\n    self.assertEqual(\"[\\uD800\\uDC80]\".encode(self.encoding, \"surrogatepass\"),\nAssertionError: b'\\xef\\xbb\\xbf[\\xf0\\x90\\x82\\x80]' != b'\\xef\\xbb\\xbf[\\xed\\xa0\\x80\\xed\\xb2\\x80]'\n\n======================================================================\nFAIL: test_lone_surrogates (test.test_codecs.UTF8Test.test_lone_surrogates)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_codecs.py\", line 876, in test_lone_surrogates\n    super().test_lone_surrogates()\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_codecs.py\", line 398, in test_lone_surrogates\n    self.assertEqual(\"[\\uDC80]\".encode(self.encoding, \"namereplace\"),\nAssertionError: b'[\\\\N{LOW SURROGATES DC80}]' != b'[\\\\udc80]'\n\n======================================================================\nFAIL: test_surrogatepass_handler (test.test_codecs.UTF8Test.test_surrogatepass_handler)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_codecs.py\", line 892, in test_surrogatepass_handler\n    self.assertEqual(\"[\\uD800\\uDC80]\".encode(self.encoding, \"surrogatepass\"),\nAssertionError: b'[\\xf0\\x90\\x82\\x80]' != b'[\\xed\\xa0\\x80\\xed\\xb2\\x80]'\n\n======================================================================\nFAIL: test_decode_warnings (test.test_codecs.UnicodeEscapeTest.test_decode_warnings)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-cx8pns8y/path/test/test_codecs.py\", line 2705, in test_decode_warnings\n    check(b\"\\\\\" + b.upper(), \"\\\\\" + chr(i-32))\nAssertionError: DeprecationWarning not triggered\n\n----------------------------------------------------------------------\nRan 288 tests in 3.263s\n\nFAILED (failures=16, errors=106, skipped=23)\n"
+  "stderr_tail": "rs]\\x00' != b'\\xf[35 chars]0\\x00u\\x00\\x00\\x00d\\x00\\x00\\x00c\\x00\\x00\\x008\\[33 chars]\\x00'\n\n======================================================================\nFAIL: test_lone_surrogates (test.test_codecs.UTF8SigTest.test_lone_surrogates)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-occ5u4hp/path/test/test_codecs.py\", line 876, in test_lone_surrogates\n    super().test_lone_surrogates()\n  File \"/tmp/phase4-tests-occ5u4hp/path/test/test_codecs.py\", line 398, in test_lone_surrogates\n    self.assertEqual(\"[\\uDC80]\".encode(self.encoding, \"namereplace\"),\nAssertionError: b'\\xef\\xbb\\xbf[\\\\N{LOW SURROGATES DC80}]' != b'\\xef\\xbb\\xbf[\\\\udc80]'\n\n======================================================================\nFAIL: test_surrogatepass_handler (test.test_codecs.UTF8SigTest.test_surrogatepass_handler)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-occ5u4hp/path/test/test_codecs.py\", line 892, in test_surrogatepass_handler\n    self.assertEqual(\"[\\uD800\\uDC80]\".encode(self.encoding, \"surrogatepass\"),\nAssertionError: b'\\xef\\xbb\\xbf[\\xf0\\x90\\x82\\x80]' != b'\\xef\\xbb\\xbf[\\xed\\xa0\\x80\\xed\\xb2\\x80]'\n\n======================================================================\nFAIL: test_lone_surrogates (test.test_codecs.UTF8Test.test_lone_surrogates)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-occ5u4hp/path/test/test_codecs.py\", line 876, in test_lone_surrogates\n    super().test_lone_surrogates()\n  File \"/tmp/phase4-tests-occ5u4hp/path/test/test_codecs.py\", line 398, in test_lone_surrogates\n    self.assertEqual(\"[\\uDC80]\".encode(self.encoding, \"namereplace\"),\nAssertionError: b'[\\\\N{LOW SURROGATES DC80}]' != b'[\\\\udc80]'\n\n======================================================================\nFAIL: test_surrogatepass_handler (test.test_codecs.UTF8Test.test_surrogatepass_handler)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-occ5u4hp/path/test/test_codecs.py\", line 892, in test_surrogatepass_handler\n    self.assertEqual(\"[\\uD800\\uDC80]\".encode(self.encoding, \"surrogatepass\"),\nAssertionError: b'[\\xf0\\x90\\x82\\x80]' != b'[\\xed\\xa0\\x80\\xed\\xb2\\x80]'\n\n======================================================================\nFAIL: test_decode_warnings (test.test_codecs.UnicodeEscapeTest.test_decode_warnings)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/phase4-tests-occ5u4hp/path/test/test_codecs.py\", line 2705, in test_decode_warnings\n    check(b\"\\\\\" + b.upper(), \"\\\\\" + chr(i-32))\nAssertionError: DeprecationWarning not triggered\n\n----------------------------------------------------------------------\nRan 288 tests in 3.408s\n\nFAILED (failures=16, errors=71, skipped=23)\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 6,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
     "wall": 0.2
    },
    "jvm": {
     "outcome": "ran",
-    "wall": 41.6
+    "wall": 55.6
    }
   }
  ],
@@ -667,9 +667,13 @@
   "test_windows:Win32KillTests.test_kill_int",
   "test_windows:Win32KillTests.test_CTRL_C_EVENT",
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
-  "test_itertools:TestBasicOps.test_tee_concurrent"
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T12:56:36-05:00",
+ "finished": "2026-12-13T22:30:23-05:00",
  "resources": [
   "curses",
   "decimal",

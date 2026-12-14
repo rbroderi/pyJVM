@@ -161,7 +161,7 @@
  },
  "jvm": {
   "outcome": "ran",
-  "wall": 33.6,
+  "wall": 31.4,
   "returncode": 1,
   "results": {
    "setUpClass (test.test_locale.TestCDelocalizeTest)": "skipped",
@@ -306,19 +306,19 @@
    "test.test_locale": "run=45 failures=4 errors=2 skipped=82 xfail=0 xpass=0"
   },
   "import_error": null,
-  "stderr_tail": "303 (test.test_locale.TestMiscellaneous.test_strcoll_3303)\n----------------------------------------------------------------------\nRuntimeError: Cannot read field \"value\" because \"anotherString\" is null\n\n======================================================================\nERROR: test_setlocale_long_encoding (test.test_locale.TestRealLocales.test_setlocale_long_encoding)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_locale.py\", line 517, in test_setlocale_long_encoding\n    locale.setlocale(locale.LC_CTYPE, 'English.%015d' % 1252)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\locale.py\", line 624, in setlocale\n    return _setlocale(category, locale)\n_locale.Error: unsupported locale setting\n\n======================================================================\nFAIL: test_strcoll (test.test_locale.TestCollation.test_strcoll)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_locale.py\", line 335, in test_strcoll\n    self.assertRaises(ValueError, locale.strcoll, 'a\\0', 'a')\nAssertionError: ValueError not raised by strcoll\n\n======================================================================\nFAIL: test_strxfrm (test.test_locale.TestCollation.test_strxfrm)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_locale.py\", line 341, in test_strxfrm\n    self.assertRaises(ValueError, locale.strxfrm, 'a\\0')\nAssertionError: ValueError not raised by strxfrm\n\n======================================================================\nFAIL: test_getencoding_fallback (test.test_locale.TestMiscellaneous.test_getencoding_fallback)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_locale.py\", line 676, in test_getencoding_fallback\n    self.assertEqual(locale_fallback.getencoding(), encoding)\nAssertionError: 'cp1252' != 'FALLBACK_ENCODING'\n- cp1252\n+ FALLBACK_ENCODING\n\n\n======================================================================\nFAIL: test_setlocale_category (test.test_locale.TestMiscellaneous.test_setlocale_category)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_locale.py\", line 699, in test_setlocale_category\n    self.assertRaises(locale.Error, locale.setlocale, 12345)\nAssertionError: Error not raised by setlocale\n\n----------------------------------------------------------------------\nRan 45 tests in 0.222s\n\nFAILED (failures=4, errors=2, skipped=82)\n"
+  "stderr_tail": "303 (test.test_locale.TestMiscellaneous.test_strcoll_3303)\n----------------------------------------------------------------------\nRuntimeError: Cannot read field \"value\" because \"anotherString\" is null\n\n======================================================================\nERROR: test_setlocale_long_encoding (test.test_locale.TestRealLocales.test_setlocale_long_encoding)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-udahq5e8\\path\\test\\test_locale.py\", line 517, in test_setlocale_long_encoding\n    locale.setlocale(locale.LC_CTYPE, 'English.%015d' % 1252)\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\locale.py\", line 624, in setlocale\n    return _setlocale(category, locale)\n_locale.Error: unsupported locale setting\n\n======================================================================\nFAIL: test_strcoll (test.test_locale.TestCollation.test_strcoll)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-udahq5e8\\path\\test\\test_locale.py\", line 335, in test_strcoll\n    self.assertRaises(ValueError, locale.strcoll, 'a\\0', 'a')\nAssertionError: ValueError not raised by strcoll\n\n======================================================================\nFAIL: test_strxfrm (test.test_locale.TestCollation.test_strxfrm)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-udahq5e8\\path\\test\\test_locale.py\", line 341, in test_strxfrm\n    self.assertRaises(ValueError, locale.strxfrm, 'a\\0')\nAssertionError: ValueError not raised by strxfrm\n\n======================================================================\nFAIL: test_getencoding_fallback (test.test_locale.TestMiscellaneous.test_getencoding_fallback)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-udahq5e8\\path\\test\\test_locale.py\", line 676, in test_getencoding_fallback\n    self.assertEqual(locale_fallback.getencoding(), encoding)\nAssertionError: 'cp1252' != 'FALLBACK_ENCODING'\n- cp1252\n+ FALLBACK_ENCODING\n\n\n======================================================================\nFAIL: test_setlocale_category (test.test_locale.TestMiscellaneous.test_setlocale_category)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-udahq5e8\\path\\test\\test_locale.py\", line 699, in test_setlocale_category\n    self.assertRaises(locale.Error, locale.setlocale, 12345)\nAssertionError: Error not raised by setlocale\n\n----------------------------------------------------------------------\nRan 45 tests in 0.266s\n\nFAILED (failures=4, errors=2, skipped=82)\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 5,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
     "wall": 0.4
    },
    "jvm": {
     "outcome": "ran",
-    "wall": 33.6
+    "wall": 31.4
    }
   }
  ],
@@ -327,9 +327,14 @@
   "test_windows:Win32KillTests.test_kill_sigterm",
   "test_windows:Win32KillTests.test_kill_int",
   "test_windows:Win32KillTests.test_CTRL_C_EVENT",
-  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT"
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T06:00:11-05:00",
+ "finished": "2026-12-13T22:36:25-05:00",
  "resources": [
   "curses",
   "decimal",

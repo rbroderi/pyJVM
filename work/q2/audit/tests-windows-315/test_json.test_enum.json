@@ -4,10 +4,10 @@
  "lane": "315",
  "timeout": 1800,
  "pty": false,
- "outcome": "test-import-error",
+ "outcome": "ran",
  "cpython": {
   "outcome": "ran",
-  "wall": 0.3,
+  "wall": 0.4,
   "returncode": 0,
   "results": {
    "test.test_json.test_enum.TestCEnum.test_dict_keys": "ok",
@@ -33,33 +33,43 @@
   "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "jvm": {
-  "outcome": "test-import-error",
-  "wall": 22.9,
-  "returncode": 1,
+  "outcome": "ran",
+  "wall": 4.9,
+  "returncode": 0,
   "results": {
-   "test.test_json.test_enum": "import-error TypeError"
+   "test.test_json.test_enum.TestCEnum.test_dict_keys": "ok",
+   "test.test_json.test_enum.TestCEnum.test_dict_values": "ok",
+   "test.test_json.test_enum.TestCEnum.test_floats": "ok",
+   "test.test_json.test_enum.TestCEnum.test_ints": "ok",
+   "test.test_json.test_enum.TestCEnum.test_list": "ok",
+   "test.test_json.test_enum.TestCEnum.test_str_enum": "ok",
+   "test.test_json.test_enum.TestCEnum.test_weird_floats": "ok",
+   "test.test_json.test_enum.TestPyEnum.test_dict_keys": "ok",
+   "test.test_json.test_enum.TestPyEnum.test_dict_values": "ok",
+   "test.test_json.test_enum.TestPyEnum.test_floats": "ok",
+   "test.test_json.test_enum.TestPyEnum.test_ints": "ok",
+   "test.test_json.test_enum.TestPyEnum.test_list": "ok",
+   "test.test_json.test_enum.TestPyEnum.test_str_enum": "ok",
+   "test.test_json.test_enum.TestPyEnum.test_weird_floats": "ok"
   },
   "skipreasons": {},
-  "summary": {},
-  "import_error": {
-   "module": "test.test_json.test_enum",
-   "exc_type": "TypeError",
-   "text": "attribute assignment on unsupported object: NoneType",
-   "cause": "other"
+  "summary": {
+   "test.test_json.test_enum": "run=14 failures=0 errors=0 skipped=0 xfail=0 xpass=0"
   },
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_json.test_enum failed: TypeError: attribute assignment on unsupported object: NoneType\n"
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 8,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
-    "wall": 0.3
+    "wall": 0.4
    },
    "jvm": {
-    "outcome": "test-import-error",
-    "wall": 22.9
+    "outcome": "ran",
+    "wall": 4.9
    }
   }
  ],
@@ -71,9 +81,11 @@
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
   "test_itertools:TestBasicOps.test_tee_concurrent",
   "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
-  "test_textio:CTextIOWrapperTest.test_read_non_blocking"
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T09:52:19-05:00",
+ "finished": "2026-12-13T22:27:38-05:00",
  "resources": [
   "curses",
   "decimal",

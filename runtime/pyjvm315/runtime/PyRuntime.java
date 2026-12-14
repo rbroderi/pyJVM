@@ -4175,6 +4175,11 @@ public final class PyRuntime {
         List<Object> mro=typeMro(sup.owner);int start=mro.indexOf(sup.currentClass);
         for(int i=start+1;i<mro.size();i++){
             Object base=mro.get(i);
+            // a native property is part of its class's dict too: super().family in socket.socket's own family property (q2g2 G2-10)
+            if(base instanceof PyClass cls && cls.properties.containsKey(name)){
+                PyProperty prop=cls.properties.get(name);
+                return sup.self!=sup.owner && sup.self instanceof PyInstance inst?invoke(inst,prop.getterMethod(),new Object[0]):prop;
+            }
             if(base instanceof PyClass cls && cls.attrs.containsKey(name))
                 return descriptorGet(cls.attrs.get(name),sup.self==sup.owner?null:sup.self,sup.owner);
             if(base instanceof PyBuiltinType group && group.name.endsWith("ExceptionGroup") && sup.self!=sup.owner
@@ -4954,7 +4959,7 @@ public final class PyRuntime {
             if(getattrMethod!=null) return invoke(instance,getattrMethod,new Object[]{name});
         }
         if(name.equals("__doc__")) return null;
-        throw new PyException("AttributeError", "'" + instance.cls.name + "' object has no attribute '" + name + "'");
+        throw new PyException("AttributeError", "'" + instance.cls.tpName() + "' object has no attribute '" + name + "'");
     }
     static Object getattrRaw(Object obj, Object nameObj) {
         if(obj instanceof PyBuiltinType bt && bt.name.equals("int") && "from_bytes".equals(nameObj))
@@ -5214,7 +5219,7 @@ public final class PyRuntime {
             if(name.equals("__subclasses__"))return new NativeFunction("__subclasses__",(a,k)->PyClass.directSubclasses(cls));
             if(name.equals("mro"))return new NativeFunction("mro",(a,k)->new ArrayList<Object>(((PyTuple)getattr(cls,"__mro__")).items));
             if(name.equals("__doc__"))return null;
-            throw new PyException("AttributeError", "type object '"+cls.name+"' has no attribute '"+name+"'");
+            throw new PyException("AttributeError", "type object '"+cls.tpName()+"' has no attribute '"+name+"'");
         }
         if (obj instanceof PyInstance instance) return instanceGetattr(instance,name,true);
         {Object nativeValue=NativeSubclassMethods.plainAttribute(obj,name);if(nativeValue!=MISSING)return nativeValue;}
@@ -5324,6 +5329,8 @@ public final class PyRuntime {
             }
             if(!instance.cls.instanceDictAllowed && instance.cls.sealed)
                 throw new PyException("AttributeError","'"+instance.cls.displayModule()+"."+instance.cls.name+"' object has no attribute '"+name+"' and no __dict__ for setting new attributes");
+            if(!instance.cls.instanceDictAllowed && instance.cls.tpName!=null)   // Q2 G2-8: CPython's text for a static type with tp_name
+                throw new PyException("AttributeError","'"+instance.cls.tpName+"' object has no attribute '"+name+"' and no __dict__ for setting new attributes");
             if(!instance.cls.instanceDictAllowed)
                 throw new PyException("AttributeError","'"+instance.cls.name+"' object has no attribute '"+name+"'");
             instance.fields.put(name, value); return;
@@ -5368,7 +5375,9 @@ public final class PyRuntime {
         if(obj instanceof PyInstance instance) {
             String name=(String)nameObj;
             if(instance.cls.weakProxy){WeakrefProxy.delattr(instance,name);return;}
-            if(instance.cls.lookupProperty(name)!=null) throw new PyException("AttributeError","property '"+name+"' has no deleter");
+            PyProperty nativeProperty=instance.cls.lookupProperty(name);
+            // a native property whose setter is the "readonly" refusal stands for a CPython read-only member: del says so too
+            if(nativeProperty!=null) throw new PyException("AttributeError","readonly".equals(nativeProperty.setter)?"readonly attribute":"property '"+name+"' has no deleter");
             Object descriptor=instance.cls.lookupAttr(name);
             if(descriptor instanceof PyManagedProperty property){
                 if(property.deleter==null)throw new PyException("AttributeError","property has no deleter");
@@ -5382,6 +5391,8 @@ public final class PyRuntime {
             if(descriptor instanceof PyInstance d && d.cls.lookupMethod("__delete__") != null) {
                 callMethod(descriptor,"__delete__",new Object[]{instance}); return;
             }
+            if(!instance.cls.instanceDictAllowed && instance.cls.tpName!=null)   // Q2 G2-8: CPython's text for a static type with tp_name, as setattr
+                throw new PyException("AttributeError","'"+instance.cls.tpName+"' object has no attribute '"+name+"' and no __dict__ for setting new attributes");
             if(!instance.cls.instanceDictAllowed || !instance.fields.containsKey(name))
                 throw new PyException("AttributeError","'"+typeName(instance)+"' object has no attribute '"+name+"'");
             instance.fields.remove(name); return;

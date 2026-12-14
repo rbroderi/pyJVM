@@ -56,7 +56,7 @@ public final class PosixModule {
         m.attrs.put("error", PyRuntime.builtinType("OSError"));
         fn(m, "getcwd", (a, k) -> cwd());
         fn(m, "fspath", (a, k) -> fspath(a.get(0)));
-        fn(m, "stat", (a, k) -> stat(path(a, "stat"), true));
+        fn(m, "stat", (a, k) -> statOrFd(a, k));   // Linux replaces it (PosixOsFds), so this serves Windows
         fn(m, "lstat", (a, k) -> stat(path(a, "lstat"), false));
         fn(m, "listdir", (a, k) -> listdir(a.isEmpty() ? null : a.get(0)));
         fn(m, "getpid", (a, k) -> ProcessHandle.current().pid());
@@ -159,6 +159,37 @@ public final class PosixModule {
             throw new PyException("TypeError", "expected " + PyRuntime.typeName(p) + ".__fspath__() to return str or bytes, not " + PyRuntime.typeName(r));
         }
         throw new PyException("TypeError", "expected str, bytes or os.PathLike object, not " + PyRuntime.typeName(p));
+    }
+
+    /**
+     * Q2 G2-8: {@code os.stat(path)}, where an int is a descriptor, as CPython's path_converter with allow_fd: the stat of
+     * {@code os.fstat(fd)}; {@code follow_symlinks=False} with a descriptor is a ValueError. A path goes on as before.
+     * Only Windows reaches it. The checks follow CPython's order: _fd_converter (a bool warns, outside the C int range is
+     * an OverflowError), the dir_fd converter (NotImplementedError on Windows), then fd_and_follow_symlinks_invalid; a
+     * descriptor that is not open is win32_xstat's error with the int as the filename (WinError 6; -1 is WinError 3,
+     * FileNotFoundError, before 3.15, measured).
+     */
+    private static Object statOrFd(java.util.List<Object> a, java.util.Map<Object, Object> k) {
+        Object u = NativeSubclass.unwrap(a.isEmpty() ? k.get("path") : a.get(0));
+        if (u instanceof Long || u instanceof Boolean || u instanceof java.math.BigInteger) {
+            if (u instanceof Boolean) warnBoolFd();
+            java.math.BigInteger big = u instanceof java.math.BigInteger b ? b : java.math.BigInteger.valueOf(PosixFiles.fd(u));
+            if (big.compareTo(java.math.BigInteger.valueOf(Integer.MAX_VALUE)) > 0) throw new PyException("OverflowError", "fd is greater than maximum");
+            if (big.compareTo(java.math.BigInteger.valueOf(Integer.MIN_VALUE)) < 0) throw new PyException("OverflowError", "fd is less than minimum");
+            long fd = big.longValue();
+            if (k.get("dir_fd") != null) throw new PyException("NotImplementedError", "dir_fd unavailable on this platform");
+            Object follow = k.get("follow_symlinks");
+            if (follow != null && !PyRuntime.truth(follow)) throw new PyException("ValueError", "stat: cannot use fd and follow_symlinks together");
+            if (!IoFd.valid(fd)) throw WindowsNative.winErrorFd(fd == -1 && !LangVersion.atLeast(3, 15) ? 3 : 6, fd);
+            return PosixFiles.fstat(fd);
+        }
+        return stat(path(a, "stat"), true);
+    }
+
+    /** {@code RuntimeWarning: bool is used as a file descriptor} through the Python warnings module, at the caller's frame. */
+    private static void warnBoolFd() {
+        PyRuntime.callMethod(ImportSupport.importBuiltin(new java.util.ArrayList<Object>(java.util.List.of("warnings")), new java.util.LinkedHashMap<Object, Object>()), "warn",
+            new Object[]{"bool is used as a file descriptor", PyRuntime.builtinType("RuntimeWarning"), 1L});
     }
 
     private static String path(java.util.List<Object> a, String who) {

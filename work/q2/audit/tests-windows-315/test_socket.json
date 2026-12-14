@@ -4,12 +4,13 @@
  "lane": "315",
  "timeout": 1800,
  "pty": false,
- "outcome": "test-import-error",
+ "outcome": "timeout",
  "cpython": {
   "outcome": "ran",
-  "wall": 64.2,
+  "wall": 61.7,
   "returncode": 0,
   "results": {
+   "test.test_socket.BasicTCPTest2.testDetach": "deselected",
    "test.test_socket.GeneralModuleTests.test_sethostname": "deselected",
    "test.test_socket.BasicBluetoothTest.testBluetoothConstants": "ok",
    "test.test_socket.BasicCANTest.testBCMConstants": "skipped",
@@ -49,7 +50,6 @@
    "test.test_socket.BasicTCPTest.testSendAll": "ok",
    "test.test_socket.BasicTCPTest.testShutdown": "ok",
    "test.test_socket.BasicTCPTest.testShutdown_overflow": "ok",
-   "test.test_socket.BasicTCPTest2.testDetach": "ok",
    "test.test_socket.BasicTCPTest2.testDup": "ok",
    "test.test_socket.BasicTCPTest2.testFromFd": "ok",
    "test.test_socket.BasicTCPTest2.testOverFlowRecv": "ok",
@@ -1275,39 +1275,56 @@
    "test.test_socket.UDPLITETimeoutTest.testUDPLITETimeout": "UDPLITE sockets required for this test."
   },
   "summary": {
-   "test.test_socket": "run=750 failures=0 errors=0 skipped=504 xfail=0 xpass=0"
+   "test.test_socket": "run=749 failures=0 errors=0 skipped=504 xfail=0 xpass=0"
   },
   "import_error": null,
   "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "jvm": {
-  "outcome": "test-import-error",
-  "wall": 100.9,
-  "returncode": 1,
+  "outcome": "timeout",
+  "wall": 1800.5,
+  "returncode": null,
   "results": {
-   "test.test_socket": "import-error TypeError"
+   "test.test_socket.BasicTCPTest2.testDetach": "deselected",
+   "test.test_socket.GeneralModuleTests.test_sethostname": "deselected"
   },
   "skipreasons": {},
   "summary": {},
-  "import_error": {
-   "module": "test.test_socket",
-   "exc_type": "TypeError",
-   "text": "object is not sliceable: SimpleNamespace",
-   "cause": "other"
-  },
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_socket failed: TypeError: object is not sliceable: SimpleNamespace\n"
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nException ignored in thread started by: <bound method ThreadableTest.clientRun of <test.test_socket.BasicTCPTest2 testMethod=testDup>>\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-zwr9o5g_\\path\\test\\test_socket.py\", line 473, in clientRun\n    self.clientSetUp()\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-zwr9o5g_\\path\\test\\test_socket.py\", line 5970, in clientSetUp\n    self.cli = socket.create_connection((HOST, self.port))\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\socket.py\", line 859, in create_connection\n    for res in getaddrinfo(host, port, 0, SOCK_STREAM):\n  File \"C:\\Users\\richa\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\Lib\\socket.py\", line 998, in getaddrinfo\n    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):\nAttributeError: module '_socket' has no attribute 'getaddrinfo'\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-zwr9o5g_\\path\\test\\test_socket.py\", line 479, in clientRun\n    self.client_ready.set()\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-zwr9o5g_\\path\\test\\test_socket.py\", line 666, in clientTearDown\n    self.serv_conn.close()\nAttributeError: 'BasicTCPTest2' object has no attribute 'serv_conn'\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 9,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
-    "wall": 64.2
+    "wall": 63.8
    },
    "jvm": {
-    "outcome": "test-import-error",
-    "wall": 100.9
+    "outcome": "timeout",
+    "wall": 1800.6
+   }
+  },
+  {
+   "kind": "verbose",
+   "deselect": 10,
+   "jvm": {
+    "outcome": "timeout",
+    "wall": 900.5,
+    "last_started": "test.test_socket.BasicTCPTest2.testDetach"
+   }
+  },
+  {
+   "kind": "after-deselect",
+   "deselect": 11,
+   "cpython": {
+    "outcome": "ran",
+    "wall": 61.7
+   },
+   "jvm": {
+    "outcome": "timeout",
+    "wall": 1800.5
    }
   }
  ],
@@ -1320,9 +1337,15 @@
   "test_itertools:TestBasicOps.test_tee_concurrent",
   "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
   "test_textio:CTextIOWrapperTest.test_read_non_blocking",
-  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving"
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered",
+  "test_socket:BasicTCPTest2.testDetach"
  ],
- "finished": "2026-12-12T11:51:24-05:00",
+ "hang": {
+  "stuck_test": "test.test_socket.BasicTCPTest2.testDetach",
+  "deselected": "test_socket:BasicTCPTest2.testDetach"
+ },
+ "finished": "2026-12-13T23:57:30-05:00",
  "resources": [
   "curses",
   "decimal",

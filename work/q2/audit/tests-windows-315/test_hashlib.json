@@ -7,7 +7,7 @@
  "outcome": "ran",
  "cpython": {
   "outcome": "ran",
-  "wall": 0.8,
+  "wall": 0.9,
   "returncode": 0,
   "results": {
    "test.test_hashlib.HashLibTestCase.test_algorithms_available": "ok",
@@ -123,7 +123,7 @@
  },
  "jvm": {
   "outcome": "ran",
-  "wall": 45.2,
+  "wall": 49.3,
   "returncode": 1,
   "results": {
    "test.test_hashlib.HashLibTestCase.test_algorithms_available": "ok",
@@ -188,7 +188,7 @@
    "test.test_hashlib.HashLibTestCase.test_get_fips_mode": "ok",
    "test.test_hashlib.HashLibTestCase.test_gil": "ok",
    "test.test_hashlib.HashLibTestCase.test_hash_array": "ok",
-   "test.test_hashlib.HashLibTestCase.test_hash_disallow_instantiation": "skipped",
+   "test.test_hashlib.HashLibTestCase.test_hash_disallow_instantiation": "ok",
    "test.test_hashlib.HashLibTestCase.test_hexdigest": "ok",
    "test.test_hashlib.HashLibTestCase.test_large_update": "ok",
    "test.test_hashlib.HashLibTestCase.test_name_attribute": "ok",
@@ -210,10 +210,10 @@
    "test.test_hashlib.HashLibTestCase.test_usedforsecurity_true": "ok",
    "test.test_hashlib.KDFTests.test_file_digest": "ok",
    "test.test_hashlib.KDFTests.test_normalized_name": "ok",
-   "test.test_hashlib.KDFTests.test_pbkdf2_hmac_c": "skipped",
-   "test.test_hashlib.TestScrypt.test_scrypt": "skipped",
-   "test.test_hashlib.TestScrypt.test_scrypt_types": "skipped",
-   "test.test_hashlib.TestScrypt.test_scrypt_validate": "skipped"
+   "test.test_hashlib.KDFTests.test_pbkdf2_hmac_c": "ok",
+   "test.test_hashlib.TestScrypt.test_scrypt": "ok",
+   "test.test_hashlib.TestScrypt.test_scrypt_types": "ok",
+   "test.test_hashlib.TestScrypt.test_scrypt_validate": "ok"
   },
   "skipreasons": {
    "test.test_hashlib.HashLibTestCase.test_blake2_update_over_4gb": "resource 'cpu' is not enabled",
@@ -228,32 +228,27 @@
    "test.test_hashlib.HashLibTestCase.test_case_shake128_vector": "Use of the 'urlfetch' resource not enabled",
    "test.test_hashlib.HashLibTestCase.test_case_shake256_vector": "Use of the 'urlfetch' resource not enabled",
    "test.test_hashlib.HashLibTestCase.test_disallow_instantiation": "implementation detail specific to cpython",
-   "test.test_hashlib.HashLibTestCase.test_hash_disallow_instantiation": "need _hashlib",
    "test.test_hashlib.HashLibTestCase.test_sha256_update_over_4gb": "resource 'cpu' is not enabled",
    "test.test_hashlib.HashLibTestCase.test_sha3_256_update_over_4gb": "resource 'cpu' is not enabled",
-   "test.test_hashlib.HashLibTestCase.test_threaded_hashing_slow": "resource 'cpu' is not enabled",
-   "test.test_hashlib.KDFTests.test_pbkdf2_hmac_c": "requires OpenSSL bindings",
-   "test.test_hashlib.TestScrypt.test_scrypt": "requires OpenSSL 1.1+",
-   "test.test_hashlib.TestScrypt.test_scrypt_types": "requires OpenSSL 1.1+",
-   "test.test_hashlib.TestScrypt.test_scrypt_validate": "requires OpenSSL 1.1+"
+   "test.test_hashlib.HashLibTestCase.test_threaded_hashing_slow": "resource 'cpu' is not enabled"
   },
   "summary": {
-   "test.test_hashlib": "run=88 failures=62 errors=1 skipped=20 xfail=0 xpass=0"
+   "test.test_hashlib": "run=88 failures=82 errors=0 skipped=15 xfail=0 xpass=0"
   },
   "import_error": null,
-  "stderr_tail": "===========================================================\nFAIL: test_threaded_hashing_fast (test.test_hashlib.HashLibTestCase.test_threaded_hashing_fast) [sha256]\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_hashlib.py\", line 1103, in test_threaded_hashing_fast\n    self.do_test_threaded_hashing(constructor, is_shake=False)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_hashlib.py\", line 1161, in do_test_threaded_hashing\n    self.assertEqual(h1.hexdigest(), h2.hexdigest())\nAssertionError: '30d152c5f7a1bd69e1d3ef205434ddb3b1d4d6b60f4575d55fca17f7b28148da' != 'b90f309c90efc9abec1e38175942571322337511e854cbf31c1b647d6f7a1262'\n- 30d152c5f7a1bd69e1d3ef205434ddb3b1d4d6b60f4575d55fca17f7b28148da\n+ b90f309c90efc9abec1e38175942571322337511e854cbf31c1b647d6f7a1262\n\n\n======================================================================\nFAIL: test_threaded_hashing_fast (test.test_hashlib.HashLibTestCase.test_threaded_hashing_fast) [sha3_256]\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_hashlib.py\", line 1103, in test_threaded_hashing_fast\n    self.do_test_threaded_hashing(constructor, is_shake=False)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_hashlib.py\", line 1161, in do_test_threaded_hashing\n    self.assertEqual(h1.hexdigest(), h2.hexdigest())\nAssertionError: '343c9c01626fab936db5c520cd49eef80da48d9c6b610cdd9d8712b9ef237913' != 'bc013989d489e2f1c85ba9f25d2c652ff2b1c255a3e4caa6412166c82006bbae'\n- 343c9c01626fab936db5c520cd49eef80da48d9c6b610cdd9d8712b9ef237913\n+ bc013989d489e2f1c85ba9f25d2c652ff2b1c255a3e4caa6412166c82006bbae\n\n\n======================================================================\nFAIL: test_threaded_hashing_fast (test.test_hashlib.HashLibTestCase.test_threaded_hashing_fast)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\support\\threading_helper.py\", line 68, in decorator\n    threading_cleanup(*key)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_hashlib.py\", line 1109, in test_threaded_hashing_fast\n    self.do_test_threaded_hashing(shake_128, is_shake=True)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_hashlib.py\", line 1159, in do_test_threaded_hashing\n    self.assertEqual(h1.hexdigest(16), h2.hexdigest(16))\nAssertionError: 'ea36d8d2fe5338e8705c45465d105c6c' != 'b8124f5b4c5d73a476cdf490232b32b5'\n- ea36d8d2fe5338e8705c45465d105c6c\n+ b8124f5b4c5d73a476cdf490232b32b5\n\n\n----------------------------------------------------------------------\nRan 88 tests in 1.173s\n\nFAILED (failures=62, errors=1, skipped=20)\n"
+  "stderr_tail": "linic_signature_errors) [shake_256] (args=(), kwds={'string': b'', 'data': b'', '_': None})\n----------------------------------------------------------------------\nAssertionError: \"got\\ an\\ unexpected\\ keyword\\ argument\\ '_'\" does not match \"'data' and 'string' are mutually exclusive and support for 'string' keyword parameter is slated for removal in a future version.\"\n\n======================================================================\nFAIL: test_clinic_signature_errors (test.test_hashlib.HashLibTestCase.test_clinic_signature_errors) [shake_256] (args=(), kwds={'string': b'', 'data': b'', '_': None})\n----------------------------------------------------------------------\nAssertionError: \"got\\ an\\ unexpected\\ keyword\\ argument\\ '_'\" does not match \"'data' and 'string' are mutually exclusive and support for 'string' keyword parameter is slated for removal in a future version.\"\n\n======================================================================\nFAIL: test_clinic_signature_errors (test.test_hashlib.HashLibTestCase.test_clinic_signature_errors) [shake_256] (args=(), kwds={'string': b'', 'data': b'', '_': None})\n----------------------------------------------------------------------\nAssertionError: \"got\\ an\\ unexpected\\ keyword\\ argument\\ '_'\" does not match \"'data' and 'string' are mutually exclusive and support for 'string' keyword parameter is slated for removal in a future version.\"\n\n======================================================================\nFAIL: test_get_builtin_constructor (test.test_hashlib.HashLibTestCase.test_get_builtin_constructor)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-dvdnv7zg\\path\\test\\test_hashlib.py\", line 376, in test_get_builtin_constructor\n    sys.modules['_md5'] = _md5\nAssertionError: ValueError not raised by __get_builtin_constructor\n\n======================================================================\nFAIL: test_threaded_hashing_fast (test.test_hashlib.HashLibTestCase.test_threaded_hashing_fast) [blake2s]\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-dvdnv7zg\\path\\test\\test_hashlib.py\", line 1103, in test_threaded_hashing_fast\n    self.do_test_threaded_hashing(constructor, is_shake=False)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-dvdnv7zg\\path\\test\\test_hashlib.py\", line 1161, in do_test_threaded_hashing\n    self.assertEqual(h1.hexdigest(), h2.hexdigest())\nAssertionError: '79575524061c89e48b962e9a44fac87878597e12193f76081515fab31755233e' != '4e68452a15b41d84583cb6fef4e2ae0f7070762eddc0400bc897962d1072ba89'\n- 79575524061c89e48b962e9a44fac87878597e12193f76081515fab31755233e\n+ 4e68452a15b41d84583cb6fef4e2ae0f7070762eddc0400bc897962d1072ba89\n\n\n----------------------------------------------------------------------\nRan 88 tests in 2.101s\n\nFAILED (failures=82, skipped=15)\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 5,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
-    "wall": 0.8
+    "wall": 0.9
    },
    "jvm": {
     "outcome": "ran",
-    "wall": 45.2
+    "wall": 49.3
    }
   }
  ],
@@ -262,9 +257,14 @@
   "test_windows:Win32KillTests.test_kill_sigterm",
   "test_windows:Win32KillTests.test_kill_int",
   "test_windows:Win32KillTests.test_CTRL_C_EVENT",
-  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT"
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T05:51:31-05:00",
+ "finished": "2026-12-13T22:29:48-05:00",
  "resources": [
   "curses",
   "decimal",

@@ -86,13 +86,18 @@ rule 5); the last ticket of a group reruns `report` and commits the new files.
   the pyJVM run. The result file keeps only the last 3000 characters of stderr, so a run with many failures names the last
   few; the rest is the `unknown` cluster (a count, not a cause). Rerun the id with `tools/run_cpython_test.py` to see them all.
   The tier tables and gap tables show the `unknown` count in its own column ("failing, cause not in saved stderr").
-- C-accelerator tests: CPython's test files run most tests twice, on the pure-Python module and on its C accelerator. The tool
-  recognises the C variants by one rule (`C_ACCEL_MODULES`, `C_ACCEL_CLASS`, `C_ACCEL_SKIP` in `tools/phase4_audit.py`).
-  Status is always the measured one (floor rule unchanged). The tier tables add the column "rate excluding C-accelerator
-  tests". A pure-Python module that is below the floor only through those tests is marked "below floor only through
-  C-accelerator tests"; its gap shows one cluster line, "C-accelerator tests, counted in GAP-<tier>-<_module>-<os>", and
-  `gaps.json` has `c_accel_in` (the gap ids that carry its C tests) and `below_floor_only_through_c_accel`. The C module's row
-  (`_heapq`, `_bisect`, `_pickle`, `_datetime`, `_functools`, `_stat`, `_decimal`) has those tests as its evidence
-  (`c_accel_evidence_from`), so one cause is one ticket. The "Owner decision" section at the top of GAPS.md gives the counts both ways.
+- C-accelerator tests (owner decision, 2026-12-12): CPython's test files run most tests twice, on the pure-Python module and
+  on its C accelerator. The tool recognises the C variants by one rule (`C_ACCEL_MODULES`, `C_ACCEL_CLASS`, `C_ACCEL_SKIP` in
+  `tools/phase4_audit.py`). Those tests count for the C module's own row only: a test id of module `M` is charged to the C
+  module `T` when `C_ACCEL_MODULES` maps its test file to `T`, `T` is not `M`, and `T` is a row of the table on that OS with no
+  test id of its own (`_heapq`, `_bisect`, `_pickle`, `_datetime`, `_functools`, `_stat`, `_decimal`, `_hmac`, `_json`). The
+  pure-Python module's floor, status, `D`, `N` and `rate` leave them out; the C row has them as its evidence
+  (`c_accel_evidence_from`). `operator` and `warnings` (no `_operator`/`_warnings` row: pyJVM implements both in Java) and
+  `_asyncio` (the C tests are its own) keep their C classes. The same id gives the same status in `tests` (`MODULE` lines) and
+  in `report` (one function, `id_status`, with the charge). `gaps.json` has `c_accel_tests` (`cpython_ok`, `jvm_ok`: every
+  C-accelerator test of the module's files, charged or not; `rate_including`, `status_including`: the module as measured with them counted), `c_accel_evidence_from` and
+  `c_accel_in` (the gap ids that carry the module's C tests). The tier tables add the column "N/D with C-accelerator tests
+  counted" (only for modules with tests charged away; the records hold `Dc`/`Nc` for all C tests and `Dc_charged`/`Nc_charged` for
+  the charged ones); the "Owner decision" section at the top of GAPS.md records the decision and gives the counts both ways.
 - Without a corpus, a `pkg.*` set is rebuilt from the result files plus the ids in `progress-<os>-315.log` and
   `not-run-<os>-315.txt`; a recorded member with no result file is `not-run`.

@@ -23,12 +23,32 @@ final class SysExtras {
 
     private static final Map<String, PyClass> SEQ_CLASSES = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** A structseq class: a tuple of the first {@code visible} names, the remaining names being attributes only. */
+    /**
+     * The structseq types CPython refuses to instantiate from Python ({@code cannot create 'sys.flags' instances}, also
+     * through {@code copy.copy}); the others are built by {@link #seqNew}. Measured on 3.13/3.14/3.15.
+     */
+    private static final java.util.Set<String> NOT_CREATABLE = java.util.Set.of("flags", "version_info", "getwindowsversion");
+
+    /**
+     * A structseq class: a tuple of the first {@code visible} names, the remaining names being attributes only. Like
+     * CPython's static structseq types (measured on 3.13/3.14/3.15): sealed (no subclass, no instance {@code __dict__}),
+     * read-only fields, {@code __reduce__} giving {@code (type, (visible tuple, {hidden fields}))}, CPython's
+     * {@code tuple index out of range}. {@code asyncgen_hooks} is a builtins type in CPython; the others are in sys.
+     */
     private static PyClass seqClass(String name, String[] names, int visible) {
         return SEQ_CLASSES.computeIfAbsent(name, n -> {
-            PyClass cls = (PyClass) PyRuntime.classCreate(n, "sys");
+            PyClass cls = (PyClass) PyRuntime.classCreate(n, n.equals("asyncgen_hooks") ? "builtins" : "sys");
             PyRuntime.classAddBase(cls, PyRuntime.builtinType("tuple"));
             method(cls, SysExtras.class, "__repr__", "seqRepr", "self");
+            method(cls, SysExtras.class, "__reduce__", "seqReduce", "self");
+            method(cls, SysExtras.class, "__dir__", "seqDir", "self");
+            method(cls, SysExtras.class, "__getitem__", "seqGetitem", "self,key");
+            method(cls, SysExtras.class, "__setattr__", "seqSetattr", "self,name,value");
+            method(cls, SysExtras.class, "__delattr__", "seqDelattr", "self,name");
+            PyRuntime.classAddMethodEx(cls, "__new__", SysExtras.class, "seqNew", "static", "", "cls", "", "args", "kwargs",
+                new PyDict(), "<native>", 0L);
+            PyRuntime.classAddAttr(cls, "__new__", cls.methods.get("__new__").function);
+            methodVarKw(cls, SysExtras.class, "__replace__", "seqReplace", "self", "args", "kwargs", new PyDict());
             PyTuple match = new PyTuple();
             for (int i = 0; i < visible; i++) match.items.add(names[i]);
             PyRuntime.classAddAttr(cls, "n_sequence_fields", (long) visible);
@@ -36,8 +56,146 @@ final class SysExtras {
             PyRuntime.classAddAttr(cls, "n_unnamed_fields", 0L);
             PyRuntime.classAddAttr(cls, "__match_args__", match);
             finish(cls);
+            NativeTypes.seal(cls);   // a static type: no subclasses, no __dict__, and the __setattr__ above is honoured
             return cls;
         });
+    }
+
+    /** CPython's tp_name: {@code sys.flags}, but {@code asyncgen_hooks} for the builtins type. */
+    private static String seqTypeName(PyClass cls) {
+        return cls.moduleName.equals("builtins") ? cls.name : cls.moduleName + "." + cls.name;
+    }
+
+    /** {@code (type, (visible tuple, {hidden field: value}))}, the shape CPython gives (measured). */
+    static Object seqReduce(Object self) {
+        PyInstance o = (PyInstance) self;
+        PyTuple visible = new PyTuple();
+        visible.items.addAll(((PyTuple) o.payload).items);
+        PyDict hidden = new PyDict();
+        int i = 0;
+        for (Map.Entry<String, Object> e : o.fields.entrySet()) {
+            if (i++ >= visible.items.size()) hidden.put(e.getKey(), e.getValue());
+        }
+        PyTuple args = new PyTuple();
+        args.items.add(visible);
+        args.items.add(hidden);
+        PyTuple out = new PyTuple();
+        out.items.add(o.cls);
+        out.items.add(args);
+        return out;
+    }
+
+    /**
+     * {@code dir(instance)} as CPython 3.13/3.14/3.15 give it for every sys structseq (measured, the same on each lane): tuple's
+     * names, the structseq names, then every field, hidden ones included.
+     */
+    private static final List<String> SEQ_DIR = List.of("__add__", "__class__", "__class_getitem__", "__contains__", "__delattr__",
+        "__dir__", "__doc__", "__eq__", "__format__", "__ge__", "__getattribute__", "__getitem__", "__getnewargs__", "__getstate__",
+        "__gt__", "__hash__", "__init__", "__init_subclass__", "__iter__", "__le__", "__len__", "__lt__", "__match_args__", "__mul__",
+        "__ne__", "__new__", "__reduce__", "__reduce_ex__", "__replace__", "__repr__", "__rmul__", "__setattr__", "__sizeof__",
+        "__str__", "__subclasshook__", "count", "index", "n_fields", "n_sequence_fields", "n_unnamed_fields");
+
+    static Object seqDir(Object self) {
+        java.util.LinkedHashSet<Object> names = new java.util.LinkedHashSet<>(SEQ_DIR);
+        names.addAll(((PyInstance) self).fields.keySet());
+        return new ArrayList<>(names);
+    }
+
+    /** {@code copy.replace(w, **changes)}: a new value with the named fields changed; CPython's texts (measured, every lane). */
+    @SuppressWarnings("unchecked")
+    public static Object seqReplace(Object self, Object argsObj, Object kwargsObj) {
+        PyInstance o = (PyInstance) self;
+        if (!((PyTuple) argsObj).items.isEmpty()) throw new PyException("TypeError", "__replace__() takes no positional arguments");
+        Map<Object, Object> kw = new LinkedHashMap<>((Map<Object, Object>) kwargsObj);
+        String[] names = o.fields.keySet().toArray(new String[0]);
+        Object[] values = new Object[names.length];
+        for (int i = 0; i < names.length; i++) values[i] = kw.containsKey(names[i]) ? kw.remove(names[i]) : o.fields.get(names[i]);
+        if (!kw.isEmpty()) {
+            List<Object> bad = new ArrayList<>(kw.keySet());
+            throw new PyException("TypeError", "Got unexpected field name(s): " + PyRuntime.pyRepr(bad));
+        }
+        return seq(o.cls.name, names, ((PyTuple) o.payload).items.size(), values);
+    }
+
+    /** Item access on the tuple part; an int index out of range raises CPython's {@code tuple index out of range}. */
+    static Object seqGetitem(Object self, Object key) {
+        List<Object> items = ((PyTuple) ((PyInstance) self).payload).items;
+        if (key instanceof Long || key instanceof Boolean) {
+            long i = key instanceof Boolean b ? (b ? 1 : 0) : (Long) key;
+            if (i < 0) i += items.size();
+            if (i < 0 || i >= items.size()) throw new PyException("IndexError", "tuple index out of range");
+            return items.get((int) i);
+        }
+        return PyRuntime.getitem(((PyInstance) self).payload, key);
+    }
+
+    /** Set and delete give CPython's texts (measured on 3.13/3.14/3.15), as {@code PosixStructSeq} does. */
+    static Object seqSetattr(Object self, Object name, Object value) { throw seqReadonly(self, name); }
+
+    static Object seqDelattr(Object self, Object name) { throw seqReadonly(self, name); }
+
+    private static PyException seqReadonly(Object self, Object nameObj) {
+        PyInstance o = (PyInstance) self;
+        String name = (String) nameObj;
+        if (o.fields.containsKey(name)) return new PyException("AttributeError", "readonly attribute");
+        String full = seqTypeName(o.cls);
+        if (o.cls.lookupAttr(name) != PyRuntime.MISSING) {
+            return new PyException("AttributeError", "'" + full + "' object attribute '" + name + "' is read-only");
+        }
+        return new PyException("AttributeError", "'" + full + "' object has no attribute '" + name + "' and no __dict__ for setting new attributes");
+    }
+
+    /**
+     * {@code type(sequence, dict=None)} for the creatable types, with CPython's texts (the same rules as
+     * {@code PosixStructSeq.seqNew}; every creatable sys type has all its fields in the tuple part); the others raise
+     * {@code cannot create '<type>' instances}.
+     */
+    @SuppressWarnings("unchecked")
+    public static Object seqNew(Object clsObj, Object argsObj, Object kwargsObj) {
+        PyClass cls = (PyClass) clsObj;
+        String full = seqTypeName(cls);
+        if (NOT_CREATABLE.contains(cls.name)) throw new PyException("TypeError", "cannot create '" + full + "' instances");
+        List<Object> args = ((PyTuple) argsObj).items;
+        Map<Object, Object> kw = (Map<Object, Object>) kwargsObj;
+        Object seq = null, dict = null;
+        boolean haveSeq = false, haveDict = false;
+        int given = args.size() + kw.size();
+        if (given > 2) throw new PyException("TypeError", "structseq() takes at most 2 arguments (" + given + " given)");
+        if (!args.isEmpty()) { seq = args.get(0); haveSeq = true; }
+        if (args.size() > 1) { dict = args.get(1); haveDict = true; }
+        for (Map.Entry<Object, Object> e : kw.entrySet()) {
+            if ("sequence".equals(e.getKey())) {
+                if (haveSeq) throw new PyException("TypeError", "argument for structseq() given by name ('sequence') and position (1)");
+                seq = e.getValue(); haveSeq = true;
+            } else if ("dict".equals(e.getKey())) {
+                if (haveDict) throw new PyException("TypeError", "argument for structseq() given by name ('dict') and position (2)");
+                dict = e.getValue(); haveDict = true;
+            } else throw new PyException("TypeError", "structseq() got an unexpected keyword argument '" + e.getKey() + "'");
+        }
+        if (!haveSeq) throw new PyException("TypeError", "structseq() missing required argument 'sequence' (pos 1)");
+        java.util.Iterator<?> it;
+        try {
+            it = PyRuntime.iterable(seq).iterator();
+        } catch (PyException e) {
+            if (e.typeName.equals("TypeError")) throw new PyException("TypeError", "constructor requires a sequence");
+            throw e;
+        }
+        List<Object> items = new ArrayList<>();
+        while (it.hasNext()) items.add(it.next());
+        if (haveDict && !(NativeSubclass.unwrap(dict) instanceof PyDict)) {
+            throw new PyException("TypeError", full + "() takes a dict as second arg, if any");
+        }
+        PyTuple match = (PyTuple) cls.attrs.get("__match_args__");
+        int n = match.items.size();
+        if (items.size() != n) {
+            throw new PyException("TypeError", full + "() takes a " + n + "-sequence (" + items.size() + "-sequence given)");
+        }
+        if (haveDict && !((PyDict) NativeSubclass.unwrap(dict)).isEmpty()) {
+            throw new PyException("TypeError", full + "() got duplicate or unexpected field name(s)");
+        }
+        String[] names = new String[n];
+        for (int i = 0; i < n; i++) names[i] = (String) match.items.get(i);
+        return seq(cls.name, names, n, items.toArray());
     }
 
     static PyInstance seq(String name, String[] names, int visible, Object... values) {
@@ -54,7 +212,7 @@ final class SysExtras {
         PyInstance o = (PyInstance) self;
         PyTuple t = (PyTuple) o.payload;
         PyTuple match = (PyTuple) o.cls.attrs.get("__match_args__");
-        StringBuilder sb = new StringBuilder("sys.").append(o.cls.name).append('(');
+        StringBuilder sb = new StringBuilder(seqTypeName(o.cls)).append('(');
         for (int i = 0; i < t.items.size(); i++) {
             if (i > 0) sb.append(", ");
             sb.append(match.items.get(i)).append('=').append(PyRuntime.pyRepr(t.items.get(i)));
@@ -253,6 +411,29 @@ final class SysExtras {
         // CPython on Windows: the module handle of its own DLL; here the JVM's (plan 1.7). Not set elsewhere, and
         // WindowsNative is named only behind the Windows check, so sys on Linux is unchanged.
         if (ImportSupport.WINDOWS) m.attrs.put("dllhandle", WindowsNative.jvmModuleHandle());
+        // CPython on Windows only: sys.getwindowsversion(), cached in sys._cached_windows_version as sysmodule.c does.
+        // WindowsVersion is named only in this lambda body, so sys on Linux neither loads it nor has the function.
+        // __module__ 'sys' (the module is the function's __self__) and __text_signature__ '($module, /)', measured on every lane.
+        if (ImportSupport.WINDOWS) {
+            NativeFunction gwv = new NativeFunction("getwindowsversion", (a, k) -> {
+                // METH_NOARGS: keywords are refused before positional arguments
+                if (k != null && !k.isEmpty()) throw new PyException("TypeError", "sys.getwindowsversion() takes no keyword arguments");
+                if (!a.isEmpty()) throw new PyException("TypeError", "sys.getwindowsversion() takes no arguments (" + a.size() + " given)");
+                String[] names = {"major", "minor", "build", "platform", "service_pack", "service_pack_major",
+                    "service_pack_minor", "suite_mask", "product_type", "platform_version"};
+                if (m.attrs.get("_cached_windows_version") instanceof PyInstance c && c.cls == seqClass("getwindowsversion", names, 5)) return c;
+                WindowsVersion.Result r = WindowsVersion.query();
+                if (r.status() != 0) throw new PyException("OSError", String.format("sys.getwindowsversion: RtlGetVersion failed with NTSTATUS 0x%08X", r.status()));
+                Object[] v = r.values();
+                long[] pv = (long[]) v[9];
+                v[9] = tuple(pv[0], pv[1], pv[2]);
+                PyInstance w = seq("getwindowsversion", names, 5, v);
+                m.attrs.put("_cached_windows_version", w);
+                return w;
+            }, m);
+            gwv.attrs.put("__text_signature__", "($module, /)");
+            m.attrs.put("getwindowsversion", gwv);
+        }
         m.attrs.put("float_repr_style", "short");
         m.attrs.put("api_version", 1013L);
         m.attrs.put("hexversion", hexversion());
@@ -261,7 +442,7 @@ final class SysExtras {
         PyInstance vi = versionInfo();
         m.attrs.put("version_info", vi);
         Object base = m.attrs.get("executable");
-        m.attrs.put("_base_executable", base == null ? "pyjvm" : base);
+        m.attrs.put("_base_executable", base == null ? "" : base);
         m.attrs.put("_framework", "");
         m.attrs.put("_home", null);
         m.attrs.put("_git", tuple("pyJVM", "", ""));

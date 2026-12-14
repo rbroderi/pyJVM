@@ -58,6 +58,8 @@ $jout = Join-Path $env:TEMP "wmin-javac-$tag"
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $jout
 New-Item -ItemType Directory $jout | Out-Null
 $srcs = @(Get-ChildItem "$Tree\runtime\pyjvm315\parser" -Filter *.java | ForEach-Object FullName) + @(Get-ChildItem "$Tree\runtime\pyjvm315\runtime" -Filter *.java | ForEach-Object FullName)
+# vendored Java libraries (plan q2g2 D5), which runtime classes import
+if (Test-Path "$Tree\runtime\pyjvm315\vendor") { $srcs += @(Get-ChildItem "$Tree\runtime\pyjvm315\vendor" -Recurse -Filter *.java | ForEach-Object FullName) }
 $argfile = Join-Path $Out 'javac.args'
 [IO.File]::WriteAllText($argfile, ((@('--release', '25', '-nowarn', '-d', "`"$($jout -replace '\\', '/')`"") + ($srcs | ForEach-Object { "`"$($_ -replace '\\', '/')`"" })) -join "`n"), $utf8)
 $javacExe = (Get-Command javac).Source

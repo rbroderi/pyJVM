@@ -4,7 +4,7 @@
  "lane": "315",
  "timeout": 1800,
  "pty": false,
- "outcome": "test-import-error",
+ "outcome": "ran",
  "cpython": {
   "outcome": "ran",
   "wall": 0.2,
@@ -30,33 +30,42 @@
   "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "jvm": {
-  "outcome": "test-import-error",
-  "wall": 16.7,
-  "returncode": 1,
+  "outcome": "ran",
+  "wall": 6.0,
+  "returncode": 0,
   "results": {
-   "test.test__locale": "import-error TypeError"
+   "test.test__locale._LocaleTests.test_alt_digits_nl_langinfo": "skipped",
+   "test.test__locale._LocaleTests.test_era_nl_langinfo": "skipped",
+   "test.test__locale._LocaleTests.test_float_parsing": "skipped",
+   "test.test__locale._LocaleTests.test_lc_numeric_basic": "skipped",
+   "test.test__locale._LocaleTests.test_lc_numeric_localeconv": "skipped",
+   "test.test__locale._LocaleTests.test_lc_numeric_nl_langinfo": "skipped"
   },
-  "skipreasons": {},
-  "summary": {},
-  "import_error": {
-   "module": "test.test__locale",
-   "exc_type": "TypeError",
-   "text": "object is not sliceable: SimpleNamespace",
-   "cause": "other"
+  "skipreasons": {
+   "test.test__locale._LocaleTests.test_alt_digits_nl_langinfo": "nl_langinfo is not available",
+   "test.test__locale._LocaleTests.test_era_nl_langinfo": "nl_langinfo is not available",
+   "test.test__locale._LocaleTests.test_float_parsing": "no suitable locales",
+   "test.test__locale._LocaleTests.test_lc_numeric_basic": "nl_langinfo is not available",
+   "test.test__locale._LocaleTests.test_lc_numeric_localeconv": "no suitable locales",
+   "test.test__locale._LocaleTests.test_lc_numeric_nl_langinfo": "nl_langinfo is not available"
   },
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test__locale failed: TypeError: object is not sliceable: SimpleNamespace\n"
+  "summary": {
+   "test.test__locale": "run=6 failures=0 errors=0 skipped=6 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 5,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
     "wall": 0.2
    },
    "jvm": {
-    "outcome": "test-import-error",
-    "wall": 16.7
+    "outcome": "ran",
+    "wall": 6.0
    }
   }
  ],
@@ -65,9 +74,14 @@
   "test_windows:Win32KillTests.test_kill_sigterm",
   "test_windows:Win32KillTests.test_kill_int",
   "test_windows:Win32KillTests.test_CTRL_C_EVENT",
-  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT"
+  "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T06:00:28-05:00",
+ "finished": "2026-12-13T22:36:31-05:00",
  "resources": [
   "curses",
   "decimal",

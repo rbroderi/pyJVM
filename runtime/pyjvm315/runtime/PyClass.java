@@ -58,6 +58,12 @@ final class PyClass {
     boolean finalized = false;
     /** CPython static-type flags for native types (see NativeTypes.seal): immutable (no class attribute set/delete), not subclassable, instances have no __dict__. */
     boolean sealed = false;
+    /**
+     * Q2 G2-8: CPython's tp_name ({@code mmap.mmap}) for a subclassable native type, shown in the missing-attribute texts of
+     * its instances and of the type; null (the default) keeps {@link #name}. Not inherited: a subclass is a heap type.
+     */
+    String tpName;
+    String tpName() { return tpName != null ? tpName : name; }
     /** A sealed native type whose class attributes can still be set and deleted (CPython 3.13/3.14 _curses_panel.panel: heap type without IMMUTABLETYPE); subclassing stays refused. */
     boolean mutableType = false;
     /** C1 ticket 15: CPython's "immutable type" without the other static-type traits: class attributes cannot be set or deleted, but the class can be subclassed and instances are unaffected. Not inherited. */
@@ -95,7 +101,9 @@ final class PyClass {
     }
 
     PyMethod lookupMethod(String name) { for (PyClass c:mro){PyMethod m=c.methods.get(name);if(m!=null)return m;if(c.attrs.containsKey(name))return null;} return null; }
-    PyProperty lookupProperty(String name) { for (PyClass c:mro){PyProperty p=c.properties.get(name);if(p!=null)return p;} return null; }
+    // a name in the attrs of a class before the native property's class shadows it, as in CPython's MRO lookup (q2g2 G2-10:
+    // the Python @property closed of bz2.BZ2File / gzip.GzipFile over _io._IOBase.closed)
+    PyProperty lookupProperty(String name) { for (PyClass c:mro){PyProperty p=c.properties.get(name);if(p!=null)return p;if(c.attrs.containsKey(name))return null;} return null; }
     Object lookupAttr(String name) { for (PyClass c:mro) if(c.attrs.containsKey(name)) return c.attrs.get(name); return MISSING; }
     int mroIndex(PyClass current){int i=mro.indexOf(current);if(i<0)throw new PyException("TypeError","super(type, obj): type is not in MRO");return i;}
     PyMethod lookupMethodAfter(PyClass current,String name){for(int i=mroIndex(current)+1;i<mro.size();i++){PyClass cls=mro.get(i);PyMethod m=cls.methods.get(name);if(m!=null)return m;if(cls.attrs.containsKey(name))return null;}return null;}

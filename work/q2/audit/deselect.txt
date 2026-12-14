@@ -15,3 +15,4 @@ test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf  # hang on pyJVM, 2026-
 test_textio:CTextIOWrapperTest.test_read_non_blocking  # hang on pyJVM, 2026-12-12
 test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving  # hang on pyJVM, 2026-12-12
 test_signals:CSignalsTest.test_interrupted_write_buffered  # hang on pyJVM, 2026-12-12
+test_socket:BasicTCPTest2.testDetach  # hang on pyJVM, 2026-12-13 (found by G2-R's rerun on Windows 3.15; the id's final status is still timeout with it deselected: the file hangs elsewhere too)

@@ -1,0 +1,7 @@
+# Patches applied by tools/vendor_java.py to the files listed in VERSION, before the package rename (plan q2g2 D5).
+# There are none: every file of XZ for Java taken is the release's own text with only its package renamed
+# (org.tukaani.xz -> pyjvm315.vendor.xz) and the line marking it as changed. The files taken are the closure of the
+# classes _lzma uses, so no reference had to be cut, and no codec logic is changed (plan q2g2 G2-11, answer 12).
+#
+# Format: a hunk starts with "@@ <file> | <reason>"; its "-" lines are the original text (each must occur once, as
+# consecutive lines), its "+" lines the replacement (none: the lines are removed). An empty line ends a hunk.

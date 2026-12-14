@@ -13,9 +13,8 @@ The tests skip, with a reason, when the corpus or the C compiler is missing (the
 ``PYJVM_CPYTHON_SRC``, else ``E:/cpython`` or ``~/cpython``) and on lanes other than 3.15 (the corpus imports only there).
 ``PYJVM_REQUIRE_CTYPES_TEST=1`` (the full gate sets it) turns those skips into failures.
 
-pyJVM's Windows build has no ``sys.getwindowsversion``, which ``test.support.os_helper`` calls when it is imported; the
-runner this test writes defines it (``platform == 2``, the only field read) in front of the guard, guarded by ``hasattr``,
-until the runtime has it (``work/n6/ctypes/cpython_tests.md``, W1).
+``test.support.os_helper`` calls ``sys.getwindowsversion`` when it is imported; the runtime has it on Windows since Q2
+G2-1, so the runner this test writes is the guard alone (``work/n6/ctypes/cpython_tests.md``, W1, needed a stand-in before).
 """
 from __future__ import annotations
 
@@ -60,14 +59,6 @@ PINNED: dict[str, dict[str, tuple[int, int]]] = {
     "test_win32_com_foreign_func": {"win": (7, 0)},
     "test_wintypes": {"win": (2, 0), "linux": (2, 0)},
 }
-
-SHIM = (
-    "import sys\n"
-    "if sys.platform == 'win32' and not hasattr(sys, 'getwindowsversion'):\n"
-    "    import types\n"
-    "    sys.getwindowsversion = lambda: types.SimpleNamespace(platform=2)\n"
-)
-
 
 def _load(name: str, path: Path):
     mod = sys.modules.get(name)
@@ -129,7 +120,7 @@ def setup(tmp_path_factory):
     runner_dir = tmp_path_factory.mktemp("t19-runner")
     guard = (ROOT / "work" / "c1" / "regrtest_guard.py").read_text(encoding="utf-8")
     runner = runner_dir / "regrtest_guard.py"
-    runner.write_text(SHIM + guard, encoding="utf-8", newline="\n")
+    runner.write_text(guard,encoding="utf-8", newline="\n")
     driver = runner_dir / "driver.py"
     driver.write_text(DRIVER, encoding="utf-8", newline="\n")
     return {"lane": str(lane), "corpus": corpus, "ctest": lib_dir_text, "runner": runner, "driver": driver, "work": runner_dir}

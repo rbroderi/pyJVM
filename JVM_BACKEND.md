@@ -486,8 +486,13 @@ handler runs only for signals hooked through `sun.misc.Signal`, otherwise HotSpo
 scripts must signal only children they created (by pid, or their own `process_group=0`/`setpgroup=0` group) and their
 own pid (`work/n1_plan.md` 2.3; a measurement script's `os.killpg(1, 15)` once ended a whole WSL session).
 
-**`sys.executable`.** It is the string `"pyjvm"`, not a runnable program, so `subprocess.run([sys.executable, ...])` and
-every CPython test that starts `sys.executable` fail with `FileNotFoundError`; N1 builds no launcher (owner decision).
+**`sys.executable`.** Since Q2 G2-2 it (and `sys._base_executable`) is the value of the `pyjvm.executable` system property
+when that is set, else the empty string, which is what CPython documents for "unable to retrieve the real path to its
+executable"; `platform.libc_ver` returns at once and `sysconfig` uses the current directory. Before, it was the string
+`"pyjvm"`, a name that is no file, so every reader failed later and less clearly. `sys.orig_argv[0]` is unchanged. No
+launcher exists, so `subprocess.run([sys.executable, ...])` and every CPython test that starts `sys.executable` still
+fail: spawning `sys.executable` now raises `OSError` errno 22 / `WinError 87` on Windows (the same as CPython with `''`) and
+`PermissionError` (EACCES, by the `posix_spawn` errno rule) on Linux; N1 builds no launcher (owner decision).
 In `work/n1/cpython_tests.md` this blocks 175 tests across the selected CPython test classes (in `test_subprocess`,
 `test_posix`, `test_os`, `test_popen` and `test_signal`; `test_subprocess`'s five classes have 220 tests, of which pyJVM
 passes 53; `test_posix` imports only through a triage shim, because a class-level `skipIf` calls the
@@ -1747,7 +1752,7 @@ loop (one `strlen(c_char_p(...))` plus one `byref` call per iteration; `stress.m
   (`x = (ba == memoryview(ba))` at module level keeps `ba` locked until the module code ends).
 - Names: on 3.13 an unbound global `COMError` in exec'd code resolves to a builtins-module class instead of raising `NameError`; `os` lacks `RTLD_LOCAL`/`RTLD_GLOBAL`.
 - `sys.version` on Windows has no `MSC v.` part, so `ctypes.util._get_build_version()` gives 6 and `find_msvcrt()` / `find_library("c")` return `msvcrt.dll`
-  where CPython returns `None` (and CPython's `test_win32.test_SEH` is skipped); `sys.getwindowsversion` does not exist (CPython's `test.support.os_helper` needs it).
+  where CPython returns `None` (and CPython's `test_win32.test_SEH` is skipped). `sys.getwindowsversion` exists on Windows since Q2 G2-1 (CPython's `test.support.os_helper` needs it).
 - Minor texts (spike, ticket 20 lists them): `types.GenericAlias(list)` says `unsupported builtin constructor GenericAlias` (CPython: `GenericAlias expected 2 arguments, got 1`);
   `memoryview(object())` lacks CPython's `, not 'object'` suffix; `sys.winver` does not exist on Windows (ctypes does not use it).
 - Constants (ticket 14c, still open): empty results of slicing or `*0` are new objects where CPython uses the singletons; `co_consts` does not list constants;
@@ -1789,6 +1794,61 @@ a handle, a library path or a whole `dir()`; nothing waits for finalization with
 AddressSanitizer for the Rust side (needs a nightly toolchain); closures with structure or float results; a released, prebuilt pyJVM (today every user builds the
 runtime from a checkout with `javac`, a C compiler for SQLite and cargo for the helper, or copies `prebuilt/` made by `dist`); `test_ctypes` on 3.13 and 3.14; a Windows machine whose ANSI code page is UTF-8 and 8.3 short names (see "Windows code-page limit" in the native
 library loader section above).
+
+## Modules pyJVM will not provide (tier E messages, Q2 G2-12)
+
+`UnsupportedModules.install(boot)` (called by `ImportSupport` right after `ExtFinder.install`) replaces the module global
+`_find_and_load` of importlib's `_bootstrap` with a wrapper that calls the original. When the original raises an exception of
+exactly the type `ModuleNotFoundError`, whose `name` is in the table and whose message is exactly `No module named '<name>'`, the
+message is rewritten in place (the same exception object, `args == (text,)`, `msg`, `str()` and `name` as in CPython) to
+`No module named '<name>' (not supported on pyJVM: <reason>)`. Every other exception passes through untouched. It is not a
+meta-path finder: `importlib.util.find_spec(name)` still returns `None`, and a module of that name on `sys.path` still imports.
+
+| Module | Reason in the message |
+| --- | --- |
+| `_testinternalcapi` | it exposes internals of the C interpreter that pyJVM does not have |
+| `_tkinter` | pyJVM has no Tcl/Tk binding (`import tkinter` raises for `_tkinter`) |
+| `readline` | no line-editing library is bound yet; planned over JLine |
+| `_testcapi` | the C API test module; C extensions are track C of the native-extensions plan |
+
+No reason holds the audit's implementation-detail marker words, so a skip text built from the message keeps its place in the
+denominator (owner answer 10). `os.fork` and `os.forkpty` stay absent. The five proposed tier E names (`_tracemalloc`,
+`_interpreters`, `_remote_debugging`, `_dbm`, `_gdbm`) are not in the table until the owner confirms their tier: adding one is one
+table line. On 3.15 `traceback` swaps the message of any missing standard library module for its own text, so the native
+`_missing_stdlib_info` module (`MissingStdlibInfoModule`, registered for 3.15 only) holds
+`_MISSING_STDLIB_MODULE_MESSAGES`, built from the same table: `traceback` then prints the same line as `str(e)`.
+Tests: `tests/test_tier_e_messages.py`.
+
+## Native modules added in Q2 G2 (`cmath`, `_csv`, `_json`, `_hashlib`, `_bz2`, `_lzma`, `unicodedata`, `mmap`)
+
+All are built in on both OSes (`__spec__.origin` is `built-in`, no `__file__`), registered in `ExtensionRegistry` and listed in
+`work/q2/builtin_names_<os>.txt`; none is in `compiler.NATIVE_MODULES`, so the import goes through importlib's `BuiltinImporter`.
+Texts that differ between 3.13, 3.14 and 3.15 are branched on `LangVersion.atLeast` and were measured on the lane interpreter.
+The audit state of each is in `work/q2/audit/GAPS.md`; the tickets and their review rounds are in the "Q2 G2-n" notes of `HANDOFF.md`.
+
+- **`cmath`** (`CmathModule`, `CmathTables`): a function-by-function port of `cmathmodule.c`, with the C errno emulation, the special
+  value tables (3.13 differs from 3.14 in 8 cells and in `_Py_c_quot`) and a fdlibm `asinh` (`MathModule`'s is imprecise).
+- **`_csv`** (`CsvModule`, `CsvDialect`, `CsvReader`, `CsvWriter`): the dialect registry and field limit live in a per-module
+  `State`; `Dialect.__new__` is a closure that carries it, so re-importing the module leaves no old state alive.
+- **`_json`**: the scanner and encoder speedups. The recursion limit is a fixed per-lane depth (CPython's Windows values), not
+  the JVM stack's.
+- **`_hashlib`** (`HashlibModule`, `HashlibHmac`, `HashlibKdf`): the constructors over the shared digest engines, HMAC as RFC 2104
+  (the JDK's `Mac` rejects empty keys), in-house PBKDF2 and scrypt. Not supported: md5-sha1, ripemd160, sm3. scrypt refuses a
+  memory need above 1 GiB.
+- **`_bz2`, `_lzma`**: vendored sources, never a jar: Apache Commons Compress 1.28.0 (bzip2 package, shaded to
+  `pyjvm315.vendor.bzip2`) and XZ for Java 1.13 (shaded to `pyjvm315.vendor.xz`), placed by `tools/vendor_java.py` from an archive
+  whose hash `VERSION` fixes; the licences are in `THIRD_PARTY_LICENSES`. The bzip2 copy carries the libbzip2-style early checks
+  listed in its `PATCHES`. Decompression runs through `CodecPump` (one virtual thread per decompressor, a look-ahead of
+  `max_length + 1`). Differences from liblzma that XZ for Java cannot express raise `LZMAError`: filters `MF_HC3/BT2/BT3`,
+  `nice_len < 8`, an encoder dictionary above 768 MiB, `.xz` check ids other than 0, 1, 4 and 10, lzip input. A whole LZMA2 chunk
+  (up to about 64 KiB) is read before it decodes, so `max_length` output and corruption inside a chunk arrive late.
+- **`unicodedata`** (`UnicodedataModule`, `UnicodeTables`, `UnicodeNormalizer`, `UnicodeNames`, `UnicodeSegments`): the data of
+  Unicode 15.1, 16.0 and 17.0 (one per lane) comes from the committed tables `runtime/pyjvm315/runtime/ucd/ucd-<version>.bin`
+  (674 KB in all), written by `tools/unicodedata_gen.py` from each lane's CPython. `str` predicates and case mappings still use the
+  JDK's `Character` data, so they do not follow the lane's Unicode version (`test_method_checksum`).
+- **`mmap`**: anonymous and file mappings over FFM on both OSes; the bounds are checked in Java before any native access.
+- **Also changed by this group**: `sys.getwindowsversion` (Windows), `os.sched_*` (Linux), `sys.executable` is `''` until a launcher
+  exists (see the paragraph under "sys" above), and the decode error handlers re-read `exc.object` as CPython does.
 
 ## unittest and CPython's test modules
 

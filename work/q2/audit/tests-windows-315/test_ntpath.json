@@ -7,7 +7,7 @@
  "outcome": "ran",
  "cpython": {
   "outcome": "ran",
-  "wall": 0.5,
+  "wall": 0.4,
   "returncode": 0,
   "results": {
    "test.test_ntpath.NtCommonTest.test_abspath": "ok",
@@ -131,15 +131,15 @@
  },
  "jvm": {
   "outcome": "ran",
-  "wall": 61.1,
+  "wall": 46.9,
   "returncode": 1,
   "results": {
    "test.test_ntpath.NtCommonTest.test_abspath": "ok",
    "test.test_ntpath.NtCommonTest.test_abspath_issue3426": "ok",
    "test.test_ntpath.NtCommonTest.test_commonprefix": "ok",
    "test.test_ntpath.NtCommonTest.test_exists": "ERROR",
-   "test.test_ntpath.NtCommonTest.test_exists_bool": "ERROR",
-   "test.test_ntpath.NtCommonTest.test_exists_fd": "ERROR",
+   "test.test_ntpath.NtCommonTest.test_exists_bool": "ok",
+   "test.test_ntpath.NtCommonTest.test_exists_fd": "ok",
    "test.test_ntpath.NtCommonTest.test_expandvars": "ok",
    "test.test_ntpath.NtCommonTest.test_expandvars_large": "skipped",
    "test.test_ntpath.NtCommonTest.test_expandvars_nonascii": "ok",
@@ -198,7 +198,7 @@
    "test.test_ntpath.TestNtpath.test_isabs": "ok",
    "test.test_ntpath.TestNtpath.test_isdevdrive": "ERROR",
    "test.test_ntpath.TestNtpath.test_isdevdrive_fallback": "skipped",
-   "test.test_ntpath.TestNtpath.test_isfile_anonymous_pipe": "ERROR",
+   "test.test_ntpath.TestNtpath.test_isfile_anonymous_pipe": "ok",
    "test.test_ntpath.TestNtpath.test_isfile_driveletter": "ERROR",
    "test.test_ntpath.TestNtpath.test_isfile_invalid_paths": "ERROR",
    "test.test_ntpath.TestNtpath.test_isfile_named_pipe": "FAIL",
@@ -249,22 +249,22 @@
    "test.test_ntpath.TestNtpath.test_isdevdrive_fallback": "isdevdrive fallback only used off Win32"
   },
   "summary": {
-   "test.test_ntpath": "run=107 failures=26 errors=21 skipped=4 xfail=0 xpass=0"
+   "test.test_ntpath": "run=107 failures=26 errors=18 skipped=4 xfail=0 xpass=0"
   },
   "import_error": null,
-  "stderr_tail": "\n+ \\\\?\\E:\\pyjvm-work\\wt-n5-B\\work\\q2\\audit\\cwd-windows-315\\run-1t7zy3vu\\@test_18352_tmp\u00e63.\n? ++++                                                                                  +\n\n\n======================================================================\nFAIL: test_realpath_symlink_prefix (test.test_ntpath.TestNtpath.test_realpath_symlink_prefix) (kwargs={'strict': os.path.ALLOW_MISSING})\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ntpath.py\", line 903, in test_realpath_symlink_prefix\n    self.assertPathEqual(ntpath.realpath(ABSTFN + \"3.link\", **kwargs),\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ntpath.py\", line 91, in assertPathEqual\n    self.assertEqual(path1, path2)\nAssertionError: 'E:\\\\pyjvm-work\\\\wt-n5-B\\\\work\\\\q2\\\\audit\\[45 chars]mp\u00e63' != '\\\\\\\\?\\\\E:\\\\pyjvm-work\\\\wt-n5-B\\\\work\\\\q2\\[53 chars]p\u00e63.'\n- E:\\pyjvm-work\\wt-n5-B\\work\\q2\\audit\\cwd-windows-315\\run-1t7zy3vu\\@test_18352_tmp\u00e63\n+ \\\\?\\E:\\pyjvm-work\\wt-n5-B\\work\\q2\\audit\\cwd-windows-315\\run-1t7zy3vu\\@test_18352_tmp\u00e63.\n? ++++                                                                                  +\n\n\n======================================================================\nFAIL: test_split_invalid_paths (test.test_ntpath.TestNtpath.test_split_invalid_paths)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ntpath.py\", line 277, in test_split_invalid_paths\n    self.assertRaises(UnicodeDecodeError, split, b'c:\\\\\\xff\\\\bar')\nAssertionError: UnicodeDecodeError not raised by split\n\n======================================================================\nFAIL: test_splitdrive_invalid_paths (test.test_ntpath.TestNtpath.test_splitdrive_invalid_paths)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ntpath.py\", line 143, in test_splitdrive_invalid_paths\n    self.assertRaises(UnicodeDecodeError, splitdrive, b'\\\\\\\\\\xff\\\\share\\\\dir')\nAssertionError: UnicodeDecodeError not raised by splitdrive\n\n======================================================================\nFAIL: test_splitroot_invalid_paths (test.test_ntpath.TestNtpath.test_splitroot_invalid_paths)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-ic3himhk\\path\\test\\test_ntpath.py\", line 249, in test_splitroot_invalid_paths\n    self.assertRaises(UnicodeDecodeError, splitroot, b'\\\\\\\\\\xff\\\\share\\\\dir')\nAssertionError: UnicodeDecodeError not raised by splitroot\n\n----------------------------------------------------------------------\nRan 107 tests in 4.605s\n\nFAILED (failures=26, errors=21, skipped=4)\n"
+  "stderr_tail": "_e\\@test_23824_tmp\u00e63\n+ \\\\?\\E:\\pyjvm-work\\q2g2\\G2-R\\win-out\\cwd-windows-315\\run-6ngivu_e\\@test_23824_tmp\u00e63.\n? ++++                                                                              +\n\n\n======================================================================\nFAIL: test_realpath_symlink_prefix (test.test_ntpath.TestNtpath.test_realpath_symlink_prefix) (kwargs={'strict': os.path.ALLOW_MISSING})\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-uhck4qba\\path\\test\\test_ntpath.py\", line 903, in test_realpath_symlink_prefix\n    self.assertPathEqual(ntpath.realpath(ABSTFN + \"3.link\", **kwargs),\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-uhck4qba\\path\\test\\test_ntpath.py\", line 91, in assertPathEqual\n    self.assertEqual(path1, path2)\nAssertionError: 'E:\\\\pyjvm-work\\\\q2g2\\\\G2-R\\\\win-out\\\\cwd-[40 chars]mp\u00e63' != '\\\\\\\\?\\\\E:\\\\pyjvm-work\\\\q2g2\\\\G2-R\\\\win-ou[48 chars]p\u00e63.'\n- E:\\pyjvm-work\\q2g2\\G2-R\\win-out\\cwd-windows-315\\run-6ngivu_e\\@test_23824_tmp\u00e63\n+ \\\\?\\E:\\pyjvm-work\\q2g2\\G2-R\\win-out\\cwd-windows-315\\run-6ngivu_e\\@test_23824_tmp\u00e63.\n? ++++                                                                              +\n\n\n======================================================================\nFAIL: test_split_invalid_paths (test.test_ntpath.TestNtpath.test_split_invalid_paths)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-uhck4qba\\path\\test\\test_ntpath.py\", line 277, in test_split_invalid_paths\n    self.assertRaises(UnicodeDecodeError, split, b'c:\\\\\\xff\\\\bar')\nAssertionError: UnicodeDecodeError not raised by split\n\n======================================================================\nFAIL: test_splitdrive_invalid_paths (test.test_ntpath.TestNtpath.test_splitdrive_invalid_paths)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-uhck4qba\\path\\test\\test_ntpath.py\", line 143, in test_splitdrive_invalid_paths\n    self.assertRaises(UnicodeDecodeError, splitdrive, b'\\\\\\\\\\xff\\\\share\\\\dir')\nAssertionError: UnicodeDecodeError not raised by splitdrive\n\n======================================================================\nFAIL: test_splitroot_invalid_paths (test.test_ntpath.TestNtpath.test_splitroot_invalid_paths)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-uhck4qba\\path\\test\\test_ntpath.py\", line 249, in test_splitroot_invalid_paths\n    self.assertRaises(UnicodeDecodeError, splitroot, b'\\\\\\\\\\xff\\\\share\\\\dir')\nAssertionError: UnicodeDecodeError not raised by splitroot\n\n----------------------------------------------------------------------\nRan 107 tests in 4.367s\n\nFAILED (failures=26, errors=18, skipped=4)\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 6,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
-    "wall": 0.5
+    "wall": 0.4
    },
    "jvm": {
     "outcome": "ran",
-    "wall": 61.1
+    "wall": 46.9
    }
   }
  ],
@@ -274,9 +274,13 @@
   "test_windows:Win32KillTests.test_kill_int",
   "test_windows:Win32KillTests.test_CTRL_C_EVENT",
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
-  "test_itertools:TestBasicOps.test_tee_concurrent"
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T07:37:45-05:00",
+ "finished": "2026-12-13T22:37:50-05:00",
  "resources": [
   "curses",
   "decimal",

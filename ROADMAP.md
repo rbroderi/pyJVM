@@ -154,7 +154,7 @@ Build-versus-vendor rule: small, contained pieces are written in-house; large or
 
 Not covered: version-specific CPython binaries (`cpXY-cpXY` wheels, most of PyPI's C wheels) loaded unchanged; they must be rebuilt from source (M5), as on PyPy and GraalPy. Loading them unchanged would need exact per-version CPython object layouts, two-way sync and CPython's private symbols (roughly another shim-sized track per lane); it is not planned. The working approach is rebuild-from-sdist (M5) plus the growing set of `abi3` wheels, and spike C-11 measures the cost before any unchanged-loading milestone is added. `pip install` of extension wheels waits on Phase 3's packaging decision.
 
-Exit gate: every Tier A–D module imports and its own test file meets the pass-rate floor; Tier E modules raise `ImportError` with a clear message and are skip-tagged.
+Exit gate: every Tier A–D module imports and its own test file meets the pass-rate floor; Tier E modules raise `ModuleNotFoundError` (CPython's type, with `name` set) whose text is `No module named 'x' (not supported on pyJVM: <reason>)`, and are skip-tagged.
 
 ## Phase 5: full Lib/test execution
 

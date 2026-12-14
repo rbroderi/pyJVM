@@ -52,6 +52,8 @@ final class ExtensionRegistry {
         reg("_collections", () -> CollectionsModule.create());
         reg("errno", () -> ErrnoModule.create());
         reg("math", () -> MathModule.create());
+        reg("cmath", () -> CmathModule.create());
+        if (LangVersion.atLeast(3, 15)) reg("_missing_stdlib_info", () -> MissingStdlibInfoModule.create());   // G2-12: traceback's texts for missing modules
         reg("time", () -> TimeModule.create());
         reg("_contextvars", () -> ContextvarsModule.create());
         reg("_queue", () -> QueueModule.create());
@@ -70,6 +72,7 @@ final class ExtensionRegistry {
         reg("_sha2", () -> HashModule.create("_sha2", "sha224", "sha256", "sha384", "sha512"));
         reg("_sha3", () -> Hash3Module.createSha3());
         reg("_blake2", () -> Hash3Module.createBlake2());
+        reg("_hashlib", () -> HashlibModule.create());
         reg("_operator", () -> OperatorModule.create());
         reg("_sre", () -> SreModule.create());
         reg("_tokenize", () -> TokenizeModule.create());
@@ -77,7 +80,13 @@ final class ExtensionRegistry {
         reg("_cjkcore", () -> CjkModule.create());
         for (String name : new String[]{"_multibytecodec", "_codecs_cn", "_codecs_hk", "_codecs_iso2022", "_codecs_jp", "_codecs_kr", "_codecs_tw"})
             reg(name, () -> CjkSource.module(name));
+        reg("_json", () -> JsonModule.create());
+        reg("_csv", () -> CsvModule.create());
         reg("_sqlite3", () -> Sqlite3Module.create());
+        reg("mmap", () -> MmapModule.create());
+        reg("unicodedata", () -> UnicodedataModule.create());
+        reg("_bz2", () -> Bz2Module.create());
+        reg("_lzma", () -> LzmaModule.create());
         reg("_pyjvm_rawffi", () -> CtypesRawModule.create());
         for (String name : new String[]{"_ctypes", "_ctypes._cfield", "_ctypes._compat", "_ctypes._lane", "_ctypes._layout313",
                 "_ctypes._layout_pyjvm", "_ctypes.array", "_ctypes.basics", "_ctypes.builtin", "_ctypes.dll", "_ctypes.dummy",

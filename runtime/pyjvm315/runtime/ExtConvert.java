@@ -105,8 +105,8 @@ final class ExtConvert {
 
     /** The text CPython gives for a {@code __float__} result of type {@code got}: 3.15 reworded it (measured on all three lanes). */
     private static String floatResultText(Object owner, Object got) {
-        String t = PyRuntime.typeName(owner), g = PyRuntime.typeName(got);
-        return LangVersion.atLeast(3, 15) ? t + ".__float__() must return a float, not " + g : t + ".__float__ returned non-float (type " + g + ")";
+        if (LangVersion.atLeast(3, 15)) return NativeTypes.fullTypeName(owner) + ".__float__() must return a float, not " + NativeTypes.fullTypeName(got);
+        return PyRuntime.typeName(owner) + ".__float__ returned non-float (type " + PyRuntime.typeName(got) + ")";
     }
 
     private static double dunderFloat(PyInstance w, PyMethod m) {
@@ -133,8 +133,9 @@ final class ExtConvert {
                 Object r = PyRuntime.invoke(w, m, new Object[0]);
                 if (r instanceof Long || r instanceof BigInteger) return PyRuntime.bigInt(r);
                 boolean sub = r instanceof Boolean || r instanceof PyInstance p && PyRuntime.isIntLike(p.payload);
-                String t = PyRuntime.typeName(w), g = PyRuntime.typeName(r);
-                String text = LangVersion.atLeast(3, 15) ? t + ".__index__() must return an int, not " + g : "__index__ returned non-int (type " + g + ")";
+                String text = LangVersion.atLeast(3, 15)
+                    ? NativeTypes.fullTypeName(w) + ".__index__() must return an int, not " + NativeTypes.fullTypeName(r)
+                    : "__index__ returned non-int (type " + PyRuntime.typeName(r) + ")";
                 if (!sub) throw typeError(text);
                 deprecation(text + SUBCLASS_INT);
                 return PyRuntime.bigInt(r);

@@ -4,10 +4,10 @@
  "lane": "315",
  "timeout": 1800,
  "pty": false,
- "outcome": "test-import-error",
+ "outcome": "ran",
  "cpython": {
   "outcome": "ran",
-  "wall": 4.1,
+  "wall": 3.9,
   "returncode": 0,
   "results": {
    "test.test_winreg.BaseWinregTests.test_hkey_comparison": "ok",
@@ -55,33 +55,67 @@
   "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\n"
  },
  "jvm": {
-  "outcome": "test-import-error",
-  "wall": 29.9,
+  "outcome": "ran",
+  "wall": 26.0,
   "returncode": 1,
   "results": {
-   "test.test_winreg": "import-error TypeError"
+   "test.test_winreg.BaseWinregTests.test_hkey_comparison": "FAIL",
+   "test.test_winreg.HeapTypeTests.test_have_gc": "skipped",
+   "test.test_winreg.HeapTypeTests.test_immutable": "skipped",
+   "test.test_winreg.LocalWinregTests.testExpandEnvironmentStrings": "ok",
+   "test.test_winreg.LocalWinregTests.test_changing_value": "ok",
+   "test.test_winreg.LocalWinregTests.test_connect_registry_to_local_machine_works": "ok",
+   "test.test_winreg.LocalWinregTests.test_context_manager": "ok",
+   "test.test_winreg.LocalWinregTests.test_dynamic_key": "ok",
+   "test.test_winreg.LocalWinregTests.test_hkey_comparison": "FAIL",
+   "test.test_winreg.LocalWinregTests.test_long_key": "ok",
+   "test.test_winreg.LocalWinregTests.test_named_arguments": "ok",
+   "test.test_winreg.LocalWinregTests.test_nonexistent_remote_registry": "ok",
+   "test.test_winreg.LocalWinregTests.test_queryvalueex_race_condition": "ok",
+   "test.test_winreg.LocalWinregTests.test_queryvalueex_return_value": "ok",
+   "test.test_winreg.LocalWinregTests.test_read_string_containing_null": "ok",
+   "test.test_winreg.LocalWinregTests.test_reflection_unsupported": "skipped",
+   "test.test_winreg.LocalWinregTests.test_registry_works": "FAIL",
+   "test.test_winreg.LocalWinregTests.test_registry_works_extended_functions": "FAIL",
+   "test.test_winreg.LocalWinregTests.test_setvalueex_crash_with_none_arg": "ok",
+   "test.test_winreg.LocalWinregTests.test_setvalueex_negative_one_check": "ok",
+   "test.test_winreg.LocalWinregTests.test_setvalueex_value_range": "ok",
+   "test.test_winreg.RemoteWinregTests.test_hkey_comparison": "skipped",
+   "test.test_winreg.RemoteWinregTests.test_remote_registry_works": "skipped",
+   "test.test_winreg.Win64WinregTests.test_delete_tree": "ok",
+   "test.test_winreg.Win64WinregTests.test_disable_reflection": "skipped",
+   "test.test_winreg.Win64WinregTests.test_exception_numbers": "ok",
+   "test.test_winreg.Win64WinregTests.test_hkey_comparison": "FAIL",
+   "test.test_winreg.Win64WinregTests.test_named_arguments": "ok",
+   "test.test_winreg.Win64WinregTests.test_reflection": "skipped",
+   "test.test_winreg.Win64WinregTests.test_reflection_functions": "ok"
   },
-  "skipreasons": {},
-  "summary": {},
-  "import_error": {
-   "module": "test.test_winreg",
-   "exc_type": "TypeError",
-   "text": "object is not sliceable: SimpleNamespace",
-   "cause": "other"
+  "skipreasons": {
+   "test.test_winreg.HeapTypeTests.test_have_gc": "implementation detail specific to cpython",
+   "test.test_winreg.HeapTypeTests.test_immutable": "implementation detail specific to cpython",
+   "test.test_winreg.LocalWinregTests.test_reflection_unsupported": "Requires Windows XP",
+   "test.test_winreg.RemoteWinregTests.test_hkey_comparison": "Skipping remote registry tests",
+   "test.test_winreg.RemoteWinregTests.test_remote_registry_works": "Skipping remote registry tests",
+   "test.test_winreg.Win64WinregTests.test_disable_reflection": "OS doesn't support reflection",
+   "test.test_winreg.Win64WinregTests.test_reflection": "OS doesn't support reflection"
   },
-  "stderr_tail": "regrtest_guard: use_resources=curses,decimal,subprocess,tzdata\nimport of test.test_winreg failed: TypeError: object is not sliceable: SimpleNamespace\n"
+  "summary": {
+   "test.test_winreg": "run=30 failures=5 errors=0 skipped=7 xfail=0 xpass=0"
+  },
+  "import_error": null,
+  "stderr_tail": "------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-bconbhsn\\path\\test\\test_winreg.py\", line 224, in test_hkey_comparison\n    self.assertTrue(key1 == key2)\nAssertionError: False is not true\n\n======================================================================\nFAIL: test_hkey_comparison (test.test_winreg.LocalWinregTests.test_hkey_comparison)\nTest HKEY comparison by handle value rather than object identity.\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-bconbhsn\\path\\test\\test_winreg.py\", line 224, in test_hkey_comparison\n    self.assertTrue(key1 == key2)\nAssertionError: False is not true\n\n======================================================================\nFAIL: test_registry_works (test.test_winreg.LocalWinregTests.test_registry_works)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-bconbhsn\\path\\test\\test_winreg.py\", line 244, in test_registry_works\n    self._test_all(HKEY_CURRENT_USER)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-bconbhsn\\path\\test\\test_winreg.py\", line 201, in _test_all\n    self._read_test_data(root_key, subkeystr)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-bconbhsn\\path\\test\\test_winreg.py\", line 145, in _read_test_data\n    self.assertEqual(data in test_data, True,\nAssertionError: False != True : Didn't read back the correct test data\n\n======================================================================\nFAIL: test_registry_works_extended_functions (test.test_winreg.LocalWinregTests.test_registry_works_extended_functions)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-bconbhsn\\path\\test\\test_winreg.py\", line 255, in test_registry_works_extended_functions\n    self._read_test_data(HKEY_CURRENT_USER, OpenKey=oke)\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-bconbhsn\\path\\test\\test_winreg.py\", line 145, in _read_test_data\n    self.assertEqual(data in test_data, True,\nAssertionError: False != True : Didn't read back the correct test data\n\n======================================================================\nFAIL: test_hkey_comparison (test.test_winreg.Win64WinregTests.test_hkey_comparison)\nTest HKEY comparison by handle value rather than object identity.\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\richa\\AppData\\Local\\Temp\\phase4-tests-bconbhsn\\path\\test\\test_winreg.py\", line 224, in test_hkey_comparison\n    self.assertTrue(key1 == key2)\nAssertionError: False is not true\n\n----------------------------------------------------------------------\nRan 30 tests in 1.080s\n\nFAILED (failures=5, skipped=7)\n"
  },
  "attempts": [
   {
    "kind": "initial",
-   "deselect": 6,
+   "deselect": 10,
    "cpython": {
     "outcome": "ran",
-    "wall": 4.1
+    "wall": 3.9
    },
    "jvm": {
-    "outcome": "test-import-error",
-    "wall": 29.9
+    "outcome": "ran",
+    "wall": 26.0
    }
   }
  ],
@@ -91,9 +125,13 @@
   "test_windows:Win32KillTests.test_kill_int",
   "test_windows:Win32KillTests.test_CTRL_C_EVENT",
   "test_windows:Win32KillTests.test_CTRL_BREAK_EVENT",
-  "test_itertools:TestBasicOps.test_tee_concurrent"
+  "test_itertools:TestBasicOps.test_tee_concurrent",
+  "test_general:CMiscIOTest.test_nonblock_pipe_write_bigbuf",
+  "test_textio:CTextIOWrapperTest.test_read_non_blocking",
+  "test_sendfile:ProactorEventLoopTests.test_sendfile_fallback_close_peer_in_the_middle_of_receiving",
+  "test_signals:CSignalsTest.test_interrupted_write_buffered"
  ],
- "finished": "2026-12-12T07:38:19-05:00",
+ "finished": "2026-12-13T22:37:02-05:00",
  "resources": [
   "curses",
   "decimal",

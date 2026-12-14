@@ -108,16 +108,16 @@ def test_resolver_matches_cpython(jvm_kit, tmp_path, monkeypatch):
 NON_ASCII = '''
 import _socket, signal
 signal.alarm(60)
-# Known gap (n3 ticket 4/7, U10): pyJVM has no unicodedata, so the idna codec cannot be imported and every non-ASCII host
-# fails the way CPython's idna_converter reports a failed conversion. The name is only ever passed with AI_NUMERICHOST: if
-# the codec ever works, no resolver is asked (and this test then fails and is to be replaced by the m7 line).
+# Since Q2 G2-7 pyJVM has unicodedata, so the idna codec imports and works as in CPython: the host is converted and, with
+# AI_NUMERICHOST, no resolver is asked, so getaddrinfo reports gaierror -2 as CPython does (before G2-7 it was a TypeError
+# 'encoding of hostname failed' and the gethostby* calls raised LookupError, the gap this test used to record).
 try:
     _socket.getaddrinfo("\\u00e9.invalid", 80, 0, 1, 0, _socket.AI_NUMERICHOST)
     print("no error")
 except Exception as e:
     print(type(e).__name__, e.args)
 # gethostby*: "et" with the idna encoding, the codec's own exception comes through. CPython: UnicodeEncodeError (see
-# work/n3/measure/m7_surrogate.txt); pyJVM: LookupError. A lone surrogate never reaches a resolver.
+# work/n3/measure/m7_surrogate.txt); pyJVM now matches. A lone surrogate never reaches a resolver.
 for f in (_socket.gethostbyname, _socket.gethostbyname_ex, _socket.gethostbyaddr):
     try:
         f("\\udc80")
@@ -128,10 +128,10 @@ for f in (_socket.gethostbyname, _socket.gethostbyname_ex, _socket.gethostbyaddr
 
 
 @linux_only
-def test_non_ascii_host_is_a_known_gap(jvm_kit, tmp_path):
+def test_non_ascii_host_goes_through_the_idna_codec(jvm_kit, tmp_path):
     proc = _run(jvm_kit, tmp_path / "main.py", NON_ASCII)
     assert proc.returncode == 0, proc.stderr
-    assert proc.stdout == "TypeError ('encoding of hostname failed',)\n" + "LookupError\n" * 3, (proc.stdout, proc.stderr)
+    assert proc.stdout == "gaierror (-2, 'Name or service not known')\n" + "UnicodeEncodeError\n" * 3, (proc.stdout, proc.stderr)
 
 
 THREADS = '''

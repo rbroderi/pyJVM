@@ -830,6 +830,12 @@ Depends on: all.
 8. **The `tier-e` ticket** (G2) makes each tier E import raise `ModuleNotFoundError` with `name` set and the text
    `No module named '<m>' (not supported on pyJVM: <reason>)` (answer 4), the reason being the roadmap's for that module; it
    closes when the audit's tier E status is `tier-e-ok` for every tier E name on both OSes.
+9. **C-accelerator tests** (owner decision, 2026-12-12; G2 plan decision D1, applied by ticket G2-0). A pure-Python module's
+   floor is judged without the tests of its C accelerator; those tests count for the C module's own row. A test id of module
+   `M` is charged to the C module `T` exactly when the audit tool's `C_ACCEL_MODULES` maps its test file to `T`, `T` is not
+   `M`, and `T` is a row of the table on that OS with no test id of its own. Where the C module has no row (`_operator`,
+   `_warnings`: pyJVM implements both in Java) or the row tests itself (`_asyncio`), the C classes stay counted. `GAPS.md` and
+   `gaps.json` keep the measured numbers with those tests counted (`status_all`, `rate_all`) beside the decided ones.
 
 ## 7. Risks
 
@@ -865,6 +871,13 @@ which the owner has not confirmed and may still change. The tickets above alread
 | 6 | 3.13 and 3.14 test corpora | A dev-time download of the `v3.13.18` and `v3.14.10` `Lib/test` trees is allowed for later audit runs, kept outside the repository: `E:\pyjvm-work\corpus\<tag>\Lib` and `~/pyjvm-work/corpus/<tag>/Lib`. Not part of G1's measurements | **lead default** | A1 (`--corpus`), section 6 rule 7 |
 | 7 | R1-01's cut; extensions served by the built-in importer until R1-05 | Accepted as planned (D1, D2). Amended in E3, 2026-12-12: `BuiltinImporter.create_module` refuses names outside `sys.builtin_module_names`, so the dynamic route is a meta-path finder (`ExtFinder.java`, after BuiltinImporter and FrozenImporter, before PathFinder; misses memoised per name and `PYJVM_EXT_PATH`). `_imp` answers for built-in modules only. `__spec__.origin` is the descriptor URL on the dynamic route | **lead default** | E1, E2, E3 |
 | 8 | Housekeeping | The untracked cache directories in `E:\pyjvm\work\n0\` are ignored, not deleted. Each WSL clone's diff is saved to `E:\pyjvm-work\q2\t0\`, then discarded | **lead default** | T0 steps 2 and 7 |
+| 9 | Do the C-accelerator test classes count against the pure-Python module's floor (`heapq`) or only against the C module's own row (`_heapq`)? | Only against the C module's own row, where that module has a row with no test id of its own (so `operator`, `warnings` and `_asyncio` keep their C classes). The audit tool's table gained `test_hmac -> _hmac` and `test_json -> _json` (G2 plan answer 6 confirms this reach) | owner, 2026-12-12 | G2-0, section 6 rule 9, `work/q2/audit/GAPS.md` |
+| 10 | Vendored codecs for `_bz2` and `_lzma` (G2 plan answer 1) | Vendor both as shaded source: Apache Commons Compress, bzip2 package only, for `_bz2`; XZ for Java for `_lzma`; each ticket first verifies the latest release, its license and its source size, and records them in `THIRD_PARTY_LICENSES` with a fixed hash | owner, 2026-12-12 | G2 plan D5, G2-10, G2-11 |
+| 11 | `_hashlib` PBKDF2 and scrypt (G2 plan answer 7) | Written in-house over the JDK's primitives | owner, 2026-12-12 | G2 plan G2-9 |
+| 12 | `unicodedata` tables (G2 plan answer 9) | Commit the generated tables | owner, 2026-12-12 | G2 plan G2-7 |
+
+Rows 9 to 12 are the owner's answers of the G2 plan (`work/q2g2_plan.md` section 8, its answers 6, 1, 7 and 9), copied here by G2-0 so
+that this table of owner answers stays complete.
 
 Still open for the owner, none of them blocking G1: confirmation of the proposed tiers (answer 3), and, per library, approval of
 any vendored pure-Java codec or parser that a G2 ticket proposes (`_bz2`, `_lzma`, `_zstd`, `pyexpat`, `_ssl`).
@@ -891,7 +904,21 @@ One row per ticket, in commit order. Everything is on branch `q2`; the pull requ
 | A3 | 2026-12-12 | 5b1177b | Test-file measurements, 3.15 lane: Windows 197 of 197 ids (6 h 10 min), Linux 203 of 203 (3 h 15 min); five hang deselects; nothing not run |
 | A4 | 2026-12-12 | 425e9de | `phase4_audit.py report`: `GAPS.md` and `gaps.json`, 141 gaps (Windows 71, Linux 70). Open owner decision below |
 | F1 | 2026-12-12 | this commit | Documents (this table, `JVM_BACKEND.md`, `NATIVE_EXTENSIONS_PLAN.md`, `ROADMAP.md`, `work/queue.md`) written; full gates passed on both OSes (HANDOFF "Q2 F1 gates"), two test_phase4_audit.py test bugs fixed; PR #51 |
+| G2-0 | 2026-12-12 | 5dda21d | Audit: C-accelerator tests count for the C module's row only; `test_hmac -> _hmac`, `test_json -> _json`; 135 gaps. `heapq`, `bisect`, `stat`, `_pydecimal` meet the floor |
+| G2-4 | 2026-12-12 | d2eb0f4 | `_json`; the row meets the floor (88/90) |
+| G2-3 | 2026-12-13 | b3df1e1 | `os.sched_*` on Linux; `test_os.test_posix` imports (G2-3 reported 56/143; the G2-R rerun measured 48/143 on Linux) |
+| G2-1 | 2026-12-13 | 68fc912 | `sys.getwindowsversion` on Windows; the audit's stand-in removed; sys structseq values read-only |
+| G2-2 | 2026-12-13 | 4688fe4 | `sys.executable` is `''` until a launcher exists; `test_time` and `test_strptime` import on Windows |
+| G2-8 | 2026-12-13 | c9f67f9 | `mmap`; below the floor on runtime gaps only (Linux 45/48) |
+| G2-5 | 2026-12-13 | e360ba3 | `cmath`; meets the floor on both OSes (32 of 33) |
+| G2-6 | 2026-12-13 | cce7d66 | `_csv`; meets the floor on both OSes (134 of 136) |
+| G2-9 | 2026-12-13 | b6acd13 | `_hashlib` with HMAC, PBKDF2 and scrypt; `hashlib` meets the floor on both OSes |
+| G2-12 | 2026-12-13 | e2a193d | Tier E messages: `tier-e-ok` for the four confirmed names on both OSes, three lanes |
+| G2-7 | 2026-12-13 | c9988b2 | `unicodedata`; below the floor (61 of 62 needed), four misses outside the module; decode error handlers no longer hang |
+| G2-10 | 2026-12-13 | 31dc384 | `_bz2` over vendored Commons Compress 1.28.0; meets the floor on both OSes (100 of 101); owner exception for the early checks (answer 13) |
+| G2-11 | 2026-12-13 | 23fe82a | `_lzma` over vendored XZ for Java 1.13; meets the floor on both OSes (116 of 120) |
+| G2-R | 2026-12-14 | this commit | Reruns, `report`, documents, full gates (HANDOFF "Q2 G2-R"); the pull request is the lead's. The figures are in the "Q2 G2-R" note and in `work/q2/audit/GAPS.md` |
 
 **M1 exit criterion** (`NATIVE_EXTENSIONS_PLAN.md`): "The `fastmath` functions, built outside the pyJVM tree with `pyjvm-ext build`, are imported by a compiled Python program and pass their twin cases on Linux." Proved by `tests/test_ext_cli.py::test_m1_end_to_end_fastmath`, run on Linux and on Windows. Not run: `linux-aarch64`, `macos-aarch64` and CI.
 
-**Open owner decision** (`work/q2/audit/GAPS.md`, "Owner decision: C-accelerator tests"). CPython's test files run many tests on both the pure-Python module and its C accelerator (`TestHeapPython` and `TestHeapC`). pyJVM has none of those C modules yet, so the C variants fail whatever the pure-Python module does. The floor rule is unchanged and every status in GAPS.md is the measured one. Question: do the C-accelerator test classes count against the pure-Python module's floor (`heapq`), or only against the C module's own row (`_heapq`)? Tier A to D modules at the floor, as measured and with C variants charged to the C module only: Windows A 0/30 -> 4/30 (B, C, D unchanged), Linux A 0/30 -> 4/30 (B, C, D unchanged). Until the owner answers, gap tickets for the affected modules (`heapq`, `bisect`, `stat`, `_pydecimal`) stay as measured.
+**Owner decision, C-accelerator tests** (answered 2026-12-12; applied by ticket G2-0 of `work/q2g2_plan.md`, section 6 rule 9, section 8 answer 9; `work/q2/audit/GAPS.md`, "Owner decision: C-accelerator tests"). CPython's test files run many tests on both the pure-Python module and its C accelerator (`TestHeapPython` and `TestHeapC`). The C-accelerator test classes count against the C module's own row (`_heapq`) only, not against the pure-Python module's floor (`heapq`), where the C module has a row with no test id of its own. `operator`, `warnings` and `_asyncio` keep their C classes; `test_hmac -> _hmac` and `test_json -> _json` were added to the tool's table. Tier A to D modules at the floor, as decided: Windows A 4/30, Linux A 4/30 (B, C, D unchanged); 135 gaps (Windows 68, Linux 67). `GAPS.md` keeps the measured numbers with the C-accelerator tests counted beside the decided ones.

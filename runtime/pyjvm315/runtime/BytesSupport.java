@@ -25,14 +25,8 @@ final class BytesSupport {
         if (result instanceof PyBytes) return result;
         if (result instanceof PyInstance r && r.payload instanceof PyBytes) return result;
         throw new PyException("TypeError", LangVersion.atLeast(3, 15)
-            ? qualifiedName(inst.cls) + ".__bytes__() must return a bytes, not " + typeName(result)
+            ? NativeTypes.fullTypeName(inst.cls) + ".__bytes__() must return a bytes, not " + typeName(result)
             : "__bytes__ returned non-bytes (type " + typeName(result) + ")");
-    }
-
-    /** CPython's fully qualified type name (module omitted for builtins and __main__). */
-    private static String qualifiedName(PyClass c) {
-        String m = c.displayModule();
-        return m == null || m.equals("builtins") || m.equals("__main__") ? c.qualname : m + "." + c.qualname;
     }
 
     /** The TypeError of {@code bytes(value)}/{@code bytearray(value)} for a value that is neither bytes-like, an int nor iterable; else nothing. */
