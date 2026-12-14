@@ -1138,3 +1138,7 @@ it is applied`), as in `work/q2g2_plan.md` section 8, and the tickets above are 
 
 | # | Question | Answer | From | Where it is applied |
 | --- | --- | --- | --- | --- |
+| 1 | Q1: which crate; approve its downloads | rbloom 1.6.0; the GitHub tag archive v1.6.0 and the PyPI sdist rbloom-1.6.0.tar.gz are approved (dev-time only, kept outside the repository) | owner, 2026-12-14 | M2-0, M2-10 |
+| 2 | Q2: four platforms | Two run (windows-x86_64, linux-x86_64); the aarch64 pair is deferred | lead default, owner may change | M2-8, M2-10, M2-R |
+| 3 | Q3-Q10 | The recommended defaults of section 7 | lead default, owner may change | as section 7 says |
+| 4 | Slots | M2 runs in its own worktree E:\pyjvm-work\wt-m2 (branch q2-m2) while Q1c holds slots A and B; its Linux runs use a WSL clone ~/pyjvm-m2 | lead, 2026-12-14 | all |
