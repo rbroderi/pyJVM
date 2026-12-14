@@ -1452,3 +1452,33 @@ LICENSE:
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+7. XZ for Java (0BSD)
+---------------------
+
+The LZMA, LZMA2, Delta and BCJ coders and the .xz/.lzma containers of _lzma (runtime/pyjvm315/vendor/xz/) are Java
+source from XZ for Java 1.13, vendored as shaded source by tools/vendor_java.py from the release archive
+https://tukaani.org/xz/xz-java-1.13.zip
+(SHA-256 05e22101086ecb01acfa5a48ca039d2f5d7010c3d3750b7fc19d12166fda5f17; equal to the digest GitHub publishes for the release asset).
+The files taken are the 98 files of the release's src/ tree that _lzma reaches (org.tukaani.xz and its subpackages
+check, common, delta, index, lz, lzma, rangecoder and simple), listed one by one in runtime/pyjvm315/vendor/xz/VERSION;
+the demos, the seekable and multi-stream readers, the ARM64 and RISC-V options and the src9/ variants are not taken.
+The package org.tukaani.xz (with its subpackages) is renamed to pyjvm315.vendor.xz. Each file keeps its SPDX header
+and carries a line saying it was changed; the package rename is the only change (runtime/pyjvm315/vendor/xz/PATCHES
+lists no patch). The release's COPYING file (the license, also LICENSES/0BSD.txt of the release) follows.
+
+COPYING:
+
+Copyright (C) The XZ for Java authors and contributors
+
+Permission to use, copy, modify, and/or distribute this
+software for any purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL
+WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL
+THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR
+CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

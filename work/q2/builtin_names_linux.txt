@@ -35,6 +35,7 @@ _imp
 _io
 _json
 _locale
+_lzma
 _md5
 _missing_stdlib_info
 _multibytecodec

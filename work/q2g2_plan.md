@@ -840,7 +840,7 @@ Depends on: all. Parallel: none.
 | G2-8 | opus | done 2026-12-13 | test_mmap below-floor on runtime gaps only (Linux 45/48); test_os.test_windows imports; re accepts buffer exporters; Windows os.stat(fd); 2 review rounds |
 | G2-9 | sonnet | done 2026-12-13 | hashlib meets the floor on both OSes (test_hashlib, test_hmac); HMAC is RFC 2104 over the shared digest engines (javax.crypto.Mac rejects empty keys); HASH/HASHXOF subclassable as in CPython; md5-sha1/ripemd160/sm3 unsupported; scrypt refuses more than 1 GiB; 1 review round |
 | G2-10 | opus | done 2026-12-13 | _bz2 meets the floor on both OSes (100 of 101; the miss is an io gap); Commons Compress 1.28.0 (59 MB source archive, owner-approved download, SHA-512 checked); PATCHES carries libbzip2-style early checks in the decoder (owner exception to D5, answer 13); CodecPump and tools/vendor_java.py ready for G2-11; core fixes in PyClass.lookupProperty and PyRuntime.superAttribute; 1 review round plus a recheck |
-| G2-11 | opus | not started (library approved, answer 1) | |
+| G2-11 | opus | done 2026-12-13 | _lzma meets the floor on both OSes (116 of 120); XZ for Java 1.13 (xz-java-1.13.zip, 181691 B, SHA-256 05e22101...5f17, 0BSD), 98 files, no patches; CodecPump unchanged; output decompresses with CPython on all presets; 1 review round plus a recheck |
 | G2-12 | sonnet | done 2026-12-13 | tier-e-ok for the 4 confirmed names on both OSes, 3 lanes; hook on _find_and_load rewrites the message in place (same exception object); 3.15 also gets a native _missing_stdlib_info so traceback keeps the reason (lead decision); no measurable import cost; full 315 suites: Windows 527/0/3, Linux 524/3/3 (R13 baseline); 1 review round |
 | G2-R | sonnet | not started | |
 
@@ -897,6 +897,11 @@ Depends on: all. Parallel: none.
 - Fed 1 byte at a time, corrupt bzip2 tables fail 2 calls later than CPython; leftover output after input ends is returned at once, not in 32 KB pieces.
 - tools/vendor_java.py: a PATCHES hunk naming an ambiguous base name fails as "matches 0 times" instead of "not unique".
 - Still wrong outside _bz2: a Python override of ctypes `.value`; OSError `strerror`/`super().filename`; a class-level native property's type name is `PyProperty`; the property setter error text.
+- lzma: XZ for Java reads a whole LZMA2 chunk (up to ~64 KiB compressed) before decoding it, so max_length output and corruption errors inside a chunk come late (test_decompressor_chunks_maxsize, test_decompressor_bad_input).
+- lzma: options XZ for Java cannot express raise LZMAError (MF_HC3/BT2/BT3, nice_len < 8, encoder dict > 768 MiB, .xz check IDs other than 0/1/4/10, lzip input); preset 0 uses HC4.
+- lzma: RISC-V filter ID 11 decodes inside .xz/AUTO streams (Windows CPython refuses it); _decode_filter_properties refuses it.
+- lzma: decoder memory estimate is XZ for Java's (dict + ~22 KiB), lower than liblzma's (dict + ~64 KiB), so a memlimit in between decodes where CPython refuses.
+- Native methods lack docstrings and `__name__`; native property lacks `__get__`; `bytes['id']` error text.
 
 ## 6. Risks
 
